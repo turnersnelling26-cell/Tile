@@ -25,7 +25,7 @@ const ROOM = 3400, STEP_BACK = 1900, BESIDE = 900;
 const ROOMY = 2400, /** A floor with doorways of its own is a room for sure, down to a powder room under the stairs. */ SMALL = 850;
 export { SMALL };
 /** A floor named for a small room is all of that room, also before its door is drawn. */
-const WHOLE = /\b(powder|laundry|utility|mud ?room|pantry|closet|half bath|water closet)/i;
+const WHOLE = /\b(powder|laundry|utility|mud ?room|pantry|closet|half bath|water closet|entry|entryway|entrance|foyer|vestibule|hall|hallway)\b/i;
 const BASE = { high: 110, deep: 14 };
 const CASING = { wide: 75, deep: 18 };
 export const WINDOW = { width: 1000, low: 950, high: 2050 }, DOOR = { width: 810, height: 2030 };

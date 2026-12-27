@@ -1,6 +1,6 @@
 // What the customer said of the designs they were shown: which they love, which may be, which not, what it is about, and whether they want another round.
 // A person puts it in; the AI reads it and makes the next round from it.
-import { designs, tilesByCover, traits, type Design } from './choices.ts';
+import { designs, letters, tilesByCover, traits, type Design } from './choices.ts';
 import type { Choice, Job } from './job.ts';
 import { kindOf, TASTE_KINDS } from './taste.ts';
 import { FAMILIES, familyOf, lab } from './wear.ts';
@@ -55,7 +55,7 @@ const nth = (n: number) => ['', 'FIRST', 'SECOND', 'THIRD', 'FOURTH', 'FIFTH', '
 const ENOUGH = 3; // designs that make a round worth showing
 /** For the AI, before anything else: the round the customer asked for, while it is not made yet. Null when there is none to make. */
 export function askWords(job: Job): string | null {
-  const all = job.choices ?? [], i = all.findLastIndex(c => c.asked); if (i < 0) return null;
+  const all = job.choices ?? (job.left ? [job.left] : []), i = all.findLastIndex(c => c.asked); if (i < 0) return null;
   const made = all.slice(i + 1), asked = all[i].asked!, n = all.slice(0, i + 1).filter(c => c.asked).length + 1; if (made.length >= ENOUGH || made.some(c => c.said)) return null;
   const names = designs(job), loved = all.slice(0, i + 1).filter(c => c.said?.answer === 'love' || c.said?.answer === 'maybe'), from = loved.find(c => c.said!.answer === 'love') ?? loved[0];
   return [`THE CUSTOMER ASKED FOR A ${nth(n)} ROUND (${asked.on}). ${made.length ? `So far it has ${made.map(c => called(names.find(d => d.id === c.id)!)).join(', ')}; make it three or four.` : 'Make it first, before anything else in this job.'}`,
@@ -72,12 +72,15 @@ export const askFirst = (job: Job, words: string): string => [askWords(job), wor
 
 /** For the AI: what was said, and what to do with it. Null while nobody said anything. */
 export function saidWords(job: Job): string | null {
-  const all = job.choices ?? [], said = all.filter(c => c.said), asks = all.filter(c => c.asked); if (!said.length && !asks.length) return null;
+  const all = job.choices ?? [], said = all.filter(c => c.said), asks = all.filter(c => c.asked), taken = (job.gone ?? []).filter(g => g.said), last = job.left?.said ? job.left : null; if (!said.length && !asks.length && !taken.length && !last) return null;
   const list = designs(job), names = new Map(list.map(d => [d.id, d])), open = all.length - said.length, there = new Set(all.map(c => c.id));
   const rounds = asks.flatMap((c, i) => { const made = list.filter(d => d.round === i + 2); return made.length ? [`Round ${i + 2} was asked for on ${c.asked!.on}${c.asked!.words ? `: “${c.asked!.words}”` : ''}. It is ${made.map(called).join(', ')}.`] : []; });
   // Of a design that was taken away since, what was said is still in the wish for a round that came after it.
   const gone = new Map(asks.flatMap(c => c.asked!.heard.split(/\n(?=- |What )/).flatMap(part => { const id = /^- .*?\((choice-[\w-]+)\)/.exec(part)?.[1]; return id && !there.has(id) ? [[id, part] as const] : []; })));
+  const letter = letters([...all, ...job.gone ?? [], ...job.left ? [job.left] : []]), plain = (g: { id: string; name: string; said?: Said }) => `- ${ANSWERS[g.said!.answer].toUpperCase()}: ${letter.get(g.id)}. ${g.name || designs(job).find(d => d.open)!.name} (${g.id})${spoken(g.said!)}`;
+  for (const g of taken) if (!gone.has(g.id)) gone.set(g.id, `${plain(g)}\n    ${g.look}`);
+  if (last) rounds.unshift('WHAT THE CUSTOMER SAID of the design that is left:', plain(last));
   if (gone.size) rounds.push('Said of designs that are gone since:', ...gone.values());
   return [...said.length ? ['WHAT THE CUSTOMER SAID of the designs they were shown:', ...said.toSorted((a, b) => ORDER.indexOf(a.said!.answer) - ORDER.indexOf(b.said!.answer)).map(c => `- ${ANSWERS[c.said!.answer].toUpperCase()}: ${called(names.get(c.id)!)}${spoken(c.said!)}`)] : [], ...said.length && open ? [`Nothing was said of ${open === 1 ? 'one design' : `${open} designs`}: that is not a no.`] : [], ...rounds,
-    askWords(job) ? 'They want another round: how to make it stands at “THE CUSTOMER ASKED FOR”.' : said.some(c => c.said!.answer === 'love') ? 'For the next round copy what they love (add with “from”), keep what they named as good, change one or two things in each, and leave out what they named under NOT FOR US. Say in the note what came from which design.' : 'Nothing is loved yet: ask what is missing, or show designs that differ from these in color first.'].join('\n');
+    askWords(job) ? 'They want another round: how to make it stands at “THE CUSTOMER ASKED FOR”.' : [...said, last].some(c => c?.said!.answer === 'love') ? 'For the next round copy what they love (add with “from”), keep what they named as good, change one or two things in each, and leave out what they named under NOT FOR US. Say in the note what came from which design.' : 'Nothing is loved yet: ask what is missing, or show designs that differ from these in color first.'].join('\n');
 }

@@ -6,11 +6,12 @@ import { readCatalog } from '../src/core/catalog.ts';
 import { canLie, fight, goesWith, leadFrom, mayLie, readLead, type At } from '../src/core/goesWith.ts';
 import type { Job } from '../src/core/job.ts';
 import { readPick } from '../src/core/picks.ts';
-import { joinCatalog, useProduct } from '../src/core/products.ts';
+import { byColor, wantedColor } from '../src/core/nearColor.ts';
+import { findProducts, joinCatalog, useProduct } from '../src/core/products.ts';
 import { buildShower, newShower } from '../src/core/shower.ts';
 import { newJob } from '../src/core/starter.ts';
 import { candidates } from '../src/core/suggest.ts';
-import { lab } from '../src/core/wear.ts';
+import { colorGap, lab } from '../src/core/wear.ts';
 import { matchText } from '../server/matchTool.ts';
 
 const dir = new URL('../src/catalog/', import.meta.url), c = joinCatalog(readdirSync(dir).filter(f => f.endsWith('.json')).map(f => readCatalog(JSON.parse(readFileSync(new URL(f, dir), 'utf8')))));
@@ -46,4 +47,27 @@ test('with a job its picks lead, and only the places it has are answered', () =>
   const base = newJob('bath', 'Bath', 'in'), job: Job = { ...base, surfaces: buildShower(newShower('in', 2)).surfaces, wishes: { words: 'calm', likes: [], picks: [{ id: 'pick-1', ...readPick(c, 'Marazzi zellige neo Petrolio 3 x 12') }] } };
   const text = matchText(c, { job: 'bath' }, job); assert.match(text, /THE TILE \(the picks of the job\), on the shower walls: Marazzi Zellige Neo, Petrolio/); assert.match(text, /- Shower floor: /); assert.doesNotMatch(text, /- Bathroom floor: |first bathroom floor/);
   assert.throws(() => matchText(c, { job: 'bath' }, base), /no picks, no wish/);
+});
+
+test('the second set is another direction where the catalog has one: far from the first, nothing in it fights, and it says what is different', () => {
+  const picks: [string, string, At, RegExp][] = [['daltile-stagecraft-undulated-glossy-picket', '1469PKT312UNDGL', 'shower', /tone on tone/], ['msi-convex-glossy', 'NWGCONOLI2X10G-N', 'shower', /tone on tone/], ['marazzi-zellige-neo-handcrafted-glossy', 'ZL11 3 x 12 Handcrafted', 'shower', /warm contrast/], ['marazzi-zellige-neo-handcrafted-glossy', 'ZL12 3 x 12 Handcrafted', 'shower', /black and white/], ['riad-moroccan-limestone-tumbled-and-honed', 'RD-MARL-AZG-TH-1224', 'shower', /light on dark/], ['riad-new-wave-unglazed-zellige', 'RD-ZLG-UNG44', 'floor', /pale breath of the floor/]];
+  const pan = canLie('shower floor'), floor = canLie('floor'), leadOf = (product: string, item: string) => { const p = c.products.find(p => p.id === product)!; return leadFrom(c, p, p.items.find(i => (i.sku ?? i.name) === item)!); };
+  for (const [product, item, at, says] of picks) {
+    const lead = leadOf(product, item), set = goesWith(c, lead, at), other = set.mates.filter(m => m.other), main = other.find(m => m.role === (at === 'floor' ? 'wall' : 'floor'))!;
+    assert.ok(main, `${item} has no second set`); assert.match(main.why, says); assert.match(main.why, /^The other way[^.]*\.$/);
+    for (const m of other) {
+      const x = candidates(c).find(x => x.i === m.i)!, first = set.mates.find(o => o.role === m.role && !o.other); assert.ok(!fight(lead.color, m.color!), `${item}: ${m.i.name}`); if (m.role === 'pan') assert.ok(pan(x)); if (m.role === 'floor') assert.ok(floor(x));
+      if (first) assert.ok(colorGap(first.color!, m.color!) > 6, `${item}: ${m.role} ${m.i.name} is nearly ${first.i.name}`);
+    }
+  }
+  // Coral all over smothers, and no floor has the green of this emerald: the second is another stone, and says how it differs. Sand gets no gray under it.
+  for (const [item, at] of [['RD-ZLG-CRL44', 'wall'], ['RD-ZLG-EMG44', 'shower']] as const) { const floors = goesWith(c, leadOf('riad-new-wave-glazed-zellige', item), at).mates.filter(m => m.role === 'floor'); assert.equal(floors.length, 2); assert.match(floors[1].why, /^The other way, (paler|deeper)/); }
+  for (const m of goesWith(c, leadOf('daltile-artcrafted-handcrafted-glossy', 'AC24RCT312HDCGL'), 'shower').mates) if (m.role === 'floor') assert.ok(lab(m.color!)[2] > 4, m.i.name);
+});
+
+test('a plain word of color finds a clear color of that name, a pushed one stays as it was', () => {
+  const found = (wish: string) => { const { lead } = readLead(c, wish, canLie('shower')), [l, a, b] = lab(lead!.color); return { name: `${lead!.p.name} ${lead!.i.name}`, l, clear: Math.hypot(a, b), hue: (Math.atan2(b, a) * 180 / Math.PI + 360) % 360 }; };
+  for (const [wish, from, to, least] of [['green zellige', 120, 175, 12], ['blue zellige', 240, 310, 20], ['yellow zellige', 65, 100, 40]] as const) { const x = found(wish); assert.match(x.name, /zellige/i); assert.ok(x.clear > least && x.hue > from && x.hue < to, `${wish}: ${x.name}`); }
+  assert.ok(found('pale green zellige').l > 60); assert.ok(found('pink zellige').hue < 50);
+  const greens = byColor(findProducts(c, { text: 'zellige', shelf: 'tile' }), wantedColor('green')!.color).slice(0, 2).map(n => n.items[0].name.split(',')[0]); assert.ok(!greens.includes('Sea Green'), greens.join());
 });

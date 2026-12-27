@@ -1,6 +1,6 @@
 // The live 3D view: orbit, zoom, and redraw only when something changed.
 import { Matrix4, type Color, Mesh, MeshBasicMaterial, MeshStandardMaterial, NeutralToneMapping, PCFSoftShadowMap, PerspectiveCamera, Plane, Raycaster, RectAreaLightNode, RenderPipeline, type RectAreaLight, SpotLight, Vector2, Vector3, WebGPURenderer, type PassNode, type Scene } from 'three/webgpu';
-import { mrt, normalView, pass, vec3, vec4 } from 'three/tsl';
+import { mrt, normalView, pass, screenSize, screenUV, vec2, vec3, vec4 } from 'three/tsl';
 import { ao } from 'three/addons/tsl/display/GTAONode.js';
 import { denoise } from 'three/addons/tsl/display/DenoiseNode.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
@@ -12,6 +12,7 @@ import { toRoom, type Vec3 } from '../core/surface.ts';
 import { backOf, dragged, HANGS } from '../core/things.ts';
 import { aim, EYE, fromScene, toScene, type Look } from './camera.ts';
 import { standingFrom, walkTo, type Shell } from './shell.ts';
+import { calmAlong } from './slant.ts';
 import { bounced, evenDay, exposure, fromFloor, roomTint, spilled } from './light.ts';
 import { buildBeside } from './beside.ts';
 import { openTowards, placement, type Built } from './scene.ts';
@@ -38,6 +39,10 @@ const SHUT = 1.45;
 const NEAR = 0.3;
 /** How much of that shade is drawn, and the least light left: joints are only a pixel wide and would turn into black dashes. */
 const DEPTH = 0.8, LEAST = 0.6;
+
+/** A picture is drawn this many times as large across and up, and then made smaller: joints narrower than a point otherwise break up into dashes on a wall seen at a slant. Exactly 2, so that each point is the
+ *  mean of its four. Not for a picture of more points than this, which would take half a gigabyte on the graphics card. */
+const FINE = 2, MOST_FINE = 2.1e6;
 
 /** Millimetres a second, at an easy walk. */
 const PACE = 1300;
@@ -77,6 +82,7 @@ export class LiveView {
   /** Draws the scene darker where it closes in on itself: under a counter, in a corner, behind a pipe. Made with the first scene. */
   #shaded: { pipeline: RenderPipeline; passes: PassNode[] } | null = null;
   #mirrors = new Reflections();
+  #fine: boolean;
   #resize: ResizeObserver;
   /** Set while the things in the room can be moved: the one that is chosen (or null), what to do when another is clicked, and when it was dragged. */
   arrange: { chosen: string | null; step: number; onChoose: (id: string) => void; onMove: (id: string, at: Thing['at']) => void } | null = null;
@@ -107,8 +113,9 @@ export class LiveView {
   /** Set while someone walks through: which way they look (radians), and the keys held down. */
   #walk: { turn: number; tip: number; held: Set<Step>; last: number; pull: { x: number; y: number } | null } | null = null;
 
-  constructor(canvas: HTMLCanvasElement, onError: (e: Error) => void) {
-    this.canvas = canvas;
+  /** `fine`: for a picture, which is drawn once and looked at long (`FINE`). */
+  constructor(canvas: HTMLCanvasElement, onError: (e: Error) => void, fine = false) {
+    this.canvas = canvas; this.#fine = fine;
     RectAreaLightNode.setLTC(RectAreaLightTexturesLib.init());
     // Uses WebGL by itself when the browser has no WebGPU.
     this.#renderer = new WebGPURenderer({ canvas, antialias: true });
@@ -173,6 +180,7 @@ export class LiveView {
     const shut = windows.length > 0;
     if (!built.scene.userData.yard) layShade(built.scene, job, built.layouts); // in the sun there is a real one
     this.#mirrors.dress(built.scene); // the last room, until this one is there with all its stone
+    calmAlong(built.scene, job);
     this.#job = job;
     this.#arrive(built, job);
     this.#renderer.toneMappingExposure = exposure(job.lighting) * (shut ? SHUT : 1);
@@ -409,8 +417,11 @@ export class LiveView {
       // Slopes and depths first, without glass, which would shade what is seen through it.
       const slopes = pass(scene, this.#camera, { samples: 0 }); slopes.transparent = false; slopes.setMRT(mrt({ output: normalView }));
       const all = pass(scene, this.#camera, { samples: 4 }), normal = slopes.getTextureNode('output'), depth = slopes.getTextureNode('depth'), near = ao(depth, normal, this.#camera);
+      const { width, height } = this.canvas; if (this.#fine && width * height <= MOST_FINE) all.setResolutionScale(FINE);
       near.radius.value = NEAR; near.samples.value = 24;
-      const smooth = denoise(vec4(vec3(near.getTextureNode().r), 1), { depth, normal, camera: this.#camera, quality: 'quality' }), pipeline = new RenderPipeline(this.#renderer);
+      // One point that falls into a joint is no corner: in a picture each takes the lightest shade of itself and its neighbors, or a wall seen at a slant is strewn with black specks.
+      const dark = near.getTextureNode(), beside = (x: number, y: number) => dark.sample(screenUV.add(vec2(x, y).div(screenSize))).r, shade = this.#fine ? dark.r.max(beside(1, 0), beside(-1, 0), beside(0, 1), beside(0, -1)) : dark.r;
+      const smooth = denoise(vec4(vec3(shade), 1), { depth, normal, camera: this.#camera, quality: 'quality' }), pipeline = new RenderPipeline(this.#renderer);
       pipeline.outputNode = vec4(all.rgb.mul(smooth.r.max(LEAST).mul(DEPTH).add(1 - DEPTH)), 1);
       this.#shaded = { pipeline, passes: [slopes, all] };
     }

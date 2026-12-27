@@ -243,3 +243,124 @@ export function resizeSeat(job: Job, id: string, size: Partial<SeatSize>): Seate
   // Its line on the buying list went out with it, and comes back as it was.
   return keeps ? { ...made, job: { ...made.job, parts: job.parts.some(p => !kept.has(p.id)) ? job.parts : made.job.parts } } : made;
 }
+
+// ---- A bench along a whole wall ----
+/** `depth`: how far it stands out from the wall. `up`: its front edge over the highest place of the floor before it. */
+export type BenchSize = { depth: number; up: number };
+export const usualBench = (units: Units): BenchSize => units === 'in' ? { depth: inches(14), up: inches(18) } : { depth: 350, up: 450 };
+/** mm: the shortest part of a linear drain that is left beside a bench. Our own limit. */
+const DRAIN = 300;
+/** A wall as a bench sees it: `at(u, d)` is the place in plan `u` along the wall and `d` out from it. */
+const planAt = (wall: Surface): { at: (u: number, d: number) => Flat; along: Flat; out: Flat } => { const t = wall.place.turnDeg * Math.PI / 180, along: Flat = [Math.cos(t), Math.sin(t)], out: Flat = [along[1], -along[0]]; return { at: (u, d) => plus(plus([wall.place.x, wall.place.y], along, u), out, d), along, out }; };
+const upright = (s: Surface) => Math.abs(s.place.tiltDeg - 90) < 1;
+/** The upright faces of a curb in the plane between two places in plan. */
+const curbsAt = (job: Job, p: Flat, q: Flat) => job.surfaces.filter(s => s.type === 'other' && upright(s) && !/\bbench\b/i.test(s.name) && [p, q].every(x => Math.abs(onSurface(s, [...x, s.place.z])[2]) < 3) && s.outline.some(o => { const u = o[0], [a, b] = [p, q].map(x => onSurface(s, [...x, s.place.z])[0]); return u > Math.min(a, b) - 3 && u < Math.max(a, b) + 3; }));
+
+/** Puts a bench along a wall of a shower that is drawn, from the corner to the other corner or to the curb. Walls, floor and curb give way to it; the floor keeps its slopes. Throws, in words, when it cannot be there. */
+export function addBench(start: Job, surface: string, size: Partial<BenchSize> = {}): Seated {
+  const wall = findSurface(start, surface), { depth, up } = { ...usualBench(start.units), ...size }, f = (n: number) => formatLength(n, start.units), notes: string[] = [];
+  if (!(depth > 0 && up > 0)) throw new Error('Every size must be more than zero.');
+  if (!isWall(wall) || !upright(wall) || wall.type === 'other') throw new Error(`${wall.name} is no plumb wall. Name the wall the bench goes along.`);
+  if (benchesIn(start).some(b => b.wall.id === wall.id)) throw new Error(`There is a bench along ${wall.name} already. Take it out first for another size.`);
+  const { at } = planAt(wall), x = wall.outline.map(p => p[0]), [x0, x1] = [Math.min(...x), Math.max(...x)], long = x1 - x0, foot = footOf(wall), floors = start.surfaces.filter(s => FLOORS(s) && Math.abs(under(s, at((x0 + x1) / 2, 0)).z - foot) < 400);
+  const lies = (d: number) => { const spans = floors.flatMap(s => over(s, at(x0, d), at(x1, d)).map(([a, b]) => ({ s, a: x0 + a * long, b: x0 + b * long }))).sort((p, q) => p.a - q.a); return { spans, from: spans[0]?.a ?? 0, to: Math.max(...spans.map(p => p.b), 0), sum: spans.reduce((n, p) => n + p.b - p.a, 0) }; };
+  const near = lies(3), front = lies(depth - 0.5), whole = (l: typeof near) => l.spans.length > 0 && l.sum > l.to - l.from - 5;
+  if (!near.spans.length) throw new Error(`There is no floor along ${wall.name}.`);
+  for (const s of start.surfaces) if (s.openings.some(o => o.type === 'drain') && !FLOORS(s) && Math.abs(s.place.tiltDeg) < 20 && area(intersect([poly(s.outline)], [poly([[near.from, 0], [near.to, 0], [near.to, depth], [near.from, depth]].map(([u, d]) => under(s, at(u, d)).at))])) > 1) throw new Error(`A bench ${f(depth)} deep along ${wall.name} would stand on the drain. Make it less deep, take another wall, or put a corner seat in.`);
+  // An end of the floor that is neither at the end of the wall nor at a curb is at a seat or another bench.
+  const stops = [[near.from, x0], [near.to, x1]].some(([u, edge]) => Math.abs(u - edge) >= 3 && !curbsAt(start, at(u, 0), at(u, depth)).length);
+  if (!whole(near) || !whole(front) || stops || Math.abs(near.from - front.from) > 3 || Math.abs(near.to - front.to) > 3) throw new Error(`There is no floor under all of a bench ${f(depth)} deep along ${wall.name}: a seat, another bench, a slanted side or the end of the floor is in the way. Make it less deep, or take another wall.`);
+  const u0 = near.from, u1 = near.to, wide = u1 - u0, z = (s: Surface, u: number, d: number) => under(s, at(u, d)).z, footing = Math.max(...front.spans.flatMap(p => [z(p.s, p.a, depth), z(p.s, p.b, depth)])), high = tidy(footing + up), top = tidy(high + FALL * depth);
+  const ends = ([['left', u0, x0], ['right', u1, x1]] as const).map(([end, u, edge]) => { const n = Math.abs(u - edge) < 3 ? nookAt(start, wall, end) : null, curbs = n ? [] : curbsAt(start, at(u, 0), at(u, depth)); return { end, u, side: n && (end === 'left' ? n.left : n.right), curbs, lip: curbs.length ? Math.max(...curbs.flatMap(s => s.outline.map(p => toRoom(s, p)[2]))) : null }; });
+  for (const e of ends) if (e.lip !== null && high < e.lip + 25) throw new Error('The bench must be higher than the curb.');
+  // ---- What gives way ----
+  const cut = new Map<string, Surface>(), gone = new Set<string>(), bare = (s: Surface) => [poly((cut.get(s.id) ?? s).outline)], less = (s: Surface, by: Ring) => { const left = subtract(bare(s), [poly(by)]); if (!left.length) gone.add(s.id); else cut.set(s.id, recut(cut.get(s.id) ?? s, left)); };
+  const free = (s: Surface, by: Ring) => { const hit = s.openings.find(o => area(intersect([poly(by)], [poly(o.outline)])) > 1); if (hit) throw new Error(`It would cover ${hit.name} in ${s.name}. Make it lower, take another wall, or move that first.`); };
+  const v = (h: number) => h - wall.place.z, [a, b] = ends.map(e => e.side ? 5 : 0), band: Ring = [[u0 - a, v(foot) - 3000], [u1 + b, v(foot) - 3000], [u1 + b, v(top)], [u0 - a, v(top)]];
+  if (v(top) > Math.min(...[x0, x1].map(e => Math.max(...wall.outline.filter(p => Math.abs(p[0] - e) < 3).map(p => p[1])))) - 25) throw new Error(`${wall.name} is not high enough for it.`);
+  free(wall, band); less(wall, band);
+  for (const e of ends) {
+    if (e.side) { const side = bandOn(e.side, at(e.u, -5), at(e.u, depth), [foot - 3000, foot - 3000], [top + FALL * 5, high]); free(e.side, side); less(e.side, side); }
+    for (const c of e.curbs) { const [p, q] = [at(e.u, -5), at(e.u, depth)].map(o => onSurface(c, [...o, c.place.z])[0]); less(c, [[Math.min(p, q), -3000], [Math.max(p, q), -3000], [Math.max(p, q), 3000], [Math.min(p, q), 3000]]); }
+  }
+  for (const s of floors) {
+    const print: Ring = [[u0 - 5, -5], [u1 + 5, -5], [u1 + 5, depth], [u0 - 5, depth]].map(([u, d]) => under(s, at(u, d)).at); if (area(intersect(bare(s), [poly(print)])) < 1) continue;
+    const openings = s.openings.map(o => {
+      if (area(intersect([poly(print)], [poly(o.outline)])) < 1) return o; const was = bounds([o.outline]), left = subtract([poly(o.outline)], [poly(print)]), now = left.length === 1 ? bounds([left[0].outer]) : null, [w, h] = [was.x1 - was.x0, was.y1 - was.y0], [W, H] = now ? [now.x1 - now.x0, now.y1 - now.y0] : [0, 0];
+      if (o.type !== 'drain' || !now || Math.max(w, h) < DRAIN || Math.abs(Math.min(w, h) - Math.min(W, H)) > 1 || Math.max(W, H) < DRAIN) throw new Error(`A bench along ${wall.name} would stand on ${o.name}. Take a wall the drain does not run along, or move the drain first.`);
+      notes.push(`${o.name} ran on under it and ends at the bench now, ${f(Math.max(W, H))} long: choose the drain in that length.`); return { ...o, outline: [[now.x0, now.y0], [now.x1, now.y0], [now.x1, now.y1], [now.x0, now.y1]].map(([p, q]): Point => [tidy(p), tidy(q)]) };
+    });
+    cut.set(s.id, { ...s, openings }); less(s, print);
+  }
+  // ---- The bench ----
+  const group = grouped(start.surfaces).find(g => g.items.some(i => i.item === wall))!, title = group.title || wall.name, names = new Set(start.surfaces.map(s => s.name.toLowerCase())); let name = 'bench'; for (let k = 2; names.has(`${title} ${name} seat`.toLowerCase()); k++) name = `bench ${k}`;
+  const m = builder(title, { x: 0, y: 0, z: 0, turnDeg: 0 }, start.surfaces.map(s => s.id), wall.wet), faces = new Map<Role, Surface>(), turn = wall.place.turnDeg, footline = (spans: { s: Surface; a: number; b: number }[], height: (s: Surface, t: number) => number, from: number): Point[] => { const out: Point[] = []; for (const p of spans) for (const t of [p.a, p.b]) if (!out.length || t - from - out.at(-1)![0] > 1) out.push([tidy(t - from), tidy(height(p.s, t))]); return out; };
+  faces.set('sill', m.sloped(`${name} seat`, 'other', [at(u0, depth), at(u1, depth), at(u1, 0), at(u0, 0)], [...at(u0, depth), high], turn, FALL));
+  faces.set('left', m.upright(`${name} front`, 'other', at(u0, depth), turn, footline(front.spans, (s, t) => z(s, t, depth), u0), [[0, high], [wide, high]]));
+  const open = ends.filter(e => !e.side), more: Surface[] = [];
+  for (const e of open) {
+    // Seen from outside, its left end is at the wall where the wall ends on the left, and at the front where it ends on the right.
+    const left = e.end === 'left', inset = left ? e.u + 1 : e.u - 1, spans = floors.flatMap(s => over(s, at(inset, 0), at(inset, depth)).map(([p, q]) => ({ s, a: p * depth, b: q * depth }))).sort((p, q) => p.a - q.a), low: Point[] = e.lip !== null ? [[0, e.lip], [depth, e.lip]] : footline(spans, (s, d) => z(s, inset, d), 0), profile = left ? low : low.map(([d, h]): Point => [depth - d, h]).reverse();
+    const s = m.upright(open.length > 1 ? `${name} end, ${e.end}` : `${name} end`, 'other', at(e.u, left ? 0 : depth), turn + (left ? -90 : 90), profile, left ? [[0, top], [depth, high]] : [[0, high], [depth, top]]); if (faces.has('right')) more.push(s); else faces.set('right', s);
+  }
+  const dress = (s: Surface): Surface => ({ ...s, color: wall.color, outdoors: wall.outdoors, waterproofing: wall.waterproofing, substrate: wall.substrate }); for (const [r, s] of faces) faces.set(r, dress(s));
+  const fresh = [...faces.values(), ...more.map(dress)], last = start.surfaces.indexOf(group.items.at(-1)!.item), all = start.surfaces.map(s => cut.get(s.id) ?? s), of = tileAt(start, wall, [(u0 + u1) / 2, v(high) - 10]) ?? tileAt(start, wall, [(u0 + u1) / 2, v(top) + 25]), made = fresh.map(s => s.id);
+  let job: Job = { ...start, surfaces: [...all.slice(0, last + 1), ...fresh, ...all.slice(last + 1)].filter(s => !gone.has(s.id)), layers: start.layers.filter(l => !gone.has(l.surface)) };
+  if (of) { job = { ...job, layers: [...job.layers, ...lined(job, findSurface(job, wall.id), of, faces)] }; for (const s of more) job = { ...job, layers: [...job.layers, ...lined(job, findSurface(job, wall.id), of, new Map<Role, Surface>([['right', s]]))] }; job = finished(job, wall.id, null, new Set(made), new Set([...cut.keys()].filter(id => !gone.has(id)))); }
+  notes.push(`Its top falls ${FALL * 100}% into the shower, our own starting value.`, 'It needs a frame, masonry or foam board under it, which is not on the buying list.', 'The floor keeps its slopes and ends at the bench: a ready tray for the whole floor has to be cut there, if its maker allows it.');
+  return { job, made, notes };
+}
+
+export type BenchThere = { name: string; wall: Surface; /** From and to along the wall. */ from: number; to: number; depth: number; /** Of its front edge, in the room. */ high: number; /** The same over the highest place of the floor before it. */ up: number; ids: string[] };
+const BENCH = /\bbench(?: \d+)? (?:seat|front|end(?:, (?:left|right))?)$/i;
+/** Every bench along a wall, made with the shower or put in later. */
+export function benchesIn(job: Job): BenchThere[] {
+  return job.surfaces.flatMap((seat): BenchThere[] => {
+    if (seat.type !== 'other' || !/\bbench(?: \d+)? seat$/i.test(seat.name) || seat.outline.length !== 4 || Math.abs(seat.place.tiltDeg) > 10) return [];
+    const stem = seat.name.replace(/ seat$/i, ''), pts = seat.outline.map(p => toRoom(seat, p)).sort((a, b) => a[2] - b[2]), high = pts[0][2], back = pts.slice(2);
+    const wall = job.surfaces.find(s => s.type === 'wall' && upright(s) && back.every(p => { const [u, , off] = onSurface(s, p), x = s.outline.map(q => q[0]); return Math.abs(off) < 3 && u > Math.min(...x) - 3 && u < Math.max(...x) + 3; }) && Math.abs(onSurface(s, pts[0])[2]) > 50); if (!wall) return [];
+    const u = back.map(p => onSurface(wall, p)[0]).sort((a, b) => a - b), ids = job.surfaces.filter(s => s.name.startsWith(stem) && BENCH.test(s.name) && s.name.slice(stem.length).match(/^ (?:seat|front|end)/i)).map(s => s.id), front = job.surfaces.find(s => ids.includes(s.id) && / front$/i.test(s.name)), feet = front ? front.outline.map(p => toRoom(front, p)[2]).filter(z => z < high - 1) : [];
+    return [{ name: stem, wall, from: u[0], to: u[1], depth: tidy(onSurface(wall, pts[0])[2]), high, up: feet.length ? tidy(high - Math.max(...feet)) : usualBench(job.units).up, ids }];
+  });
+}
+export const benchAt = (job: Job, id: string): BenchThere | null => benchesIn(job).find(b => b.ids.includes(id)) ?? null;
+
+/** Takes a bench out: walls, curb and floor go on to the corner again, the floor at the slopes it has. */
+export function takeBench(job: Job, id: string): Seated {
+  const is = benchAt(job, id); if (!is) throw new Error('This is no bench as the app draws it. Change its surfaces by hand.');
+  const { wall, from, to, depth, high, ids } = is, { at } = planAt(wall), top = high + FALL * depth, all = meetings(job), front = job.surfaces.find(s => ids.includes(s.id) && / front$/i.test(s.name)), notes: string[] = [], back = new Map<string, Surface>(), now = (s: Surface) => back.get(s.id) ?? s;
+  const floors = [...new Set(all.flatMap(m => m.one.surface === front ? [m.other.surface] : m.other.surface === front ? [m.one.surface] : []).filter(FLOORS))]; if (!front || !floors.length) throw new Error('No floor ends at this bench, so what lies under it is not known. Change its surfaces by hand.');
+  // The slopes of a pan meet where they are as high: each goes on where it is the highest.
+  const z = (s: Surface, u: number, d: number) => under(s, at(u, d)).z, deep = (u: number, d: number) => Math.max(...floors.map(s => z(s, u, d)));
+  const part = (s: Surface, other: Surface, r: Ring): Ring => r.flatMap((p, i): Ring => { const q = r[(i + 1) % r.length], g = ([u, d]: Point) => z(s, u, d) - z(other, u, d), a = g(p), b = g(q); return [...a >= -1e-6 ? [p] : [], ...a * b < 0 && Math.abs(a) > 1e-6 && Math.abs(b) > 1e-6 ? [[p[0] + (q[0] - p[0]) * a / (a - b), p[1] + (q[1] - p[1]) * a / (a - b)] as Point] : []]; });
+  const folds: Ring = [];
+  for (const s of floors) {
+    const own = floors.reduce<Ring>((r, o) => o === s || r.length < 3 ? r : part(s, o, r), [[from, 0], [to, 0], [to, depth + 0.5], [from, depth + 0.5]]); if (own.length < 3) continue; folds.push(...own);
+    const openings = s.openings.map(o => {
+      if (o.type !== 'drain' || o.outline.length !== 4) return o; const seen = o.outline.map(p => { const q = toRoom(s, p); return onSurface(wall, q); }), off = Math.min(...seen.map(p => p[2])); if (Math.abs(off - depth) > 5) return o;
+      const b = bounds([o.outline]); if (Math.max(b.x1 - b.x0, b.y1 - b.y0) < DRAIN) return o; notes.push(`${o.name} runs on to ${wall.name} again.`); return { ...o, outline: o.outline.map((p, i): Point => Math.abs(seen[i][2] - off) < 1 ? under(s, at(seen[i][0], 0)).at.map(tidy) as Point : p) };
+    });
+    back.set(s.id, { ...recut(s, union([poly(s.outline), poly(own.map(([u, d]) => under(s, at(u, d)).at))])), openings });
+  }
+  const line = (on: (p: Point) => number | null): Point[] => [...new Map(folds.flatMap(p => { const t = on(p); return t === null ? [] : [[Math.round(t), t] as const]; })).values()].sort((a, b) => a - b).map(t => [t, 0]);
+  const bottom = line(p => Math.abs(p[1]) < 0.01 ? p[0] : null).map(([u]): Point => [u, deep(u, 0) - wall.place.z]);
+  back.set(wall.id, recut(wall, union([poly(wall.outline), poly([...bottom, [to, top - wall.place.z + 0.5], [from, top - wall.place.z + 0.5]])])));
+  for (const [end, u] of [['left', from], ['right', to]] as const) {
+    const x = wall.outline.map(p => p[0]), n = Math.abs(u - (end === 'left' ? Math.min(...x) : Math.max(...x))) < 3 ? nookAt(job, wall, end, all) : null, foot = line(p => Math.abs(p[0] - u) < 0.01 ? Math.min(p[1], depth) : null).map(([d]) => [...at(u, d), deep(u, d)] as const);
+    if (n) { const side = end === 'left' ? n.left : n.right; back.set(side.id, recut(side, union([poly(side.outline), poly([...foot.map(p => { const [a, b] = onSurface(side, [...p]); return [a, b] as Point; }), ...[[depth, high], [0, top]].map(([d, h]) => { const [a, b] = onSurface(side, [...at(u, d), h + 0.5]); return [a, b] as Point; })])]))); continue; }
+    const own = job.surfaces.find(s => ids.includes(s.id) && / end(?:, \w+)?$/i.test(s.name) && Math.abs(onSurface(s, [...at(u, 0), high])[2]) < 3), lip = own ? Math.min(...own.outline.map(p => toRoom(own, p)[2])) : null;
+    if (lip !== null && lip > deep(u, 0) + 10) for (const c of curbsAt(job, at(u, 0), at(u, depth + 5))) back.set(c.id, recut(now(c), union([poly(now(c).outline), poly([...foot.map(p => { const [a, b] = onSurface(c, [...p]); return [a, b] as Point; }), ...[depth + 0.5, 0].map(d => { const [a, b] = onSurface(c, [...at(u, d), lip]); return [a, b] as Point; })])])));
+  }
+  const out = new Set(ids); notes.push('The floor goes on at the slopes it had, up to the wall. A drain that was in the middle of the smaller floor is not in the middle now, and a tray in the build-up was made for the size before.');
+  return { job: { ...job, surfaces: job.surfaces.flatMap(s => out.has(s.id) ? [] : [now(s)]), layers: job.layers.filter(l => !out.has(l.surface)), site: siteWithout(job.site, job.surfaces.filter(s => out.has(s.id))) }, made: [], notes };
+}
+/** Another size: taken out and put in anew. The tile of its wall goes on over it, or the tile it had of its own. */
+export function resizeBench(job: Job, id: string, size: Partial<BenchSize>): Seated {
+  const is = benchAt(job, id); if (!is) throw new Error('This is no bench as the app draws it. Change its surfaces by hand.');
+  return benchBack(addBench(takeBench(job, id).job, is.wall.id, { depth: is.depth, up: is.up, ...size }), job);
+}
+/** A bench put in anew gets the tile of its own that it had in `job`, started anew for its size. */
+export function benchBack(made: Seated, job: Job): Seated {
+  const layers = made.job.layers.map((l): typeof l => { if (l.type !== 'field' || !made.made.includes(l.surface)) return l; const own = job.layers.find((o): o is FieldLayer => o.type === 'field' && !o.region && o.surface === l.surface); if (!own) return l; const next = { ...own, id: l.id }; try { const [{ origin: [x, y] }] = suggestStarts({ ...made.job, layers: made.job.layers.map(o => o === l ? next : o) }, next); return { ...next, origin: [tidy(x), tidy(y)] }; } catch { return next; } });
+  return { ...made, job: { ...made.job, layers } };
+}

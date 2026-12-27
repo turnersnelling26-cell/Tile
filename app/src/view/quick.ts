@@ -27,7 +27,7 @@ async function take(job: Job): Promise<string> {
   Object.assign(box.style, { position: 'fixed', left: '-9999px', top: '0' }); Object.assign(canvas.style, { width: `${SIZE[0] / devicePixelRatio}px`, height: `${SIZE[1] / devicePixelRatio}px`, display: 'block' });
   box.append(canvas); document.body.append(box);
   let wrong: Error | null = null;
-  const live = new LiveView(canvas, e => { wrong = e; });
+  const live = new LiveView(canvas, e => { wrong = e; }, true);
   try {
     live.look(job.views[0] ?? wholeRoom(job, SIZE[0] / SIZE[1])); await live.show(job, true); if (wrong) throw wrong;
     await settled(canvas);

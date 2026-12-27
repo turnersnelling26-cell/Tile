@@ -7,6 +7,7 @@ import { area, bounds } from './geometry.ts';
 import { checkJob, cutFrom, newId, newOffer, newRecords, newSite, readJob, USUAL_PAINT, type Choice, type Job, type Material, type Part, type Site, type Surface } from './job.ts';
 import { sceneMark } from './marks.ts';
 import { FormatError } from './schema.ts';
+import { kindOf, lookOf } from './taste.ts';
 import { patternWords, SYSTEM_NAMES } from './words.ts';
 
 /** What a design is made of. The rest belongs to the job. */
@@ -20,7 +21,7 @@ export function letters(choices: readonly { id: string }[]): Map<string, string>
 }
 
 /** The text that keeps the design of a job while another is open, with the part of the site record that goes with it alone. */
-const keep = (job: Job, site: Site = newSite()): string => JSON.stringify(checkJob({ ...job, ...newRecords(), site, offer: newOffer(), notes: '', views: [], orders: undefined, bills: undefined, supply: undefined, spent: undefined, wishes: undefined, choices: undefined, openChoice: undefined }));
+const keep = (job: Job, site: Site = newSite()): string => JSON.stringify(checkJob({ ...job, ...newRecords(), site, offer: newOffer(), notes: '', views: [], orders: undefined, bills: undefined, supply: undefined, spent: undefined, wishes: undefined, choices: undefined, openChoice: undefined, gone: undefined, left: undefined }));
 
 // ---- What a product costs ----
 /** Two designs mean the same product by the same item number, or, where there is none, by the same id, name and maker: a stand-in can become another product under its old id. */
@@ -83,19 +84,19 @@ export function openChoice(job: Job, id: string): Job {
 }
 /** Adds a design, to be changed: a copy of the one that is open, or of `from`. It is open afterwards. The first time, the design that is there becomes a choice too. A `from` that is named is kept with it. */
 export function addChoice(job: Job, name = '', from?: string): Job {
-  const was = from && from !== job.openChoice ? openChoice(job, from) : job, list = was.choices ?? [{ id: 'choice-1', name: '', note: '', shown: true, lines: [], design: '' }], open = was.openChoice ?? list[0].id, id = newId(`choice ${Math.max(list.length, ...list.map(numberOf)) + 1}`, list.map(c => c.id));
+  const was = from && from !== (job.openChoice ?? job.left?.id) ? openChoice(job, from) : job, list = was.choices ?? [{ id: 'choice-1', name: '', note: '', ...was.left, shown: true, lines: [], design: '' }], open = was.openChoice ?? list[0].id, ever = [...list, ...was.gone ?? []] /* no letter is given twice, for the customer still knows the old one */, id = newId(`choice ${Math.max(list.length, ...ever.map(numberOf)) + 1}`, ever.map(c => c.id));
   const old = list.find(c => c.id === open)!;
   // Records stay with the job: the copy has every surface and material they are about.
-  return { ...was, openChoice: id, choices: [...list.map(c => c === old ? { ...c, design: keep(was) } : c), { id, name, note: '', shown: true, lines: structuredClone(old.lines), design: '', ...from ? { from } : {} }] };
+  return { ...was, left: undefined, openChoice: id, choices: [...list.map(c => c === old ? { ...c, design: keep(was) } : c), { id, name, note: '', shown: true, lines: structuredClone(old.lines), design: '', ...from ? { from } : {} }] };
 }
-/** Takes a design away. With one left there is no choice any more: it is the job, and amounts it had for itself go to the price of the job. */
+/** Takes a design away. What was said of it stays in the job. With one left there is no choice any more: it is the job, and amounts it had for itself go to the price of the job. */
 export function removeChoice(job: Job, id: string): Job {
-  find(job, id);
+  const c = find(job, id), was = c.design ? readJob(c.design) : job, gone = [...job.gone ?? [], { id, name: c.name.trim() || nameOfTile(was), kind: kindOf(was), look: lookOf(was), ...c.said ? { said: c.said } : {} }];
   const next = job.choices!.find(c => c.id !== id)!.id, now = id === job.openChoice ? openChoice(job, next) : job, all = now.choices!, i = all.findIndex(c => c.id === id), asked = all[i].asked;
   // What the customer asked for after this design stands after the one before it from now on.
   const choices = all.map((c, k) => { const { from, ...rest } = c, before = c.asked; return { ...rest, ...from && from !== id ? { from } : {}, ...asked && k === i - 1 ? { asked: { ...asked, words: [before?.words, asked.words].filter(Boolean).join('; ') } } : {} }; }).filter(c => c.id !== id);
-  if (choices.length > 1) return { ...now, choices };
-  return { ...now, offer: { ...now.offer, lines: [...now.offer.lines, ...ownLines(now)] }, choices: undefined, openChoice: undefined };
+  if (choices.length > 1) return { ...now, gone, choices };
+  const [last] = choices; return { ...now, gone, left: { id: last.id, name: last.name, note: last.note, ...last.said ? { said: last.said } : {}, ...last.asked ? { asked: last.asked } : {} }, offer: { ...now.offer, lines: [...now.offer.lines, ...ownLines(now)] }, choices: undefined, openChoice: undefined };
 }
 export const changeChoice = (job: Job, id: string, patch: Partial<Pick<Choice, 'name' | 'note' | 'shown' | 'lines'>>): Job => { const c = find(job, id); return { ...job, choices: job.choices!.map(x => x === c ? { ...x, ...patch } : x) }; };
 /** The one the client took: it is open, and the only one on the proposal. The others are kept. */
@@ -116,6 +117,13 @@ export function tilesByCover(job: Job): { tile: Material; covers: number }[] {
 }
 /** The tile that covers most, which a design is called after. */
 export const mainTile = (job: Job): Material | null => tilesByCover(job)[0]?.tile ?? null;
+/** Its name as somebody would say it, series and color, where the catalog gives finish, form and size with it: “Zellige Neo, Petrolio”. */
+export function spokenName(tile: Pick<Material, 'name' | 'product'>): string {
+  if (!tile.product) return tile.name;
+  const [series, ...rest] = tile.name.split(', '), color = rest.filter(w => !/\d|\b(?:mosaic|matte|gloss|glossy|polished|satin|honed|glazed|unglazed|handcrafted|textured|undulated|fluted|for (?:floors|walls|shower))\b/i.test(w)).at(-1);
+  return color ? `${series}, ${color}` : series;
+}
+const nameOfTile = (job: Job): string => { const t = mainTile(job); return t ? spokenName(t) : 'Nothing laid yet'; };
 /** About how much of a surface a layer covers, without laying it out. */
 function coversOf(l: Job['layers'][number], s: Surface): number {
   if (l.type === 'field') return area([{ outer: l.region ?? s.outline, holes: [] }]);
@@ -125,14 +133,14 @@ function coversOf(l: Job['layers'][number], s: Surface): number {
 export type Design = { id: string; /** What the client can say. It stays with the design. */ letter: string; name: string; note: string; shown: boolean; open: boolean; /** 1 for the designs shown first, one more for those made each time the customer asked for more. */ round: number; /** The design of an earlier round it began as. */ from: { letter: string; name: string } | null; /** The whole job with this design open. */ job: Job };
 /** Every design of the job, in order. A job without choices is one design. */
 export function designs(job: Job): Design[] {
-  const name = (j: Job, c?: Choice) => c?.name.trim() || mainTile(j)?.name || 'Nothing laid yet';
+  const name = (j: Job, c?: Choice) => c?.name.trim() || nameOfTile(j);
   if (!job.choices) return [{ id: '', letter: 'A', name: name(job), note: '', shown: true, open: true, round: 1, from: null, job }];
   let round = 1; const out: Design[] = [], letter = letters(job.choices);
   for (const c of job.choices) { const open = c.id === job.openChoice, j = open ? job : openChoice(job, c.id), from = out.find(d => d.id === c.from && d.round < round); out.push({ id: c.id, letter: letter.get(c.id)!, name: name(j, c), note: c.note, shown: c.shown, open, round, from: from ? { letter: from.letter, name: from.name } : null, job: j }); if (c.asked) round++; }
   return out;
 }
 /** What the open design is called, for the bar at the top. */
-export const openName = (job: Job): { letter: string; name: string } | null => { const c = job.choices?.find(c => c.id === job.openChoice); return !c ? null : { letter: letters(job.choices!).get(c.id)!, name: c.name.trim() || mainTile(job)?.name || 'Nothing laid yet' }; };
+export const openName = (job: Job): { letter: string; name: string } | null => { const c = job.choices?.find(c => c.id === job.openChoice); return !c ? null : { letter: letters(job.choices!).get(c.id)!, name: c.name.trim() || nameOfTile(job) }; };
 /** Pictures of the job that show a design other than the open one: the mark each was made with, and the letter and name of that design. */
 export const otherPictures = (job: Job): Map<string, string> => new Map(job.pictures.length && job.choices ? designs(job).filter(d => !d.open).map(d => [sceneMark(d.job), `${d.letter}. ${d.name}`]) : []);
 

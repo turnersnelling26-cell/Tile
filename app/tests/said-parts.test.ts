@@ -32,7 +32,7 @@ test('a refusal, somebody else’s and a maybe draw nothing', () => {
 
 test('a bench or a corner seat where there is floor for it', () => {
   const left = draw('shower', '5 by 3', 'a bench on the left'); assert.ok(has(left, /bench seat/)); assert.match(told(left), /Bench along the left wall\. \|.*the bench 15 in deep and 18 in high/);
-  assert.match(told(draw('shower', '8 by 5', 'a bench along the back wall 16 inches deep')), /Bench along the back wall\. \|.*the bench 18 in high/);
+  assert.match(told(draw('shower', '8 by 5', 'a bench along the back wall 16 inches deep')), /Bench along the back wall, 16 in deep\. \|.*the bench 18 in high/);
   const corner = draw('shower', '4 by 3', 'a corner seat and a niche'); assert.ok(has(corner, /corner seat, top/)); assert.equal(niches(corner).length, 1); assert.match(told(corner), /corner seat hung at the left end/);
   const small = draw('shower', '3 by 3', 'with a bench'); assert.ok(has(small, /corner seat/) && !has(small, /bench/)); assert.match(told(small), /would leave less than 30 in of floor, so a corner seat is drawn/);
   const teak = draw('shower', '5 by 3', 'a fold-down teak seat'); assert.ok(!has(teak, /seat/)); assert.equal(teak.spoken.length, 1);

@@ -37,7 +37,7 @@ export const MADE_OF = { marble: ['Marble', ['marble']], stone: ['Stone', ['lime
 export type MadeOf = keyof typeof MADE_OF;
 /** Colors taken from a picture: for what stands upright, for the shower floor, and for the other floors, treads or hearth. */
 export type Like = Partial<Record<'wall' | 'pan' | 'floor', { color: string; made?: MadeOf }>>;
-export type Wish = { tone?: Tone; /** Goes before `tone`. */ like?: Like; feel?: Feel; /** Left as they are. */ keep?: Place[]; /** 0 for the first ones, 1 for the next, and so on. */ turn?: number };
+export type Wish = { tone?: Tone; /** Goes before `tone`. */ like?: Like; feel?: Feel; /** Left as they are. */ keep?: Place[]; /** 0 for the first ones, 1 for the next, and so on. */ turn?: number; /** Only a floor is to be tiled: also the small old patterns, which would be too much under tiled walls. */ floorOnly?: boolean };
 
 export type Cand = { p: Product; i: Item; m: Material; kind: TileKind; long: number; wide: number; series: string; /** The name of its color. */ called: string; small: boolean; /** Made for outdoors, so offered only there. */ out: boolean };
 const NOT_FIELD = /\b(deco|trim|cove|bullnose|dimensional|wall accents?|3d)\b/i, FOR_OUT = /\b(paver|outdoors?|abrasive)\b/i;
@@ -87,7 +87,7 @@ const panOf = (aim: Spec['aim'], more: Partial<Spec> = {}): Spec => ({ kinds: [.
 
 type Scheme = {
   id: string; name: string; feels: Feel[]; /** What speaks for it, as one would say it to a client. */ why: string; /** The same where only walls are tiled. */ alone?: [name: string, why: string]; /** The same where a picture asks for another color under foot than on the walls. */ apart?: [name: string, why: string];
-  /** What it is for; a room or shower when left out. */ on?: Setting; /** Its words name the color of the tile that leads, so another color that is asked for has to be near that one too. */ named?: true; /** The same, for a color from a picture only. */ pale?: true; /** Only for a floor up to this (mm²). */ most?: number;
+  /** What it is for; a room or shower when left out. */ on?: Setting; /** Its words name the color of the tile that leads, so another color that is asked for has to be near that one too. */ named?: true; /** The same, for a color from a picture only. */ pale?: true; /** Only for a floor up to this (mm²). */ most?: number; /** Only where `floorOnly` is asked for. */ floorAlone?: true;
   /** Only where the job has one of these to be tiled. */ needs: 'any wall' | 'floor' | 'both'; wall?: Spec; pan?: Spec; /** pan: the tile of the shower floor runs on over the room. */ floor?: Spec | 'pan';
   /** The widest wall is another: the same tile in this pattern, or another color of the same series and size; `turns`: every second riser in the other color. */ main?: { lay: NonNullable<Spec['lay']> } | 'pair' | 'turns'; /** The floor is laid in two colors of one series. */ checker?: boolean;
 };
@@ -118,6 +118,12 @@ const SCHEMES: Scheme[] = [
     wall: { kinds: [...GLAZES, 'limestone'], fits: any(BRICK, LARGE), rather: BRICK, aim: ['#f1eee6', '#e2d9c6'], lay: HALF, grout: 'blend' }, pan: panOf(under), floor: { kinds: ['wood'], fits: PLANK, aim: OAK, lay: { pattern: 'herringbone', turned: 45 }, grout: 'blend' } },
   { id: 'laid-stone', name: 'Stone laid by thirds', feels: ['natural', 'calm'], why: 'Long tile with each row moved by a third, as stone floors are laid. It forgives a room that is not square.', needs: 'floor',
     wall: { kinds: CALM_STONES, fits: LARGE, rather: about(12, 24), aim: ['#e9e4d8', '#dfddd8'], lay: THIRD, grout: 'blend' }, pan: panOf(same), floor: { kinds: [...CALM_STONES, 'slate'], fits: about(12, 24), aim: ['#c9b99a', '#a8a59e', '#77726b'], lay: THIRD, grout: 'soft' } },
+
+  // ---- A floor by itself, indoors ----
+  { floorAlone: true, id: 'old-hexagons', name: 'Small hexagons, as in old houses', feels: ['classic', 'calm'], why: 'Small matte hexagons have lain in entries and bathrooms for a century. The grout draws a fine net, and the many joints give the foot a hold.', needs: 'floor', most: 1.4e7,
+    floor: { kinds: ['plain', 'speckled', 'marble'], fits: x => CHIPS(x) && x.m.shape === 'hexagon' && x.m.finish !== 'gloss', rather: x => x.wide < 2.3, aim: ['#eeede8', '#3c3d40', '#a9aaa7'], lay: GRID, grout: 'soft' } },
+  { floorAlone: true, id: 'checks-turned', name: 'Checkered, on the diagonal', feels: ['classic', 'modern'], why: 'Two colors of one series, turned to stand on their points: the hall of an old house. It makes a narrow room look wider.', needs: 'floor',
+    floor: { kinds: [...STONES, 'concrete'], fits: SQUARES, rather: about(12, 12), aim: ['#eeece7', '#e4d9c4'], lay: { ...GRID, turned: 45 }, grout: 'blend' }, checker: true },
 
   // ---- Out of doors: only floors ----
   { on: 'patio', id: 'patio-pale', named: true, name: 'Pale paving', feels: ['calm', 'modern'], why: 'Large pale tile, joint over joint. It stays cooler under bare feet than a dark floor and carries the lines of the house out into the garden.', needs: 'floor',
@@ -242,7 +248,7 @@ export function* suggest(job: Job, c: Catalog, wish: Wish = {}, count = 4): Gene
   // What the customer picked comes first, each color once; the other designs then go their own way with tile like it.
   const mine = pickedItems(job), chosenBy = mine.size ? candidates(c).filter(x => mine.has(itemKey(x.p, x.i))) : [], had = new Set<string>(), upTo = faces.flatMap(([, s]) => s), under = downs.flatMap(([, s]) => s);
   const takes = (spec: Spec | null | undefined, s: Scheme, surfaces: Surface[]) => !!spec && surfaces.length > 0 && chosenBy.some(x => spec.kinds.includes(x.kind) && spec.fits(x) && keepsWord(s, spec, x) && suits(job, surfaces, x)), forPick = (s: Scheme) => takes(s.wall, s, upTo) || takes(s.pan, s, pan) || takes(s.floor === 'pan' ? s.pan : s.floor, s, under);
-  const able = SCHEMES.filter(s => (s.on ?? 'room') === setting && (s.needs === 'both' ? upright && floor : s.needs === 'floor' ? floor : upright || pan.length && !floor)), tries = able.length * (like ? 3 : 2);
+  const able = SCHEMES.filter(s => (s.on ?? 'room') === setting && (!s.floorAlone || wish.floorOnly) && (s.needs === 'both' ? upright && floor : s.needs === 'floor' ? floor : upright || pan.length && !floor)), tries = able.length * (like ? 3 : 2);
   if (!able.length) return;
   // Those that suit the feeling first, then the others; the next turn goes on where this one ended, and round again with other tile.
   const felt = [...able.filter(s => wish.feel && s.feels.includes(wish.feel)), ...able.filter(s => !wish.feel || !s.feels.includes(wish.feel))], order = chosenBy.length ? [...felt.filter(forPick), ...felt.filter(s => !forPick(s))] : felt, given = (n: number) => ({ n, series: new Set<string>(), schemes: new Set<string>() });

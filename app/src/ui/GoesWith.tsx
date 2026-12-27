@@ -76,7 +76,8 @@ export function GoesWith({ catalog, job, p, i, onEdit, onOpen, onClose }: { cata
     <p role="status" className="hint">{message || (busy && !failed ? 'Looking through the catalog …' : '')}</p>
     {failed && <p className="problem" role="alert">{failed}</p>}
     {round && <>
-      {groups.filter(g => g.all.length).map(g => <section key={g.name} aria-label={g.name}><h3>{g.name}</h3><ul>{g.all.map(m => card(m, place(m.role)))}</ul></section>)}
+      {round.mates.some(m => m.other) && <p className="hint">Cards marked “second set” belong together: another direction for the whole room.</p>}
+      {groups.filter(g => g.all.length).map(g => <section key={g.name} aria-label={g.name}><h3>{g.name}</h3><ul>{g.all.map(m => card(m, m.other ? `${place(m.role)}, second set` : place(m.role)))}</ul></section>)}
       <section aria-label="Metal"><h3>Metal</h3><ul className="metals">{round.metals.map((m, n) => <li key={m.family}><i style={{ background: FAMILY_COLORS[m.family] }} /><div className="words"><small>{n ? 'Or' : 'First'}</small><b>{FAMILIES[m.family]}</b><p>{cap(m.why)}.</p></div></li>)}</ul></section>
       {round.similar.length > 0 && <section aria-label="Similar tile"><h3>Similar tile</h3><ul>{round.similar.map(s => card(s, ''))}</ul></section>}
       {(warn.length > 0 || round.none.length > 0) && <section aria-label="Good to know"><h3>Good to know</h3><ul className="notes">{[...warn, ...round.none].map(w => <li key={w}>{w.replace(/\{"product".*\}/, 'it is sold as a product of its own')}</li>)}</ul></section>}

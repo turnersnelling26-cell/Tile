@@ -116,7 +116,7 @@ export function Start({ home, problem, onOpen, onRate, onScan, onPlan, onWatch }
   /** Six designs are laid: kept like any new job, then shown. */
   const laid = (job: Job) => { if (home) void keep(keepNew(writeJob(job)).then(k => k.id), true).finally(() => setAsking(false)); else onOpen({ job, file: null, saved: false }, true); };
   return <main className="start">
-    {asking && <SessionForm units={units} name={title => name.trim() || free(title)} onDone={laid} onBegin={(title, how) => begin(name.trim() || free(title), how)} onClose={() => setAsking(false)} />}
+    {asking && <SessionForm units={units} name={title => name.trim() || free(title)} onDone={laid} onClose={() => setAsking(false)} />}
     <div className="hero"><TiledWall />
     <header><Mark /><b>Tile</b><span>Tile and stonework studio</span>
       <button onClick={() => onRate(units)}>Rate the designs</button><button onClick={open}><Icon name="file" />Open a job file</button>

@@ -8,7 +8,7 @@ import type { Job, Material, Surface } from './job.ts';
 import { cover } from './lay.ts';
 import { colorKey, hexOf, photographed, tileLookOf, type TileKind } from './looks.ts';
 import { hasFace } from './motifs.ts';
-import { wantedColor } from './nearColor.ts';
+import { plainOff, wantedColor } from './nearColor.ts';
 import { patterned } from './patterned.ts';
 import { itemKey, readPick } from './picks.ts';
 import { asMaterial, materialType, tileSeries, useProduct, type Catalog } from './products.ts';
@@ -27,7 +27,7 @@ export const AT = { shower: 'shower walls', tub: 'walls over a tub', wall: 'dry 
 export type At = keyof typeof AT;
 export type Role = 'pan' | 'floor' | 'niche' | 'curb' | 'wall' | 'trim' | 'edge' | 'grout';
 export type Lead1 = { p: Product; i: Item; /** Null: the app cannot draw it. */ m: Material | null; cand: Cand | null; color: string; /** The color is worked out from its name, not read from its maker's picture. */ guessed: boolean };
-export type Mate = { role: Role; p: Product; i: Item; color: string | null; guessed: boolean; why: string };
+export type Mate = { role: Role; p: Product; i: Item; color: string | null; guessed: boolean; why: string; /** Of the second set, which is another direction for the whole room and no runner-up: its floor, wall and joint belong together. */ other?: true };
 export type Like = { p: Product; i: Item; color: string; guessed: boolean; gap: number; why: string };
 export type Set1 = { lead: Lead1; at: At; similar: Like[]; mates: Mate[]; /** The first, and one other good way. */ metals: [Metal, Metal]; warnings: string[]; none: string[] };
 
@@ -69,8 +69,8 @@ export function wished(c: Catalog, words: string, can: (x: Cand) => boolean): Wi
   const matte = /\bmatte?\b|\bflat\b|\bsatin\b|unglazed/.test(text), gloss = /\bgloss|\bshiny|\bglazed\b|polished/.test(text), motif = PATTERNED.test(text), light = color ? null : /\bdark\b|\bblack\b|charcoal/.test(text) ? 'dark' : /\b(light|pale|bright)\b/.test(text) ? 'pale' : null, maker = [...new Set(c.products.map(p => p.maker))].find(m => text.includes(m.toLowerCase().replace(/ tile$/, '')));
   if (!color && !shapes.length && !kinds.length && !motif && !dims && light === null && !ZELLIGE.test(text)) return null;
   const by = [
-    { on: light !== null, say: light === 'dark' ? 'dark' : 'pale', off: (x: Cand) => { const l = lab(x.m.color)[0]; return 1.2 * Math.max(0, light === 'dark' ? l - 38 : 82 - l); }, far: 12 }, { on: !!color, say: color?.said || color?.color || '', off: (x: Cand) => seen(color!.color, x.m.color) + (guessedOf(x.p, x.i) ? 9 : 0), far: 24 }, { on: shapes.length > 0, say: shapes.map(([r]) => r.exec(text)![0]).join(' and '), off: (x: Cand) => shapes.some(([, f]) => f(x)) ? 0 : 60, far: 1 },
-    { on: kinds.length > 0, say: kinds.map(([r]) => r.exec(text)![0]).join(' and '), off: (x: Cand) => (!motif || /cement|concrete|encaustic/i.test(x.p.name)) && kinds.some(([, k]) => k.includes(x.kind)) ? color || !/marble/.test(text) || /calacatta|carrara|statuar|arabescato/i.test(`${x.p.name} ${x.i.name}`) ? 0 : 0.9 : motif ? /cement|concrete|encaustic/i.test(x.p.name) ? 0 : 7 /* patterned porcelain says neither */ : 35, far: 1 }, { on: ZELLIGE.test(text), say: 'zellige', off: (x: Cand) => ZELLIGE.test(x.p.name) ? 0 : x.kind === 'handmade' ? 16 : 40, far: 1 }, { on: motif, say: 'patterned', off: (x: Cand) => x.m.motif ? 0 : 70, far: 1 },
+    { on: light !== null, say: light === 'dark' ? 'dark' : 'pale', off: (x: Cand) => { const l = lab(x.m.color)[0]; return 1.2 * Math.max(0, light === 'dark' ? l - 38 : 82 - l); }, far: 12 }, { on: !!color, say: color?.said || color?.color || '', off: (x: Cand) => (plainOff(color!.color, x.m.color, x.i.name) ?? seen(color!.color, x.m.color)) + (guessedOf(x.p, x.i) ? 9 : 0), far: 24 }, { on: shapes.length > 0, say: shapes.map(([r]) => r.exec(text)![0]).join(' and '), off: (x: Cand) => shapes.some(([, f]) => f(x)) ? 0 : 60, far: 1 },
+    { on: kinds.length > 0, say: kinds.map(([r]) => r.exec(text)![0]).join(' and '), off: (x: Cand) => (!motif || /cement|concrete|encaustic/i.test(x.p.name)) && kinds.some(([, k]) => k.includes(x.kind)) ? color || !/marble/.test(text) || /calacatta|carrara|statuar|arabescato/i.test(`${x.p.name} ${x.i.name}`) ? 0 : 0.9 : motif ? /cement|concrete|encaustic/i.test(x.p.name) ? 0 : 7 /* patterned porcelain says neither */ : 35, far: 1 }, { on: ZELLIGE.test(text), say: 'zellige', off: (x: Cand) => ZELLIGE.test(x.p.name) ? 0 : x.kind === 'handmade' ? 22 : 40, far: 1 }, { on: motif, say: 'patterned', off: (x: Cand) => x.m.motif ? 0 : 70, far: 1 },
     { on: !!dims, say: dims?.join(' x ') ?? '', off: (x: Cand) => 22 * (Math.abs(Math.log(x.wide / dims![0])) + Math.abs(Math.log(x.long / dims![1]))), far: 9 }, { on: matte !== gloss, say: matte ? 'matte' : 'glossy', off: (x: Cand) => (x.m.finish === 'gloss') === gloss ? 0 : 14, far: 1 },
     { on: !!maker, say: maker ?? '', off: (x: Cand) => x.p.maker === maker ? 0 : 50, far: 1 },
   ].filter(t => t.on);
@@ -144,6 +144,55 @@ function accentOf(c: Catalog, lead: Lead1, on: { job: Job; at: Surface[] }): Can
   return candidates(c).filter(x => x.series === own && colorName(x.i) === colorName(lead.i) && x.m.shape === 'rectangle' && !x.m.laidAs && Math.min(x.wide, x.long) > 0.9 && area(x.m) < area(m) * 0.45 && x.m.finish === m.finish && colorGap(x.m.color, lead.color) < 5 && suits(on.job, on.at, x)).sort((a, b) => area(b.m) - area(a.m))[0] ?? null;
 }
 
+// ---- The second set ----
+type Other = { floor?: Cand; pan?: Cand; wall?: Cand; metal?: Metal; why: { floor: string; pan: string; wall: string } };
+/** The tile nearest to a color that fits, may lie there and is known by its maker's picture. A lively face counts against it: the tile that leads is the one that speaks. */
+function nearest(c: Catalog, want: string, far: number, on: { job: Job; at: Surface[] }, fits: (x: Cand) => boolean, more: (x: Cand) => number = () => 0): Cand | null {
+  let best: Cand | null = null, low = Infinity; for (const x of candidates(c)) { if (hasFace(x.m) && !WIDE_FLOOR(x) /* the clouds of stone and concrete are quiet */ || x.m.bumps || x.kind === 'wood' || guessedOf(x.p, x.i) || !fits(x) || seen(want, x.m.color) > far || !suits(on.job, on.at, x)) continue; const n = seen(want, x.m.color) + Math.max(0, spreadOf(x) - 4) * 0.7 + more(x); if (n < low) { low = n; best = x; } } return best;
+}
+/** Another direction, as good as the first: where that sets a warm ground against a color, this one stays in the color; where the first is quiet, this one has a contrast. Null where the catalog has no ground for it. */
+function otherWay(c: Catalog, lead: Lead1, at: At, room: Small, first: { floor?: Mate; pan?: Mate; wall?: Mate; clay: boolean }): Other | null {
+  const [l, a, b] = lab(lead.color), strong = chroma(lead.color), near = b < -5 && a > b * 0.7 ? 40 : b > 0 && a > -4 ? 28 : 10, neutral = strong < 7 || l > 80 && strong < 12, warm = b > 0 && a > -4, floorLead = at === 'floor' || at === 'shower floor', tone = (light: number, much: number) => { const by = Math.min(1, much / Math.max(1, strong)); return hexOf([light, a * by, b * by]); };
+  const far = (x: Cand | null, m: Mate | undefined, least: number) => x && (!m?.color || seen(x.m.color, m.color) > least) ? x : null, matte = (x: Cand) => x.m.finish !== 'gloss', inTone = (x: Cand) => !fight(lead.color, x.m.color) && chroma(x.m.color) > Math.max(5, Math.min(strong, 20) * 0.42) && hueApart(lead.color, x.m.color) < near, turned = (x: Cand) => hueApart(lead.color, x.m.color) * 0.2;
+  const wide = (want: string, most: number, fits: (x: Cand) => boolean = () => true, more?: (x: Cand) => number) => nearest(c, want, most, { job: room.job, at: room.floor }, x => WIDE_FLOOR(x) && matte(x) && !fight(lead.color, x.m.color) && fits(x), more), chip = (want: string, most: number, fits: (x: Cand) => boolean = () => true) => nearest(c, want, most, { job: room.job, at: room.pan }, x => PLAIN_CHIPS(x) && matte(x) && !fight(lead.color, x.m.color) && fits(x), x => (x.m.shape === 'hexagon' ? 0 : 1.5) + Math.hypot(lab(want)[1] - lab(x.m.color)[1], lab(want)[2] - lab(x.m.color)[2]) * 0.6);
+  // Beside glazed tile the second wall is glazed, beside a floor it is a wall tile one likes to look at; tile of another thickness needs a trim where they meet.
+  const upright = (want: string, most: number, fits: (x: Cand) => boolean = () => true, shiny = (lead.m?.finish ?? lead.p.face) === 'gloss', more: (x: Cand) => number = () => 0) => nearest(c, want, most, { job: room.job, at: at === 'wall' ? room.wall : room.wet }, x => x.m.shape === 'rectangle' && !x.small && x.i !== lead.i && !fight(lead.color, x.m.color) && !LIVELY.test(x.p.name.split(',').slice(1).join()) && fits(x), x => ((x.m.finish === 'gloss') === shiny ? 0 : 5) + (x.wide > 6.5 && (floorLead || lead.m?.shape !== 'rectangle' || Math.min(...lead.m.size) < 165) ? 6 : 0) + (!floorLead && x.m.thickness && lead.m?.thickness && Math.abs(x.m.thickness - lead.m.thickness) > 2 ? 4 : 0) + more(x));
+  if (floorLead) {
+    // Under white walls a floor speaks alone; the other way is a pale breath of its own warm color on them. Walls in a middle tone looked dull beside every floor, so there is no other way for a cold or black one.
+    if (lead.m?.motif || !warm || strong < 7) return null; const by = Math.min(1, 14 / strong), wall = far(upright(hexOf([82, a * by, b * by]), 13, x => chroma(x.m.color) > 6 && lab(x.m.color)[0] > 77 && hueApart(lead.color, x.m.color) < 30, true), first.wall, 8); if (!wall) return null;
+    const pan = far(chip(hexOf([82, lab(wall.m.color)[1] * 0.3, 11]), 14, x => lab(x.m.color)[2] > 6 /* beside clay a gray is dirty */), first.pan, 10);
+    return { wall, ...pan && { pan }, why: { floor: '', wall: 'The other way: the walls take up a pale breath of the floor instead of staying white, so the room is softer and all of one color.', pan: 'For the other way: pale like the walls.' } };
+  }
+  const paleWall = () => far(upright('#ede7dc', 11, x => lab(x.m.color)[2] > 2.5 && lab(x.m.color)[1] > -1.5, true), first.wall, 4);
+  // Only where the catalog has the color itself: a floor or wall that leans from green to blue spoils it, and it shows there sooner than within blue. A strong warm color all over smothers, and a darker ground makes a middle green drab: those keep a second ground of stone.
+  if (!neutral && (warm ? strong < 18 : l < 50)) {
+    // Tone on tone: the ground is the color itself, muted, and never blacker than the wall.
+    for (const [light, much] of [[Math.min(62, Math.max(40, l - (l > 55 ? 14 : -4))), 15], [Math.min(70, Math.max(46, l + 6)), 11]]) {
+      const floor = far(wide(tone(light, much), 14, inTone, turned), first.floor, 12); if (!floor) continue;
+      const pan = far(chip(floor.m.color, 15, x => chroma(x.m.color) > 5 && hueApart(lead.color, x.m.color) < Math.max(near, 28) && chroma(x.m.color) < chroma(floor.m.color) + 8.5 /* no brighter than the ground beside it */), first.pan, 10), golden = b > Math.abs(a) * 2.2 /* a middle yellow is mud: its next step is butter */, wall = far(upright(golden ? tone(86, 20) : tone(74, 14), 13, inTone, undefined, x => 2 * turned(x)), first.wall, 7);
+      return { floor, ...pan && { pan }, ...wall && { wall }, why: { floor: `The other way, tone on tone: the floor stays in the color of the wall, only quieter, where the first sets ${first.floor?.color && lab(first.floor.color)[2] > 6 ? 'warm sand' : 'a pale ground'} against it.`, pan: 'For tone on tone: the color goes on under foot.', wall: 'For tone on tone: a middle step of the same color, not a white.' } };
+    }
+  }
+  if (!neutral) return null;
+  if (l < 40) {
+    // Beside black the first ground is warm; the other way is black and white.
+    const floor = far(wide('#eeece6', 9, x => x.kind === 'marble' || x.kind === 'plain'), first.floor, 8), pan = far(chip('#eeece6', 9), first.pan, 8); if (!floor) return null;
+    return { floor, ...pan && { pan }, metal: { family: 'nickel', why: 'silver with black and white, crisp instead of warm' }, why: { floor: 'The other way, black and white: a pale, cool floor, crisp where the first is warm.', pan: 'For black and white: the pale ground goes on.', wall: '' } };
+  }
+  if (l > 80 && !first.clay) {
+    // White on quiet stone, or white on clay. The clay stays out of the shower where nothing small has its color.
+    const floor = far(wide(warm || strong < 5 ? '#b3805f' : '#b89c7c', 17, x => chroma(x.m.color) > 14 && lab(x.m.color)[2] > lab(x.m.color)[1] * 1.15 /* clay, not old rose */), first.floor, 14); if (!floor) return null; const like = chip(floor.m.color, 9), pan = far(like ?? chip('#d9cdb8', 9), first.pan, 9);
+    return { floor, ...pan && { pan }, metal: { family: 'bronze', why: 'dark and warm, with the clay floor' }, why: { floor: 'The other way, a warm contrast: a clay floor under the white, where the first stays pale all over.', pan: like ? 'For the warm contrast: the clay goes on in the shower.' : 'For the warm contrast: sand, between the white and the clay.', wall: '' } };
+  }
+  if (l > 80) {
+    const floor = far(wide(hexOf([84, 1, 7]), 10), first.floor, 14), wall = paleWall(); if (!floor) return null; const pan = far(chip(floor.m.color, 9), first.pan, 9);
+    return { floor, ...pan && { pan }, ...wall && { wall }, why: { floor: 'The other way, pale all over: light stone in place of the clay, so only the shape speaks.', pan: 'For the pale way: the light ground goes on.', wall: 'For the pale way: cream instead of white.' } };
+  }
+  // Stone and gray: the first runs on in one tone, so the other has one dark ground, and light on glazed cream walls.
+  const floor = far(wide(hexOf([Math.max(34, l - 22), Math.max(1, a), Math.max(4, b)]), 13, x => lab(x.m.color)[2] > 1), first.floor, 16); if (!floor) return null; const pan = far(chip(floor.m.color, 11, x => Math.hypot(lab(x.m.color)[1] - lab(floor.m.color)[1], lab(x.m.color)[2] - lab(floor.m.color)[2]) < 3 /* two charcoals, one brown and one cold, miss each other */), first.pan, 10), wall = paleWall();
+  return { floor, ...pan && { pan }, ...wall && { wall }, metal: { family: 'bronze', why: 'takes up the dark floor' }, why: { floor: 'The other way, light on dark: a deep, warm ground under the pale stone, where the first keeps one tone all over.', pan: 'For light on dark: the deep ground goes on.', wall: 'For light on dark: glazed cream, which catches the light that stone swallows.' } };
+}
+
 const WARM = 'Warm and pale like stone: takes the chill off a strong color.';
 const roundish = (m: Material | null) => !!m && m.shape !== 'rectangle';
 /** Everything round one tile. `rules`: those of the job, for its least slip number. */
@@ -169,7 +218,7 @@ export function goesWith(c: Catalog, lead: Lead1, at: At = 'shower', o: { rules?
   // Warm ground under a clear or dark color; which one goes by the wall, or every shower would get the same sand.
   const [sandOf, otherOf] = lab(lead.color)[2] > 5 && lab(lead.color)[1] > 0 ? ['#d8ccba', '#b7a68f'] : lab(lead.color)[1] < -3 && lab(lead.color)[2] > -5 ? ['#cdbfa8', '#e0d7c8'] : ['#d6cab6', '#b9a88f'], warmFirst = strongLead || dark ? ground(sandOf, stony) : null, warmNext = warmFirst ? ground(otherOf, stony, warmFirst.x.series) : null, clayGround = pearl && roundish(lead.m) && at !== 'outdoors' ? ground('#a9714f', ['plain', 'handmade', ...stony]) : null;
   // Beside caramel and clay a middle gray looks cold and like a leftover: there the ground is warm as well.
-  const [, , warmth] = lab(lead.color), cold = (hex: string) => { const [l, , b] = lab(hex); return clayGround ? l < 90 && b < 7 : dark ? l > 45 && l < 85 && b < 4 : l < 82 && (chroma(lead.color) > 20 && warmth > 14 ? b < (l < 76 ? 11 : 8) : warmth > 3 && chroma(lead.color) < 20 && b < -0.5); };
+  const [, , warmth] = lab(lead.color), cold = (hex: string) => { const [l, , b] = lab(hex); return clayGround ? l < 90 && b < 7 : dark ? l > 45 && l < 85 && b < 4 : l < 82 && (chroma(lead.color) > 20 && warmth > 14 ? b < (l < 76 ? 11 : 8) : warmth > 3 && chroma(lead.color) < 20 && b < (warmth > 8 && chroma(lead.color) > 9 && lab(lead.color)[1] > -2 ? 5 : -0.5) /* sand on gray looks dirty */); };
   const good = (y: { x: Cand; off: number } | null) => y?.x && !fight(lead.color, y.x.m.color) && !cold(y.x.m.color) ? y : null;
   // One tile in all its sizes is the surest family: its own small sheet under foot, and the tile itself on the floor.
   const kin = (fits: (x: Cand) => boolean, on: Surface[]) => all.filter(x => x.series === own && fits(x) && colorName(x.i) === colorName(lead.i) && suits(room.job, on, x) && colorGap(x.m.color, lead.color) < 8).sort((a, b) => Number(b.m.dcof !== null) - Number(a.m.dcof !== null))[0];
@@ -183,14 +232,15 @@ export function goesWith(c: Catalog, lead: Lead1, at: At = 'shower', o: { rules?
     const self = lead.cand && WIDE_FLOOR(lead.cand) && suits(room.job, room.floor, lead.cand) ? lead.cand : kin(WIDE_FLOOR, room.floor), deep = good(of(ways[0], 'floor')), calm = good(of(ways[1], 'floor')), light = good(of(ways[2], 'floor'));
     const stone = self ? null : warmFirst, next = self ? null : clayGround ? ground('#d3c6b2', stony) : warmNext, at0 = (y: { x: Cand } | null) => !!y && !!panLike({ role: 'floor', p: y.x.p, i: y.x.i, color: y.x.m.color, guessed: false, why: '' });
     if (self) add('floor', self, self.m.color, self === lead.cand ? 'The same tile runs on over the floor.' : 'The same tile in a floor size.');
-    const quiet = lab(lead.color)[0] > 80 ? light ?? calm : calm ?? deep ?? light, /* the ground that has a shower floor to go with it comes first */ first = clayGround ?? (stone && at0(stone) ? stone : quiet); if (first && !(self && colorGap(self.m.color, first.x.m.color) < 12)) add('floor', first.x, first.x.m.color, first === clayGround ? 'Clay under white: warm, and it takes up the clay of the joints.' : first === stone ? WARM : 'A quiet ground with a breath of the wall in it.');
-    if (!self) { const second = [next, first === stone ? quiet : stone, deep, light].find(y => y && first && colorGap(y.x.m.color, first.x.m.color) > (y === next ? 6 : 12)) ?? (first ? null : stone); if (second) add('floor', second.x, second.x.m.color, second === next ? `Another warm ground, ${lab(second.x.m.color)[0] > lab(first!.x.m.color)[0] ? 'paler' : 'deeper'}.` : second === stone ? WARM : second === quiet ? 'A quiet ground with a breath of the wall in it.' : second === deep ? 'Darker and grounded, for more depth.' : 'Paler, for a small room.'); }
+    const soft = pearl && !clayGround ? ground(hexOf([86, lab(lead.color)[1] * 0.6, lab(lead.color)[2] + 1.5]), ['marble', ...stony]) : null, tintOff = (x: Cand) => Math.hypot(lab(x.m.color)[1] - lab(lead.color)[1], lab(x.m.color)[2] - lab(lead.color)[2]), palest = light ?? calm, /* a greenish or bluish white under a warm one looks dirty */ quiet = lab(lead.color)[0] > 80 ? soft && (!palest || tintOff(palest.x) > 2 && tintOff(soft.x) < tintOff(palest.x)) ? soft : palest : calm ?? deep ?? light, /* the ground that has a shower floor to go with it comes first */ first = clayGround ?? (stone && at0(stone) ? stone : quiet); if (first && !(self && colorGap(self.m.color, first.x.m.color) < 12)) add('floor', first.x, first.x.m.color, first === clayGround ? 'Clay under white: warm, and it takes up the clay of the joints.' : first === stone ? WARM : 'A quiet ground with a breath of the wall in it.');
+    if (!self) { const second = [next, first === stone ? quiet : stone, deep, light].find(y => y && first && colorGap(y.x.m.color, first.x.m.color) > (y === next ? 6 : 12)) ?? (first ? null : stone); if (second) add('floor', second.x, second.x.m.color, second === next ? lab(second.x.m.color)[0] > lab(first!.x.m.color)[0] ? 'The other way, paler: a lighter stone, so the room is more open.' : 'The other way, deeper: a darker stone, so the room is more grounded.' : second === stone ? WARM : second === quiet ? 'A quiet ground with a breath of the wall in it.' : second === deep ? 'Darker and grounded, for more depth.' : 'Paler, for a small room.'); }
     // Pale stone from wall to wall looks flat: one darker ground gives the room its depth.
     if (self && !mates.some(m => m.role === 'floor' && m.i !== self.i)) { const under = [deep, calm].find(y => y && colorGap(y.x.m.color, self.m.color) > 14); if (under) { add('floor', under.x, under.x.m.color, 'Darker, so pale walls do not look flat.'); if (pearl && self.kind === 'marble') mates.unshift(mates.pop()!); } }
   }
   if (at === 'floor') {
     const same = kin(x => CHIPS(x) && PLAIN_CHIPS(x), room.pan), self = lead.cand && CHIPS(lead.cand) && suits(room.job, room.pan, lead.cand) ? lead.cand : null, deep = good(of(ways[0], 'pan')), close = !!deep && deep.off < 8 && !guessedOf(deep.x.p, deep.x.i) /* nearly the same is worse than clearly another */, y = close ? deep : good(of(ways[2], 'pan'));
     if (self) add('pan', self, self.m.color, 'The floor runs on into the shower.'); else if (same) add('pan', same, same.m.color, 'The same tile in its own small sheet.'); else if (y) add('pan', y.x, y.x.m.color, close ? 'In the color of the floor, so it runs on into the shower.' : 'Pale like the walls: nothing in the color of the floor may lie there, and nearly the same would look like a mistake.');
+    else { const pale = nearest(c, '#e6e1d8', 12, { job: room.job, at: room.pan }, x => PLAIN_CHIPS(x) && x.m.finish !== 'gloss'); if (pale) add('pan', pale, pale.m.color, 'Pale like the walls: nothing in the color of the floor may lie there.'); }
   }
   if (wet && at !== 'shower floor') {
     const same = kin(x => CHIPS(x) && PLAIN_CHIPS(x), room.pan), deep = good(of(ways[0], 'pan')), light = good(of(ways[2], 'pan')), close = !!deep && deep.off < 8 && chroma(deep.x.m.color) < chroma(lead.color) + 5 /* a brighter blue under navy is another blue */, base = mates.find(m => m.role === 'floor' && m.p !== lead.p && `${m.p.maker}/${tileSeries(m.p)}` !== own), under = base && panLike(base), calm = under ?? good(of(ways[1], 'pan'));
@@ -205,7 +255,7 @@ export function goesWith(c: Catalog, lead: Lead1, at: At = 'shower', o: { rules?
   }
   const second = at === 'outdoors' ? null : quietWall(c, lead, { job: room.job, at: at === 'wall' ? room.wall : room.wet });
   if (second) add('wall', second.x, second.x.m.color, floorLead ? 'Pale and plain in the same family, so the floor speaks.' : second.same ? 'The plain, paler tile of the same series: lets one wall speak.' : 'Pale and plain in the same family, for the walls that step back.');
-  const third = floorLead && second ? quietWall(c, lead, { job: room.job, at: room.wet }, second.x) : null; if (third) add('wall', third.x, third.x.m.color, 'Another one, from another series.');
+  const third = floorLead && second ? quietWall(c, lead, { job: room.job, at: room.wet }, second.x) : null; if (third) add('wall', third.x, third.x.m.color, 'Another white, from another series: the same direction, for another touch of light and size.');
   if (!second && at !== 'outdoors') none.push('No quiet wall tile in this family.');
   if (at === 'shower' || at === 'tub') {
     add('niche', lead, lead.color, 'The wall tile runs on into it: the calmest niche.');
@@ -238,8 +288,21 @@ export function goesWith(c: Catalog, lead: Lead1, at: At = 'shower', o: { rules?
     if (clayGround) mates.push(...mates.splice(mates.findIndex(m => m.role === 'grout'), 1)); } // with the clay floor the clay joint comes first: the two belong together
   else if (shaped && blend && blend.i !== first?.i) add('grout', blend, blend.i.color, 'Blends in, for one calm surface.');
 
+  // The second of each place together is one other direction. What was a runner-up before goes; the same tile in another size stays the surest family and is no runner-up.
+  if (at !== 'outdoors') {
+    const firstOf = (r: Role) => mates.find(m => m.role === r), other = otherWay(c, lead, at, room, { floor: firstOf('floor'), pan: firstOf('pan'), wall: firstOf('wall'), clay: !!clayGround });
+    if (other) for (const role of ['floor', 'pan', 'wall'] as const) {
+      const x = other[role]; if (!x || role === 'pan' && !(wet && at !== 'shower floor' || at === 'floor')) continue;
+      const [top, ...rest] = mates.filter(m => m.role === role); mates.splice(0, mates.length, ...mates.filter(m => !rest.includes(m) || m.i === lead.i && m !== top)); if (x.i === top?.i) continue;
+      mates.push({ role, p: x.p, i: x.i, color: x.m.color, guessed: false, why: other.why[role], other: true });
+    }
+    // The shower floor goes with the ground it lies beside, in the second set too.
+    if (!other && at === 'shower') { const [f1, f2] = mates.filter(m => m.role === 'floor'), [p1, p2] = mates.filter(m => m.role === 'pan'), like = f2 && f2.i !== lead.i && f1.i !== lead.i ? panLike(f2) : null; if (like && p1 && !p2 && colorGap(p1.color!, like.x.m.color) > 6) add('pan', like.x, like.x.m.color, 'With the other bathroom floor, in its color.'); }
+    if (other?.metal && other.metal.family !== metals[0].family) { metals[1] = other.metal; }
+  }
+
   warnings.push(...against(c, lead, room, at));
-  const near = second && lead.m && Math.abs(second.x.m.thickness - lead.m.thickness); if (near && near > 2 && second!.x.m.thickness && lead.m!.thickness) warnings.push(`The second wall tile is ${near.toFixed(0)} mm ${second!.x.m.thickness > lead.m!.thickness ? 'thicker' : 'thinner'}: keep them on separate walls or level them with a trim.`);
+  if (!floorLead && lead.m?.thickness) for (const [n, m] of mates.filter(m => m.role === 'wall').entries()) { const thick = by.get(itemKey(m.p, m.i))?.m.thickness ?? 0, near = Math.abs(thick - lead.m.thickness); if (thick && near > 2) warnings.push(`${n ? 'The other second wall tile' : 'The second wall tile'} is ${near.toFixed(0)} mm ${thick > lead.m.thickness ? 'thicker' : 'thinner'}: keep them on separate walls or level them with a trim.`); }
   return { lead, at, similar: similarTo(c, lead, { job: room.job, at: here }, o.similar ?? 4), mates, metals, warnings, none };
 }
 

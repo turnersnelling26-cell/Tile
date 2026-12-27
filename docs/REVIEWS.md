@@ -2,6 +2,28 @@
 
 What was looked at with fresh eyes, from which side, and what came of it. Newest first.
 
+## 2026-12-27, evening: a fourth session, second sets again, side walls, customers' words
+
+**A whole session by a fresh AI**, with another AI as the customer (old blue and white pottery, shower 5 x 3 ft). Six designs after 20 seconds and 2 calls, second round after 7 1/2 minutes and 67 calls, approval page and the paper after 12 1/2 minutes and about 140 calls. No person has judged it.
+
+| | Grades |
+|---|---|
+| First round, as `first_round` laid it | 7 6 2 6 3 4 (mean 4.7) |
+| Second round: four made with the tools' own suggestions, two by hand | 6 5 3 7, and 7 4 |
+| The chosen one, refined by hand (one row of stars, bench, bar) | 8, “I'd sign”, if the white is really cream |
+
+None was wanted unchanged. “No pale blue seat that matches nothing” was read as “no blue” at all, and the next round came in clay. “A bench along the right wall, 15 in deep” became a corner seat. Two of six were green for a blue and white wish. Picture: `.autopilot/night/session-old-blue-and-white-star-band-bench.jpg`.
+
+**Second sets of `goes_with`, judged blind, new against old:** eight picks, 4 of 8 (mean 6.1 against 6.0, fit to show 4 against 2); eight other picks, 3 of 8 (5.6 against 6.0, fit to show 2 against 5). That is **no improvement one can prove**. The rules were changed again after it and not judged.
+
+**The first round reworked again**, looked at by us only: joints near the tone of deep tile, real green, “calm and warm” in sand and white where five of six had been blue or green. Narrow cuts: green star 33 to 13, pickets 70 to 16 (now scales), but the green wall beside a Riad pick 6 to 21. Still loud: terracotta, orange joints round a white star. `.autopilot/night/first-round-calm-warm-tub-now.jpg`, `first-round-blue-and-white-now.jpg`.
+
+**Side walls in the quick picture**, measured as color distance from the back wall: emerald 33 to 3, white on the left 11 to 1, herringbone below 20 to 4. The upper right of green herringbone (10 to 17) and fish scale (9 to 20) is **further off** than before: green now, but dark. `.autopilot/night/side-walls-before-top-after-bottom.jpg` (grouts and design D differ for other reasons). Seen by us only.
+
+**Briefs as customers say them:** 85 written by an AI; sizes read rightly 85 as sizes and 84 as words alone (39 and 8 before). The rules were mended on these same briefs; of the last 14, 10 were right at first reading.
+
+**Six designs for floors, entries, patios, steps and fireplaces** were looked at by us only.
+
 ## 2026-12-27, afternoon: what goes with one tile, and the second round
 
 **What goes with it, judged blind.** Another AI with the owner's scale got pairs of sheets without names: the first suggestions of `goes_with` against those `carry_idea` gives with `deep` alone. For eight tiles the new ones won 7 and tied 1; after changes, on the **same** eight tiles, 8 of 8, which is weak proof, since they were tuned on those. The second suggestions were good enough to show for only 2 and 3 of the 8. Outdoors was not judged. No person has judged any of it. Pictures: `.autopilot/night/what-goes-with-a-sage-picket.png`, `goes-with-white-star-new-left-old-right.jpg`.

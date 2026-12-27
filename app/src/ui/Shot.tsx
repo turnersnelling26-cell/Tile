@@ -49,7 +49,7 @@ export default function Shot() {
         if (half) { const old = Object.assign(new Image(), { src: view!.before! }); Object.assign(old.style, { position: 'absolute', left: '0', top: '0', width: `${half}px`, height: `${ask.height}px`, objectFit: 'cover' }); await old.decode(); box.current!.append(old); }
         box.current!.append(canvas);
         let wrong: Error | null = null;
-        live.current = new LiveView(canvas, e => { wrong = e; });
+        live.current = new LiveView(canvas, e => { wrong = e; }, true);
         live.current.look(look);
         const failed = await live.current.show(job, true) ?? [];
         await settled(canvas);

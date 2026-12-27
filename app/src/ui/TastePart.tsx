@@ -37,7 +37,7 @@ export function TastePart({ jobs }: { jobs: Listed[] }) {
       {told === null ? <p className="hint">Reading the jobs.</p> : !told.length ? <p>Nobody has answered yet. Open a job with several designs, press <b>Show the customer</b>, and let them say love, maybe or no.</p>
         : <><p className="hint">{plural(used.reduce((n, t) => n + t.tastes.length, 0), 'answer')} from {plural(used.length, 'job')} in use.{used.length < 5 ? ' That is little to go by: they are hints, and each new customer’s own words come first.' : ''}</p>
           <ul className="told">{told.map(t => { const left = learn.forgotten.includes(t.id); return <li key={t.id} className={left ? 'left' : ''}><div><b>{t.name}</b><button aria-label={left ? `Use the answers of ${t.name} again` : `Leave out the answers of ${t.name}`} onClick={() => out(t.id, !left)}>{left ? 'Use again' : 'Leave out'}</button></div>
-            {!left && <ul>{t.tastes.map(x => <li key={x.id}><b>{WORDS[x.answer!]}</b><span>{x.look}<small>{TASTE_KINDS[x.kind]}{x.note ? `; ${x.note}` : ''}</small></span></li>)}</ul>}</li>; })}</ul></>}
+            {!left && <ul>{t.tastes.map(x => <li key={x.id}><b>{WORDS[x.answer!]}</b><span>{x.look}<small>{TASTE_KINDS[x.kind]}{x.note ? `; ${x.note}` : ''}</small>{x.step && <small>Made from one they {x.step.was === 'no' ? 'refused' : x.step.was === 'maybe' ? 'might take' : 'loved'}, with {x.step.changed}</small>}</span></li>)}</ul>}</li>; })}</ul></>}
       <p className="hint">It also knows {plural(OWNER_TASTE.length, 'design')} that a tile seller graded in December 2026.</p>
     </div>}
   </section>;

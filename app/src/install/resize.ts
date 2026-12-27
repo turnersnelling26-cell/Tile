@@ -2,13 +2,19 @@
 // what lies nearer stays (tape.ts has the stretch). Here is what a drawn space needs besides: finding it without a scan, a pan whose slopes still meet at the drain, and the room it stands in.
 import { designJob } from '../core/choices.ts';
 import { misfits, refitted } from '../core/artSize.ts';
-import { crossesItself, type Point } from '../core/geometry.ts';
-import { isDrawing, type Job, type Layer, type Surface } from '../core/job.ts';
+import { facesOf } from '../core/fitted.ts';
+import { bounds, crossesItself, intersect, poly, ringArea, type Point } from '../core/geometry.ts';
+import { isDrawing, type FieldLayer, type Job, type Layer, type Recipe, type Surface, type Thing } from '../core/job.ts';
+import { onCounter, startsFor } from '../core/outlets.ts';
+import { tryAt } from '../core/checks.ts';
+import { cutAt, repeatOf } from '../core/place.ts';
+import { repaint } from '../core/repaint.ts';
 import { meetings } from '../core/sides.ts';
 import { isCeiling, surfaceProblems, toRoom, type Vec3 } from '../core/surface.ts';
 import { facesOut } from '../core/tearout.ts';
-import { backOf, HANGS } from '../core/things.ts';
-import { formatLength, tidy } from '../core/units.ts';
+import { addBench, benchBack, benchesIn, takeBench } from '../core/seats.ts';
+import { backOf, HANGS, onSurface } from '../core/things.ts';
+import { formatLength, inches, tidy } from '../core/units.ts';
 import { grouped } from '../core/words.ts';
 import { pairOf } from './refit.ts';
 import { OUT, planeOf, pull, tape, type Box, type BoxSide } from './tape.ts';
@@ -20,6 +26,8 @@ const WALL = 300;
 export type SpaceSize = Box & {
   /** What its surfaces have in front of their names. */ name: string; /** How the space is turned in the room. */ turnDeg: number;
   /** How far the curb stands out in front of the depth (mm), 0 without one. */ curb: number; /** Sizes that can be set. */ can: ('width' | 'depth' | 'height')[];
+  /** A backsplash: `width` is along the counter on the wall `of`, `height` that of its tile over the counter, and `depth` is 0. */
+  splash?: { of: string; /** The counter over the floor. */ counter: number; /** How high the tile goes behind the range, where that is higher. */ raised: number | null; /** Which end moves when nobody says: the free one. */ moves: 'left' | 'right'; /** Its other walls, round the corner; each is a space by its own id. */ others: { id: string; name: string; width: number }[] };
 };
 type Moves = { width: 'left' | 'right'; depth: 'front' | 'back' };
 export type NewSize = { width?: number; depth?: number; /** To the outside of the curb, in place of `depth`. */ depthWithCurb?: number; height?: number; moves?: Partial<Moves> };
@@ -50,10 +58,183 @@ function sized(name: string, own: Surface[]): SpaceSize | string {
 }
 /** The space a surface belongs to, by its name, as the list of surfaces shows it; `id` may be that name too. A string says why it has no sizes to set. */
 export function spaceAt(job: Job, id: string): SpaceSize | string {
+  const splash = splashAt(job, id); if (splash) return splash;
   const all = grouped(job.surfaces).filter(g => g.title), g = all.find(g => g.items.some(x => x.item.id === id)) ?? all.find(g => g.title.toLowerCase() === id.toLowerCase());
-  return g ? sized(g.title, g.items.map(x => x.item)) : `“${id}” is not part of a whole space.`;
+  if (g) { const own = sized(g.title, g.items.map(x => x.item)), bare = typeof own === 'string' ? unbenched(job, g.items.map(x => x.item.id)) : null, free = bare && grouped(bare.surfaces).find(x => x.title === g.title); return free ? sized(g.title, free.items.map(x => x.item)) : own; }
+  return `“${id}” is not part of a whole space.`;
 }
-export const spacesIn = (job: Job): SpaceSize[] => grouped(job.surfaces).flatMap(g => { const s = g.title ? sized(g.title, g.items.map(x => x.item)) : ''; return typeof s === 'string' ? [] : [s]; });
+/** The job without the benches of a space, or null without any. A bench that was put in later cuts the slopes of the floor, so sizes are read and set without it. */
+function unbenched(job: Job, ids: string[]): Job | null {
+  let next: Job | null = null; for (const b of benchesIn(job)) if (ids.includes(b.wall.id)) try { next = takeBench(next ?? job, b.ids[0]).job; } catch { return null; }
+  return next;
+}
+export const spacesIn = (job: Job): SpaceSize[] => [...grouped(job.surfaces).flatMap(g => { if (g.items.some(x => splashWall(job, x.item))) return []; const s = g.title ? spaceAt(job, g.items[0].item.id) : ''; return typeof s === 'string' ? [] : [s]; }), ...splashes(job).map(walls => splashAt(job, walls[0].id)!)];
+
+// ---- A backsplash: walls that stand on a counter ----
+const splashWall = (job: Job, s: Surface): boolean => onCounter(s) && upright(s) && !/\b(?:tub|shower|bath)\b/i.test(s.name) && !job.scans?.some(x => x.surfaces.includes(s.id));
+const spanX = (s: Surface): [number, number] => { const x = s.outline.map(p => p[0]); return [least(x), most(x)]; };
+/** Where the tile ends at both ends of a wall, or null where that is not one level line. */
+function topOf(s: Surface): number | null {
+  const [x0, x1] = spanX(s), at = (x: number) => most(s.outline.filter(p => Math.abs(p[0] - x) < NEAR).map(p => p[1])), a = at(x0); return Math.abs(a - at(x1)) < NEAR ? a : null;
+}
+/** Every backsplash of the job with its walls, the main one first: walls on one counter that meet in a corner. */
+function splashes(job: Job): Surface[][] {
+  const left = job.surfaces.filter(s => splashWall(job, s)), out: Surface[][] = []; if (!left.length) return out;
+  const pairs = left.length > 1 ? meetings(job).map(m => [m.one.surface.id, m.other.surface.id]) : [];
+  while (left.length) {
+    const own = [left.shift()!]; for (let i = 0; i < own.length; i++) for (const s of [...left]) if (pairs.some(p => p.includes(own[i].id) && p.includes(s.id))) { own.push(s); left.splice(left.indexOf(s), 1); }
+    const wide = (s: Surface) => (/\bback wall$/i.test(s.name) ? 1e6 : 0) + spanX(s)[1] - spanX(s)[0]; out.push(own.sort((a, b) => wide(b) - wide(a)));
+  }
+  return out;
+}
+function splashAt(job: Job, id: string): SpaceSize | null {
+  const title = (s: Surface) => s.name.replace(/[ ,]+(?:back |left |right )?wall$/i, ''), walls = splashes(job).find(w => w.some(s => s.id === id)) ?? splashes(job).find(w => title(w[0]).toLowerCase() === id.toLowerCase()) ?? splashes(job).find(w => w.some(s => s.name.toLowerCase() === id.toLowerCase())); if (!walls) return null;
+  const s = walls.find(w => w.id === id || w.name.toLowerCase() === id.toLowerCase()) ?? walls[0], [x0, x1] = spanX(s), top = topOf(s), high = most(s.outline.map(p => p[1])), o = toRoom(s, [x0, 0]), ends = [x0, x1].map(x => walls.some(w => w !== s && w.outline.some(p => { const q = toRoom(w, p), e = toRoom(s, [x, 0]); return Math.hypot(q[0] - e[0], q[1] - e[1]) < 5; })));
+  return { name: s === walls[0] ? title(s) : s.name, turnDeg: s.place.turnDeg, surfaces: [s, ...walls.filter(w => w !== s)].map(w => w.id), at: { x: o[0], y: o[1], z: s.place.z }, width: x1 - x0, depth: 0, height: top ?? high, curb: 0, can: ['width', ...top !== null && walls.every(w => { const t = topOf(w); return t !== null && Math.abs(t + w.place.z - top - s.place.z) < NEAR; }) ? ['height' as const] : []],
+    splash: { of: s.id, counter: s.place.z, raised: top !== null && high > top + NEAR ? high : null, moves: ends[1] && !ends[0] ? 'left' : 'right', others: walls.filter(w => w !== s).map(w => ({ id: w.id, name: w.name, width: spanX(w)[1] - spanX(w)[0] })) } };
+}
+
+/** mm: how far out from the wall what stands there belongs to it, such as a counter and what is on it; how near two edges are the same; and how high over the counter wall cabinets are still hung, which is our own choice. */
+const DEEP = 1000, EDGE = 40, /** How far from the wall the floor may end at cabinets. */ TOE = inches(30), HUNG = [inches(12), inches(24)];
+const LONG = new Set<Thing['kind']>(['wall-cabinets', 'base-cabinets', 'box', 'shelf']), STANDS_AT = new Set<Thing['kind']>(['range', 'hood', 'sink']);
+/** What stays together when a wall gets longer: a range with its hood and the higher tile behind it, a window with the sink below. */
+type Block = { x0: number; x1: number; go: number; middle: boolean; name: string };
+
+function resizedSplash(job: Job, box: SpaceSize, want: NewSize, side: 'left' | 'right'): { job: Job; notes: string[] } {
+  const notes: string[] = [], len = (n: number) => formatLength(n, job.units); let next = job;
+  if (want.width !== undefined && Math.abs(want.width - box.width) > 0.01) next = longer(next, box, want.width - box.width, side, notes);
+  if (want.height !== undefined && Math.abs(want.height - box.height) > 0.01) next = higher(next, splashAt(next, box.splash!.of)!, want.height, notes);
+  if (next === job) return { job, notes };
+  const old = new Map(job.surfaces.map(s => [s.id, s])), bad = next.surfaces.flatMap(s => { const o = old.get(s.id)!, had = new Set(surfaceProblems(o)); return s === o ? [] : [...surfaceProblems(s).filter(p => !had.has(p)), ...crossesItself(s.outline) ? ['its outline would cross itself'] : []].map(p => `${s.name}: ${p}`); });
+  if (bad.length) throw new Error(`At ${want.width !== undefined ? len(want.width) : len(want.height!)} something no longer fits. ${bad.join(' ')} Move or change that first.`);
+  next = { ...next, layers: centered(job, next, notes) };
+  const had = new Set(misfits(job).map(m => m.layer.id)); if (misfits(next).some(m => !had.has(m.layer.id))) { const art = refitted(next); next = art.job; notes.push(...art.notes); }
+  const walls = box.surfaces.filter(id => JSON.stringify([old.get(id)!.outline, old.get(id)!.openings]) !== JSON.stringify([next.surfaces.find(s => s.id === id)!.outline, next.surfaces.find(s => s.id === id)!.openings]));
+  // Where the new size brings narrow pieces, the tile starts where lay_tile would start it. A composed wall keeps its middle, for the figure that may stand there.
+  for (const l of next.layers) {
+    if (l.type !== 'field' || l.region || !walls.includes(l.surface) || job.composed?.some(r => [...r.surfaces, ...r.along ?? []].includes(l.surface)) || next.layers.some(x => x !== l && x.surface === l.surface && x.type === 'field')) continue;
+    const before = job.layers.find(x => x.id === l.id) as FieldLayer, was = tryAt(job, before)({ name: '', origin: before.origin }).narrow, now = tryAt(next, l)({ name: '', origin: l.origin }).narrow; if (now <= was) continue;
+    const best = startsFor(next, l)[0]; if (best.narrow >= now) continue;
+    next = { ...next, layers: next.layers.map(x => x === l ? { ...l, origin: best.origin } : x) }; notes.push(`The start of ${l.name} on ${old.get(l.surface)!.name} was chosen anew (${best.name}), because the new size left ${now} narrow pieces there; now ${best.narrow || 'none'}.`);
+  }
+  // The back of a niche has its joints behind those of the wall: it goes as far as the tile of the wall went past the niche.
+  for (const id of walls) {
+    const s = old.get(id)!, now = next.surfaces.find(x => x.id === id)!, field = (j: Job, on: string) => j.layers.find((l): l is FieldLayer => l.type === 'field' && l.surface === on && !l.region), a = field(job, id), b = field(next, id); if (!a || !b) continue;
+    for (const o of s.openings) { const to = now.openings.find(x => x.id === o.id), back = facesOf(job, id, o.id).find(f => { const p = old.get(f)!.place; return Math.abs(p.tiltDeg - s.place.tiltDeg) < 1 && turnApart(p.turnDeg, s.place.turnDeg) < 1; }), l = back && field(next, back); if (!to || !l || l.material !== a.material) continue; const by = [0, 1].map(i => b.origin[i] - a.origin[i] - to.outline[0][i] + o.outline[0][i]); if (Math.max(...by.map(Math.abs)) > 0.1) next = { ...next, layers: next.layers.map(x => x === l ? { ...l, origin: [tidy(l.origin[0] + by[0]), tidy(l.origin[1] + by[1])] } : x) }; }
+  }
+  const drawn = stretched(job, next, walls), color = repaint(job, drawn.job, walls, null, true); notes.push(...color.said);
+  const counted = job.composed?.some(r => r.surfaces.some(id => walls.includes(id)) && (r.shapes || /\b[xy]\b/.test(JSON.stringify([r.paint.map(p => [p.where, p.tone]), r.turn?.map(p => [p.where, p.turn])]))));
+  if (color.said.length && counted) notes.push(drawn.shapes ? 'Lines of the composition that run along the wall were stretched with it, and its figures moved along with the middle. LOOK at it: a number written into its formulas still counts from the left end of the wall.' : 'LOOK at it: numbers in its formulas still count from the left end of the wall, so a figure in the middle may need compose with new ones.');
+  return { job: color.job, notes };
+}
+
+/** The lines and figures of what is composed over one of these walls alone, for its new size. */
+function stretched(was: Job, job: Job, walls: string[]): { job: Job; shapes: boolean } {
+  let shapes = false; const size = (j: Job, id: string) => { const b = bounds([j.surfaces.find(s => s.id === id)!.outline]); return [b.x1 - b.x0, b.y1 - b.y0]; };
+  const composed = job.composed?.map((r): Recipe => {
+    if (r.surfaces.length !== 1 || !walls.includes(r.surfaces[0]) || !r.shapes) return r;
+    const [w, h] = size(was, r.surfaces[0]), [W, H] = size(job, r.surfaces[0]); shapes = true;
+    return { ...r, shapes: Object.fromEntries(Object.entries(r.shapes).map(([k, s]) => {
+      const p = s.line ?? s.area ?? [], x = p.map(q => q[0]), y = p.map(q => q[1]), along = s.line && (most(x) - least(x)) * r.unit > w * 0.6, up = along && most(y) * r.unit < h * 1.5, to = (q: Point): Point => along ? [tidy(q[0] * W / w), up ? tidy(q[1] * H / h) : q[1]] : [tidy(q[0] + (W - w) / 2 / r.unit), q[1]];
+      return [k, { ...s, ...s.line ? { line: s.line.map(to) } : {}, ...s.area ? { area: s.area.map(to) } : {} }];
+    })) };
+  });
+  return { job: composed ? { ...job, composed } : job, shapes };
+}
+
+const turnApart = (a: number, b: number) => Math.abs(((a - b) % 360 + 540) % 360 - 180);
+/** The things that stand or hang at a wall, with their place on it: from, to, and the height of their foot. */
+function atWall(job: Job, s: Surface, others: Surface[]): { t: Thing; x0: number; x1: number; foot: number; along: boolean }[] {
+  const spot = (w: Surface, t: Thing) => { const back = backOf(t), q = [0, t.size[0]].flatMap(x => [0, t.size[1]].map(y => onSurface(w, toRoom(back, [x, 0], y)))), x = q.map(p => p[0]), out = q.map(p => p[2]), [a, b] = spanX(w); return { x0: least(x), x1: most(x), foot: q[0][1], off: least(out), along: turnApart(t.turnDeg, w.place.turnDeg) < 1, on: most(x) > a - EDGE && least(x) < b + EDGE && least(out) > -EDGE * 3 && least(out) < DEEP }; };
+  return job.things.flatMap(t => { const at = spot(s, t); if (!at.on || !at.along && others.some(w => { const o = spot(w, t); return o.on && (o.along || o.off < at.off); })) return []; return [{ t, ...at }]; });
+}
+
+function longer(job: Job, box: SpaceSize, by: number, side: 'left' | 'right', notes: string[]): Job {
+  const id = box.splash!.of, s = job.surfaces.find(x => x.id === id)!, len = (n: number) => formatLength(n, job.units), [X0, X1] = spanX(s), W = X1 - X0, L = side === 'left' ? -by : 0, R = side === 'right' ? by : 0, mid = (X0 + X1) / 2;
+  const u = [Math.cos(s.place.turnDeg * Math.PI / 180), Math.sin(s.place.turnDeg * Math.PI / 180)], others = job.surfaces.filter(x => box.surfaces.includes(x.id) && x.id !== id), here = atWall(job, s, others);
+  // What stays together, and which end it keeps its distance from. In the middle it stays in the middle.
+  const inner = [...new Set(s.outline.map(p => p[0]))].filter(x => x > X0 + NEAR && x < X1 - NEAR).sort((a, b) => a - b), spans: { x0: number; x1: number; name: string; first: number }[] = [
+    ...here.filter(h => STANDS_AT.has(h.t.kind)).map(h => ({ x0: h.x0, x1: h.x1, name: h.t.name, first: h.t.kind === 'range' ? 0 : h.t.kind === 'hood' ? 1 : 3 })),
+    ...inner.length === 2 ? [{ x0: inner[0], x1: inner[1], name: `The higher tile of ${s.name}`, first: 2 }] : [],
+    ...s.openings.filter(o => ['window', 'door'].includes(o.type)).map(o => { const b = bounds([o.outline]); return { x0: b.x0, x1: b.x1, name: o.name, first: 2 }; })];
+  const blocks: Block[] = []; for (const a of spans.sort((p, q) => p.first - q.first)) {
+    const same = blocks.find(b => Math.min(b.x1, a.x1) - Math.max(b.x0, a.x0) > 0.5 * Math.min(b.x1 - b.x0, a.x1 - a.x0)); if (same) { same.x0 = Math.min(same.x0, a.x0); same.x1 = Math.max(same.x1, a.x1); continue; }
+    const c = (a.x0 + a.x1) / 2, middle = Math.abs(c - mid) < 15; blocks.push({ x0: a.x0, x1: a.x1, name: a.name, middle, go: middle ? (L + R) / 2 : c < mid ? L : R });
+  }
+  blocks.sort((a, b) => a.x0 - b.x0);
+  const lo = X0 + L, hi = X1 + R; for (const b of blocks) if (b.x1 - b.x0 <= W + NEAR && (b.x0 + b.go < lo - NEAR && b.x0 > X0 - NEAR || b.x1 + b.go > hi + NEAR && b.x1 < X1 + NEAR)) throw new Error(`${b.name} is ${len(b.x1 - b.x0)} wide and would no longer fit on a wall of ${len(W + by)}. Move or change that first.`);
+  for (const [i, b] of blocks.entries()) { const a = blocks[i - 1]; if (a && a.x1 <= b.x0 + NEAR && a.x1 + a.go > b.x0 + b.go + NEAR) throw new Error(`On a wall of ${len(W + by)} ${a.name} and ${b.name} would run into each other. Move or change one of them first.`); }
+  /** An edge goes with the end or the block it is at, or with the nearer of its neighbors. */
+  const stops = [{ x: X0, go: L }, ...blocks.flatMap(b => [{ x: b.x0, go: b.go }, { x: b.x1, go: b.go }]), { x: X1, go: R }], edge = (x: number) => (blocks.find(b => x > b.x0 && x < b.x1) ?? stops.reduce((a, b) => Math.abs(b.x - x) < Math.abs(a.x - x) - 1e-6 ? b : a)).go;
+  /** Something of its own size between two stops: it keeps its distance from the nearer one, and goes to the middle between them where that no longer fits. */
+  const whole = (a: number, b: number, name: string): number => {
+    const c = (a + b) / 2, on = blocks.find(k => c > k.x0 && c < k.x1); if (on) return on.go; if (!blocks.length && Math.abs(c - mid) < 3) return (L + R) / 2;
+    const lowStop = stops.filter(k => k.x <= c).at(-1) ?? stops[0], highStop = stops.find(k => k.x > c) ?? stops.at(-1)!, free = [lowStop.x + lowStop.go, highStop.x + highStop.go], go = a - lowStop.x <= highStop.x - b ? lowStop.go : highStop.go; if (a < lowStop.x || b > highStop.x || a + go >= free[0] - 0.1 && b + go <= free[1] + 0.1) return go;
+    if (free[1] - free[0] < b - a + 10) throw new Error(`There is no room left for ${name} on a wall of ${len(W + by)}. Move it first, or take it out.`); notes.push(`${name} did not fit at its old distance and is in the middle of the ${len(free[1] - free[0])} that are left there: look at it.`); return (free[0] + free[1]) / 2 - c;
+  };
+  const x = (v: number) => tidy(v + edge(v) - L), slide = (p: Surface['place'], go: number) => ({ ...p, x: tidy(p.x + u[0] * go), y: tidy(p.y + u[1] * go) }), moves = new Map<string, number>();
+  const openings = s.openings.map(o => { const b = bounds([o.outline]), go = whole(b.x0, b.x1, o.name); for (const f of facesOf(job, id, o.id)) moves.set(f, go); return { ...o, outline: o.outline.map((p): Point => [tidy(p[0] + go - L), p[1]]) }; });
+  for (const [i, o] of openings.entries()) for (const [k, q] of openings.slice(0, i).entries()) { const over = (a: Point[], b: Point[]) => { const [p, r] = [bounds([a]), bounds([b])]; return Math.min(p.x1, r.x1) - Math.max(p.x0, r.x0) > 0.1 && Math.min(p.y1, r.y1) - Math.max(p.y0, r.y0) > 0.1; }; if (over(o.outline, q.outline) && !over(s.openings[i].outline, s.openings[k].outline)) throw new Error(`On a wall of ${len(W + by)} ${q.name} and ${o.name} would run into each other. Move or change one of them first.`); }
+  // The walls round the corners go along with the end they stand at.
+  const end = (w: Surface) => { const c = onSurface(s, toRoom(w, [(spanX(w)[0] + spanX(w)[1]) / 2, 0]))[0]; return c < mid ? L : R; }; for (const w of others) { const go = end(w); moves.set(w.id, go); for (const o of w.openings) for (const f of facesOf(job, w.id, o.id)) moves.set(f, go); }
+  const tops = new Map<string, Surface>(); for (const c of job.surfaces) if (c.type === 'countertop' && turnApart(c.place.turnDeg, s.place.turnDeg) < 1) { const q = onSurface(s, toRoom(c, [0, 0])), b = spanX(c); if (Math.abs(q[1]) > 60 || Math.abs(q[2]) > DEEP || q[0] + b[1] < X0 - EDGE || q[0] + b[0] > X1 + EDGE) continue; const from = edge(q[0] + b[0]); tops.set(c.id, { ...c, place: slide(c.place, from), outline: c.outline.map((p): Point => [tidy(p[0] + edge(q[0] + p[0]) - from), p[1]]) }); }
+  // The floor of the room ends at the cabinets, so its corners there go along; not where the wall reaches a corner of the room.
+  for (const w of job.surfaces) if (w.type === 'floor' && Math.abs(w.place.tiltDeg) < 1) {
+    const q = w.outline.map(p => onSurface(s, toRoom(w, p))), all = q.map(p => p[0]), [a, b] = [least(all), most(all)], at = q.map(p => p[0] > X0 - EDGE && p[0] < X1 + EDGE && p[2] > -EDGE && p[2] < TOE && Math.abs(p[1] + box.at.z) < 300 + box.at.z); if (!at.some(Boolean) || q.every(p => p[2] < TOE)) continue;
+    if (L && X0 - a < EDGE || R && b - X1 < EDGE || lo < a - NEAR || hi > b + NEAR) { notes.push(`${w.name} was left as it is, because the wall reaches its corner: give the room its new size too.`); continue; }
+    const k = toRoom(w, [0, 0]), dirs = [toRoom(w, [1, 0]), toRoom(w, [0, 1])].map(e => u[0] * (e[0] - k[0]) + u[1] * (e[1] - k[1])), outline = w.outline.map((p, i): Point => { const go = at[i] ? edge(q[i][0]) : 0; return go ? [tidy(p[0] + dirs[0] * go), tidy(p[1] + dirs[1] * go)] : p; }); tops.set(w.id, { ...w, outline });
+  }
+  const surfaces = job.surfaces.map((w): Surface => w.id === id ? { ...s, place: slide(s.place, L), outline: s.outline.map((p): Point => [x(p[0]), p[1]]), openings } : tops.get(w.id) ?? (moves.has(w.id) && moves.get(w.id) ? { ...w, place: slide(w.place, moves.get(w.id)!) } : w));
+  const mine = new Map(here.map(h => [h.t.id, h])), gone: string[] = [], things = job.things.flatMap((t): Thing[] => {
+    const h = mine.get(t.id); let go = 0, more = 0;
+    if (h) { if (LONG.has(t.kind) && h.along && (h.x1 - h.x0 > 300 || t.kind !== 'box')) { go = edge(h.x0); more = edge(h.x1) - go; } else go = whole(h.x0, h.x1, t.name); }
+    else { const w = others.find(w => atWall(job, w, []).some(o => o.t.id === t.id)); if (!w) return [t]; go = end(w); }
+    if (!go && !more) return [t]; if (t.size[0] + more < 75) { gone.push(t.name); return []; }
+    return [{ ...t, at: { ...t.at, x: tidy(t.at.x + u[0] * go), y: tidy(t.at.y + u[1] * go) }, size: [tidy(t.size[0] + more), t.size[1], t.size[2]] }];
+  });
+  if (gone.length) notes.push(`No room is left for ${[...new Set(gone)].join(', ')}: no longer drawn.`);
+  const layers = job.layers.map((l): Layer => {
+    if (l.surface !== id) return l;
+    if (isDrawing(l)) { const c = l.center[0], go = Math.abs(c - mid) < 3 ? null : whole(c, c, l.name); return go === null ? l : { ...l, center: [tidy(c + go - L), l.center[1]] }; }
+    const region = 'region' in l && l.region ? { region: l.region.map((p): Point => [x(p[0]), p[1]]) } : {}; return l.type === 'field' ? { ...l, ...region, origin: [tidy(l.origin[0] + startMoves(job, s, l, L, R)) - L, l.origin[1]] } : { ...l, ...region } as Layer;
+  });
+  const kept = blocks.filter(b => b.middle).map(b => b.name), at = blocks.filter(b => !b.middle).map(b => `${b.name} keeps its distance from the ${b.go === L && (b.x0 + b.x1) / 2 < mid ? 'left' : 'right'} end`); if (kept.length || at.length) notes.push([...kept.length ? [`${kept.join(' and ')} ${kept.length > 1 ? 'are' : 'is'} in the middle of the wall again`] : [], ...at].join('; ') + (here.some(h => LONG.has(h.t.kind) && h.along) ? '. Cabinets and counter reach the ends.' : '.'));
+  return { ...job, surfaces, things, layers };
+}
+/** How far the start of the tile goes along (mm): tile that was even at both ends stays even, and not with slivers there. */
+function startMoves(job: Job, s: Surface, l: FieldLayer, L: number, R: number): number {
+  const by = (L + R) / 2; if (l.region) return by; const r = repeatOf(job, l); if (!r) return by; const b = bounds([s.outline]); if (!r.even[0]) return by;
+  const now = (g: number, more: [number, number]) => { const box = { ...b, x0: b.x0 + more[0], x1: b.x1 + more[1] }, rep = repeatOf(job, { ...l, origin: [l.origin[0] + g, l.origin[1]] })!; return [cutAt(rep, box, 'left'), cutAt(rep, box, 'right')]; };
+  const [a, z] = now(0, [0, 0]); if (Math.abs(a - z) > 2) return 0;
+  const one = Math.min(...now(by, [L, R])), half = by + r.step[0] / 2, other = Math.min(...now(half, [L, R])); return one < r.tile[0] / 3 && other > one ? half : by;
+}
+
+function higher(job: Job, box: SpaceSize, high: number, notes: string[]): Job {
+  const len = (n: number) => formatLength(n, job.units), H = box.height, by = high - H, walls = job.surfaces.filter(s => box.surfaces.includes(s.id)), z = box.at.z, drop = new Set<string>(), surfaces = new Map<string, Surface>(), layers = new Map<string, Layer>();
+  for (const s of walls) {
+    const h = high + z - s.place.z, was = H + z - s.place.z, y = (v: number) => Math.abs(v - was) < NEAR ? tidy(h) : v > was ? Math.max(v, tidy(h)) : Math.min(v, tidy(h)), all = s.outline.map((p): Point => [p[0], y(p[1])]);
+    // A higher part that the rest has reached leaves no corners behind. What was settled for a side stays with it.
+    const keep = all.map((_, i) => i).filter(i => { const a = all[(i + all.length - 1) % all.length], p = all[i], b = all[(i + 1) % all.length]; return Math.hypot(p[0] - b[0], p[1] - b[1]) > 0.1 && Math.abs((p[0] - a[0]) * (b[1] - a[1]) - (p[1] - a[1]) * (b[0] - a[0])) > 0.5 * Math.hypot(b[0] - a[0], b[1] - a[1]); });
+    const outline = keep.map(i => all[i]), openings = s.openings.flatMap(o => {
+      const b = bounds([o.outline]); if (by > 0) { if (['window', 'door'].includes(o.type) && Math.abs(b.y1 - was) < NEAR) notes.push(`${o.name} ended with the tile at ${len(was)}. If it goes on higher, give it its whole height with put_in_wall.`); return [o]; }
+      const cut = intersect([poly(o.outline)], [poly(outline)]).map(p => p.outer).sort((p, q) => ringArea(q) - ringArea(p))[0], left = cut ? ringArea(cut) : 0; if (left > ringArea(o.outline) - 2) return [o];
+      if (left < 2 && !facesOf(job, s.id, o.id).length) { drop.add(o.id); notes.push(`${o.name} is above the tile now, so it is no longer cut out of it.`); return []; }
+      if (o.type !== 'window' || facesOf(job, s.id, o.id).length) throw new Error(`${o.name} goes up to ${len(b.y1)} over the counter and would stick out of tile ${len(high)} high. Move it lower first, or take it out.`);
+      notes.push(`${o.name} goes on above the tile now: only its lower part is cut out.`); return [{ ...o, outline: cut!.map(([a, c]): Point => [[b.x0, b.x1].find(v => Math.abs(v - a) < 0.01) ?? tidy(a), [b.y0, b.y1, h].find(v => Math.abs(v - c) < 0.01) ?? tidy(c)]) }];
+    });
+    surfaces.set(s.id, { ...s, outline, openings, edges: s.edges.flatMap(e => e.opening !== null ? drop.has(e.opening) ? [] : [e] : keep.includes(e.side) ? [{ ...e, side: keep.indexOf(e.side) }] : []) });
+    for (const l of job.layers) if (l.surface === s.id && 'region' in l && l.region) layers.set(l.id, { ...l, region: l.region.map((p): Point => [p[0], y(p[1])]) } as Layer);
+  }
+  if (box.splash!.raised !== null) notes.push(high > box.splash!.raised + NEAR ? 'The tile behind the range goes just as high now, in one line.' : `Behind the range the tile still goes up to ${len(box.splash!.raised)} over the counter.`);
+  const hung = new Map(walls.flatMap(s => atWall(job, s, walls.filter(w => w !== s)).filter(h => h.along && h.t.kind === 'wall-cabinets').map(h => [h.t.id, h.foot + s.place.z - z] as const))), things = job.things.map(t => {
+    const foot = hung.get(t.id); if (foot === undefined || Math.abs(foot - H) > EDGE) return t; const top = foot + z + by + t.size[2]; return high >= HUNG[0] - 1 && high <= HUNG[1] + 1 && top <= (job.room?.ceiling ?? Infinity) + 1 ? { ...t, at: { ...t.at, z: tidy(t.at.z + by) } } : t;
+  });
+  const went = things.filter((t, i) => t !== job.things[i]), over = things.filter(t => { const f = hung.get(t.id); return f !== undefined && !went.includes(t) && f < high - EDGE; }), bare = things.filter(t => { const f = hung.get(t.id); return f !== undefined && !went.includes(t) && f > high + EDGE && Math.abs(f - H) <= EDGE; }), names = (t: Thing[]) => [...new Set(t.map(x => x.name))].join(', ');
+  if (went.length) notes.push(`${names(went)} went along and hang at ${len(high)} over the counter.`);
+  if (over.length) notes.push(`${names(over)} hang in front of the tile now, from ${len(least(over.map(t => hung.get(t.id)!)))} over the counter. Ask whether the cabinets stay; tile is counted behind them. edit_job takes them out: ${over.map(t => `{"at": "things/${t.id}", "remove": true}`).join(', ')}.`);
+  if (bare.length) notes.push(`Between the tile and ${names(bare)} ${len(least(bare.map(t => hung.get(t.id)!)) - high)} of bare wall show now.`);
+  return { ...job, things, surfaces: job.surfaces.map(s => surfaces.get(s.id) ?? s), layers: job.layers.map(l => layers.get(l.id) ?? l) };
+}
 
 /** Heights of a flat, sloped floor over the plan. */
 type Plane = (x: number, y: number) => number;
@@ -133,13 +314,21 @@ export function resizeSpace(job: Job, id: string, want: NewSize): Resized {
   const len = (mm: number) => formatLength(mm, job.units), out = { ...want };
   if (want.depthWithCurb !== undefined) { if (want.depth !== undefined) throw new Error('Give the depth inside, or the one with the curb, not both.'); if (!was.curb) throw new Error(`${was.name} has no curb in front, so give its depth inside.`); out.depth = want.depthWithCurb - was.curb; }
   for (const k of ['width', 'depth', 'height'] as const) if (out[k] !== undefined) {
+    if (k === 'depth' && was.splash) throw new Error(`${was.name} has no depth: give its width along the counter and its height over it.${was.splash.others.length ? ` The wall round the corner has a width of its own: ${was.splash.others.map(o => `“${o.id}”`).join(', ')} as the space.` : ''}`);
     if (!was.can.includes(k)) throw new Error(k === 'height' ? `The walls of ${was.name} do not all end at one height, so it has no single height.` : `${was.name} has no ${k} that can be set.`);
-    if (!(out[k]! > 100)) throw new Error(`A ${k} of ${len(out[k]!)} is too small. Check the number and its unit.`);
+    if (!(out[k]! > (was.splash && k === 'height' ? 40 : 100))) throw new Error(`A ${k} of ${len(out[k]!)} is too small. Check the number and its unit.`);
   }
   const notes: string[] = [], scan = job.scans?.find(s => s.surfaces.some(x => was.surfaces.includes(x)));
   if (scan && want.moves) throw new Error(`${was.name} came from a video. There the right side, the front and the top move, so leave out which side does.`);
   const one = (start: Job, note: string[]): Job => {
+    if (was.splash) { const now = splashAt(start, was.splash.of)!, made = resizedSplash(start, now, out, want.moves?.width ?? now.splash!.moves); note.push(...made.notes); return made.job; }
     if (scan) return (['width', 'depth', 'height'] as const).reduce((j, k) => out[k] === undefined ? j : tape(j, scan.id, k, out[k]!), start);
+    // A bench that cuts the slopes comes out and goes in again, as long as its wall now is.
+    const whole = grouped(start.surfaces).find(g => g.items.some(x => x.item.id === was.surfaces[0])), benches = whole && typeof sized(whole.title, whole.items.map(x => x.item)) === 'string' ? benchesIn(start).filter(b => whole.items.some(x => x.item.id === b.wall.id)) : [], bare = benches.length ? unbenched(start, whole!.items.map(x => x.item.id)) : null;
+    if (bare) {
+      let next = one(bare, note); for (const b of benches) try { const made = benchBack(addBench(next, b.wall.id, { depth: b.depth, up: b.up }), start); next = made.job; note.push(...made.notes.filter(n => /drain/i.test(n))); } catch (e) { throw new Error(`${b.name}: ${(e as Error).message}`); }
+      const at = new Map(start.surfaces.map((s, i) => [s.id, i])); return { ...next, surfaces: [...next.surfaces].sort((p, q) => (at.get(p.id) ?? 1e9) - (at.get(q.id) ?? 1e9)) };
+    }
     const own = spaceAt(start, was.surfaces[0]); if (typeof own === 'string') throw new Error(own);
     let next = spin(start, -own.turnDeg);
     for (const [k, side] of [['width', want.moves?.width ?? 'right'], ['depth', want.moves?.depth ?? 'front'], ['height', 'top']] as const) {
@@ -154,10 +343,12 @@ export function resizeSpace(job: Job, id: string, want: NewSize): Resized {
     if (bad.length) throw new Error(`At that size something no longer fits. ${bad.join(' ')} Move or change that first, or move the other side of the space.`);
     next = { ...next, layers: centered(start, next, note) };
     const had = new Set(misfits(start).map(m => m.layer.id)); if (misfits(next).some(m => !had.has(m.layer.id))) { const art = refitted(next); next = art.job; note.push(...art.notes); }
+    const cut = next.surfaces.filter((s, i) => JSON.stringify([s.outline, s.openings]) !== JSON.stringify([start.surfaces[i].outline, start.surfaces[i].openings])).map(s => s.id), color = repaint(start, next, cut, null, true); note.push(...color.said); next = color.job;
     return next;
   };
   const first = job.surfaces.find(s => s.id === was.surfaces[0])!.id, next = designJob(job, j => one(j, j === job ? notes : []), j => j.surfaces.some(s => s.id === first)), space = spaceAt(next, was.surfaces[0]) as SpaceSize;
-  const now = new Set(meetings(next).map(pairOf)), apart = [...new Set(meetings(job).filter(m => !now.has(pairOf(m))).map(m => `${m.one.surface.name} and ${m.other.surface.name}`))];
+  // Corners go where a higher part of a backsplash is reached, so there the sides have other numbers.
+  const pair = was.splash ? (m: ReturnType<typeof meetings>[number]) => [m.one.surface.id, m.other.surface.id].sort().join('|') : pairOf, now = new Set(meetings(next).map(pair)), apart = [...new Set(meetings(job).filter(m => !now.has(pair(m))).map(m => `${m.one.surface.name} and ${m.other.surface.name}`))];
   const changed = job.surfaces.filter((s, i) => JSON.stringify(s.outline) !== JSON.stringify(next.surfaces[i].outline)).map(s => s.id), side = new Set(changed), stay = job.things.filter((t, i) => t === next.things[i] && HANGS.has(t.kind) && job.surfaces.some(s => side.has(s.id) && s.openings.some(o => o.id === `for-${t.id}`.slice(0, 64)))).map(t => t.name);
   if (changed.length) notes.push(
     ...apart.length ? [`These no longer touch, look at them in the drawing: ${apart.join('; ')}.`] : [],

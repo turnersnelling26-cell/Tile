@@ -18,7 +18,7 @@ import { BUILD_SETTLES, findings, tryLayout } from '../src/core/findings.ts';
 import { isCap, NO_COLOR } from '../src/core/caps.ts';
 import { glassOpenings, readyDoor, undrawn, type GlassOpening } from '../src/core/glassOrder.ts';
 import { GLASS_FIRST, GLASS_LAST, glassRows, HOW_WORDS, RIM_ASK, WOOD_NOTE, woodWords } from '../src/install/glassSheet.ts';
-import { FAMILIES, fixtureProblems, schedule, SLOTS, type FixturePlan } from '../src/core/fixtures.ts';
+import { FAMILIES, familyOf, fixtureProblems, schedule, SLOTS, type FixturePlan } from '../src/core/fixtures.ts';
 import { designs, openName, sizesApart, traits } from '../src/core/choices.ts';
 import { saidWords } from '../src/core/said.ts';
 import { needsOf, notHere } from '../src/core/supply.ts';
@@ -78,10 +78,18 @@ export function materialLine(job: Job, m: Material): string {
 
 export const partLine = (p: Part): string => `${p.id}: ${plural(p.count, p.unit)} of ${p.name}${madeBy(p) ? `, ${madeBy(p)}` : ''}${p.note ? ` (${p.note})` : ''}${p.counts ? ', counted from the drawing' : ''}`;
 
+/** Leaves out what an answer has said before: a sentence of some length that comes again, word for word. */
+function onceOnly(): (words: string) => string {
+  const said = new Set<string>();
+  return words => words.split(/(?<=[.!?]) (?=[A-Z“])/).filter(x => x.length < 45 || !said.has(x) && said.add(x)).join(' ');
+}
 /** Every line of a build-up with its reason, amount and what could be swapped in. */
 export function builtUp({ job, lines, warnings }: ReturnType<typeof assemble>): string {
   const t = jobTakeoff(job), amount = (id: string, part: boolean) => { if (part) { const x = t.parts.find(x => x.part.id === id)!; return x.shared ?? plural(x.part.count, x.part.unit); } const p = t.items.find(x => x.material.id === id); return !p ? 'nothing to buy' : p.shared ? p.shared : p.packs === null ? amountOf(p, 'need', job.units) : plural(p.packs, p.material.pack.kind); };
-  return [`BUILD-UP with ${SYSTEM_NAMES[job.build!.system]}`, ...lines.map(l => `- ${l.role}: ${l.does}, ${l.on.map(g => GROUP_WORDS[g].toLowerCase()).join(', ')}\n    ${l.skipped ? 'left out' : !l.product ? `NOT IN THE CATALOG. ${l.check}` : `${amount(l.id, l.part)} of ${l.product.maker} ${l.product.name}${l.item!.name !== l.product.name ? `, ${l.item!.name}` : ''}${l.item!.sku ? `, item ${l.item!.sku}` : ', no item number found'} (${l.product.id}). ${l.why}${l.check ? ` CHECK: ${l.check}` : ''}`}${l.others.length ? `\n    Or: ${[...Map.groupBy(l.others.slice(0, 4), o => o.product)].map(([product, of]) => `${of.map((o, i) => { const at = i ? o.name.indexOf(', ') : -1; return at > 0 && of[0].name.startsWith(o.name.slice(0, at + 2)) ? o.name.slice(at + 2) : o.name; }).join(' / ')} (${product})`).join('; ')}${l.others.length > 4 ? `; and ${l.others.length - 4} more` : ''}` : ''}`),
+  const fresh = onceOnly(), check = (l: typeof lines[number]) => { const words = fresh(l.check); return words ? ` CHECK: ${words}` : ''; };
+  // The other colors of a sealant are no choice: it goes by the grout.
+  const swaps = (l: typeof lines[number]) => /^sealant/.test(l.role) ? [] : l.others.slice(0, 3);
+  return [`BUILD-UP with ${SYSTEM_NAMES[job.build!.system]}`, ...lines.map(l => `- ${l.role}: ${l.does}, ${l.on.map(g => GROUP_WORDS[g].toLowerCase()).join(', ')}\n    ${l.skipped ? 'left out' : !l.product ? `NOT IN THE CATALOG. ${l.check}` : `${amount(l.id, l.part)} of ${l.product.maker} ${l.product.name}${l.item!.name !== l.product.name ? `, ${l.item!.name}` : ''}${l.item!.sku ? `, item ${l.item!.sku}` : ', no item number found'} (${l.product.id}). ${fresh(l.why)}${check(l)}`}${swaps(l).length ? `\n    Or: ${[...Map.groupBy(swaps(l), o => o.product)].map(([product, of]) => `${of.map((o, i) => { const at = i ? o.name.indexOf(', ') : -1; return at > 0 && of[0].name.startsWith(o.name.slice(0, at + 2)) ? o.name.slice(at + 2) : o.name; }).join(' / ')} (${product})`).join('; ')}${l.others.length > 3 ? `; and ${l.others.length - 3} more` : ''}` : ''}`),
     ...warnings.length ? ['', 'TO SETTLE', ...warnings.map(w => `- ${w}`)] : [], '', 'What each maker says about its product was read on the page named in the job. Which product goes where is this app’s reading of it: the makers’ instructions and the local code decide.'].join('\n');
 }
 
@@ -168,10 +176,10 @@ export function boarded(job: Job): string {
     ...whole.length ? [`Without a cut: ${whole.join(', ')}.`] : [], `Rules used: screws every ${plan.rule.wall} in on walls, ${plan.rule.floor} in on floors. ${plan.rule.says} ${plan.rule.layout}`]; }).concat(boardNotes(plans, workGroups(job).groups.has('curb'))).join('\n');
 }
 
-/** Other products first, each once, then the other finishes of the one that was taken. */
+/** Other products first, each once and those in the metal that was taken before the rest, then the other finishes of the one that was taken. */
 const swapsFor = (l: FixturePlan['lines'][number]): string => {
-  const other = [...new Map(l.others.filter(o => o.product !== l.product?.id).toReversed().map(o => [o.product, o])).values()].reverse().slice(0, 6), same = l.others.filter(o => o.product === l.product?.id).slice(0, 8);
-  return `${other.length ? `\n    others: ${other.map(o => `${o.product} / ${o.item} (${o.name})`).join('; ')}` : ''}${same.length ? `\n    also as item ${same.map(o => o.item).join(', ')}` : ''}`;
+  const other = [...new Map(l.others.filter(o => o.product !== l.product?.id).toReversed().map(o => [o.product, o])).values()].reverse(), metal = familyOf(l.finish), fits = (o: { name: string }) => metal !== null && o.name.split(', ').some(w => familyOf(w) === metal), near = [...other.filter(fits), ...other.filter(o => !fits(o))].slice(0, 4), same = l.others.filter(o => o.product === l.product?.id).slice(0, 5);
+  return `${near.length ? `\n    others: ${near.map(o => `${o.product} / ${o.item} (${o.name})`).join('; ')}` : ''}${same.length ? `\n    also as item ${same.map(o => `${o.item} (${o.name.split(', ').at(-1)})`).join(', ')}` : ''}`;
 };
 /** The fixtures that were chosen, each with its reason, what to check, and others to swap in; then where the holes are. */
 export function fitted({ job, lines, warnings, notes, more }: FixturePlan): string {
@@ -408,9 +416,9 @@ export function approvalSaid(job: Job, needs: Need[], { issues, folder }: Shelf)
   return [
     `APPROVAL: ${!since ? 'not approved yet. Only the user can do it, on the page that “open” shows.' : yes ? `approved as it is now, by ${yes.by} on ${yes.on}.` : `OUT OF DATE. ${since.approval.by} approved an earlier version on ${since.approval.on}. Different now:`}`, ...(since?.changes ?? []).slice(0, 12).map(c => `- ${c}`),
     ...since && !yes && agreedOf(job)?.total != null ? ['A price was agreed on, so write the change with change_orders. Once the client says yes to it, the next book is made.'] : [],
-    '', 'STEPS', ...needs.map(n => `- ${n.step}: ${n.state === 'done' ? 'done' : n.state === 'missing' ? 'MISSING' : 'open'}. ${n.text}`),
+    '', 'STEPS', ...needs.filter(n => n.state !== 'done').map(n => `- ${n.step}: ${n.state === 'missing' ? 'MISSING' : 'open'}. ${n.text}`), ...needs.some(n => n.state === 'done') ? [`- Done: ${needs.filter(n => n.state === 'done').map(n => n.step).join(', ')}.`] : [],
     ...mine.length && !yes ? ['', 'FOR YOU TO SETTLE', ...mine.map(n => `- ${n.step}, with ${n.tool}`)] : [],
-    ...ask.length && !yes ? ['', 'ASK THE USER, in one go. They may leave any of it open:', ...ask.map(n => `- ${n.step}: ${n.text} (then ${n.tool})`)] : [],
+    ...ask.length && !yes ? ['', 'ASK THE USER, in one go, what is open above. They may leave any of it open:', ...ask.map(n => `- ${n.step}, then ${n.tool}`)] : [],
     '', yes ? 'WHAT WAS APPROVED' : 'WHAT THEY WOULD APPROVE', `- ${job.name}${job.client ? `, for ${job.client}` : ''}: ${plural(job.surfaces.length, 'surface')}`, ...[...used].map(([id, on]) => `- ${job.materials.find(m => m.id === id)!.name}: ${[...new Set(on)].slice(0, 5).join(', ')}${new Set(on).size > 5 ? ` and ${new Set(on).size - 5} more` : ''}`),
     ...schedule(job).filter(r => !r.hidden).map(r => `- ${r.slot}: ${r.part.name}`), `- Price: ${p ? `${money(p.total, job.currency)}${p.missing.length ? `, with ${plural(p.missing.length, 'item')} left out for want of a price` : ''}` : 'none shown'}`, `- Days: ${days && !days.missing.length ? `${plural(days.days.length, 'day')} of work${job.plan!.start ? ` from ${job.plan!.start}` : ''}` : 'not planned'}`,
     '', 'BOOKS', ...!issues.length ? ['None yet. The first is made by itself when the design is approved.'] : [

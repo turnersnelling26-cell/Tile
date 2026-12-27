@@ -545,15 +545,19 @@ const fromScan = obj({
   board: obj({ left: num(-1e3, 1e3), right: num(-1e3, 1e3), back: num(-1e3, 1e3), front: num(-1e3, 1e3), width: positive, depth: positive, taped: list(oneOf('width', 'depth')) }),
 });
 
+/** What the customer said of a design when it was shown (said.ts). Only a person puts it in. */
+const saidOf = obj({ answer: oneOf('love', 'maybe', 'no'), about: list(oneOf('color', 'pattern', 'tile', 'grout', 'niche', 'floor', 'metal')), note: str(), on: str() });
+/** Another round the customer asked for: what should be different, in their words, and what they had said by then (said.ts). Only a person puts it in. */
+const askedFor = obj({ on: str(), words: str(), heard: str() });
 /** One of several designs of the same space, for the client to choose from. One of them is open: that is the job itself. The others are kept whole (choices.ts). */
 const choice = obj({
   id, /** Empty: it is called after its main tile. */ name: str(), /** What speaks for it, in words for the client. */ note: str(),
   /** On the proposal. */ shown: bool,
   /** Amounts that only this one has, such as more labor for a pattern. */ lines: list(obj({ id, text: str(), amount: num(-1e8, 1e8) })),
   /** Its surfaces, tile, materials, parts and things in the room as the text of a job file, upgraded when it is read; empty for the one that is open. */ design: str(),
-}, { /** What the customer said of it when it was shown (said.ts). Only a person puts it in. */ said: obj({ answer: oneOf('love', 'maybe', 'no'), about: list(oneOf('color', 'pattern', 'tile', 'grout', 'niche', 'floor', 'metal')), note: str(), on: str() }),
+}, { said: saidOf,
   /** The design it began as a copy of, where whoever added it named one. */ from: id,
-  /** After this design, the last one there was, the customer asked for another round: what should be different, in their words, and what they had said by then (said.ts). Designs that follow in the list are that round. Only a person puts it in. */ asked: obj({ on: str(), words: str(), heard: str() }) });
+  /** After this design, the last one there was, the customer asked for another round. Designs that follow in the list are that round. */ asked: askedFor });
 
 /** How tile the user makes is formed: with printed cutters pressed into a rolled slab, or cut by a machine from a slab that lies face down.
  *  All in mm of wet clay or printed plastic, except `least`, `longest` and `slender`, which are about the finished tile. */
@@ -679,6 +683,8 @@ const jobShape = obj({
   /** One entry for each time the job was saved with changes, oldest first. `at` is UTC. */
   history: list(obj({ at: str(/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(\.\d+)?Z$/), changes: list(str()) })),
 }, { build, heat: list(heat), prep: list(prep), stairs, entry, plan: workPlan, tearout, scans: list(fromScan), room: roomLook, glass: list(glassOrder), orders: list(order), bills: list(bill), supply: list(supplyOrder), spent, choices: list(choice, 2), /** Which of them the job itself is. */ openChoice: id,
+  /** Designs that were taken away: their ids, so that no letter is given twice, and what the customer had said of them, with the kind and make-up it was said of. */ gone: list(obj({ id, name: str(), kind: str(), look: str() }, { said: saidOf })),
+  /** With one design left there are no choices any more: what this one was called, and what was said of it. */ left: obj({ id, name: str(), note: str() }, { said: saidOf, asked: askedFor }),
   /** Pictures for tile, and where they lie (prints.ts). */ artworks: list(artwork), prints: list(print),
   /** Somebody asked for a bathroom that a wheelchair user or an older person can use: which kind of shower of the 2010 ADA Standards it is compared with (access.ts). */ access: oneOf('transfer', 'roll-in', 'alternate'),
   /** The recipes of what was composed tile by tile, oldest first (compose.ts). The tiles themselves are in the layers. */ composed: list(recipe),
@@ -994,6 +1000,7 @@ export function checkJob(data: unknown): Job {
     if (!job.choices?.some(c => c.id === job.openChoice)) throw new FormatError('openChoice: must be one of the choices');
     for (const c of job.choices) { unique(c.lines, `choices.${c.id}.lines`); if ((c.design === '') !== (c.id === job.openChoice)) throw new FormatError(`choices.${c.id}.design: must be there, except for the choice that is open`); }
   }
+  unique(job.gone ?? [], 'gone');
   for (const o of job.orders ?? []) if (!job.approvals.some(a => a.id === o.contract)) throw new FormatError(`orders.${o.id}: there is no approval "${o.contract}"`);
   unique(job.wishes?.picks ?? [], 'wishes.picks'); unique(job.artworks ?? [], 'artworks'); unique(job.prints ?? [], 'prints');
   for (const p of job.prints ?? []) if (!job.artworks?.some(a => a.id === p.art)) throw new FormatError(`prints.${p.id}: there is no artwork "${p.art}"`);

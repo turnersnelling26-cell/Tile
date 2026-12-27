@@ -19,7 +19,7 @@ export function mergeJobs(base: Job, mine: Job, theirs: Job): Job | null {
 function merged(base: Job, mine: Job, theirs: Job): Job | null {
   const out: Record<string, unknown> = { ...theirs };
   for (const key of new Set([...Object.keys(mine), ...Object.keys(base)]) as Set<keyof Job>) {
-    const [b, m, t] = [base[key], mine[key], theirs[key]];
+    const [b, m, t] = [base, mine, theirs].map(j => key === 'gone' ? j.gone ?? [] : j[key]); // both can take a first design away
     if (same(b, m)) continue;
     out[key] = same(b, t) || !items(b) || !items(m) || !items(t) ? m : lists(b, m, t);
   }

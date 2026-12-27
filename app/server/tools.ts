@@ -45,7 +45,7 @@ import { whyLoose } from '../src/core/sheets.ts';
 import { sceneMark } from '../src/core/marks.ts';
 import { clearNiche } from '../src/core/clearNiche.ts';
 import { asBefore, backOnGrid, byHand, cleanInside, distances, facesOf, fillIn, fitIn, FITS, framing, narrowOn, hollowOut, moveTo, NEARBY, readInside, resize, setReady, takeReady, tileAt, toWhole, usualSize, wholeSizes, type Fit } from '../src/core/fitted.ts';
-import { addReadySeat, addSeat, READY_SEATS, readSeat, seatChoices, setSeat, resizeSeat, SEAT_KINDS, seatsIn, takeSeat, usualSeat, type SeatKind } from '../src/core/seats.ts';
+import { addBench, addReadySeat, addSeat, benchAt, benchesIn, READY_SEATS, readSeat, resizeBench, seatChoices, setSeat, resizeSeat, SEAT_KINDS, takeBench, usualBench, seatsIn, takeSeat, usualSeat, type SeatKind } from '../src/core/seats.ts';
 import { addShelf, designOf, shelfChoices, shelfName, shelvesIn, takeShelf, usualUp } from '../src/core/shelves.ts';
 import { holeRing } from '../src/core/round.ts';
 import { CEILING_FALL } from '../src/core/ceiling.ts';
@@ -92,7 +92,8 @@ import { SPOTS } from '../src/core/saidSizes.ts';
 import { MATCH_SAYS, MatchError, matchShape, matchText } from './matchTool.ts';
 import { CARRY_SAYS, carryShape, showCarried, takeCarried, together } from './carryTool.ts';
 import { levelPattern, repeatsOf } from '../src/core/repeats.ts';
-import { roundAnswer, ROUND_SAYS, roundShape, takeEither } from './roundTool.ts';
+import { othersAnswer, takeAny } from './otherTool.ts';
+import { roundAnswer, ROUND_SAYS, roundShape } from './roundTool.ts';
 import { reachWords } from '../src/core/seatReach.ts';
 import { byColor, howNear, wantedColor } from '../src/core/nearColor.ts';
 import { asWritten, fold, tonesText } from './tones.ts';
@@ -724,6 +725,14 @@ function bandWords(job: Job, layer: string): string[] {
     const fits = [...new Set([Math.floor(n), Math.ceil(n)].map(k => Math.max(1, k)))]; return [`${what} ${formatLength(size, job.units)}, this part cuts its tile. A joint runs along each side of it, so whole tile takes ${fits.map(k => `${formatLength(k * r.step[axis] + l.joint, job.units)} (${plural(k, axis ? 'row' : 'column')})`).join(' or ')}.`]; };
   return [...said(1, b.y1 - b.y0, w.y1 - w.y0, 'At a height of'), ...said(0, b.x1 - b.x0, w.x1 - w.x0, 'At a width of')];
 }
+/** Bands and panels that were there before and still lie on a surface that was just laid: easy to miss, and seldom meant to stay. */
+function olderBands(was: Job, job: Job, layers: string[]): string[] {
+  const laid = job.layers.filter((l): l is FieldLayer => layers.includes(l.id) && l.type === 'field'), before = new Set(was.layers.map(l => l.id));
+  const old = job.layers.filter((l): l is FieldLayer => l.type === 'field' && !!l.region && !layers.includes(l.id) && before.has(l.id) && laid.some(x => x.surface === l.surface));
+  if (!old.length) return [];
+  const rows = old.map(l => { const b = bounds([l.region!]); return `${l.id} on ${l.surface} (${job.materials.find(m => m.id === l.material)?.name ?? l.material}, ${formatLength(b.y0, job.units)} to ${formatLength(b.y1, job.units)} up)`; });
+  return [`Laid before and still there: ${rows.slice(0, 6).join('; ')}${rows.length > 6 ? `; and ${rows.length - 6} more` : ''}. If the new tile was to take ${old.length === 1 ? 'its' : 'their'} place, take ${old.length === 1 ? 'it' : 'them'} out with edit_job: {"changes": [${old.slice(0, 6).map(l => `{"at": "layers/${l.id}", "remove": true}`).join(', ')}]}.`];
+}
 /** Mosaic that cannot stay on its sheets as it is laid. */
 const looseLaid = (job: Job, layers: string[]): string[] => [...new Set(job.layers.flatMap(l => l.type === 'field' && !l.soldAs && layers.includes(l.id) ? [...new Set(cutFrom(l))].flatMap(id => { const m = job.materials.find(m => m.id === id), why = m && whyLoose(l, m); return why ? [`OFF ITS SHEETS: ${why}`] : []; }) : []))];
 const bandKey = (l: FieldLayer) => JSON.stringify([l.id, l.region, l.material, l.origin, l.rotationDeg]);
@@ -1033,16 +1042,25 @@ function intoWall(start: Job, a: InWall): { job: Job; said: string[]; opening: s
 }
 
 // ---- Seats and shelves ----
-type InCorner = { surface?: string; add?: SeatKind | 'shelf'; corner?: 'left' | 'right'; niche?: string; change?: string; remove?: string; side?: string | number; up?: string | number; on_floor?: boolean; thickness?: string | number; product?: string; item?: string };
+type InCorner = { surface?: string; add?: SeatKind | 'shelf' | 'bench'; depth?: string | number; corner?: 'left' | 'right'; niche?: string; change?: string; remove?: string; side?: string | number; up?: string | number; on_floor?: boolean; thickness?: string | number; product?: string; item?: string };
 /** Puts a corner seat, footrest or metal shelf in, changes a seat, or takes one out. */
 export function inCorner(start: Job, a: InCorner): { job: Job; said: string[] } {
-  const { units } = start, f = (n: number) => formatLength(n, units), size = (k: 'side' | 'up' | 'thickness') => a[k] === undefined ? undefined : mm(a[k], units, k), try_ = <T>(what: () => T): T => { try { return what(); } catch (e) { throw new ToolError((e as Error).message); } };
-  const there = () => { const all = [...seatsIn(start).map(s => `${s.ids[0]} (${s.name})`), ...shelvesIn(start).map(t => `${t.id} (${t.name})`)]; return all.length ? `There are: ${all.join(', ')}.` : 'There are none yet.'; };
+  const { units } = start, f = (n: number) => formatLength(n, units), size = (k: 'side' | 'up' | 'thickness' | 'depth') => a[k] === undefined ? undefined : mm(a[k], units, k), try_ = <T>(what: () => T): T => { try { return what(); } catch (e) { throw new ToolError((e as Error).message); } };
+  const there = () => { const all = [...benchesIn(start).map(b => `${b.ids[0]} (${b.name})`), ...seatsIn(start).map(s => `${s.ids[0]} (${s.name})`), ...shelvesIn(start).map(t => `${t.id} (${t.name})`)]; return all.length ? `There are: ${all.join(', ')}.` : 'There are none yet.'; };
   if ([a.add, a.change, a.remove].filter(Boolean).length !== 1) throw new ToolError(`Give one of “add”, “change” or “remove”. ${there()}`);
+  const bench = benchAt(start, a.remove ?? a.change ?? '');
+  if (a.add === 'bench' || bench) {
+    if (a.remove) { const made = try_(() => takeBench(start, a.remove!)); return { job: made.job, said: [`${bench!.name} is taken out. Walls and floor go on to the corner again, with their tile.`, ...made.notes] }; }
+    if (a.side !== undefined || a.corner || a.niche || a.thickness !== undefined || a.product || a.item) throw new ToolError('A bench along a wall takes “surface”, “depth” (out from the wall) and “up” (its front edge over the floor), and stands on the floor. “side”, “corner”, “thickness”, “product” and “item” belong to a corner seat or shelf.');
+    if (a.add && !start.surfaces.some(s => s.id === a.surface)) throw new ToolError(`Say which wall the bench goes along, as “surface”. ${listed(start.surfaces.filter(s => s.type === 'wall'))}`);
+    const given = { ...size('depth') === undefined ? {} : { depth: size('depth')! }, ...size('up') === undefined ? {} : { up: size('up')! } }, made = try_(() => a.add ? addBench(start, a.surface!, given) : resizeBench(start, a.change!, given)), is = benchAt(made.job, made.made[0])!, own = usualBench(units);
+    return { job: made.job, said: [`${a.add ? 'Added' : 'Changed'} ${is.name} along ${is.wall.name}: ${made.made.join(', ')}. ${f(is.to - is.from)} long, ${f(is.depth)} deep, front edge ${f(is.up)} above the floor.`, made.job.layers.some(l => made.made.includes(l.surface)) ? `${a.add ? 'Tiled like the wall' : 'Its tile was started anew for its size'} (another tile there: lay_tile with these ids).` : 'Still bare: there is no tile on this wall yet.', ...made.notes, ...a.add && (a.depth === undefined || a.up === undefined) ? [`Sizes that were not given are our usual ones (${f(own.depth)} deep, ${f(own.up)} up). Tell the user.`] : [], ...(start.choices?.length ?? 0) > 1 ? ['Only the open design has changed. For the others open each one with choices and do the same there.'] : []] };
+  }
+  if (a.depth !== undefined) throw new ToolError('“depth” is for a bench along a wall. A corner seat has “side”.');
   if (a.remove) {
     const seat = start.surfaces.some(s => s.id === a.remove) && readSeat(start, a.remove); if (seat) return { job: try_(() => takeSeat(start, a.remove!)), said: [`${seat.name} is taken out. The walls${seat.size.thick ? '' : ' and the floor'} are whole again, with their tile.`] };
     if (shelvesIn(start).some(t => t.id === a.remove)) return { job: takeShelf(start, a.remove), said: ['The shelf is taken out, and off the buying list.'] };
-    throw new ToolError(`remove: “${a.remove}” is no corner seat, footrest or shelf. ${there()}`);
+    throw new ToolError(`remove: “${a.remove}” is no bench, corner seat, footrest or shelf. ${there()}`);
   }
   const given = { ...size('side') === undefined ? {} : { leg: size('side')! }, ...size('up') === undefined ? {} : { up: size('up')! }, ...a.on_floor ? { thick: 0 } : size('thickness') === undefined ? {} : { thick: size('thickness')! } };
   if (a.on_floor && a.thickness !== undefined) throw new ToolError('Give “thickness” for one that hangs, or “on_floor”: true; not both.');
@@ -1234,13 +1252,13 @@ export function makeTools({ client, eyes, open }: { client: Client; eyes: Eyes; 
       return { text: begunText(now, catalog(), place, begun) };
     }),
 
-    tool('first_round', 'Six designs for the first round', ROUND_SAYS, { job: jobId, ...roundShape }, async ({ job: id, ...a }) => { const { job, more } = await change(id, was => takeEither(was, catalog(), a)); return roundAnswer(job, eyes, a, more); }),
+    tool('first_round', 'Six designs for the first round', ROUND_SAYS, { job: jobId, ...roundShape }, async ({ job: id, ...a }) => { const { job, more } = await change(id, was => takeAny(was, catalog(), a)); return 'ideas' in more ? othersAnswer(job, catalog(), eyes, a.picture !== false, more) : roundAnswer(job, eyes, a, more); }),
 
     tool('create_job', 'Create a job','Starts a new job, empty or as a copy of a sample or of another job. With a customer’s sizes, words or picked tile, start_session does this and draws the space at once. It is saved at once and stays saved: there is no save tool. Then use add_space, set_material and lay_tile.', {
       name: z.string().min(1), client: z.string().optional(), notes: z.string().optional().describe('The brief, or anything to remember'), units: z.enum(['in', 'mm']).default('in'), from: z.string().optional().describe('A sample or the id of a job to copy'),
     }, async a => {
       const start = a.from === undefined ? startedJob(newId(a.name, []), a.name, a.units) : readJob(sampleNames().includes(a.from) ? readFileSync(`${SAMPLES}${a.from}.json`, 'utf8') : (await known(a.from)).text);
-      const { id } = await client.create(writeJob({ ...start, id: newId(a.name, []), name: a.name, client: a.client ?? (a.from ? '' : start.client), notes: a.notes ?? start.notes, ...a.from ? { approvals: [], orders: undefined, bills: undefined, supply: undefined, spent: undefined, wishes: undefined, history: [] } : {} }));
+      const { id } = await client.create(writeJob({ ...start, id: newId(a.name, []), name: a.name, client: a.client ?? (a.from ? '' : start.client), notes: a.notes ?? start.notes, ...a.from ? { approvals: [], orders: undefined, bills: undefined, supply: undefined, spent: undefined, wishes: undefined, gone: undefined, left: undefined, history: [] } : {} }));
       return { text: `Created and saved.\n${summary(readJob((await client.read(id)).text))}` };
     }),
 
@@ -1281,25 +1299,25 @@ export function makeTools({ client, eyes, open }: { client: Client; eyes: Eyes; 
         ...more.surfaces.some(s => doorsOf(s).length) ? ['Once the tile is laid, set_behind_and_edges puts the transition into each doorway.'] : [], ...more.taken.length ? [`Not given, so taken: ${more.taken.join(', ')}.`] : [], ...more.notes].join('\n') };
     }),
 
-    tool('resize_space', 'Give a space another size', 'Makes a shower, tub surround or room that is drawn already wider, narrower, deeper, shallower, higher or lower, in one step and with everything in it: walls, slopes of the floor, drain, curb, niche, footrest, fittings, holes, tile, a drawing in the middle of a wall, and the floor of the room it stands in. Use it whenever the user corrects a size (“the 3 feet includes the curb”: depth_with_curb). Never take a space out and build it again for that, and never type corners with edit_job. Without a size it says how large each space is. What no longer fits is named and nothing is changed. Afterwards look at the cuts it names (move_tile), and do build_up again when it says so.', {
-      job: jobId, space: z.string().optional().describe('Its name, such as Shower, or the id of any surface of it; needed when the job has more than one'), width: length.optional().describe('Inside, between the side walls, to the bare board'), depth: length.optional().describe('Inside, from the back wall to the curb or the open front'),
-      depth_with_curb: length.optional().describe('In place of “depth”: from the back wall to the outside of the curb'), height: length.optional().describe('Top of the wall tile over the floor at the entrance'),
+    tool('resize_space', 'Give a space another size', 'Makes a shower, tub surround, room or backsplash that is drawn already wider, narrower, deeper, shallower, higher or lower, in one step and with everything in it: walls, slopes of the floor, drain, curb, niche, footrest, fittings, holes, tile, a drawing in the middle of a wall, and the floor of the room it stands in. On a backsplash width is along the counter and height that of the tile over the counter: range, hood, window, outlets, cabinets and counter go along, and a composed wall is painted again. Use it whenever the user corrects a size (“the 3 feet includes the curb”: depth_with_curb). Never take a space out and build it again for that, and never type corners with edit_job. Without a size it says how large each space is. What no longer fits is named and nothing is changed. Afterwards look at the cuts it names (move_tile), and do build_up again when it says so.', {
+      job: jobId, space: z.string().optional().describe('Its name, such as Shower, or the id of any surface of it; needed when the job has more than one. The wall of a backsplash round the corner has a width of its own: give its id'), width: length.optional().describe('Inside, between the side walls, to the bare board'), depth: length.optional().describe('Inside, from the back wall to the curb or the open front'),
+      depth_with_curb: length.optional().describe('In place of “depth”: from the back wall to the outside of the curb'), height: length.optional().describe('Top of the wall tile over the floor at the entrance; of a backsplash the tile from the counter up. "ceiling" takes it up to the ceiling'),
       moves: z.strictObject({ width: z.enum(['left', 'right']).optional(), depth: z.enum(['front', 'back']).optional() }).optional().describe('Which side moves while the other stays: the right one and the front when left out'),
     }, async a => {
-      const sizes = (s: SpaceSize, u: Job['units']) => `${s.name}: ${formatLength(s.width, u)} wide, ${formatLength(s.depth, u)} deep${s.curb ? ` inside, ${formatLength(s.depth + s.curb, u)} with the curb` : ''}, ${formatLength(s.height, u)} high over the floor at the entrance`;
+      const sizes = (s: SpaceSize, u: Job['units']) => s.splash ? `${s.name}: ${formatLength(s.width, u)} wide along the counter, tile ${formatLength(s.height, u)} high over the counter${s.splash.raised === null ? '' : ` and ${formatLength(s.splash.raised, u)} behind the range`}, from ${formatLength(s.splash.counter, u)} over the floor${s.splash.others.map(o => `; ${o.name} (space “${o.id}”) ${formatLength(o.width, u)} wide`).join('')}` : `${s.name}: ${formatLength(s.width, u)} wide, ${formatLength(s.depth, u)} deep${s.curb ? ` inside, ${formatLength(s.depth + s.curb, u)} with the curb` : ''}, ${formatLength(s.height, u)} high over the floor at the entrance`;
       const wants = a.width !== undefined || a.depth !== undefined || a.depth_with_curb !== undefined || a.height !== undefined, pick = (job: Job): SpaceSize => {
         const all = spacesIn(job), one = a.space === undefined ? all.length === 1 ? all[0] : null : spaceAt(job, a.space);
         if (one === null || typeof one === 'string') throw new ToolError(`${one === null ? all.length ? 'Say which “space”.' : 'No space of this job has a single width and depth.' : one} ${all.length ? `There are: ${all.map(s => s.name).join(', ')}.` : 'Single walls and floors are changed with edit_job.'}`); return one;
       };
       if (!wants) { const job = readJob((await known(a.job)).text), all = a.space === undefined ? spacesIn(job) : [pick(job)]; return { text: all.length ? all.map(s => `- ${sizes(s, job.units)}`).join('\n') : 'No space of this job has a single width and depth. Single walls and floors are changed with edit_job.' }; }
       const { job, more } = await change(a.job, was => {
-        const s = pick(was), size = (v: string | number | undefined, name: string) => v === undefined ? undefined : mm(v, was.units, name);
-        try { const { job, ...more } = resizeSpace(was, s.surfaces[0], { width: size(a.width, 'width'), depth: size(a.depth, 'depth'), depthWithCurb: size(a.depth_with_curb, 'depth_with_curb'), height: size(a.height, 'height'), moves: a.moves }); return { job, more: { ...more, before: s } }; }
+        const s = pick(was), up = typeof a.height === 'string' && /^\s*(?:up )?(?:to )?(?:the )?ceiling\s*$/i.test(a.height), size = (v: string | number | undefined, name: string) => v === undefined ? undefined : mm(v, was.units, name);
+        try { const { job, ...more } = resizeSpace(was, s.surfaces[0], { width: size(a.width, 'width'), depth: size(a.depth, 'depth'), depthWithCurb: size(a.depth_with_curb, 'depth_with_curb'), height: up ? (was.room?.ceiling ?? inches(96)) - (s.splash ? s.splash.counter : s.at.z) : size(a.height, 'height'), moves: a.moves }); if (up && !was.room?.ceiling) more.notes.push('Nobody gave the height of the ceiling, so 8 ft over the floor was taken: ask, and give “height” again.'); return { job, more: { ...more, before: s } }; }
         catch (e) { throw e instanceof ToolError ? e : new ToolError((e as Error).message); }
       });
       if (!more.changed.length) return { text: `It has that size already. ${sizes(more.space, job.units)}` };
       const tiled = job.layers.filter(l => l.type === 'field' && more.changed.includes(l.surface));
-      return { text: [`Was: ${sizes(more.before, job.units)}`, `Now: ${sizes(more.space, job.units)}`, ...more.notes.map(n => `- ${n}`), ...tiled.length ? ['The tile stays where it began. Its cuts now, to be set right with move_tile:', ...tiled.map(l => laidLine(job, l.id))] : [], 'See it with look, and run check_job.'].join('\n') };
+      return { text: [`Was: ${sizes(more.before, job.units)}`, `Now: ${sizes(more.space, job.units)}`, ...more.notes.map(n => `- ${n}`), ...tiled.length ? [more.space.splash ? 'The cuts of the tile now, to be set right with move_tile:' : 'The tile stays where it began. Its cuts now, to be set right with move_tile:', ...tiled.map(l => laidLine(job, l.id))] : [], 'See it with look, and run check_job.'].join('\n') };
     }),
 
     tool('measure_space', 'Build a space from site measurements', 'For real sizes taken with a tape or laser, also when walls are out of plumb or corners out of square: widths at bottom and top, heights at both ends, diagonals, and what is in each wall. Call it with no sizes to get the list to ask the user for, in the order they are taken; call it again with all sizes known so far. When nothing needed is missing, it builds the surfaces as they really are and says which wall leans and by how much. For a quick space with square walls use add_space.', {
@@ -1666,7 +1684,7 @@ export function makeTools({ client, eyes, open }: { client: Client; eyes: Eyes; 
         for (const id of more.layers) { const l = next.layers.find(l => l.id === id)!, made = changeLook(next, { surface: l.surface, layer: id, grout: own ?? grout, everywhere: false }); next = made.job; own ??= next.layers.find(l => l.id === id)!.grout; for (const x of made.said) if (!said.includes(x)) said.push(x); }
         return round(next, { ...more, said });
         function round<T extends { said: string[]; layers: string[] }>(job: Job, more: T): { job: Job; more: T & { instead: string[] } } {
-          if (a.area) return { job, more: { ...more, instead, said: [...new Set([...more.said, ...more.layers.flatMap(id => bandWords(job, id))])] } }; const fit = nichesFit(job, more.layers, a.fit_niches, within === undefined ? undefined : mm(within, was.units, 'niche_within')); const trim = trimFollows(was, fit.job); return { job: trim.job, more: { ...more, instead: [...instead, ...trim.first], said: [...more.said, ...fit.said, ...trim.said] } };
+          if (a.area) return { job, more: { ...more, instead, said: [...new Set([...more.said, ...more.layers.flatMap(id => bandWords(job, id)), ...olderBands(was, job, more.layers)])] } }; const fit = nichesFit(job, more.layers, a.fit_niches, within === undefined ? undefined : mm(within, was.units, 'niche_within')); const trim = trimFollows(was, fit.job); return { job: trim.job, more: { ...more, instead: [...instead, ...trim.first], said: [...more.said, ...fit.said, ...trim.said, ...olderBands(was, trim.job, more.layers)] } };
         }
       });
       return { text: [...more.instead, `Laid:`, ...laidLines(job, more.layers), ...a.lines && (a.turned ?? 0) % 180 ? ['The tile is turned, so the lines stand upright between its columns. For a level line, lay a thin tile with “area” across the wall.'] : [], ...a.area ? [] : betterStart(job, more.layers), ...more.said, ...looseLaid(job, more.layers), ...raisedLaid(job, more.layers), ...jointsLaid(job, more.layers), ...stepsLaid(job, more.layers), ...numbersKept(job, more.layers), ...more.skipped.length ? [`Left bare: ${more.skipped.map(s => s.id).join(', ')}. The source of this tile says it is not for floors, so choose another there.`] : [], ...more.added.some(isStandIn) ? [`Made as stand-ins, to replace with real products: ${more.added.filter(isStandIn).map(m => `${m.name} (${m.id})`).join(', ')}.`] : []].join('\n') };
@@ -1936,13 +1954,13 @@ What makes it look meant: let the figure cover a third to two thirds; a short zo
       return { text: [...more.said, ...job.layers.filter(l => (l.surface === a.surface || l.surface === a.to_wall) && l.type === 'field').map(l => laidLine(job, l.id)), ...footWords(job, a.to_wall ?? a.surface), ...reachWords(job), ...notCounted(job)].join('\n') };
     }),
 
-    tool('seat_or_shelf', 'Corner seat, footrest or shelf', 'Puts a triangular corner seat, a footrest for shaving, or a real metal shelf (Schluter SHELF, held in the grout joint) into a shower that is there already, also when it is tiled. A seat or footrest is built: walls and floor give way to it, and it gets top, front and underside, tiled, sealed and drained like the rest. A shelf lies at the joint nearest to the height asked for and goes on the buying list. For a bench along a whole wall use add_space. Afterwards run build_up when the answer says what is not counted yet.', {
-      job: jobId, add: z.enum([...SEAT_KINDS, 'shelf']).optional(), surface: z.string().optional().describe('Id of the wall, to add something'), corner: z.enum(['left', 'right']).optional().describe('Which end of that wall, seen from inside the shower'), niche: z.string().optional().describe('For a shelf across a niche 12 in wide, in place of corner: the id of the opening in that wall'),
-      side: length.optional().describe('Of a seat or footrest: along each of the two walls'), up: length.optional().describe('Of a seat or footrest: its front edge above the floor. Of a shelf: above the foot of the wall'), on_floor: z.boolean().optional().describe('It stands on the floor instead of hanging from the walls. Not over a drain'), thickness: length.optional().describe('Makes it hang, and says how high its front is'),
+    tool('seat_or_shelf', 'Bench, corner seat, footrest or shelf', 'Puts a bench along a whole wall, a triangular corner seat, a footrest for shaving, or a real metal shelf (Schluter SHELF, held in the grout joint) into a shower that is there already, also when it is tiled. A bench, seat or footrest is built: walls, curb and floor give way to it, and it gets top, front and underside, tiled, sealed and drained like the rest. A shelf lies at the joint nearest to the height asked for and goes on the buying list. A bench: {"add": "bench", "surface": "shower-left-wall", "depth": "14 in", "up": "18 in"}, from the corner to the other corner or the curb; “remove” takes it out again, also one drawn with the shower. Afterwards run build_up when the answer says what is not counted yet.', {
+      job: jobId, add: z.enum(['bench', ...SEAT_KINDS, 'shelf']).optional(), depth: length.optional().describe('Of a bench: how far it stands out from its wall; 14 in when left out'), surface: z.string().optional().describe('Id of the wall, to add something'), corner: z.enum(['left', 'right']).optional().describe('Which end of that wall, seen from inside the shower'), niche: z.string().optional().describe('For a shelf across a niche 12 in wide, in place of corner: the id of the opening in that wall'),
+      side: length.optional().describe('Of a seat or footrest: along each of the two walls'), up: length.optional().describe('Of a bench, seat or footrest: its front edge above the floor. Of a shelf: above the foot of the wall'), on_floor: z.boolean().optional().describe('It stands on the floor instead of hanging from the walls. Not over a drain'), thickness: length.optional().describe('Makes it hang, and says how high its front is'),
       product: z.string().optional().describe('Of a shelf: schluter-shelf-e-triangular, -pentagonal, -quadrilateral, or schluter-shelf-n for a niche. Of a corner seat bought ready-made: schluter-kerdi-board-sb, laticrete-hydro-ban-bench or wedi-bench; leave it out for one built on site. With change: “built” makes a ready-made one built again'), item: z.string().optional().describe('Of a shelf: item number, which is its design and finish. Of a ready-made seat: its item number, or its name where the maker prints none; a wrong one lists them all'),
-      change: z.string().optional().describe('Id of a surface of a seat or footrest, to give it another size'), remove: z.string().optional().describe('Id of a surface of a seat or footrest, or of a shelf, to take it out'),
+      change: z.string().optional().describe('Id of a surface of a bench, seat or footrest, to give it another size'), remove: z.string().optional().describe('Id of a surface of a bench, seat or footrest, or of a shelf, to take it out'),
     }, async a => {
-      const { more, job } = await change(a.job, was => { const { job, said } = inCorner(was, a as InCorner); return { job, more: said }; });
+      const { more, job } = await change(a.job, was => { const { job, said } = inCorner(was, a as InCorner), before = new Map(was.surfaces.map(s => [s.id, JSON.stringify(s.outline)])), color = repaint(was, job, [...was.surfaces.filter(s => !job.surfaces.some(x => x.id === s.id)), ...job.surfaces.filter(s => before.has(s.id) && before.get(s.id) !== JSON.stringify(s.outline))].map(s => s.id), null, true); return { job: color.job, more: [...said, ...color.said] }; });
       return { text: [...more, ...notCounted(job)].join('\n') };
     }),
 
