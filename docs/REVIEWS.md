@@ -2,6 +2,43 @@
 
 What was looked at with fresh eyes, from which side, and what came of it. Newest first.
 
+## 2026-12-27, night: the whole room from one wall, and five wishes with and without the guide
+
+All critics were fresh AIs who saw only pictures and wishes, not which way a picture was made. No person has judged any of it.
+
+**The rest of the room (`carry_idea`).** Four walls (water, soot, moons, a plain herringbone), each finished once with `carry_idea` and once with the usual suggestion. One critic took the carried room 4 of 4 times: 6.5 to 6, 6 to 4, 5.5 to 3.5, 7 to 5. The pictures showed walls, niche and shower floor; the floor of the room and the curb were out of the frame. The critic found the floors much alike and the grout pinkish; both were changed afterwards and not graded again.
+
+**The guide (`docs/DESIGNING.md`).** The same five wishes to two fresh AIs with the MCP tools, one with the guide and one without, graded by two critics (10 is what a leading tile studio would publish).
+
+| Wish | With guide | Without |
+|---|---|---|
+| Small shower, like standing under trees | 5.5 / 7.5 | 7 / 6.5 |
+| Kitchen wall | 6 / 6 | 7 / 6.5 |
+| Powder room | 7.5 / 7.5 | 7 / 7 |
+| Fireplace | 6.5 / 5.5 | 4.5 / 6.5 |
+| Entry floor | 7.5 / 7.5 | 6.5 / 7 |
+| Mean | 6.7 | 6.55 |
+
+The room with the guide was preferred in 6 of 10 pairs. That is chance: **the first guide made no measurable difference.** Nothing reached 8. It was written anew from the reasons below; the new one is not measured yet.
+
+What the critics say keeps a design from a 9:
+
+| Limit | What came of it |
+|---|---|
+| Hood, mirror, niche or door rail lands on the best place of the design | first rule of the new guide |
+| Tones scattered by chance: camouflage, specks, tiles that look like repairs | “Draw it, do not sprinkle it”; an error in `pow` that spoiled even figures was mended |
+| Floor, hearth, curb and metal are an afterthought | `carry_idea`, made the same night, not in the hands of these designers |
+| Tile that stops in the middle of a wall or short of the counter, slivers, a hearth narrower than the breast | in the guide; `move_tile` with `center_on` |
+| Always a fade from dark to light | three of the six recipes were fades; two were replaced by a weave, lines and a star |
+
+Mended in the tools from what the designers wrote: even whole powers of negative numbers, an answer that hid that another tile was laid than asked for, colors of a series by lightness, the middle tile named, descriptions of arguments. Not mended is listed in `.autopilot/TASKS.md`.
+
+**Two more places with the new guide.** A fresh AI designed a tub wall (rings of an old tree, one of them gold) and a bar (a plucked string in gold pennies on black). Two critics, who also saw the entry floor and a fireplace from above without being told: tub 7.5 and 6.5, bar 7 and 7, entry floor 7.5 and 7.5, fireplace 5 and 5. So the ideas became bolder, and the ceiling did not move: 7.5. What they ask for next: the niche in the center of the rings or elsewhere, one great wave and not three alike, slopes that do not step and clot, a shelf that does not cut the figure.
+
+**Changes of mind.** A fresh AI got four messages of a designer one after the other (a shower like the inside of a shell; warmer and less busy; niche to the right and lower, floor to match; what does it cost, what to watch out for). 111 calls, 11 refused. It kept the idea through all changes, worked out that the niche had to become narrower to move a full foot, told that no price is known in place of guessing one, and left 0 problems in `check_job`. Not graded by a critic. Once it looked into the program’s source after a refused call, so it was not driven by the tools alone. Refusals came mostly from nested arguments that the list of tools did not show to this client. Mended after it: wall-only tile no longer goes on a curb (`carry_idea`), and a niche that is composed already stays.
+
+**Compose this wall, by a fresh user on screen.** A made-up contractor who had not seen the program made a composed shower in about 5 to 6 minutes on a large screen (17 steps) and 6 to 7 on a phone; the aim is three. Mended the same night: bare walls beside the first one are offered and laid with it, the pictures of tile stay in their places when one is chosen, and **Choose tile** can be read while its list is open. Not mended: no warning about narrow cuts at the corners on **Keep**; on a phone the walls and buttons lie below the fold and the 3D picture is very low while composing. The new way was not timed again.
+
 ## 2026-12-26: how good can a design from real tile get
 
 The owner's question, with five websites as the measure. Five installations by the session itself, with `compose` and catalog tile only, in one to three rounds each. Judged by its own maker from realistic pictures; the owner has not judged them. Records: `.autopilot/trials/2026-12-26-ceiling/`.

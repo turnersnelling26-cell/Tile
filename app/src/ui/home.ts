@@ -1,7 +1,8 @@
 // The jobs folder on this PC, through the app's own server (server/server.ts). When the app was opened another way, there is no such folder, and jobs are
 // files the user picks, as in files.ts.
 import type { Listed, Version } from '../../server/store.ts';
-import type { Hello, KeeperState, Told } from '../../server/server.ts';
+import type { Hello, KeeperState, Seen, Told } from '../../server/server.ts';
+import type { Step } from '../../server/steps.ts';
 
 import type { BroughtBack, CopyListed, CopyState } from '../../server/copies.ts';
 import type { PhoneState } from '../../server/phone.ts';
@@ -88,20 +89,29 @@ export const scanResult = (id: string) => json<unknown>(`scans/${id}/result`);
 export const scanPictureUrl = (id: string, name: string) => `/api/scans/${id}/pictures/${name}`;
 export const pictureUrl = (j: Listed) => j.picture && `/api/jobs/${j.id}/picture?${j.picture}`;
 
-const hearing = new Set<(t: Told) => void>();
+/** What the AI did to a job, step by step, and which job it worked on last (server/steps.ts). */
+export const stepsOf = (id: string) => json<Step[]>(`jobs/${id}/steps`);
+export const lastStep = () => json<{ id: string; at: string } | null>('steps');
+export type { Seen, Step };
+
+/** Those with `true` also hear every step of the AI. The others would look up their lists again at each. */
+const hearing = new Map<(t: Told) => void, boolean>();
 let events: EventSource | null = null;
 /** Tells what others change in the folder, for as long as somebody listens. `newer` is told when the app itself was replaced by a newer one. */
-export function hear(heard: (t: Told | { type: 'newer' } | { type: 'back' }) => void): () => void {
-  hearing.add(heard as (t: Told) => void);
+export function hear(heard: (t: Told | { type: 'newer' } | { type: 'back' }) => void): () => void { return listen(heard as (t: Told) => void, false); }
+export const watch = (heard: (t: Told | Seen | { type: 'newer' } | { type: 'back' }) => void): () => void => listen(heard as (t: Told) => void, true);
+function listen(heard: (t: Told) => void, steps: boolean): () => void {
+  hearing.set(heard, steps);
   if (!events) {
     events = new EventSource('/api/events');
     events.onmessage = e => {
       const t = JSON.parse(e.data) as Told | { type: 'hello'; version: string };
       // Every new connection starts with a greeting: something may have changed while there was none.
-      if (t.type === 'hello') { const say = { type: t.version === version ? 'back' : 'newer' } as unknown as Told; hearing.forEach(h => h(say)); return; }
-      if (t.by !== ME) hearing.forEach(h => h(t));
+      if (t.type === 'hello') { const say = { type: t.version === version ? 'back' : 'newer' } as unknown as Told; hearing.forEach((_, h) => h(say)); return; }
+      const step = ['step', 'why', 'doing'].includes(t.type);
+      if (t.by !== ME) hearing.forEach((steps, h) => { if (steps || !step) h(t); });
     };
   }
-  return () => { hearing.delete(heard as (t: Told) => void); setTimeout(() => { if (!hearing.size) { events?.close(); events = null; } }, 1000); };
+  return () => { hearing.delete(heard); setTimeout(() => { if (!hearing.size) { events?.close(); events = null; } }, 1000); };
 }
 export const whoWords = (by: string) => by.startsWith('mcp') ? 'the assistant' : 'another window';

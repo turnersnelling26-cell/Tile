@@ -5,7 +5,7 @@ import { BufferAttribute, BufferGeometry, ShapeUtils, Vector2 } from 'three';
 import { intersect, signedArea, type Point, type Poly, type Ring } from '../core/geometry.ts';
 import { isShaped, type Material } from '../core/job.ts';
 import { hash, randoms } from './slab.ts';
-import type { Solid } from './solid.ts';
+import { STARTS, type Solid } from './solid.ts';
 
 type Form = Pick<Material, 'bumps' | 'relief' | 'thickness'>;
 /** A flat part of a face: how far below the highest point each spot of it lies (mm), and which way it looks there. */
@@ -98,8 +98,9 @@ export function pieceFacets(m: Form, whole: Ring, shape: Poly, seed: string): { 
 
 /** One mesh of all pieces of a material, from `low` up to its highest points at `high` (mm off the wall). The front is not eased: its form catches the light. */
 export function shapedSolids(m: Form, items: (Solid & { whole: Ring; seed: string })[], low: number, high: number, lean?: (p: Point, z: number) => Point): BufferGeometry {
-  const position: number[] = [], normal: number[] = [], uv: number[] = [], colors: number[] = [], tangent: number[] = [], index: number[] = [];
+  const position: number[] = [], normal: number[] = [], uv: number[] = [], colors: number[] = [], tangent: number[] = [], index: number[] = [], starts: number[] = [];
   for (const { shape, whole, seed, color, slab } of items) {
+    starts.push(position.length / 3);
     const vertex = (p: Point, z: number, n: readonly number[], tone = 1, along = slab?.along) => {
       const [x, y] = lean ? lean(p, z) : p; position.push(x / 1000, y / 1000, z / 1000); normal.push(n[0], n[1], n[2]);
       if (color) colors.push(...color.map(v => v * tone)); if (slab) { uv.push(...slab.at(p)); tangent.push(...along!, 0, 1); }
@@ -121,7 +122,7 @@ export function shapedSolids(m: Form, items: (Solid & { whole: Ring; seed: strin
       });
     }
   }
-  const g = new BufferGeometry(), put = (name: string, all: number[], n: number) => { if (all.length) g.setAttribute(name, new BufferAttribute(new Float32Array(all), n)); };
+  const g = new BufferGeometry(), put = (name: string, all: number[], n: number) => { if (all.length) g.setAttribute(name, new BufferAttribute(new Float32Array(all), n)); }; STARTS.set(g, starts);
   put('position', position, 3); put('normal', normal, 3); put('color', colors, 3); put('uv', uv, 2); put('tangent', tangent, 4);
   g.setIndex(new BufferAttribute(new Uint32Array(index), 1));
   return g;

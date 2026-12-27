@@ -50,7 +50,7 @@ const MARBLES = /^(calacatt?a|carrara|statuary|thassos|volakas)$/, METALS = /^(g
 const NOT_COLORS = /\b(color wheel|colou?r|earth tide|sand and stone|slate attache|pebble oasis|continental slate|crystal shores|marble attache|penny|mother pearl|saddle brook|sleigh creek|willow bend|linden point|cove creek|emerson wood|ayers rock|white oak|ice cream|rigid clay|mizuya clay|brickwork|emerald city|golden gate)\b/g;
 
 /** Out of CIE Lab again, held to what a screen can show. */
-function hexOf([l, a, b]: readonly number[]): string {
+export function hexOf([l, a, b]: readonly number[]): string {
   const fy = (l + 16) / 116, back = (t: number) => t > 6 / 29 ? t ** 3 : 3 * (6 / 29) ** 2 * (t - 4 / 29), x = 0.95047 * back(fy + a / 500), y = back(fy), z = 1.08883 * back(fy - b / 200);
   return `#${[3.2406 * x - 1.5372 * y - 0.4986 * z, -0.9689 * x + 1.8758 * y + 0.0415 * z, 0.0557 * x - 0.204 * y + 1.057 * z].map(v => Math.min(1, Math.max(0, v))).map(v => Math.round(255 * (v <= 0.0031308 ? v * 12.92 : 1.055 * v ** (1 / 2.4) - 0.055)).toString(16).padStart(2, '0')).join('')}`;
 }

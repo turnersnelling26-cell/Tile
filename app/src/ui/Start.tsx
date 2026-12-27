@@ -64,7 +64,7 @@ const SAMPLES = [
 const day = (at: string) => new Date(at).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
 
 /** `home`: jobs are kept in the jobs folder by themselves, and listed here. Without it they are files the user picks. */
-export function Start({ home, problem, onOpen, onRate, onScan, onPlan }: { home: boolean; problem: string; onOpen: (o: Opened) => void; onRate: (units: Units) => void; onScan: (units: Units) => void; onPlan: (units: Units, name: string) => void }) {
+export function Start({ home, problem, onOpen, onRate, onScan, onPlan, onWatch }: { /** Follow the AI as it designs. */ onWatch: () => void; home: boolean; problem: string; onOpen: (o: Opened) => void; onRate: (units: Units) => void; onScan: (units: Units) => void; onPlan: (units: Units, name: string) => void }) {
   const [name, setName] = useState(''), [units, setUnits] = useState<Units>('in'), [error, setError] = useState(problem);
   const [drafts, setDrafts] = useState<Draft[]>([]), look = () => leftDrafts().then(setDrafts, () => setDrafts([]));
   const [recent, setRecent] = useState<Recent[]>([]), lookBack = () => recentJobs().then(setRecent, () => setRecent([]));
@@ -112,6 +112,7 @@ export function Start({ home, problem, onOpen, onRate, onScan, onPlan }: { home:
     </section></div>
       {home && <section aria-label="Start from what is there" className="ways-in"><button className="card scan-in" onClick={() => onScan(units)}><Icon name="scan" /><span><b>Scan a room</b><small>Renovating? Start from a phone video of the shower, tub or room that is there</small></span></button>
         <button className="card scan-in" onClick={() => onPlan(units, name.trim())}><Icon name="plan" /><span><b>Start from a floor plan</b><small>Take the rooms off a PDF or picture from the architect or builder</small></span></button>
+        <button className="card scan-in" onClick={onWatch}><Icon name="ideas" /><span><b>Watch the AI work</b><small>For a second screen: follow a design as it is made, step by step</small></span></button>
         <RoughPart units={units} onOpen={id => void keep(Promise.resolve(id))} /></section>}
     {jobs.length > 0 && <Jobs jobs={jobs} onOpen={id => void keep(Promise.resolve(id))} onRemove={j => { if (confirm(`Take ${j.name} off this list? Its folder moves to “removed” in the jobs folder, so it can be put back.`)) removeKept(j.id).then(lookHome, e => setError((e as Error).message)); }} />}
     {jobs.length > 0 && <AllJobsPart onOpen={id => void keep(Promise.resolve(id))} beside={<CalendarPart onOpen={id => void keep(Promise.resolve(id))} />} />}

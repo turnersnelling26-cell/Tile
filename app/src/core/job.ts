@@ -6,7 +6,7 @@ import { misfit, OTHERS, othersOf, tilesOf } from './mix.ts';
 import { oneSize, SHAPE_WORDS, type Shape } from './tileShape.ts';
 import { bool, FormatError, list, type Check, nullable, num, obj, oneOf, pair, record, str, triple, variant, type Infer } from './schema.ts';
 
-export const SCHEMA_VERSION = 57;
+export const SCHEMA_VERSION = 58;
 export const JOB_ID = /^[a-z0-9][a-z0-9-]{0,63}$/;
 const id = str(/^[a-z0-9][a-z0-9-]{0,63}$/);
 const color = str(/^#[0-9a-f]{6}$/);
@@ -332,7 +332,8 @@ export const ROOM_FLOORS = ['oak', 'walnut', 'concrete', 'stone'] as const;
 /** The front of the house drawn behind a patio or steps. Without a color it takes a usual one for its kind (`HOUSE_COLORS` in view/yard.ts). */
 export const HOUSE_WALLS = ['siding', 'brick', 'stucco', 'stone'] as const;
 const roomLook = obj({ paint: color, floor: oneOf(...ROOM_FLOORS), ceiling: nullable(num(1800, 12000)) }, { house: obj({ wall: oneOf(...HOUSE_WALLS) }, { color }), /** Every tile lies dead level with the next. Left out, each is tipped by a hair, as tile set by hand is (`tipOf` in view/scene.ts). */ flat: bool,
-  /** Furniture, towels and plants are drawn in the room, worked out from it (view/stage.ts). They are in no list. */ furnished: bool });
+  /** Furniture, towels and plants are drawn in the room, worked out from it (view/stage.ts). They are in no list. */ furnished: bool,
+  /** The side walls of the room stand where the tiled wall ends, as in a kitchen or powder room tiled from corner to corner. Left out, the wall runs on bare past the tile. */ snug: bool });
 
 /** Something that stands in the room for the 3D view and pictures only: nothing is cut round it, bought or measured. `at` is the lower left corner of
  *  its back, seen from its front, in room millimetres; `size` is its width, depth and height; `turnDeg` is that of the wall it would stand against. */
@@ -806,6 +807,7 @@ function upgrade(data: any): unknown {
   // Version 49 counts the mat under a dry floor by itself, not as waterproofing. The same rate goes on a line of its own, so the price of an older job stays what it was.
   const matted = (data.surfaces as any[] | undefined)?.some?.(s => s?.waterproofing && !s.wet && s.type === 'floor' && Math.abs(s.place?.tiltDeg) < 45), labor = d.offer?.labor;
   if (matted && Array.isArray(labor) && labor.some((l: any) => l?.of === 'waterproofing')) d.offer = { ...d.offer, labor: labor.flatMap((l: any) => l?.of === 'waterproofing' ? [l, { ...l, id: newId(`${l.id} mat`, labor.map((x: any) => x.id)), text: 'Lay mat under floor tile', of: 'mats' }] : [l]) };
+  if (from === 57) return d; // version 58 added a room that ends where its tiled wall ends
   if (from === 56) return d; // version 57 added the kind of accessible shower that is asked for
   if (from === 55) return d; // version 56 added cut work that is printed instead
   if (from === 54) return d; // version 55 added pictures that lie on the tile

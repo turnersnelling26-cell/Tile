@@ -25,7 +25,7 @@ export type Composition = {
   /** Others, such as the inside of a niche, that take the color the picture has where they lie. */ along?: string[];
   shapes?: Record<string, Shape>; /** Short names for materials, which the paint may use in place of their ids. */ tiles?: Record<string, string>; /** None: colors stay as they are. */ paint: Paint[]; /** Left out: turns stay as they are. */ turn?: Turning[]; /** mm in one of the units the formulas count in. */ unit: number;
 };
-export type Composed = { job: Job; tiles: { id: string; count: number }[]; /** How many tiles lie otherwise than the pattern lays them; null where nothing was asked about it. */ turned: number | null; size: [number, number]; said: string[] };
+export type Composed = { job: Job; tiles: { id: string; count: number }[]; /** How many tiles lie otherwise than the pattern lays them; null where nothing was asked about it. */ turned: number | null; size: [number, number]; /** The tile nearest to the middle of it all, in the units and names of the formulas, for figures that are alike on both sides. */ center: { x: number; y: number; col: number; row: number } | null; said: string[] };
 export class ComposeError extends Error {}
 
 export const NAMES = ['x', 'y', 'w', 'h', 'wall', 'lean', 'r', 'col', 'row'] as const;
@@ -112,6 +112,7 @@ export function compose(job: Job, c: Composition): Composed {
   const steps = c.paint.map((p, i) => { if (!p.tiles.length) throw new ComposeError('Every step of the paint needs at least one tile.'); return { where: p.where === undefined ? null : read(p.where), tone: read(p.tone ?? '0'), tiles: p.tiles.map(k => find(c.tiles && Object.hasOwn(c.tiles, k) ? c.tiles[k] : k)), spread: p.spread ?? 1, seed: p.seed ?? 7 * i + 1 }; });
   const turns = c.turn?.map((t, i) => { const way = Object.hasOwn(WAYS, t.turn.trim()) ? WAYS[t.turn.trim()] : null; if (!way && /^\s*[a-z]+(-[a-z]+)*\s*$/i.test(t.turn) && !(NAMES as readonly string[]).includes(t.turn.trim())) throw new ComposeError(`There is no arrangement “${t.turn}”. There is: ${Object.keys(WAYS).join(', ')}; or a formula such as "mod(col + row, 2)".`); return { ...t, way, name: t.turn.trim(), formula: way ? null : read(t.turn), where: t.where === undefined ? null : read(t.where), seed: t.seed ?? 11 * i + 3, fits: false }; }) ?? null;
   let turned = 0, faces = false, stiff: { layer: FieldLayer; m: Material; type: string; n: number } | null = null, first: { at: Point; step: [number, number]; type: string } | null = null;
+  let center: Composed['center'] = null, off = Infinity;
   const count = new Map<string, number>(), said: string[] = [], used = new Set<string>(), layers = new Map<string, FieldLayer>();
   for (const id of [...c.surfaces, ...c.along ?? []]) {
     const s = surface(id), wall = c.surfaces.indexOf(id), mine = job.layers.filter((l): l is FieldLayer => l.type === 'field' && l.surface === id); if (!mine.length) { said.push(`${s.name}: no field tile is laid there, so it was left out.`); continue; }
@@ -127,6 +128,7 @@ export function compose(job: Job, c: Composition): Composed {
         if (seen.has(p.tile)) continue; seen.add(p.tile);
         const m = middle(p.whole), { at, wall: i } = wall >= 0 ? { at: onWall(wall, m), wall } : cast(toRoom(s, m)), [x, y] = at.map(v => v / c.unit), key = `${id}/${p.tile}`, place = placeOf(l.layer, p.tile), row = place[0] + on[1], col = place[1] + on[0];
         const scope = { names: { x, y, w: w / c.unit, h: h / c.unit, wall: i, lean: lean(p), r: chance(key, 991), col, row }, shaped: { above: (k: string) => above(shapes[k].line, [x, y]), to: (k: string) => near(shapes[k].line, [x, y]).far, along: (k: string) => near(shapes[k].line, [x, y]).along, inside: (k: string) => +within(shapes[k].line, [x, y]) } };
+        if (p.material.id === l.layer.material) { const far = Math.hypot(x - w / c.unit / 2, y - h / c.unit / 2); if (far < off - 1e-6) { off = far; center = { x, y, col, row }; } }
         let now = p.material;
         for (const [n, st] of steps.entries()) {
           const fits = st.tiles.filter(t => sameFace(t, p.material)); if (!fits.length) continue;
@@ -155,7 +157,7 @@ export function compose(job: Job, c: Composition): Composed {
   if (turned && !faces) said.push('None of these tiles has a pattern on its face, so turning them shows nothing. Turning is for patterned tile (half-and-half, quarter circle, stripes) and veined stone.');
   if (turns && !turned && turns.some(t => t.way !== WAYS['one-way'])) said.push('No tile came out turned: “turn” or its “where” gives 0 everywhere.');
   const kept = keepRecipe(job, c);
-  return { job: { ...job, layers: job.layers.map(l => layers.get(l.id) ?? l), composed: kept }, size: [w, h], turned: turns ? turned : null, tiles: [...count].sort((a, b) => b[1] - a[1]).map(([id, count]) => ({ id, count })), said };
+  return { job: { ...job, layers: job.layers.map(l => layers.get(l.id) ?? l), composed: kept }, size: [w, h], center, turned: turns ? turned : null, tiles: [...count].sort((a, b) => b[1] - a[1]).map(([id, count]) => ({ id, count })), said };
 }
 
 // ---- The recipe, kept in the job ----

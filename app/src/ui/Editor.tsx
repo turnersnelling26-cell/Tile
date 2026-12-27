@@ -93,6 +93,7 @@ import { PanelsPart } from './PanelsPart.tsx';
 import { canPrint, printedOn, printNew } from '../core/printed.ts';
 import { movePrint } from '../core/prints.ts';
 import { ComposedPart } from './ComposedPart.tsx';
+import { ComposeWall } from './ComposeWall.tsx';
 import { TileFields } from './TileFields.tsx';
 import { LaidPicture } from './LaidPicture.tsx';
 import { LookRow } from './LookPick.tsx';
@@ -137,6 +138,7 @@ export function Editor({ opened, onClose, onApprove }: { opened: Opened; onClose
   const list = (on: boolean) => { setListing(on); remember(OPEN, on); };
   const [folds, setFold] = useFolds(), phone = usePhone(); // where every setting is listed, not only those of most jobs
   const [wearing, setWearing] = useState<{ what: Picking; /** The layer it is for; the first field tile of the surface when null. */ layer: string | null } | null>(null); // the pictures to choose from are open
+  const [composing, setComposing] = useState<string | null>(null); // the layer whose walls are being made into one picture
   const [trial, setTrial] = useState<{ of: Job; job: Job } | null>(null); // a tile, pattern or grout that is only pointed at
 
   const edit = (patch: Partial<Job>) => { setPast([...past.slice(-199), job]); setFuture([]); setJob(settle(job, { ...job, ...patch })); };
@@ -206,7 +208,7 @@ export function Editor({ opened, onClose, onApprove }: { opened: Opened; onClose
     const wait = setTimeout(() => void cardOf(job).then(p => p && sendPicture(id, p)).catch(() => {}), 1200);
     return () => clearTimeout(wait);
   }, [keeping.kept, dirty]);
-  const goTo = (t: Tab) => { if ((t === 'room' || t === 'setting') && !surface) return; setTab(t); setSystem(false); if (!FIELDS.includes(t)) setWearing(null); if (t !== 'drawing') setTracing(null); };
+  const goTo = (t: Tab) => { if ((t === 'room' || t === 'setting') && !surface) return; setTab(t); setSystem(false); if (!FIELDS.includes(t)) { setWearing(null); setComposing(null); setTrial(null); } if (t !== 'drawing') setTracing(null); };
 
   // Only while its layer is there, on this surface, and the material too: undo can take either away.
   const brush = painting && job.materials.some(m => m.id === painting.material) ? layers.find((l): l is FieldLayer => l.id === painting.layer && l.type === 'field') : undefined;
@@ -374,8 +376,11 @@ export function Editor({ opened, onClose, onApprove }: { opened: Opened; onClose
   const showLayer = (id: string) => { setOpenLayer(id); setTimeout(() => { const part = document.querySelector(`[data-part="${CSS.escape(id)}"]`), side = part?.closest('aside'); if (part && side && side.scrollHeight > side.clientHeight) side.scrollTo({ top: side.scrollTop + part.getBoundingClientRect().top - side.getBoundingClientRect().top - 12, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); }, 60); };
   const many = layers.length > 2, unfolded = many ? openLayer === '' ? null : layers.find(l => l.id === openLayer) ?? layers.find(l => l.type === 'field' && !l.region) ?? layers[0] : null;
   const field = layers.find((l): l is FieldLayer => l.type === 'field' && l.id === wearing?.layer) ?? layers.find((l): l is FieldLayer => l.type === 'field' && !l.region) ?? layers.find((l): l is FieldLayer => l.type === 'field') ?? null;
-  const pick = (what: Picking | null, layer: string | null = null) => { setWearing(what && { what, layer }); setTrial(null); };
-  const tray = wearing && surface && FIELDS.includes(tab) && !drawing && !building && <PickTray job={job} surface={surface} layer={field} what={wearing.what} onWhat={what => pick(what, wearing.layer)} onTry={next => setTrial(next && { of: job, job: next })}
+  const pick = (what: Picking | null, layer: string | null = null) => { setComposing(null); setWearing(what && { what, layer }); setTrial(null); };
+  // It belongs to its layer, not to the surface that is looked at: one may walk round the corners while it is open.
+  const toCompose = composing && FIELDS.includes(tab) && !drawing && !building ? job.layers.find((l): l is FieldLayer => l.type === 'field' && l.id === composing) : null;
+  const tray = toCompose ? <ComposeWall key={toCompose.id} job={job} layer={toCompose} onTry={next => setTrial(next && { of: job, job: next })} onClose={() => { setTrial(null); setComposing(null); }} onTile={() => pick('tile', toCompose.id)}
+    onKeep={(next, words) => { setTrial(null); setComposing(null); edit({ layers: next.layers, materials: next.materials, composed: next.composed }); setMessage(words); }} /> : wearing && surface && FIELDS.includes(tab) && !drawing && !building && <PickTray job={job} surface={surface} layer={field} what={wearing.what} onWhat={what => pick(what, wearing.layer)} onTry={next => setTrial(next && { of: job, job: next })}
     onUse={(next, words) => { setTrial(null); if (next !== job) { edit({ layers: next.layers, materials: next.materials, surfaces: next.surfaces }); setMessage(words); } }} />;
   const [used, setUsed] = useState<{ of: Job; what: Used } | null>(null), current = useRef(job); current.current = job; // what the usual way just put in
   /** Puts the contractor's usual way in and shows what came of it. */
@@ -527,7 +532,7 @@ export function Editor({ opened, onClose, onApprove }: { opened: Opened; onClose
           return <details key={l.id} data-part={l.id} className={many ? 'one-of' : undefined} open={!many || l === unfolded || !!trouble} onToggle={e => { if (!many || trouble || e.target !== e.currentTarget) return; const open = e.currentTarget.open; if (open && l !== unfolded) setOpenLayer(l.id); else if (!open && l === unfolded) setOpenLayer(''); }}><summary className={trouble ? 'problem' : undefined}>{l.name}{many && l !== unfolded && !trouble && <small>{layerSays(l, job)}</small>}</summary>
           {trouble && <p className="problem">{trouble}</p>}
           {l.type === 'field' && <div className="look"><button className="picture-of" aria-label="Choose from pictures" title="Choose from pictures" onClick={() => pick(wearing ? null : 'tile', l.id)}><LaidPicture job={job} layer={l} /></button><Wearing job={job} layer={l} picking={field === l ? wearing?.what ?? null : null} onPick={what => pick(what, l.id)} /></div>}
-          {l.type === 'field' && !!job.composed?.length && <ComposedPart job={job} layer={l} onJob={(next, said) => { edit({ layers: next.layers, composed: next.composed }); setMessage(said); }} />}
+          {l.type === 'field' && <ComposedPart job={job} layer={l} onCompose={() => { pick(null); setPainting(null); setTracing(null); setComposing(composing === l.id ? null : l.id); }} composing={composing === l.id} onJob={(next, said) => { edit({ layers: next.layers, composed: next.composed }); setMessage(said); }} />}
           {(canPrint(l) || printedOn(job, l.id)) && <MadeAs job={job} layer={l} print={printedOn(job, l.id)} onJob={(next, said) => { setOpenLayer(l.id); edit({ layers: next.layers, materials: next.materials, prints: next.prints, artworks: next.artworks }); setMessage(said); }} />}
           {l.type === 'field' && <PanelsPart layer={l} job={job} onChange={patch => setLayer(l.id, patch)} onJob={(next, said) => { edit({ surfaces: next.surfaces, layers: next.layers, room: next.room }); setMessage(said); }} />}
           {l.type === 'inlay' && <InlayFields fold={fold} open={folds.includes(l.type)} layer={l} laid={layout?.layers.find(x => x.layer === l)} job={job} surface={surface} listed={listed} onChange={(patch: Partial<InlayLayer>) => setLayer(l.id, patch)} onColors={way => recolor(l, way)} onRedraw={() => setRedrawing({ design: l.design, of: l })} />}

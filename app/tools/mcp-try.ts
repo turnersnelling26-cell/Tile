@@ -11,14 +11,14 @@ import { StdioClientTransport } from '@modelcontextprotocol/client/stdio';
 const [file, folder = '.'] = process.argv.slice(2).filter(x => x !== '--real'), client = new Client({ name: 'mcp-try', version: '1' });
 if (file && !process.env.TILE_JOBS && !process.argv.includes('--real')) { console.error('This would write into the real jobs. Set TILE_JOBS (and TILE_PORT) in the same command, or add --real.'); process.exit(2); }
 await client.connect(new StdioClientTransport({ command: process.execPath, args: [fileURLToPath(new URL('../server/mcp.ts', import.meta.url))], env: { ...process.env } as Record<string, string>, stderr: 'inherit' }));
-if (!file) for (const t of (await client.listTools()).tools) console.log(`${t.name}: ${t.description}\n`);
+if (!file) for (const t of (await client.listTools()).tools) console.log(`${t.name}: ${t.description}\n${Object.entries((t.inputSchema.properties ?? {}) as Record<string, { description?: string }>).map(([k, v]) => `    ${k}${(t.inputSchema.required as string[] | undefined)?.includes(k) ? ' (needed)' : ''}${v.description ? `: ${v.description}` : ''}`).join('\n')}\n`);
 else {
   let job = '';
   const made: string[] = [], filled = (v: unknown) => JSON.parse(JSON.stringify(v).replace(/"@(\d+)"/g, (_, n) => JSON.stringify(made[n - 1]))) as Record<string, unknown>;
   mkdirSync(folder, { recursive: true });
   for (const [i, [name, args]] of (JSON.parse(readFileSync(file, 'utf8')) as [string, Record<string, unknown>][]).entries()) {
     if (typeof args.job === 'string') job = args.job;
-    const start = Date.now(), answer = await client.callTool({ name, arguments: ['create_job', 'list_jobs', 'find_products', 'my_library'].includes(name) ? args : { job, ...filled(args) } }, { timeout: 600000 }), content = answer.content as { type: string; text?: string; data?: string }[];
+    const start = Date.now(), answer = await client.callTool({ name, arguments: ['create_job', 'list_jobs', 'find_products', 'my_library', 'design_guide'].includes(name) ? args : { job, ...filled(args) } }, { timeout: 600000 }), content = answer.content as { type: string; text?: string; data?: string }[];
     const text = content.map(c => c.text ?? '').join('\n').trim(), picture = content.find(c => c.type === 'image')?.data;
     if (name === 'create_job') job = /\(id ([a-z0-9-]+)\)/.exec(text)?.[1] ?? job;
     if (name === 'set_material' && !args.id) made.push(/^Added\.\n(\S+)/.exec(text)?.[1] ?? '');

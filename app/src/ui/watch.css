@@ -1,0 +1,27 @@
+/* The view for watching the AI work (Watch.tsx). One dark stage in both themes, so that the room is the only thing lit. The names of the colors are those of style.css. */
+.watch { color-scheme: dark; --back: #0e0f10; --paper: #1b1d20; --field: #1b1d20; --hover: #2a2e32; --ink: #f1f2f3; --soft: #a8adb3; --line: #26292d; --edge: #3d4247; --accent: #93abff; --on-accent: #0f1733; --tint: #33437a; --bad: #ff9a8f;
+  position: fixed; inset: 0; z-index: 20; display: grid; grid-template: "bar bar" 56px "scene steps" minmax(0, 1fr) "caption steps" 148px / minmax(0, 1fr) 340px; background: var(--back); color: var(--ink); }
+.watch > header { grid-area: bar; display: flex; align-items: center; gap: 10px; padding: 0 16px; } .watch > header b { font: 600 16px var(--display); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.watch .state { margin: 0 auto 0 8px; color: var(--soft); display: flex; align-items: center; gap: 8px; min-width: 0; } .watch .state.on { color: var(--ink); } .watch .state i { flex: none; width: 8px; height: 8px; border-radius: 1px; background: var(--accent); animation: watch-beat 1.6s ease-in-out infinite; }
+.watch .scene { grid-area: scene; position: relative; min-height: 0; } .watch canvas { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; transition: opacity .25s; touch-action: none; } .watch[data-seen] canvas { opacity: 1; transition-duration: .9s; }
+.watch .hands { position: absolute; right: 14px; bottom: 14px; }
+.watch .caption { grid-area: caption; padding: 18px 28px; overflow: auto; } /* always as high: the room above would jump */ .watch .caption p { margin: 0; max-width: 60ch; font: 600 26px/1.25 var(--display); letter-spacing: -.01em; text-wrap: balance; } .watch .caption small { margin-top: 6px; max-width: 80ch; text-wrap: pretty; font-size: 16px; line-height: 1.4; }
+.watch .caption > div { animation: watch-in .5s ease-out; } .watch .caption .problem { font: inherit; font-size: 14px; max-width: 70ch; }
+.watch aside { grid-area: steps; display: flex; flex-direction: column; min-height: 0; width: auto; padding: 0; background: none; overflow: hidden; border: 0; border-left: 1px solid var(--line); } .watch aside h2 { display: flex; justify-content: space-between; margin: 0; padding: 14px 20px 12px; color: var(--soft); } .watch aside h2 span { font-variant-numeric: tabular-nums; }
+.watch ol { flex: 1; overflow: auto; min-height: 0; padding: 0 12px 12px; } .watch li { border-radius: var(--r); } .watch ol li { animation: watch-in .5s ease-out; color: var(--soft); } .watch ol li[aria-current] { background: var(--paper); color: var(--ink); }
+.watch li > span, .watch li > button > span { display: grid; grid-template-columns: 58px 1fr; padding: 9px 8px; text-align: left; width: 100%; line-height: 1.35; } .watch li > button { padding: 0; width: 100%; color: inherit; } .watch li time { font-size: 11px; line-height: 18px; color: var(--soft); font-variant-numeric: tabular-nums; } .watch li b { font-weight: 500; } .watch li small { grid-column: 2; margin-top: 2px; }
+.watch .film { display: flex; flex-wrap: wrap; gap: 8px; padding: 12px 20px 20px; } .watch .film:empty { display: none; } .watch .film span { display: flex; gap: 2px; margin-right: auto; }
+.watch > .problem { position: absolute; left: 28px; bottom: 14px; }
+.watch .waiting { position: absolute; inset: 0; overflow: hidden; } .watch:has(.waiting) .scene { grid-column: 1 / -1; grid-row: 2 / -1; }
+.watch .waiting > svg { position: absolute; inset: 0; width: 100%; height: 100%; } .watch .waiting rect { animation: watch-lay 1s ease-out both; } .watch .waiting::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, #0e0f10f2 0 28%, #0e0f1000 72%); }
+.watch .waiting > div { position: absolute; z-index: 1; left: clamp(20px, 6vw, 96px); top: 50%; translate: 0 -50%; width: min(420px, calc(100% - 40px)); } .watch .waiting h1 { font-size: 40px; margin: 0 0 12px; } .watch .waiting p { font-size: 17px; margin: 0 0 22px; color: #d3d7da; }
+.watch .waiting ul { display: grid; gap: 6px; max-height: 40vh; overflow: auto; } .watch .waiting li button { width: 100%; justify-content: space-between; padding: 9px 12px; }
+@keyframes watch-beat { 50% { opacity: .25; } } @keyframes watch-in { from { opacity: 0; translate: 0 8px; } } @keyframes watch-lay { from { opacity: 0; translate: 0 -26px; } }
+@media (max-width: 900px) {
+  .watch { grid-template: "bar" 52px "scene" minmax(0, 1.5fr) "caption" 118px "steps" minmax(0, 1fr) / 100%; } .watch > header { gap: 6px; padding: 0 10px; } .watch > header button span { display: none; } .watch .state { font-size: 12px; }
+  .watch canvas { height: calc(100% - 50px); } .watch .hands { bottom: 5px; right: 10px; } /* nothing lies over the room on a phone */
+  .watch .caption { padding: 12px 16px; } .watch .caption p { font-size: 19px; } .watch .caption small { font-size: 14px; } .watch aside { border: 0; border-top: 1px solid var(--line); } .watch aside h2 { padding: 10px 16px 4px; } .watch .film { padding: 8px 16px 12px; }
+  .watch .waiting h1 { font-size: 30px; } .watch .waiting > div { top: auto; bottom: 32px; translate: none; } .watch .waiting::after { background: linear-gradient(0deg, #0e0f10f5 0 30%, #0e0f1000 80%); }
+}
+@media (pointer: coarse) { .watch button { min-height: 40px; } }
+@media (prefers-reduced-motion: reduce) { .watch *, .watch *::before { animation: none !important; transition: none !important; } }

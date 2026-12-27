@@ -29,7 +29,7 @@ button:hover:not(:disabled) { background: var(--hover); }
 button:disabled { opacity: .42; cursor: default; }
 button.main, a.button { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 600; }
 button.main:hover:not(:disabled) { background: var(--accent); filter: brightness(1.1); }
-button[aria-pressed=true] { border-color: var(--accent); background: var(--tint); }
+button[aria-pressed=true] { border-color: var(--accent); background: var(--tint); } button.main[aria-pressed=true]:not(:hover) { color: var(--accent); }
 button.bare { border-color: transparent; background: none; padding: 4px 6px; } button.bare:hover:not(:disabled) { background: var(--hover); }
 button.remove { color: var(--bad); margin-top: 6px; }
 a.button { border-radius: var(--r); padding: 5px 10px; text-decoration: none; }
@@ -355,7 +355,7 @@ button.link { display: inline; min-height: 0; padding: 0; color: var(--accent); 
 @media (max-width: 1100px) { .read-list td:first-child, .read-list th:first-child { width: 210px; min-width: 210px; max-width: 210px; } }
 
 /* Rooms from a floor plan. The sheet is paper in both themes. */
-.ways-in { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px; margin-top: 12px; } .ways-in .scan-in { margin-top: 0; }
+.ways-in { display: grid; grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); gap: 12px; margin-top: 12px; } .ways-in .scan-in { margin-top: 0; }
 .plan .pages { display: flex; align-items: center; gap: 6px; } .plan > header > button:last-child { margin-left: auto; }
 .editor .plan { flex: 1; width: 100%; min-width: 0; height: auto; min-height: 0; }
 .takeoff { flex: 1; min-height: 0; display: grid; grid-template-columns: 300px minmax(0, 1fr); } .takeoff > aside { width: auto; overflow-y: auto; background: var(--back); border-right: 1px solid var(--line); padding: 14px 16px 30px; } .scan .takeoff > aside h2:first-child { margin-top: 0; }

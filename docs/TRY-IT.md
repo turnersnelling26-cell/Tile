@@ -1,0 +1,40 @@
+# Design a shower by talking
+
+For whoever tries it the first time. It takes one evening, no typing of sizes into forms, and nothing here orders or pays for anything.
+
+## Before you begin
+1. Double-click `Tile.cmd`. The start page opens.
+2. Connect Claude once, as `MCP.md` says under “Connect it once”.
+3. On the start page press **Watch the AI work**. Put that window on the second screen, or beside Claude. It opens the job by itself.
+
+## Say what you want
+Write as you would to a colleague: what it should feel like, the few sizes you know, one thing you do not want. Leave out product names if you have none in mind.
+
+> Use Tile. A shower 60 by 36 inches, 8 feet high, with a curb and a niche in the back wall. It should feel like standing under big trees after rain, but no pictures of trees. Real tile I can order. Compose the wall, then show me a picture.
+
+> Use Tile. A powder room 5 by 4 feet: tile the wall behind the basin from floor to ceiling, and the floor. Be brave, something like a jazz bar in the 1930s.
+
+> Use Tile. Small shower. I like the sea, not kitschy. Show me three really different ideas side by side.
+
+## Then change your mind
+Say it in your own words, one or two things at a time:
+
+- “Warmer.” “Less busy, but keep the idea.”
+- “Move the niche a foot to the right and a bit lower.”
+- “Choose the shower floor, the curb and the metal so that they belong to this wall.”
+- “What does the tile cost?” It only knows prices you have entered, and says so.
+- “What do I have to watch out for before I order?”
+- “Go back to the one before.”
+
+## When something is wrong
+- **It built something you did not mean:** say so. **Undo** in the Tile window takes its changes back too.
+- **The picture looks cheap or random:** say what you see first and what bothers you. “Too scattered” helps it more than “make it nicer”.
+- **It asks about things you do not know**, such as the waterproofing: say “choose what is usual and tell me what you chose”.
+
+## Good to know
+- Colors come from the makers’ pictures. Order samples before you decide.
+- A realistic picture takes a moment; the 3D view is there at once.
+- Best so far: composed walls in small tile, herringbone in two tones, entry floors. Weaker: rooms where hood, mirror or cabinets cover much of the wall.
+
+## Please write down
+What you said, what came, and where you had to ask twice. Each of these becomes a task.

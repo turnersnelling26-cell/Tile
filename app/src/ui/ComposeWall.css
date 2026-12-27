@@ -1,0 +1,24 @@
+/* One picture over whole walls (ComposeWall.tsx): a tray under the drawing, like the one tile is chosen from. */
+.compose-wall { height: clamp(270px, 43vh, 396px); } .compose-wall .picks-bar { padding-right: 14px; border-bottom: 1px solid var(--line); } .compose-wall h2 { margin: 0; font-size: 14px; }
+/* The numbers under the drawing wait: the picture and its sliders need the room. */
+.stage:has(.compose-wall) > footer { display: none; } .compose-wall:focus { outline: none; } .stage:has(.compose-wall) g.cut { display: none; }
+.compose-walls { display: flex; flex-wrap: wrap; gap: 6px; } .compose-walls .icon { width: 14px; height: 14px; } .compose-end { display: flex; gap: 6px; } .compose-end button { min-width: 76px; }
+.compose-body { flex: 1; min-height: 0; display: flex; flex-direction: column; overflow-y: auto; }
+.compose-tones { padding: 8px 14px 0; } .compose-tones > div:first-child { display: flex; flex-wrap: wrap; gap: 6px; }
+.compose-tones .hint { align-self: center; margin: 0 4px 0 0; } .tone { width: 92px; flex-direction: column; align-items: stretch; gap: 0; padding: 0; overflow: hidden; } .tone .look-face, .tone > i { display: grid; place-items: center; height: 34px; background: var(--back); font-style: normal; font-size: 17px; } .tone span { padding: 3px 6px 4px; font-size: 11px; line-height: 1.25; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tone[aria-expanded=true] { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); } .compose-tones .look-list { max-height: none; margin: 8px 0 0; } .compose-tones .look-list h3 { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: var(--h); margin: 0 0 6px; font-size: 12px; }
+.compose-choice { flex: 1; display: grid; grid-template-columns: minmax(0, 1fr) 236px; gap: 0 16px; padding: 10px 14px 12px; }
+.compose-pictures { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 8px; align-content: start; margin: 0; padding: 0; list-style: none; } .compose-pictures[data-tall] { grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); }
+.compose-pictures li { display: flex; min-width: 0; } .compose-pictures button { flex: 1; min-width: 0; flex-direction: column; align-items: stretch; gap: 0; padding: 0; overflow: hidden; text-align: left; } .compose-pictures b { padding: 5px 9px 6px; font-size: 12px; } .compose-pictures button[aria-pressed=true] { box-shadow: 0 0 0 1px var(--accent); }
+.compose-face { display: grid; place-items: center; height: 72px; padding: 4px; background: var(--canvas); } .compose-face img { display: block; max-width: 100%; max-height: 100%; min-height: 0; } .compose-pictures[data-tall] .compose-face { height: 112px; }
+.compose-sliders { display: grid; gap: 8px; align-content: start; } .compose-sliders p { margin: 0; color: var(--soft); font-size: 12px; } .compose-sliders label { display: grid; gap: 2px; } .compose-sliders label > span { display: flex; justify-content: space-between; gap: 8px; } .compose-sliders small { color: var(--soft); font-size: 11px; } .compose-sliders input[type=range] { width: 100%; min-height: 22px; padding: 0; margin: 0; border: 0; background: none; accent-color: var(--accent); }
+.compose-none { max-width: 46ch; padding-top: 10px; } .compose-none p { margin: 0 0 10px; }
+/* As close to the rows of the tile above it as they are to each other. */
+.look + .composed { margin: -5px 0 6px; } .look:has(+ .composed) .picture-of .laid { aspect-ratio: 16 / 5; } /* the button takes no room from the panel */ .composed > button { width: 100%; } .composed .hint { margin: 0 0 5px; }
+@media (pointer: coarse) { .compose-wall button { min-height: 44px; } .compose-sliders input[type=range] { min-height: 40px; } }
+/* On a phone the pictures are one row to push along, with the sliders under them. */
+@media (max-width: 600px) {
+  .compose-wall { height: 60%; } .compose-wall .picks-bar { padding: 6px 10px; } .compose-wall h2 { flex: 1; font-size: 13px; } .compose-wall .picks-bar > .gap { display: none; } .compose-walls { order: 3; flex: 1 0 100%; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; } .compose-walls button { flex: none; }
+  .compose-tones { padding-inline: 10px; } .compose-tones > div:first-child { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; } .tone { flex: none; width: 78px; }
+  .compose-choice { grid-template-columns: minmax(0, 1fr); gap: 12px; padding-inline: 10px; } .compose-pictures, .compose-pictures[data-tall] { display: flex; overflow-x: auto; padding: 2px; } .compose-pictures li { flex: 0 0 148px; } .compose-pictures[data-tall] li { flex-basis: 104px; } .compose-face { height: 76px; }
+}

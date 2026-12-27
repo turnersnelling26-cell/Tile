@@ -4,6 +4,7 @@
 //   jobs/<id>/picture         for the start page (WebP or JPEG)
 //   jobs/<id>/books/          the finished books, one folder for each approval (issues.ts)
 //   jobs/<id>/sent/           the papers for the client's approval, and what they answered (issues.ts)
+//   jobs/<id>/steps.json      what the AI did, step by step, for those who watch (steps.ts)
 //   jobs/<id>/earlier/        earlier versions, packed; the name says when it was replaced and by whom
 //   jobs/removed/<id> <when>  jobs taken off the list: nothing is deleted by the app
 //   jobs/materials.json       the user's material library, for all jobs
@@ -128,19 +129,20 @@ export class Store {
   }
 
   /** Changes a job that is still as the writer last saw it (`rev`). */
-  write(id: string, text: string, rev: string, by: string): Kept {
+  write(id: string, text: string, rev: string, by: string): Kept & { /** The version that holds how it was before, when one was kept. */ was?: string } {
     const file = this.#file(id), before = readFileSync(file, 'utf8');
     if (revOf(before) !== rev) throw new StoreError(409, 'The job was changed by someone else in the meantime. Read it again, then make the change.');
     const next = this.#checked(text, id);
     if (next === before) return { id, rev, text: before };
     const last = this.#last.get(id), now = Date.now(), own = by.startsWith('mcp');
-    if (own || last?.by !== by || now - last.kept > TOGETHER) { this.#keep(id, before, by, now); this.#last.set(id, { by, kept: now }); }
+    let was: string | undefined;
+    if (own || last?.by !== by || now - last.kept > TOGETHER) { was = this.#keep(id, before, by, now); this.#last.set(id, { by, kept: now }); }
 
     replace(file, next);
-    return { id, rev: revOf(next), text: next };
+    return { id, rev: revOf(next), text: next, ...was ? { was } : {} };
   }
 
-  #keep(id: string, text: string, by: string, now: number): void {
+  #keep(id: string, text: string, by: string, now: number): string {
     const dir = join(this.#dir(id), EARLIER), who = by.split(':')[0].replace(/[^a-z]/g, '') || 'app';
     mkdirSync(dir, { recursive: true });
     // Two changes in the same millisecond must not share a name.
@@ -149,6 +151,7 @@ export class Store {
     replace(join(dir, name), gzipSync(text));
     const all = this.versions(id).slice(NEWEST), days = new Set<string>();
     for (const v of all) { const day = v.at.slice(0, 10); if (days.has(day)) rmSync(join(dir, `${v.version}.json.gz`), { force: true }); days.add(day); }
+    return name.replace(/\.json\.gz$/, '');
   }
   /** Newest first. */
   versions(id: string): Version[] {

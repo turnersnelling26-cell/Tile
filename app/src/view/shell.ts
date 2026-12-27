@@ -150,11 +150,13 @@ function shellFor(job: Job, round: Job['things']): Shell | null {
   }
   const dry = !job.surfaces.some(s => s.wet) && !job.things.some(t => t.kind === 'tub');
   const wide = job.surfaces.filter(s => s.type === 'floor' && !s.wet && !s.outdoors && Math.abs(s.place.tiltDeg) < 0.5 && s.place.z < 60).map(s => ({ b: around([plan(s)]), least: doorsOf(s).length || dry && WHOLE.test(s.name) ? SMALL : ROOMY })).find(({ b, least }) => Math.min(b.p1 - b.p0, b.q1 - b.q0) >= least)?.b;
+  const snug = !!lookOf(job).snug && !!closed.back;
   if (!recess) for (const [a, b] of [['left', 'right'], ['front', 'back']] as const) {
     const lowKey = a === 'left' ? 'p0' : 'q0', highKey = a === 'left' ? 'p1' : 'q1', low = closed[a], high = closed[b], from = full[lowKey], to = full[highKey];
     if (a === 'front' && !low && !high && !wide) { box.q0 = from - ROOM + BESIDE; box.q1 = to + BESIDE; continue; } // a panel that stands free, with room to stand back before it
     box[lowKey] = low?.at ?? (high ? Math.min(from - BESIDE, high.at - ROOM, from - (a === 'front' ? STEP_BACK : 0)) : Math.min(from - BESIDE, (from + to - ROOM) / 2));
     box[highKey] = high?.at ?? (low ? Math.max(to + BESIDE, low.at + ROOM, a === 'front' ? to + STEP_BACK : 0) : Math.max(to + BESIDE, (from + to + ROOM) / 2));
+    if (a === 'left' && snug) { box.p0 = low?.at ?? held.p0; box.p1 = high?.at ?? held.p1; continue; } // tiled from corner to corner
     // A floor as large as a room is the room's own: the walls stand at its edge, not further out on a floor nobody lays.
     if (wide && !low && Math.abs(wide[lowKey] - held[lowKey]) < 30 && from > wide[lowKey] - 30) box[lowKey] = wide[lowKey];
     if (wide && !high && Math.abs(wide[highKey] - held[highKey]) < 30 && to < wide[highKey] + 30) box[highKey] = wide[highKey];

@@ -38,13 +38,13 @@ export type MadeOf = keyof typeof MADE_OF;
 export type Like = Partial<Record<'wall' | 'pan' | 'floor', { color: string; made?: MadeOf }>>;
 export type Wish = { tone?: Tone; /** Goes before `tone`. */ like?: Like; feel?: Feel; /** Left as they are. */ keep?: Place[]; /** 0 for the first ones, 1 for the next, and so on. */ turn?: number };
 
-type Cand = { p: Product; i: Item; m: Material; kind: TileKind; long: number; wide: number; series: string; /** The name of its color. */ called: string; small: boolean; /** Made for outdoors, so offered only there. */ out: boolean };
+export type Cand = { p: Product; i: Item; m: Material; kind: TileKind; long: number; wide: number; series: string; /** The name of its color. */ called: string; small: boolean; /** Made for outdoors, so offered only there. */ out: boolean };
 const NOT_FIELD = /\b(deco|trim|cove|bullnose|dimensional|wall accents?|3d)\b/i, FOR_OUT = /\b(paver|outdoors?|abrasive)\b/i;
 /** mm: porcelain this thick that may be used outdoors is a paver (2 cm), which the makers sell to be laid loose or on gravel too. Indoors it only makes the floor high. */
 const PAVER = 19;
 const known = new WeakMap<Catalog, Cand[]>();
 /** Tile that can be laid and whose color its name tells. One with a pattern of its maker's own is left out, because it is not drawn. */
-function candidates(c: Catalog): Cand[] {
+export function candidates(c: Catalog): Cand[] {
   const had = known.get(c); if (had) return had;
   const all = c.products.flatMap(p => p.kind !== 'tile' && p.kind !== 'mosaic' || NOT_FIELD.test(p.name) ? [] : p.items.flatMap((i): Cand[] => {
     const look = materialType(p, i) ? tileLookOf(p, i) : null; if (!look || !look.told || look.standIn || /\/|\b(blend|mix|multi)/i.test(i.name.split(',')[0])) return []; // a blend of colors is drawn in one of them
@@ -58,10 +58,11 @@ function candidates(c: Catalog): Cand[] {
 type Fits = (x: Cand) => boolean;
 const about = (wide: number, long: number): Fits => x => x.m.shape === 'rectangle' && !x.small && Math.abs(x.wide - wide) < wide * 0.06 + 0.1 && Math.abs(x.long - long) < long * 0.04 + 0.1;
 const any = (...of: Fits[]): Fits => x => of.some(f => f(x));
-const LARGE = any(about(12, 24), about(24, 48)), WIDE_FLOOR = any(about(12, 24), about(24, 24)), SQUARES = any(about(24, 24), about(12, 12)), CEMENT = about(24, 48);
+export const WIDE_FLOOR = any(about(12, 24), about(24, 24));
+const LARGE = any(about(12, 24), about(24, 48)), SQUARES = any(about(24, 24), about(12, 12)), CEMENT = about(24, 48);
 const BRICK = any(about(3, 6), about(4, 8), about(3, 12), about(4, 12)), SLIM = any(about(2, 8), about(2, 10), about(3, 12), about(4, 12), about(4, 16)), HANDY: Fits = x => x.m.shape === 'rectangle' && !x.small && x.wide > 1.9 && x.wide < 6.2 && x.long < 12.5;
 const PLANK: Fits = x => x.m.shape === 'rectangle' && !x.small && x.wide > 5.5 && x.wide < 10 && x.long / x.wide > 3.4;
-const CHIPS: Fits = x => x.small && Math.max(x.wide, x.long) < 3.2, SHAPED: Fits = x => CHIPS(x) && (x.m.shape === 'hexagon' || x.m.shape === 'round' || !!x.m.laidAs), PLAIN_CHIPS: Fits = x => CHIPS(x) && !x.m.laidAs && (x.m.shape === 'hexagon' || x.m.shape === 'rectangle' && x.wide > 1.4 && x.long / x.wide < 1.2);
+export const CHIPS: Fits = x => x.small && Math.max(x.wide, x.long) < 3.2, SHAPED: Fits = x => CHIPS(x) && (x.m.shape === 'hexagon' || x.m.shape === 'round' || !!x.m.laidAs), PLAIN_CHIPS: Fits = x => CHIPS(x) && !x.m.laidAs && (x.m.shape === 'hexagon' || x.m.shape === 'rectangle' && x.wide > 1.4 && x.long / x.wide < 1.2);
 const PAVING = any(about(24, 24), about(24, 48), about(12, 24), about(18, 18), about(15, 30)), DECK = any(PLANK, about(16, 48)), STEP = any(about(12, 24), about(24, 24)), OLD_BRICK = any(about(2, 10), about(2, 18), about(5, 10), about(2.25, 8), about(4, 8));
 const RIBBED: Fits = x => x.m.shape === 'rectangle' && !x.small && (x.m.bumps === 'flutes' || x.m.bumps === 'waves') && x.long > 8;
 const HEX: Fits = x => !x.small && x.m.shape === 'hexagon' && x.wide > 6;
@@ -207,7 +208,7 @@ export const fewWords = (setting: Setting, n: number, count = 4): string => n >=
 
 const mix32 = (s: string) => { let h = 2166136261; for (const c of s) h = Math.imul(h ^ c.charCodeAt(0), 16777619); h ^= h >>> 15; return ((Math.imul(h, 2246822519) ^ h >>> 13) >>> 0) / 2 ** 32; };
 /** Farther than this (CIE 1976) from the color that was asked for, it is another color. Our own limit. */
-const FAR = 24;
+export const FAR = 24;
 const facts = new WeakMap<Surface[], { wet: boolean; pan: boolean; floor: boolean; out: boolean; fire: boolean }>();
 /** What speaks against a tile in a place, in words, or null. Tile laid under the feet of someone who is wet has to say so; the least DCOF is the user's own limit. */
 function against(job: Job, on: Surface[], x: Cand): string | null {
@@ -225,7 +226,7 @@ function against(job: Job, on: Surface[], x: Cand): string | null {
   if (out && x.m.dcof === null && x.m.surface !== 'structured' && x.m.surface !== 'grip') return 'it is smooth and has no wet slip number (DCOF), which rain asks for';
   return null;
 }
-const suits = (job: Job, on: Surface[], x: Cand): boolean => against(job, on, x) === null;
+export const suits = (job: Job, on: Surface[], x: Cand): boolean => against(job, on, x) === null;
 
 /** Upright places first, then those that are walked on. */
 const UPRIGHT: Place[] = ['wet', 'walls', 'riser', 'face'], DOWN: Place[] = ['floor', 'tread', 'hearth'];

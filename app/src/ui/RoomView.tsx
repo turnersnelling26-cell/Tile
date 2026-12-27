@@ -68,7 +68,7 @@ export default function RoomView({ job, shown, surfaceId, onSurface, onFixtures,
     return () => { rest(); removeEventListener('keydown', down, true); removeEventListener('keyup', up); removeEventListener('blur', rest); };
   }, [walking]);
   // Kept while the job is the same: this is drawn again at every step of a drag, and to work out the room takes longer than to lay the tile.
-  const look = useMemo(() => lookOf(job), [job]), room = (patch: Partial<RoomLook>) => onEdit({ room: { ...look, ...patch } }), high = useMemo(() => shellOf(job)?.ceiling, [job]);
+  const look = useMemo(() => lookOf(job), [job]), room = (patch: Partial<RoomLook>) => onEdit({ room: { ...look, ...patch } }), shell = useMemo(() => shellOf(job), [job]), high = shell?.ceiling, canSnug = !!shell && !shell.recess && !shell.house && !shell.walls.some(w => w.name === 'back') && shell.walls.some(w => w.name === 'left' || w.name === 'right');
   const surface = job.surfaces.find(s => s.id === surfaceId);
   const saveView = () => {
     const title = name.trim() || `View ${job.views.length + 1}`;
@@ -139,7 +139,8 @@ export default function RoomView({ job, shown, surfaceId, onSurface, onFixtures,
         <button aria-label={`Remove view ${v.name}`} onClick={() => onEdit({ views: job.views.filter(x => x !== v) })}>×</button></span>)}</div>}
       <form onSubmit={e => { e.preventDefault(); saveView(); }}><input aria-label="View name" placeholder="Name this view" value={name} onChange={e => setName(e.target.value)} /><button>Save view</button></form>
       <label className="check"><input type="checkbox" checked={walls} onChange={e => setWalls(e.target.checked)} /> {outside ? 'House and garden' : 'Room around the job'}</label>
-      {walls && (high !== undefined || outside) && <label className="check" title="What such a place usually has in it: only for the pictures, on no list and in no price"><input type="checkbox" checked={!!look.furnished} onChange={e => { const { furnished: _, ...rest } = look; onEdit({ room: e.target.checked ? { ...rest, furnished: true } : rest }); }} /> {outside ? 'Table, chairs and pots' : 'Furnish the room'}</label>}</div>
+      {walls && (high !== undefined || outside) && <label className="check" title="What such a place usually has in it: only for the pictures, on no list and in no price"><input type="checkbox" checked={!!look.furnished} onChange={e => { const { furnished: _, ...rest } = look; onEdit({ room: e.target.checked ? { ...rest, furnished: true } : rest }); }} /> {outside ? 'Table, chairs and pots' : 'Furnish the room'}</label>}
+      {walls && canSnug && <label className="check" title="Side walls stand at both ends of the tiled wall, so no bare wall runs on beside it: only for the pictures"><input type="checkbox" checked={!!look.snug} onChange={e => { const { snug: _, ...rest } = look; onEdit({ room: e.target.checked ? { ...rest, snug: true } : rest }); }} /> Tile from corner to corner</label>}</div>
     </div>
     {walking && <div className="walking" role="group" aria-label="Walk">
       <p>Drag to look round. Walk with the arrows, or W A S D. Esc stops.</p>

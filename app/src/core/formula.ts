@@ -15,7 +15,7 @@ const clamp = (v: number, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 /** How many things each takes, at least and at most. */
 const CALLS: Record<string, [number, number, (...a: number[]) => number]> = {
   sin: [1, 1, Math.sin], cos: [1, 1, Math.cos], abs: [1, 1, Math.abs], sqrt: [1, 1, v => Math.sqrt(Math.max(0, v))], floor: [1, 1, Math.floor], round: [1, 1, Math.round], exp: [1, 1, Math.exp], sign: [1, 1, Math.sign],
-  atan2: [2, 2, Math.atan2], pow: [2, 2, (a, b) => Math.sign(a) * Math.abs(a) ** b], min: [2, 9, Math.min], max: [2, 9, Math.max], mod: [2, 2, (a, b) => b ? ((a % b) + b) % b : 0], clamp: [1, 3, clamp],
+  atan2: [2, 2, Math.atan2], pow: [2, 2, (a, b) => Number.isInteger(b) ? a ** b : Math.sign(a) * Math.abs(a) ** b /* a root of something below 0 keeps its sign instead of stopping the picture */], min: [2, 9, Math.min], max: [2, 9, Math.max], mod: [2, 2, (a, b) => b ? ((a % b) + b) % b : 0], clamp: [1, 3, clamp],
   mix: [3, 3, (a, b, t) => a + (b - a) * t], smooth: [3, 3, (a, b, v) => { const t = a === b ? Number(v >= a) : clamp((v - a) / (b - a)); return t * t * (3 - 2 * t); }],
   noise: [2, 3, (x, y, s = 0) => noise(x, y, s)], cloud: [2, 3, (x, y, s = 0) => (noise(x, y, s) * 4 + noise(2 * x + 5, 2 * y, s + 1) * 2 + noise(4 * x, 4 * y + 9, s + 2)) / 7],
 };

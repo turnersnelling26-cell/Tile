@@ -1,4 +1,5 @@
 // Talks to the running app from another program on this PC: the launcher and the MCP server.
+import { AsyncLocalStorage } from 'node:async_hooks';
 import { HOST, type Hello, type KeeperState } from './server.ts';
 import type { PhoneState } from './phone.ts';
 import type { ScanState } from './scans.ts';
@@ -23,11 +24,14 @@ export async function hello(port: number): Promise<Hello | null> {
   return said;
 }
 
+/** The tool that is running and the number of its call, so that the app can say what a change was (steps.ts). */
+export const calling = new AsyncLocalStorage<string>();
+
 export class Client {
   readonly url: string; readonly by: string;
   constructor(url: string, by: string) { this.url = url; this.by = by; }
   async #ask(path: string, options: RequestInit = {}): Promise<Response> {
-    const answer = await fetch(new URL(`api/${path}`, this.url), { ...options, headers: { 'X-Tile-By': this.by, ...options.headers } });
+    const answer = await fetch(new URL(`api/${path}`, this.url), { ...options, headers: { 'X-Tile-By': this.by, ...calling.getStore() ? { 'X-Tile-Step': calling.getStore()! } : {}, ...options.headers } });
     if (!answer.ok) throw new Refused(answer.status, ((await answer.json().catch(() => null)) as { error?: string } | null)?.error ?? `The app answered ${answer.status}.`);
     return answer;
   }
@@ -46,6 +50,9 @@ export class Client {
   pdf = async (html: string) => Buffer.from(await (await this.#ask('pdf', { method: 'POST', body: html })).arrayBuffer());
   setFiles = (id: string, folder: string, files: FileIn[]) => this.#json<{ folder: string }>(`jobs/${encodeURIComponent(id)}/files/${folder}`, { method: 'PUT', body: JSON.stringify(files) });
   show = (id: string, approve = false) => this.#json<{ windows: number }>(`jobs/${encodeURIComponent(id)}/show`, { method: 'POST', body: approve ? 'approve' : '' });
+  /** Told to those who watch the AI work: why, and what it is busy with. */
+  why = (id: string, words: string) => this.#json<{ windows: number }>(`jobs/${encodeURIComponent(id)}/why`, { method: 'POST', body: words });
+  doing = (tool: string, job: string) => this.#json('doing', { method: 'POST', body: `${tool} ${job}` });
   /** The books made after approvals. */
   books = (id: string) => this.#json<Shelf>(`jobs/${encodeURIComponent(id)}/books`);
   makeBook = (id: string) => this.#json<Issue>(`jobs/${encodeURIComponent(id)}/books`, { method: 'POST' });

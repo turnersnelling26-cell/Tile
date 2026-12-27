@@ -43,11 +43,15 @@ export type Solid = {
   tip?: Point;
 };
 
+/** The first corner of each shape in a mesh, for what moves them one by one (arrive.ts). Not in its userData, which would go into an exported model. */
+export const STARTS = new WeakMap<BufferGeometry, number[]>();
+
 /** Prisms from `low` to `high` (mm off the face), joined in one mesh. `ease` rounds the front edges by that much. `lean` says where a point goes at
  *  a height, for ends that are beveled. */
 export function solids(items: Solid[], low: number, high: number, ease = 0, lean?: (p: Point, z: number) => Point): BufferGeometry {
-  const position: number[] = [], normal: number[] = [], uv: number[] = [], colors: number[] = [], tangent: number[] = [], index: number[] = [];
+  const position: number[] = [], normal: number[] = [], uv: number[] = [], colors: number[] = [], tangent: number[] = [], index: number[] = [], starts: number[] = [];
   for (const { shape, color, slab, rim, tip } of items) {
+    starts.push(position.length / 3);
     const long = tip ? Math.hypot(tip[0], tip[1], 1) : 1, [fx, fy, fz] = tip ? [tip[0] / long, tip[1] / long, 1 / long] : [0, 0, 1];
     const rings = [clean(shape.outer, true), ...shape.holes.map(h => clean(h, false))].filter(r => r.length >= 3);
     if (!rings.length || signedArea(rings[0]) <= 0) continue;
@@ -86,7 +90,7 @@ export function solids(items: Solid[], low: number, high: number, ease = 0, lean
       }
     }));
   }
-  const g = new BufferGeometry();
+  const g = new BufferGeometry(); STARTS.set(g, starts);
   g.setAttribute('position', new BufferAttribute(new Float32Array(position), 3));
   g.setAttribute('normal', new BufferAttribute(new Float32Array(normal), 3));
   if (colors.length) g.setAttribute('color', new BufferAttribute(new Float32Array(colors), 3));

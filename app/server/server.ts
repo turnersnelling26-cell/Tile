@@ -16,7 +16,9 @@ import { readPlan } from './readers/plan.ts';
 import { readTables, Unreadable } from './readers/table.ts';
 import { Phone, type Address } from './phone.ts';
 import { Scans } from './scans.ts';
+import { doingWords, Steps, type Step } from './steps.ts';
 import { Store, StoreError, pictureType } from './store.ts';
+import { readJob } from '../src/core/job.ts';
 
 export const HOST = '127.0.0.1';
 /** Pictures and photos are inside the job, so a job can be large. */
@@ -27,6 +29,8 @@ export const ANSWERED = 'app:answer';
 const TYPES: Record<string, string> = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.svg': 'image/svg+xml', '.webp': 'image/webp', '.png': 'image/png', '.jpg': 'image/jpeg', '.woff2': 'font/woff2', '.wasm': 'application/wasm', '.txt': 'text/plain; charset=utf-8' };
 /** What the windows hear. `by` is whoever did it, as they named themselves. */
 export type Told = { type: 'job' | 'removed' | 'show' | 'shared' | 'catalog' | 'scan' | 'copies' | 'phone' | 'books'; /** With `show`: the page to approve the job on, and not the job itself. */ approve?: boolean; /** Of the job or scan, or the name of what is shared. */ id: string; rev?: string; by: string };
+/** What only the view for watching the AI hears (ui/Watch.tsx). `doing` has empty words when a tool is finished. */
+export type Seen = { type: 'step'; id: string; by: string; step: Step } | { type: 'why' | 'doing'; id: string; by: string; words: string };
 export type Hello = { app: 'tile'; version: string; jobs: string; /** App windows that are open. */ windows: number };
 export type Running = { url: string; port: number; store: Store; close: () => Promise<void> };
 
@@ -39,10 +43,17 @@ export async function startServer({ port, jobs, dist, version, idle, onStop, kee
 }): Promise<Running> {
   const store = new Store(jobs), root = resolve(dist), windows = new Set<ServerResponse>();
   let own = 0, asked = Date.now();
-  const tell = (t: Told) => { for (const w of windows) w.write(`data: ${JSON.stringify(t)}\n\n`); };
+  const tell = (t: Told | Seen) => { for (const w of windows) w.write(`data: ${JSON.stringify(t)}\n\n`); };
   const news = () => tell({ type: 'catalog', id: '', by: 'keeper' }), keeper = given?.(news) ?? new Keeper({ folder: join(jobs, CATALOG_FOLDER), makers: MAKERS, bundled: bundledFiles, tell: news });
   if (renew) keeper.start();
   const scans = new Scans(jobs, id => tell({ type: 'scan', id, by: 'scanner' }), scanner), phone = new Phone(scans, () => tell({ type: 'phone', id: '', by: 'phone' }), near);
+
+  const steps = new Steps(store);
+  /** Remembers a change by a tool of the AI as a step, after the answer has gone: nobody waits for the words. */
+  const step = (req: IncomingMessage, by: string, id: string, before: string | null, after: string) => {
+    const [, tool, call] = /^([a-z_]{1,40}):([\w-]{1,40})$/.exec(String(req.headers['x-tile-step'] ?? '')) ?? []; if (!call || !by.startsWith('mcp')) return;
+    setImmediate(() => { try { const s = steps.add(id, tool, call, before === null ? null : readJob(before), readJob(after)); if (s) tell({ type: 'step', id, by, step: s }); } catch (e) { console.error(e); } });
+  };
 
   const press = new Press(), issues = new Issues(store, id => tell({ type: 'books', id, by: 'books' }), press, () => `http://${HOST}:${own}/`);
   const copies = new Copies(store, () => tell({ type: 'copies', id: '', by: 'copies' }));
@@ -81,7 +92,10 @@ export async function startServer({ port, jobs, dist, version, idle, onStop, kee
     }
     if (is('POST', 'stop')) { json(res, { stopping: true }); setTimeout(() => { void close().then(onStop); }, 50); return; }
     if (is('GET', 'jobs')) return json(res, issues.stood(store.list()));
-    if (is('POST', 'jobs')) { const text = (await body(req)).toString('utf8'); if (by.startsWith('mcp') && speaksFor(null, text)) return json(res, NOT_YOURS, 403); const made = store.create(text, by); tell({ type: 'job', id: made.id, rev: made.rev, by }); return json(res, { id: made.id, rev: made.rev }, 201); }
+    if (is('POST', 'jobs')) { const text = (await body(req)).toString('utf8'); if (by.startsWith('mcp') && speaksFor(null, text)) return json(res, NOT_YOURS, 403); const made = store.create(text, by); tell({ type: 'job', id: made.id, rev: made.rev, by }); step(req, by, made.id, null, made.text); return json(res, { id: made.id, rev: made.rev }, 201); }
+    // What the AI is busy with, for those who watch. It is told and forgotten.
+    if (is('POST', 'doing')) { const [tool, job = ''] = (await body(req)).toString('utf8').split(' '); tell({ type: 'doing', id: job, by, words: doingWords(tool) }); return json(res, {}); }
+    if (is('GET', 'steps')) return json(res, steps.last);
     if (is('GET', 'shared', true)) { const { rev, text } = store.shared(id); return send(res, 200, text ?? '', 'application/json', { 'X-Tile-Rev': rev }); }
     if (is('PUT', 'shared', true)) {
       const was = String(req.headers['x-tile-rev'] ?? ''), { rev } = store.setShared(id, (await body(req)).toString('utf8'), was);
@@ -129,13 +143,16 @@ export async function startServer({ port, jobs, dist, version, idle, onStop, kee
         const was = String(req.headers['x-tile-rev'] ?? ''), text = (await body(req)).toString('utf8'), before = store.read(id).text;
         // What a client agreed to or paid is for a person to write down, not for a program that drives the app.
         if (by.startsWith('mcp') && store.read(id).rev === was && speaksFor(before, text)) return json(res, NOT_YOURS, 403);
-        const { rev, text: kept } = store.write(id, text, was, by);
-        if (rev !== was) { tell({ type: 'job', id, rev, by }); issues.after(id, before, kept); }
+        const { rev, text: kept, was: version } = store.write(id, text, was, by);
+        if (version) steps.replaced(id, version);
+        if (rev !== was) { tell({ type: 'job', id, rev, by }); step(req, by, id, before, kept); issues.after(id, before, kept); }
         return json(res, { id, rev });
       }
       if (is('DELETE', 'jobs', true)) { store.remove(id); tell({ type: 'removed', id, by }); return json(res, { id }); }
       if (is('GET', 'jobs', true, 'versions')) return json(res, store.versions(id));
       if (is('GET', 'jobs', true, 'versions', true)) return send(res, 200, store.version(id, which));
+      if (is('GET', 'jobs', true, 'steps')) return json(res, steps.list(id));
+      if (is('POST', 'jobs', true, 'why')) { const words = (await body(req)).toString('utf8').trim().slice(0, 200); steps.why(id, words); tell({ type: 'why', id, by, words }); return json(res, { windows: windows.size }); }
       if (is('GET', 'jobs', true, 'picture')) { const p = store.picture(id); return p ? send(res, 200, p, pictureType(p)!) : json(res, { error: 'This job has no picture yet.' }, 404); }
       if (is('PUT', 'jobs', true, 'picture')) { store.setPicture(id, await body(req)); return json(res, { id }); }
       if (is('PUT', 'jobs', true, 'files', true)) return json(res, { folder: store.setFiles(id, which, JSON.parse((await body(req)).toString('utf8'))) });

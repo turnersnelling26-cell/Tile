@@ -86,7 +86,7 @@ export function PickTray({ job, surface, layer, what, onWhat, onTry, onUse }: {
   /** The job with a product of the catalog in it, and the material it became. */
   const taken = (o: Offer): { job: Job; m: Material } => { if (!o.from) return { job, m: o.m }; const { job: next, id } = useProduct(job, catalog!, o.from.p, o.from.i); return { job: next, m: next.materials.find(m => m.id === id)! }; };
 
-  const tiles = useMemo((): Offer[] => {
+  const sorted = useMemo((): Offer[] => {
     if (kind !== 'tile') return [];
     const like = (s: string) => words.toLowerCase().split(/\s+/).every(w => s.toLowerCase().includes(w));
     const mine = job.materials.filter(m => isTile(m) && !comesAlong(m) && like(`${m.maker} ${m.name}`)).map((m): Offer => ({ key: m.id, m, title: m.name, sub: m.product ? m.maker : m.maker || 'In this job', ...doubts(m, on), from: null })), had = new Set(job.materials.map(m => `${m.product}/${m.sku ?? ''}/${m.name}`));
@@ -101,6 +101,12 @@ export function PickTray({ job, surface, layer, what, onWhat, onTry, onUse }: {
     const sure = real.filter(o => o.note === ''), looked = words.trim() ? real : [...varied(sure, o => [o.from!.i.color ? familyOf(o.m.color) : null, tileLook(o.from!.p), o.m.shape + Math.round(Math.log2(Math.max(...o.m.size))), o.m.maker, o.m.finish]), ...real.filter(o => o.note !== '')];
     return [...first, ...looked, ...mine.filter(o => !first.includes(o))];
   }, [kind, words, catalog, job.materials, on, layer?.material]);
+  // Choosing a tile puts it among those of the job. The pictures stay where they are all the same, or the pointer would rest on another tile than the one just pressed. Other words or another surface sort anew.
+  const places = useRef<{ of: string; at: Map<string, number> } | null>(null);
+  const tiles = useMemo(() => {
+    const of = [kind, words, surface.id, !!catalog].join('|'), known = (o: Offer) => `${o.m.product ?? ''}/${o.m.sku ?? ''}/${o.m.name}`, was = places.current?.of === of ? places.current.at : null, at = (o: Offer) => was!.get(known(o)) ?? was!.size;
+    const list = was ? sorted.toSorted((a, b) => at(a) - at(b)) : sorted; places.current = { of, at: new Map(list.map((o, i) => [known(o), i])) }; return list;
+  }, [sorted]);
   const sizeWords = (o: Offer) => (o.from && calledSize(o.from.i)) || faceWords(o.m, n => formatLength(n, units).replace(/ (in|mm)$/, '').replace('≈ ', '')).replace(' × ', ' x ');
   const sizes = useMemo(() => [...Map.groupBy(tiles, sizeWords)].sort((a, b) => b[1].length - a[1].length).map(([s, l]) => [s, `${s} (${l.length})`] as const), [tiles, units]);
   const looks = useMemo(() => [...new Set(tiles.flatMap(o => o.from ? tileLook(o.from.p) ?? [] : []))].sort(), [tiles]), tileMakers = useMemo(() => [...new Set(tiles.map(o => o.m.maker).filter(Boolean))].sort(), [tiles]), finishes = useMemo(() => [...new Set(tiles.map(o => o.m.finish))].sort(), [tiles]);

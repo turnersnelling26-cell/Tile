@@ -1,0 +1,147 @@
+// What the AI did to a job, step by step, in words for a customer who looks on (ui/Watch.tsx). Kept beside the job in steps.json, never in the job itself.
+//
+// Only what can be seen in the room becomes a step. Prices, bills, notes, orders and the client are never named, because a customer may read along.
+import { existsSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { z } from 'zod';
+import { familyOf, type Family } from '../src/core/fixtures.ts';
+import { cutFrom, type Job, type Layer, type Material, type Opening, type Surface } from '../src/core/job.ts';
+import { patternWords } from '../src/core/words.ts';
+import type { Client } from './client.ts';
+import { replace, type Store } from './store.ts';
+import type { Tool } from './tools.ts';
+
+export type Arrives = /** From the bottom to the top. */ 'up' | /** From dark to light. */ 'tone';
+export type Step = {
+  /** Counts up in a job. */ n: number; at: string; tool: string; words: string;
+  /** Ids of the surfaces it touched. */ surfaces: string[]; arrives: Arrives; /** Why, in the AI's own sentence. */ why?: string;
+  /** The version of the job (store.ts) that is how it was after this step. Left out for the newest: that is the job itself. */ version?: string;
+};
+type Kept = { steps: Step[]; /** Said for the step that comes next. */ why?: string };
+/** The store keeps the 60 newest versions of a job; a step without one can still be read. */
+const MOST = 200;
+
+const NUMBERS = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'];
+const count = (n: number, one: string) => `${NUMBERS[n] ?? n} ${one}${n === 1 ? '' : 's'}`;
+const join2 = (all: string[]) => all.length < 2 ? all.join('') : `${all.slice(0, -1).join(', ')} and ${all.at(-1)}`;
+/** The first few by name, and how many more. */
+const some = (all: string[], most = 2) => all.length <= most + 1 ? join2(all) : `${all.slice(0, most).join(', ')} and ${NUMBERS[all.length - most] ?? all.length - most} more`;
+const cap = (s: string) => s && s[0].toUpperCase() + s.slice(1);
+
+/** “the back wall”, “three walls and the floor”. */
+export function where(all: Surface[]): string {
+  const part = (s: Surface) => /niche/i.test(s.name) ? 'niche' : /curb/i.test(s.name) ? 'curb' : /drain/i.test(s.name) ? 'drain' : /bench|seat/i.test(s.name) ? 'bench' : s.type === 'wall' ? 'wall' : s.type === 'floor' ? 'floor' : null;
+  if (all.length === 1) return `the ${all[0].name.replace(/^./, c => c.toLowerCase())}`;
+  const by = Map.groupBy(all, part), out: string[] = [];
+  for (const kind of ['wall', 'floor', 'niche', 'curb', 'bench', 'drain'] as const) { const n = by.get(kind)?.length; if (n) out.push(kind === 'wall' && n > 1 ? count(n, kind) : `the ${kind}`); }
+  const rest = by.get(null) ?? []; if (rest.length) out.push(rest.length === 1 ? where(rest) : out.length ? 'what goes round them' : count(rest.length, 'surface'));
+  return join2(out);
+}
+/** A catalog name says series, finish, shape, color and size; series and color are what a customer hears in a shop. */
+export function tileWords(m: Material): string { const p = m.name.split(', '); return m.product && p.length > 2 ? `${p[0]} in ${p.at(-2)}` : p[0]; }
+const colorOf = (m: Material) => m.product && m.name.split(', ').length > 2 ? m.name.split(', ').at(-2)! : tileWords(m);
+const light = (m: Material) => { const c = /^#(..)(..)(..)$/.exec(m.color); return c ? [0.21, 0.72, 0.07].reduce((t, k, i) => t + k * parseInt(c[i + 1], 16), 0) : 0; };
+const METALS: Record<Family, string> = { chrome: 'chrome', nickel: 'nickel', brass: 'brass', bronze: 'dark bronze', black: 'black', white: 'white' };
+const HOLES: Partial<Record<Opening['type'], string>> = { niche: 'a niche', window: 'a window', door: 'a doorway', outlet: 'an outlet', drain: 'the drain' };
+
+const same = (a: unknown, b: unknown) => a === b || JSON.stringify(a) === JSON.stringify(b);
+const news = <T extends { id: string }>(a: T[], b: T[]) => b.filter(y => !a.some(x => x.id === y.id));
+/** Tile chosen one by one: which lies where, and how it is turned. */
+const placed = (l: Layer) => l.type === 'field' ? [l.swaps, l.turns, l.kept, l.mix] : [];
+
+/** What a tool changed, in a few plain words; null when a customer would see nothing of it. */
+export function stepOf(tool: string, before: Job | null, after: Job): Pick<Step, 'words' | 'surfaces' | 'arrives'> | null {
+  const say = (words: string, on: Surface[] = [], arrives: Arrives = 'up') => ({ words: cap(words), surfaces: on.map(s => s.id), arrives });
+  if (!before) return after.surfaces.length ? say(`Started with ${where(after.surfaces)}`, after.surfaces) : say('Started a new design');
+  const surfaces = news(before.surfaces, after.surfaces), material = (id: string) => after.materials.find(m => m.id === id);
+  const layers = after.layers.filter(l => !same(l, before.layers.find(x => x.id === l.id))), on = after.surfaces.filter(s => layers.some(l => l.surface === s.id)), gone = before.layers.filter(l => !after.layers.some(x => x.id === l.id));
+  if (tool === 'undo') return say('Took the last step back', on);
+  if (tool === 'choices' && !same(before.choices, after.choices)) return say((after.choices?.length ?? 0) > (before.choices?.length ?? 0) ? 'Set this design aside and began another to compare' : 'Turned to another of the designs', on);
+  if (surfaces.length && surfaces.length >= on.length) {
+    const holes = news(before.surfaces.flatMap(s => s.openings), after.surfaces.flatMap(s => s.openings)).filter(o => before.surfaces.some(s => after.surfaces.find(x => x.id === s.id)?.openings.includes(o)));
+    return holes.length && surfaces.every(s => /niche|window|jamb|sill|side/i.test(s.name)) ? say(`Set ${some([...new Set(holes.map(o => HOLES[o.type] ?? 'an opening'))])} into the wall`, [...after.surfaces.filter(s => s.openings.some(o => holes.includes(o))), ...surfaces])
+      : say(before.surfaces.length ? `Added ${where(surfaces)}` : `Drew the space: ${where(surfaces)}`, surfaces);
+  }
+  if (tool === 'build_up' || tool === 'waterproofing') return say('Planned the waterproof layers behind the tile');
+  const field = layers.filter(l => l.type === 'field'), old = (l: Layer) => before.layers.find(x => x.id === l.id);
+  // Tile by tile: the tones, in the order they are seen.
+  const composed = field.filter(l => { const o = old(l); return o && !same(placed(o), placed(l)); });
+  if (composed.length) {
+    const used = [...new Set(composed.flatMap(l => cutFrom(l)))].map(material).filter(m => m !== undefined).sort((a, b) => light(a) - light(b)), at = after.surfaces.filter(s => composed.some(l => l.surface === s.id));
+    if (composed.every(l => l.type === 'field' && (old(l) as typeof l).kept !== l.kept && same((old(l) as typeof l).swaps, l.swaps))) return say(`Let the tile end in a free edge on ${where(at)}`, at);
+    if (used.length < 2) return say(`Turned the tile into a pattern on ${where(at)}`, at);
+    const colors = [...new Set(used.map(colorOf))]; return say(`Composed ${where(at)} tile by tile: ${colors.length > 3 ? `${count(colors.length, 'tone')} from ${colors[0]} to ${colors.at(-1)}` : join2(colors)}`, at, 'tone');
+  }
+  const art = layers.filter(l => l.type !== 'field' && !same(l, old(l)));
+  if (art.length) return say(`${old(art[0]) ? 'Reworked' : 'Laid'} ${art[0].type === 'border' ? 'a border' : art[0].type === 'mosaic' ? 'a mosaic picture' : 'a picture in cut stone'} on ${where(on)}`, on);
+  if (field.length) {
+    const main = field.find(l => on[0]?.id === l.surface) ?? field[0], was = old(main), m = material(main.material);
+    if (was?.type === 'field' && was.material === main.material) {
+      if (!same(was.pattern, main.pattern) || was.rotationDeg !== main.rotationDeg) return say(`Tried the tile in ${patternWords(main.pattern)} on ${where(on)}`, on);
+      if (was.grout !== main.grout) { const g = material(main.grout); return say(g ? `Changed the grout to ${tileWords(g).replace(/ grout$/i, '')}` : 'Changed the grout', on); }
+      if (!same(was.origin, main.origin)) return say(`Moved the tile on ${where(on)} so that the cuts fall well`, on);
+      return say(`Refined the tile on ${where(on)}`, on);
+    }
+    const kinds = new Set(field.map(l => l.material)), upright = m && Math.abs(main.rotationDeg % 180) === 90 && m.size[0] !== m.size[1];
+    if (kinds.size > 1) return say(`Laid ${count(kinds.size, 'tile')} on ${where(on)}`, on);
+    return say(`Laid ${m ? tileWords(m) : 'tile'}${upright ? ' upright' : ''} on ${where(on)}`, on);
+  }
+  if (gone.length) { const bare = after.surfaces.filter(s => gone.some(l => l.surface === s.id)); return say(bare.length ? `Took the tile off ${where(bare)}` : 'Took some tile away', bare); }
+  const moved = after.surfaces.filter(s => { const o = before.surfaces.find(x => x.id === s.id); return !!o && (!same(o.outline, s.outline) || !same(o.openings, s.openings) || !same(o.place, s.place)); });
+  if (tool === 'choose_fixtures' || tool === 'shower_glass') { const things = news(before.things, after.things), metal = news(before.parts, after.parts).map(p => familyOf(p.name)).find(f => f !== null); return say(tool === 'shower_glass' ? 'Fitted the glass' : things.length ? `Chose the fittings${metal ? ` in ${METALS[metal]}` : ''}: ${some([...new Set(things.map(t => t.name.toLowerCase()))])}` : 'Chose the fittings'); }
+  if (moved.length) { const holes = news(before.surfaces.flatMap(s => s.openings), moved.flatMap(s => s.openings)); return say(holes.length ? `Set ${some([...new Set(holes.map(o => HOLES[o.type] ?? 'an opening'))])} into ${where(moved)}` : `Adjusted the size of ${where(moved)}`, moved); }
+  if (before.surfaces.length > after.surfaces.length) return say('Took part of the space away');
+  const things = news(before.things, after.things); if (things.length) return say(`Added ${some([...new Set(things.map(t => `the ${t.name.toLowerCase()}`))])}`);
+  if (!same(before.things, after.things)) return say('Rearranged what stands in the room');
+  const tiles = news(before.materials, after.materials).filter(m => ['tile', 'stone', 'glass', 'set'].includes(m.type)); if (tiles.length) return say(`Picked out ${some(tiles.map(tileWords))}`);
+  if (!same(before.lighting, after.lighting)) return say('Changed the light in the room');
+  if (!same(before.room, after.room)) return say('Changed the room around the tile');
+  const seen = after.materials.some(m => { const o = before.materials.find(x => x.id === m.id); return !!o && (o.color !== m.color || o.finish !== m.finish); });
+  return seen ? say('Refined the color of a material') : null;
+}
+
+/** What the AI is busy with while nothing changes yet. Tools about money and papers say nothing. */
+const DOING: Record<string, string> = {
+  design_guide: 'Reading up on tile design', create_job: 'Starting a new design', add_space: 'Drawing the space', measure_space: 'Building the space from your measurements', scan_space: 'Reading the film of the room', floor_plan: 'Reading the floor plan', resize_space: 'Fitting the space to its size',
+  find_products: 'Looking through real tile', use_product: 'Picking out a real product', my_library: 'Looking through the studio’s own tile', library_material: 'Picking out a tile', set_material: 'Picking out a material', lay_tile: 'Laying the tile', change_look: 'Trying another look', compose: 'Composing the wall tile by tile', drift_tile: 'Letting one tile drift into another', carry_idea: 'Carrying the idea through the room', move_tile: 'Shifting the tile so that the cuts fall well',
+  panels: 'Placing large panels', stone_art: 'Drawing in stone', picture_to_stone: 'Turning a picture into cut stone', picture_on_tile: 'Bringing a picture onto tile', put_in_wall: 'Setting something into the wall', seat_or_shelf: 'Adding a seat or shelf', wall_base: 'Running a base round the room', build_up: 'Planning the layers behind the tile', waterproofing: 'Planning the waterproofing', stairs: 'Working out the steps', floor_drain: 'Setting the drain',
+  choose_fixtures: 'Choosing the fittings', shower_glass: 'Measuring the glass', check_job: 'Checking every cut and joint', look: 'Looking hard at the design', suggest_designs: 'Thinking up whole designs', choices: 'Comparing designs', tile_map: 'Mapping every tile', undo: 'Taking a step back', edit_job: 'Refining the details', read_job: 'Going over the design',
+};
+export const doingWords = (tool: string): string => DOING[tool] ?? '';
+
+/** The steps of each job, in a small file beside it. */
+export class Steps {
+  readonly #store: Store;
+  /** The call each job was last changed by, and how the job was before it: one call can write more than once and is still one step. */
+  #open = new Map<string, { call: string; before: Job | null }>();
+  /** The job somebody last saw being worked on. */ last: { id: string; at: string } | null = null;
+  constructor(store: Store) { this.#store = store; }
+
+  #file = (id: string) => join(this.#store.dir(id), 'steps.json');
+  #read(id: string): Kept { const f = this.#file(id); if (!existsSync(f)) return { steps: [] }; try { return JSON.parse(readFileSync(f, 'utf8')) as Kept; } catch { return { steps: [] }; } }
+  list = (id: string): Step[] => this.#read(id).steps;
+
+  /** The job was replaced and `version` is how it was: that is what the last step left behind. Also when a person changed it. */
+  replaced(id: string, version: string): void {
+    const kept = this.#read(id), s = kept.steps.at(-1); if (!s || s.version) return;
+    s.version = version; replace(this.#file(id), JSON.stringify(kept));
+  }
+  /** Remembers what one call of a tool did. Null when there is nothing to show. */
+  add(id: string, tool: string, call: string, was: Job | null, now: Job): Step | null {
+    const open = this.#open.get(id), again = open?.call === call, before = again ? open.before : was; this.#open.set(id, { call, before });
+    const made = stepOf(tool, before, now); if (!made) return null;
+    const kept = this.#read(id), old = again && kept.steps.at(-1)?.tool === tool ? kept.steps.pop() : undefined, why = old?.why ?? kept.why;
+    const step: Step = { n: old?.n ?? (kept.steps.at(-1)?.n ?? 0) + 1, at: new Date().toISOString(), tool, ...made, ...why ? { why } : {} };
+    replace(this.#file(id), JSON.stringify({ steps: [...kept.steps, step].slice(-MOST) } satisfies Kept));
+    this.last = { id, at: step.at }; return step;
+  }
+  why(id: string, words: string): void { replace(this.#file(id), JSON.stringify({ ...this.#read(id), why: words } satisfies Kept)); this.last = { id, at: new Date().toISOString() }; }
+}
+
+/** The tool with which the AI speaks to those who watch. */
+export const sayWhy = (client: Client): Tool => ({
+  name: 'say_why', title: 'Tell those who watch why', reads: false,
+  about: 'Tells the people who watch the design grow on a screen what you are about to do and why, in one plain sentence, before a larger step: “The dark tile goes low, so the light seems to come from above.” It shows as a caption and stays with the next step. A customer may read it: no prices, no names, nothing private, no jargon.',
+  input: z.strictObject({ job: z.string().describe('The id of the job'), words: z.string().trim().min(3).max(200).describe('One sentence, at most 200 characters') }) as unknown as z.ZodObject,
+  run: async ({ job, words }: { job: string; words: string }) => { const { windows } = await client.why(job, words); return { text: windows ? 'Said.' : 'Kept with the next step. No window is open now.' }; },
+});

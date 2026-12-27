@@ -30,6 +30,13 @@ test('a shower with nothing in front of it is a recess in the wall of a larger r
   for (const id of ['shower-left-wall', 'shower-right-wall']) for (const p of shell.beside.get(id) ?? []) for (const at of p.outer) assert.ok(toRoom(job.surfaces.find(s => s.id === id)!, at)[1] > -1195, id);
 });
 
+test('a wall tiled from corner to corner has the side walls of its room at its ends', () => {
+  const job: Job = { ...newJob('kitchen', 'Kitchen', 'in'), surfaces: [newSurface('back', 'Back wall', 'wall', 3658, 1829)], layers: [] }, wide = shellOf(job)!, snug: Job = { ...job, room: { ...lookOf(job), snug: true } }, shell = shellOf(snug)!;
+  assert.ok(wide.box.p1 - wide.box.p0 > 3658 + 600); near(shell.box.p0, 0, 1); near(shell.box.p1, 3658, 1); near(shell.box.q1 - shell.box.q0, wide.box.q1 - wide.box.q0, 1);
+  assert.deepEqual(shell.walls.map(w => w.name).sort(), ['front', 'left', 'right']); assert.equal(readJob(writeJob(snug)).room!.snug, true);
+  assert.equal(readJob(JSON.stringify({ ...JSON.parse(writeJob(job)), schemaVersion: 57 })).room?.snug, undefined);
+});
+
 test('where the job goes on in front of the shower, its walls run on and the room is as wide as they stand', () => {
   const job = sample('walk-in-shower'), shell = shellOf(job)!; // its bathroom floor is as wide as the shower
   assert.equal(shell.recess, null); near(shell.box.p0, 0, 1); near(shell.box.p1, 1676.4, 1); assert.ok(shell.box.q0 < -2286 - 1500);

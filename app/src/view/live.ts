@@ -18,6 +18,7 @@ import { openTowards, placement, type Built } from './scene.ts';
 import { layShade } from './contact.ts';
 import { Reflections } from './reflect.ts';
 import { COARSE } from './slab.ts';
+import { Arrival, whatLies, type Arriving, type Was } from './arrive.ts';
 import { solids } from './solid.ts';
 
 /** Square metres round the room a job stands in: the box about its surfaces, at least 2.4 m each way. */
@@ -91,6 +92,14 @@ export class LiveView {
   #marked: string | null = null;
   #frameOf: Mesh | null = null;
 
+  /** What is new since the last room, still landing in this one; and what the room now being built is compared with. */
+  #arrival: Arrival | null = null;
+  #from: { was: Was | null; how: Arriving; spent: number } | null = null;
+  #landed: (() => void)[] = [];
+  #came: (() => void)[] = [];
+  /** The camera on its way to another place. */
+  #glide: { from: Look; to: Look; ms: number; spent: number } | null = null;
+  #last = 0;
   /** Set while someone walks through: which way they look (radians), and the keys held down. */
   #walk: { turn: number; tip: number; held: Set<Step>; last: number; pull: { x: number; y: number } | null } | null = null;
 
@@ -130,10 +139,11 @@ export class LiveView {
 
   /** Shows a job; the camera stays where it is. The room is built between other things, so that the screen never stands still: until it is there, the last one stays. Stone that has to be
    *  painted first is blurred for a moment. Answers when all of it is there, with the names of surfaces that could not be laid out, or with null when another job was shown meanwhile.
-   *  The canvas says `data-painting` until then, and counts finished frames only in `data-drawn`. */
-  async show(job: Job, surroundings: boolean): Promise<string[] | null> {
+   *  The canvas says `data-painting` until then, and counts finished frames only in `data-drawn`. With `arriving`, what is new lands piece by piece. */
+  async show(job: Job, surroundings: boolean, arriving?: Arriving, /** Nothing of the last room counts. */ anew = false): Promise<string[] | null> {
     const turn = ++this.#turn, stopped = () => this.#closed || turn !== this.#turn;
     this.#whole = false; this.#coming = job; this.canvas.dataset.painting = '1';
+    this.#from = arriving ? { was: !anew && this.#built && this.#job ? whatLies(this.#built, this.#job) : null, how: arriving, spent: 0 } : null;
     const built = await buildBeside(job, surroundings, COARSE, stopped, b => this.#put(b, job), () => this.draw());
     if (!built) return null;
     if (built !== this.#built) this.#put(built, job);
@@ -146,7 +156,7 @@ export class LiveView {
   }
   #put(built: Built, job: Job) {
     const old = this.#built;
-    this.#built = built; this.#coming = null;
+    this.#built = built; this.#coming = null; for (const go of this.#came.splice(0)) go();
     // What is being dragged goes on from where it is held, in the new room.
     if (this.#drag) { const d = this.#drag; d.meshes = (built.scene.children.filter(o => o instanceof Mesh && o.name.startsWith(`thing:${d.t.id}/`)) as Mesh[]).map(mesh => ({ mesh, was: mesh.matrix.clone() })); this.#carry(); }
     const tint = roomTint(job, roomArea(job) * 1e6), tinted = <T extends { color: Color }>(l: T): T => { l.color.multiply(tint); return l; }, floor = fromFloor(job.lighting, roomArea(job)); floor.groundColor.multiply(tint);
@@ -157,6 +167,7 @@ export class LiveView {
     if (!built.scene.userData.yard) layShade(built.scene, job, built.layouts); // in the sun there is a real one
     this.#mirrors.dress(built.scene); // the last room, until this one is there with all its stone
     this.#job = job;
+    this.#arrive(built, job);
     this.#renderer.toneMappingExposure = exposure(job.lighting) * (shut ? SHUT : 1);
     this.#outline();
     // What was let go is built now; what is still held stays in sight, before the new room.
@@ -164,6 +175,34 @@ export class LiveView {
     old?.dispose();
     this.draw();
     if (this.#onFoot && !this.walking) this.walk(true); // asked for before there was a room to walk in
+  }
+
+  #arrive(built: Built, job: Job) {
+    const f = this.#from; this.#arrival = f && new Arrival(built, job, f.was, f.how, f.spent);
+    if (this.#arrival?.any && !this.#arrival.done) this.canvas.dataset.arriving = '1'; else this.#settle();
+  }
+  #settle() { this.#arrival = null; delete this.canvas.dataset.arriving; for (const go of this.#landed.splice(0)) go(); }
+  /** When the room asked for last can be seen, though its stone may still be coming. */
+  appeared(): Promise<void> { return this.#coming ? new Promise(go => this.#came.push(go)) : Promise.resolve(); }
+  /** When all that was new has landed. */
+  landed(): Promise<void> { return this.#arrival ? new Promise(go => this.#landed.push(go)) : Promise.resolve(); }
+  /** Moves the camera to another place without a jump. A hand on the view stops it. */
+  glide(to: Look, ms: number) { this.walk(false); this.#glide = { from: this.current(), to, ms, spent: 0 }; this.#last = 0; this.draw(); }
+  /** Lets time pass for what moves by itself. A frame that took long counts as a short one, or half a wall would land at once. */
+  #pass() {
+    if (!this.#arrival && !this.#glide) { this.#last = 0; return; }
+    const now = performance.now(), time = this.#last ? Math.min(50, now - this.#last) : 0; this.#last = now;
+    const g = this.#glide, a = this.#arrival;
+    if (g) {
+      g.spent += time; const k = Math.min(1, g.spent / g.ms), e = k * k * (3 - 2 * k), mix = (a: Look['from'], b: Look['from']) => ({ x: a.x + (b.x - a.x) * e, y: a.y + (b.y - a.y) * e, z: a.z + (b.z - a.z) * e });
+      this.look({ from: mix(g.from.from, g.to.from), to: mix(g.from.to, g.to.to), fovDeg: g.from.fovDeg + (g.to.fovDeg - g.from.fovDeg) * e });
+      this.#glide = k < 1 ? g : null;
+    }
+    if (a && this.#from) {
+      a.tick(time); this.#from.spent = a.spent;
+      if (a.done) { this.#settle(); if (this.#whole) { this.#mirrors.take(this.#renderer, this.#built!.scene); this.#mirrors.dress(this.#built!.scene); } } // metal has seen the wall half bare
+    }
+    this.draw();
   }
 
   /** Shows how a surface would be, before its room is built again; null takes it away. What is shown stays until the next room is there, so nothing jumps back in between. */
@@ -252,6 +291,7 @@ export class LiveView {
   /** The job with what furnishes its room, so that nobody walks through a vanity. */
   #furnished(): Job { return { ...this.#job!, things: [...this.#job!.things, ...this.#built!.scene.userData.stood as Thing[]] }; }
   #press = (e: PointerEvent) => {
+    this.#glide = null;
     if (this.#walk) this.#walk.pull = { x: e.clientX, y: e.clientY };
     this.#pressed = e.button || !e.isPrimary ? null : { x: e.clientX, y: e.clientY };
     if (this.hand && !this.#walk && !e.button && e.isPrimary) {
@@ -341,7 +381,7 @@ export class LiveView {
   }
 
   look(l: Look) {
-    this.walk(false);
+    this.walk(false); this.#glide = null;
     aim(this.#camera, l, this.aspect);
     this.#controls.target.copy(toScene([l.to.x, l.to.y, l.to.z]));
     this.#controls.update();
@@ -374,6 +414,7 @@ export class LiveView {
     this.#frame = requestAnimationFrame(() => {
       this.#frame = 0;
       if (!this.#ready || this.#closed || !this.#built) return;
+      this.#pass();
       this.#go(); // asks for the next frame itself while a key is held
       this.#render();
       this.canvas.dataset.seen = '1'; this.onDrawn?.();
@@ -389,7 +430,7 @@ export class LiveView {
   }
 
   close() {
-    this.#closed = true;
+    this.#closed = true; this.#settle(); for (const go of this.#came.splice(0)) go();
     cancelAnimationFrame(this.#frame);
     this.#resize.disconnect();
     this.canvas.removeEventListener('pointerdown', this.#press, true);

@@ -58,6 +58,11 @@ test('a bare wall gets its first tile from the pictures, with the grout of the j
   await page.locator('.cut[data-end=left]').first().waitFor();
 });
 
+test('the pictures stay in their places when one is chosen, on a bare wall and again after', async () => {
+  const page = await app(); page.setDefaultTimeout(30000); await page.getByRole('button', { name: /Another shape/ }).click(); await button(page, 'Add rectangle').click(); await button(page, 'Choose tile').click();
+  const titles = () => page.locator('.picks-list li b').evaluateAll(l => l.slice(0, 20).map(x => x.textContent)); await page.waitForFunction(() => document.querySelectorAll('.picks-list li').length > 15); await page.waitForTimeout(400); const before = await titles(), pressed: number[] = [], others = (l: (string | null)[]) => l.filter((_, i) => !pressed.includes(i)); // a tile of the job is called by its full name
+  for (const nth of [7, 11]) { pressed.push(nth); const name = before[nth]!.split(',')[0]; await page.locator('.picks-list li').nth(nth).locator('button').first().click(); await page.locator('header .status').getByText(name, { exact: false }).waitFor(); assert.deepEqual(others(await titles()), others(before)); assert.equal(await page.locator('.picks-list li').nth(nth).locator('button').first().getAttribute('aria-pressed'), 'true'); }
+});
 test('grout is looked for by color over every maker, and the corners get the sealant that matches', async () => {
   const page = await open(); await button(page, 'Choose grout from pictures').first().click(); await page.getByRole('heading', { name: 'Blends in' }).waitFor();
   await page.getByLabel('Search grout').fill('warm gray, epoxy'); assert.equal(await page.getByLabel('Grout line').inputValue(), ''); await page.locator('.picks-list small').filter({ hasText: 'CEG-Lite' }).first().waitFor(); await shot(page, 'picks-grout-search');
