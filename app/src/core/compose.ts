@@ -3,7 +3,7 @@
 // turned, tile by tile, by an arrangement with a name or a formula. What was asked for is kept in the job (`composed`), so it can be worked out again when the job has changed.
 import { FormulaError, readFormula, type Formula, type Scope } from './formula.ts';
 import { bounds, type Point, type Ring } from './geometry.ts';
-import { cutFrom, type FieldLayer, type Job, type Material, type Recipe, type Surface } from './job.ts';
+import { cutFrom, isShaped, type FieldLayer, type Job, type Material, type Recipe, type Surface } from './job.ts';
 import { layoutSurface, type Piece } from './layout.ts';
 import { onlyFitting, sameFace, stepSize } from './mix.ts';
 import { hasFace, turnsOf } from './motifs.ts';
@@ -201,6 +201,8 @@ function worked(job: Job, c: Composition): Composed {
     const plain = { ...job, layers: job.layers.map(l => steps.length && mine.includes(l as FieldLayer) ? { ...l, swaps: [], mix: null } as FieldLayer : l) };
     // A layer that ends along its own tiles (drift.ts) is colored as if all of it lay there, so that tiles that come back have their color.
     const every = (l: FieldLayer) => layoutSurface({ ...plain, layers: plain.layers.map(x => { if (x !== l) return x; const { kept, ...more } = l; return { ...more, region: kept!.region }; }) }, id).layers.find(x => x.layer.id === l.id)!.pieces, laid = layoutSurface(plain, id).layers.map(x => x.layer.type === 'field' && x.layer.kept ? { ...x, pieces: every(x.layer) } : x);
+    // The sill of a niche, a shelf or a curb faces up: ribs or waves there hold water and nothing stands level on them, so where flat tile lies it stays flat.
+    const upward = s.type !== 'floor' && Math.abs(s.place.tiltDeg) < 45; let flatKept = false;
     let nth = 0, suited = false; const seenHere = new Set<Material>();
     // A part laid in front of the wall in a tile of its own is meant as it is: a path, a panel, a band.
     const accent = (l: FieldLayer) => !!l.region && !l.kept && mine.some(x => !x.region || x.kept), left = mine.filter(accent); if (left.length) said.push(`${s.name}: ${left.map(l => l.id).join(', ')} is laid only on a part, in front of the rest, and keeps its own tile. To make it part of the picture, take it out and paint that part here instead.`);
@@ -221,7 +223,8 @@ function worked(job: Job, c: Composition): Composed {
         if (p.material.id === l.layer.material) { const far = Math.hypot(x - w / c.unit / 2, y - h / c.unit / 2); if (far < off - 1e-6) { off = far; center = { x, y, col, row }; } }
         let now = p.material;
         for (const [n, st] of steps.entries()) {
-          const fits = st.tiles.filter(t => sameFace(t, p.material)); if (!fits.length) { seenHere.add(p.material); continue; } suited = true;
+          const like = st.tiles.filter(t => sameFace(t, p.material)); if (!like.length) { seenHere.add(p.material); continue; } suited = true;
+          const fits = upward && !isShaped(p.material) ? like.filter(t => !isShaped(t)) : like; if (fits.length < like.length) flatKept = true; if (!fits.length) continue;
           if (st.where) { const v = st.where(scope); if (!(v > 0) || v < 1 && chance(key, st.seed + 5000 + n) >= v) continue; }
           const t = st.tone(scope); if (!Number.isFinite(t)) throw new ComposeError(`A tone gave no number at ${x.toFixed(1)} across, ${y.toFixed(1)} up.`);
           const step = Math.floor(Math.min(1, Math.max(0, t)) * (fits.length - 1) + 0.5 + (chance(key, st.seed) - 0.5) * st.spread); now = fits[Math.min(fits.length - 1, Math.max(0, step))];
@@ -240,7 +243,7 @@ function worked(job: Job, c: Composition): Composed {
       const { turns: had, ...plainly } = l.layer, own = job.layers.find(x => x.id === l.layer.id) as FieldLayer, next: FieldLayer = { ...plainly, ...steps.length ? { mix: null, swaps } : { mix: own.mix, swaps: own.swaps } }, now = turns ? lie : had;
       layers.set(l.layer.id, onlyFitting(now?.length ? { ...next, turns: now } : next, find));
     }
-    if (!suited && seenHere.size) strange.set(s.name, seenHere);
+    if (!suited && seenHere.size) strange.set(s.name, seenHere); if (flatKept) said.push(`${s.name} faces up, so it keeps flat tile: none of the ribbed or raised colors lies there.`);
   }
   if (!layers.size) throw new ComposeError('No field tile is laid on these walls yet. Lay it first, with the shape and pattern of the design.');
   // Tile that cannot lie there at all is told apart from a tone that never comes, and first of all: whoever composes with it has to begin elsewhere.

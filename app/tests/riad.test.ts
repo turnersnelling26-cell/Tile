@@ -1,8 +1,10 @@
+import { sheetParts } from '../src/core/sheeted.ts';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { faults, readCatalog, type CatalogFile } from '../src/core/catalog.ts';
-import { lookFromWords } from '../src/core/looks.ts';
+import { lookFromWords, photographed } from '../src/core/looks.ts';
+import { lab } from '../src/core/wear.ts';
 import { asMaterial, findProducts, joinCatalog, materialType } from '../src/core/products.ts';
 import { MAKERS } from '../server/readers/makers.ts';
 import { listedPages, politePages, Refused, type Get } from '../server/readers/polite.ts';
@@ -64,4 +66,31 @@ test('its site is asked slowly, waits when told to, and gives a list of lists', 
   const site = politePages({ folder: '', get, pause: maker.slow!.pause, patient: true, sleep: async ms => { slept.push(ms); } }), text = async (url: string) => Buffer.from((await site.bytes(url))!).toString('utf8');
   assert.deepEqual(riadPages((await listedPages(text, maker.sitemap, maker.lists))!), [{ url: `${AT}a`, changed: '2026-12-01' }]); assert.ok(slept.includes(900_000)); assert.ok(slept.filter(ms => ms > 11_000 && ms <= 12_000).length >= 2);
   busy = 9; await assert.rejects(text(`${AT}b`), Refused); busy = 1; await assert.rejects(politePages({ folder: '', get, pause: 0, sleep: async () => {} }).bytes(`${AT}b`), Refused, 'any other site is left alone at the first refusal');
+});
+
+test('bundles of loose octagons with their dots, and one name for one finish', () => {
+  const made = (title: string, sku: string, brand: string, specs: string[], uses = ['Interior Walls', 'Interior Floors']) => ({ page: { url: AT + sku.toLowerCase(), title, sku, brand, specs, uses }, read: '2026-12-27' }), out: string[] = [];
+  const f = riadCatalog([
+    made('Black & White 4x4 Octagon & Dot Terracotta & Marble Tile', 'A-OCT', 'Earthsmith - Terracotta', ['Sq. Ft. Per Bundle: 8', 'Pieces Per Bundle: 136', 'Length/Width Octagon: 3.75/3.75', 'Length/Width Marble:', 'Thickness: 3/8"']),
+    made('Azru Grey 12x12 Octagon & Dot Moroccan Limestone Tile | Tumbled & Honed', 'B-OCT', 'TS Stone - Moroccan Stone', ['Sq. Ft. Per Bundle: 16', 'Pieces Per Bundle: 34', 'Length: 12"', 'Width: 12"', 'Thickness: 1/2"', 'Finish: Tumbled & Honed']),
+    made('Snow White & Black 1x1 Checkerboard Mosaic Zellige Tile | Glazed', 'C-CKBR', 'New Wave - Zellige', ['Sq. Ft. Per Box: 3.87', 'Sheets Per Box: 9', 'Length: 1"', 'Width: 1"', 'Thickness: 1/2" - 5/8"']),
+    made('Moss 2x8 Flat Ceramic Tile | Gloss', 'D-28', 'Ft Mosaics - Ceramic', ['Sq. Ft. Per Box: 11.10', 'Pieces Per Box: 100', 'Length: 8"', 'Width: 2"', 'Thickness: 3/8"', 'Finish: Glossy'], ['Interior Walls']),
+    made('Moss 4x4 Flat Ceramic Tile | Gloss', 'D-44', 'Ft Mosaics - Ceramic', ['Sq. Ft. Per Box: 10.04', 'Pieces Per Box: 80', 'Length: 4"', 'Width: 4"', 'Thickness: 3/8"', 'Finish: Gloss'], ['Interior Walls']),
+    made('Moss 4x4 Flat Ceramic Tile | Matte', 'E-44', 'Ft Mosaics - Ceramic', ['Sq. Ft. Per Box: 10.04', 'Pieces Per Box: 80', 'Length: 4"', 'Width: 4"', 'Thickness: 3/8"', 'Finish: Matte'], ['Interior Walls']),
+    made('Bone 4x4 Flat Ceramic Tile | Matte', 'F-44', 'Ft Mosaics - Ceramic', ['Sq. Ft. Per Box: 10.04', 'Pieces Per Box: 80', 'Length: 4"', 'Width: 4"', 'Thickness: 3/8"', 'Finish: Matte']),
+  ], out), all = joinCatalog([f]), get = (sku: string) => { const p = f.products.find(p => p.items.some(i => i.sku === sku))!; return { p, i: p.items.find(i => i.sku === sku)! }; };
+  assert.deepEqual(faults(readCatalog(f)), []); assert.match(out.join(), /^Snow White & Black 1x1 .*two colors in a checkerboard/);
+  const { p, i } = get('A-OCT'); assert.deepEqual([p.name, p.body, i.name, i.size, i.pack.area, i.pack.pieces], ['Terracotta, octagon and dot, 3.75 in', 'ceramic', 'Black Terracotta/White, 3.75 in', ['3.75 in', '3.75 in'], '8 sqft', null]);
+  assert.match(p.about, /in one bundle/); assert.doesNotMatch(p.about, /sheet/); assert.deepEqual(['Size in its name', 'Pieces in a bundle', 'Dots'].map(l => p.facts.find(x => x.label === l)?.value), ['4 x 4 in', '136, both shapes together', 'marble']); assert.equal(asMaterial(all, p, i, 'x')!.laidAs?.pattern, 'octagon-dot');
+  assert.match(sheetParts([], asMaterial(all, p, i, 'x')!)!.sheet.name, /, octagons and dots$/, 'loose in a bundle: no whole sheet');
+  assert.equal(get('B-OCT').i.pack.area, '16 sqft'); assert.equal(get('D-28').p, get('D-44').p, 'glossy and gloss are one finish'); assert.deepEqual([get('E-44').p.name, get('F-44').p.name], ['Flat Ceramic, matte, for walls', 'Flat Ceramic, matte, for floors and walls']);
+});
+
+test('its average colors go with their names, and pictures that contradict them were not taken', () => {
+  const at = (key: string) => lab(photographed(`riad tile/${key}`)!.color);
+  for (const k of ['flat ceramic/evergreen', 'flat ceramic/green river', 'new wave/agave', 'solid cement/green']) assert.ok(at(k)[1] < -2, `${k} is green`);
+  for (const k of ['flat ceramic/aegean blue', 'flat ceramic/blue sky', 'solid cement/blue']) assert.ok(at(k)[2] < -4, `${k} is blue`);
+  for (const k of ['casablanca carrara/casablanca carrara', 'italian statuary/italian statuary', 'solid cement/white']) assert.ok(at(k)[0] > 85, `${k} is light`);
+  assert.ok(at('flat ceramic/deep black')[0] < 30); assert.ok(at('rosso alicante/rosso alicante')[1] > 15, 'a red marble, without the ground it lies on');
+  for (const k of ['venezia terrazzo/nightfall', 'venezia terrazzo/snow cap', 'nero marquina/nero marquina', 'terracotta/terracotta', 'formed ceramic/deep black']) assert.equal(photographed(`riad tile/${k}`), null, k);
 });

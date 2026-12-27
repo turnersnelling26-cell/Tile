@@ -2,28 +2,50 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { readJob } from '../src/core/job.ts';
-import { kindOf, likelyGrade, nearestTaste, OWNER_TASTE, placeIn, tasteOf, tasteWords } from '../src/core/taste.ts';
+import { addChoice, changeChoice, settleOn } from '../src/core/choices.ts';
+import { readJob, writeJob } from '../src/core/job.ts';
+import { withAnswer, withSaid } from '../src/core/said.ts';
+import { ALL_LEARNING, FIRST_ROUND, kindOf, likelyGrade, mayTell, nearestTaste, OWNER_TASTE, placeIn, readLearning, SECOND_ROUND, tastesOf, tasteWords, writeLearning } from '../src/core/taste.ts';
 
 const sample = (name: string) => readJob(readFileSync(new URL(`../samples/${name}.json`, import.meta.url), 'utf8'));
 
 test('a wish finds the cases that are near it, the liked ones first', () => {
   const ids = (place: string, wish: string) => nearestTaste(OWNER_TASTE, place, wish).map(t => t.id);
-  assert.equal(ids('shower', 'teal herringbone with gold')[0], 'd21'); assert.equal(ids('tub', 'cream and bronze')[0], 'd07'); assert.ok(ids('', 'a green kitchen').slice(0, 2).includes('d10'));
+  assert.deepEqual(ids('shower', 'teal herringbone with gold').filter(id => ['r08', 'd21'].includes(id)), ['r08', 'd21']); assert.equal(ids('tub', 'cream and bronze')[0], 'd07'); assert.ok(ids('', 'a green kitchen').slice(0, 2).includes('d10'));
   assert.deepEqual(ids('', 'zzz'), []); assert.match(tasteWords(OWNER_TASTE, '', 'zzz'), /Nothing before is near/);
   assert.equal(placeIn('Kitchen backsplash 9 ft'), 'kitchen'); assert.equal(placeIn('a wall'), '');
 });
 
 test('held back one by one, the kind of a design tells its grade better than the mean of all does', () => {
-  const miss = (guess: (rest: typeof OWNER_TASTE, t: typeof OWNER_TASTE[number]) => number) => OWNER_TASTE.reduce((n, t) => n + Math.abs(guess(OWNER_TASTE.filter(o => o !== t), t) - t.grade!), 0) / OWNER_TASTE.length;
+  const miss = (guess: (rest: typeof FIRST_ROUND, t: typeof FIRST_ROUND[number]) => number) => FIRST_ROUND.reduce((n, t) => n + Math.abs(guess(FIRST_ROUND.filter(o => o !== t), t) - t.grade!), 0) / FIRST_ROUND.length;
   const kind = miss((rest, t) => likelyGrade(rest, t.kind)!), flat = miss(rest => rest.reduce((n, o) => n + o.grade!, 0) / rest.length);
-  assert.ok(OWNER_TASTE.length === 24 && kind < 1.1 && flat > 1.25, `${kind} ${flat}`); assert.equal(likelyGrade([], 'gradient'), null);
+  assert.ok(FIRST_ROUND.length === 24 && kind < 1.1 && flat > 1.25, `${kind} ${flat}`); assert.equal(likelyGrade([], 'gradient'), null);
+});
+
+test('the first round alone comes nearer to grades it never saw than the plain mean does, and still guesses them too low', () => {
+  const mean = FIRST_ROUND.reduce((n, t) => n + t.grade!, 0) / FIRST_ROUND.length, miss = (guess: (t: typeof FIRST_ROUND[number]) => number) => SECOND_ROUND.reduce((n, t) => n + Math.abs(guess(t) - t.grade!), 0) / SECOND_ROUND.length;
+  const kind = miss(t => likelyGrade(FIRST_ROUND, t.kind)!), flat = miss(() => mean); assert.ok(SECOND_ROUND.length === 16 && kind < flat - 0.7 && kind > 1.5, `${kind} ${flat}`);
 });
 
 test('a job counts only when a client approved it, and says nothing of the client', () => {
-  const job = sample('herringbone-shower'); assert.equal(tasteOf(job), null);
-  const yes = tasteOf({ ...job, client: 'Ada Example', approvals: [{ role: 'client', by: 'Ada Example', on: '2026-12-27' }] as never })!;
-  assert.equal(yes.place, 'shower'); assert.equal(yes.kind, 'one-tile'); assert.match(yes.look, /Petrolio/); assert.doesNotMatch(JSON.stringify(yes), /Ada/);
-  assert.match(tasteWords([...OWNER_TASTE, yes], 'shower', 'petrol'), /1 job of this folder approved[\s\S]*approved by a client, shower: .*Petrolio/);
+  const job = sample('herringbone-shower'); assert.deepEqual(tastesOf(job), []);
+  const [yes, ...rest] = tastesOf({ ...job, client: 'Ada Example', approvals: [{ role: 'client', by: 'Ada Example', on: '2026-12-27' }] as never }); assert.equal(rest.length, 0);
+  assert.equal(yes.answer, 'approved'); assert.equal(yes.place, 'shower'); assert.equal(yes.kind, 'one-tile'); assert.match(yes.look, /Petrolio/); assert.doesNotMatch(JSON.stringify(yes), /Ada/);
+  assert.match(tasteWords([...OWNER_TASTE, yes], 'shower', 'petrol'), /1 design answered by 1 customer of this folder[\s\S]*Customers: the tile itself.*: 1 approved[\s\S]*approved by a client, shower: .*Petrolio/);
   assert.equal(kindOf(sample('cube-kitchen')), 'gradient'); assert.equal(kindOf(sample('tree-ring-tub')), 'figure');
+});
+
+test('each answer to a round counts, a design nobody spoke of does not, and a phone number stays out', () => {
+  let job = sample('kitchen-backsplash'); for (const name of ['Two', 'Three', 'Four']) job = addChoice(job, name);
+  const [one, two, three, four] = job.choices!.map(c => c.id); job = withSaid(withAnswer(job, two, 'love', '2026-12-27'), two, { about: ['color'], note: 'Like my aunt’s, call 555-201-7788' }); job = withAnswer(job, three, 'no', '2026-12-27');
+  const said = tastesOf(job); assert.deepEqual(said.map(t => [t.id, t.answer]), [[`${job.id}/${two}`, 'love'], [`${job.id}/${three}`, 'no']]); assert.match(said[0].note, /^about its color: Like my aunt’s, call \[contact left out\]$/);
+  assert.match(tasteWords([...OWNER_TASTE, ...said], 'kitchen', 'white brick'), /2 designs answered by 1 customer of this folder[\s\S]*1 loved, 1 refused[\s\S]*loved by a client, kitchen/);
+  // The one that is approved in the end stands once, as approved; the others keep their answers.
+  const done = { ...settleOn(changeChoice(job, four, { name: 'Last' }), four), approvals: [{ role: 'client', by: 'x', on: '2026-12-27' }] as never }; assert.deepEqual(tastesOf(done).map(t => t.answer), ['love', 'no', 'approved']); assert.ok(one);
+  assert.equal(mayTell(writeJob(job)), true); assert.equal(mayTell(writeJob(sample('kitchen-backsplash'))), false);
+});
+
+test('what is learned from is kept as chosen, and a broken file is said', () => {
+  assert.deepEqual(readLearning(writeLearning({ on: false, forgotten: ['a', 'a', 'b'] })), { on: false, forgotten: ['a', 'b'] }); assert.deepEqual(readLearning(writeLearning(ALL_LEARNING)), ALL_LEARNING);
+  assert.throws(() => readLearning('{}'), /does not say/); assert.throws(() => readLearning('x'), /not valid JSON/);
 });

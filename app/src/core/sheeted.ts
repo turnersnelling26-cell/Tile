@@ -30,6 +30,12 @@ function sizeInTitle(p: Product, i: Item): { size: [number, number]; said: strin
 /** The color named after the slash of "Arctic White/Black", or before the dot in "octagon / black dot". */
 const second = (p: Product, i: Item): string | null => { const s = /\/\s*(\w+)\s+dot\b/i.exec(p.name)?.[1] ?? /^[^,]*\/\s*([^,/]+?)(?:\s+dot)?(?:,|$)/i.exec(i.name)?.[1]; return s ? /^black\b/i.test(s) ? '#1f1f20' : colorSaid(s)?.color ?? null : null; };
 
+/** An item named after two colors of its own product, as “Pristine Nook” is beside “Pristine” and “Nook”: the second is that of the dots. */
+function twoOfSeries(p: Product, i: Item): { dot: string; names: [string, string] } | null {
+  const own = (x: Item) => x.name.split(',')[0].trim(), name = own(i); if (/\//.test(name)) return null;
+  const one = p.items.map(own).find(n => name.startsWith(`${n} `) && p.items.some(x => own(x) === name.slice(n.length + 1))), two = one && p.items.find(x => own(x) === name.slice(one.length + 1)); return two && two.color ? { dot: two.color, names: [one, own(two)] } : null;
+}
+
 const PAIR = { pattern: 'star-cross' as const, other: null };
 /** How the piece is drawn and laid, or null for one whose arrangement is not known. */
 export function layingOf(p: Product, i: Item): Laying | null {
@@ -51,8 +57,8 @@ export function layingOf(p: Product, i: Item): Laying | null {
   if (is(/\boctagon\b/) && !is(/\belongated\b/) || /^[\d.]+" octagon\b/i.test(title)) {
     const told = /(?:\bwith (\w+) |w\/ )(\d+\/\d+)(?:x\d+\/\d+)?(?: (B)\b)?/i.exec(title); // the dot, where the page does give it
     if (told) { const [a, b] = told[2].split('/').map(Number), color = told[3] ? '#1f1f20' : /^black$/i.test(told[1] ?? '') ? '#1f1f20' : colorSaid(told[1] ?? '')?.color ?? null; return { shape: 'rectangle', size: [short, short], point: 0, laidAs: { pattern: 'octagon-dot', other: { size: tidy(inches(a / b)), color } }, said: told[3] ? ['The “B” after the size of the dot is read as black'] : [] }; }
-    const color = second(p, i), dot = 2 * (HALF * (short * (1 - HALF) + joint) - joint); // between octagons with eight equal sides
-    return dot < 3 ? null : { shape: 'rectangle', size: [short, short], point: 0, laidAs: { pattern: 'octagon-dot', other: { size: tidy(dot), color } }, said: [...found?.said ?? [], `Its page does not give the size of the dot: ${len(dot)} is worked out for octagons with eight equal sides`, ...color ? [] : ['Nor does it name the color of the dot, which is drawn like the octagons']] };
+    const named = twoOfSeries(p, i), color = second(p, i) ?? named?.dot ?? null, dot = 2 * (HALF * (short * (1 - HALF) + joint) - joint); // between octagons with eight equal sides
+    return dot < 3 ? null : { shape: 'rectangle', size: [short, short], point: 0, laidAs: { pattern: 'octagon-dot', other: { size: tidy(dot), color } }, said: [...found?.said ?? [], `Its page does not give the size of the dot: ${len(dot)} is worked out for octagons with eight equal sides`, ...named ? [`Its name is two colors of this series, which is read as ${named.names[0]} for the octagons and ${named.names[1]} for the dots: compare it with the sheet`] : color ? [] : ['Nor does it name the color of the dot, which is drawn like the octagons']] };
   }
   if (is(/\bwindmill\b/) && long - short - joint > 3) { const color = second(p, i); return { shape: 'rectangle', size: [long, short], point: 0, laidAs: { pattern: 'windmill', other: { size: tidy(long - short - joint), color } }, said: [`The small square is worked out at ${len(long - short - joint)}, which leaves the same joint all round`, ...color ? [] : ['Its page does not name the color of the small square, which is drawn like the rest']] }; }
   if (is(/\bbasket ?weave\b/) && !is(/dot/) && long / short > 1.8) {
@@ -103,13 +109,15 @@ const ALONG = 'Comes on the sheets of';
 /** The second tile of a sheet, which nobody buys or lays by itself. */
 export const comesAlong = (m: Material): boolean => m.source.startsWith(ALONG);
 const NAME = { dot: ', small square', cross: ', cross', sheet: ', whole sheet' };
+/** What both shapes are bought as together: by the sheet, or loose in one box or bundle. */
+const boughtAs = (m: Material): string => m.pack.kind === 'sheet' ? NAME.sheet : m.laidAs?.pattern === 'star-cross' ? ', stars and crosses' : m.laidAs?.pattern === 'octagon-dot' ? ', octagons and dots' : NAME.sheet;
 /** The second tile on the sheets of `m`, and the sheet they are bought as: those of the job, or new ones. */
 export function sheetParts(have: Material[], m: Material): { other: Material; sheet: Material; added: Material[] } | null {
   const other = m.laidAs?.other; if (!other) return null;
-  const cross = m.laidAs!.pattern === 'star-cross', part = cross ? NAME.cross : NAME.dot, is = (x: Material, name: string) => x.name === m.name + name && x.maker === m.maker, oldDot = have.find(x => is(x, part) && x.size[0] === other.size), oldSheet = have.find(x => x.type === 'set' && is(x, NAME.sheet));
+  const cross = m.laidAs!.pattern === 'star-cross', part = cross ? NAME.cross : NAME.dot, is = (x: Material, name: string) => x.name === m.name + name && x.maker === m.maker, oldDot = have.find(x => is(x, part) && x.size[0] === other.size), oldSheet = have.find(x => x.type === 'set' && (is(x, boughtAs(m)) || is(x, NAME.sheet)));
   const { laidAs: _, product: _p, ...rest } = m, { sku: _s, ...plain } = rest;
   const dot: Material = oldDot ?? { ...plain, id: freshId('tile'), name: m.name + part, ...cross ? { shape: 'cross' as const } : {}, size: [other.size, other.size], color: other.color ?? m.color, ...other.color && other.color !== m.color ? { veins: { ...m.veins, amount: 0, clouds: 0 } } : {}, price: null, source: `${ALONG} ${m.name}, with the ${cross ? 'stars' : 'octagons or long pieces'}. ${m.source}`, verified: false };
-  const made = newMaterial('set'), sheet: Material = oldSheet ?? { ...made, name: m.name + NAME.sheet, maker: m.maker, ...m.sku ? { sku: m.sku } : {}, color: m.color, thickness: m.thickness, wetAreas: m.wetAreas, floors: m.floors, exterior: m.exterior, pack: m.pack, price: m.price, source: m.source };
+  const made = newMaterial('set'), sheet: Material = oldSheet ?? { ...made, name: m.name + boughtAs(m), maker: m.maker, ...m.sku ? { sku: m.sku } : {}, color: m.color, thickness: m.thickness, wetAreas: m.wetAreas, floors: m.floors, exterior: m.exterior, pack: m.pack, price: m.price, source: m.source };
   return { other: dot, sheet, added: [...oldDot ? [] : [dot], ...oldSheet ? [] : [sheet]] };
 }
 /** Made up by the app for want of a real product, to be replaced. */

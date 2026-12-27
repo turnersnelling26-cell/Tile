@@ -1,0 +1,2646 @@
+{
+  "kind": "tile-job",
+  "schemaVersion": 59,
+  "id": "sample-white-star-tub",
+  "name": "Sample: white star tub",
+  "client": "",
+  "notes": "Sample job, made only with the MCP tools: samples/steps/white-star-tub.json. Sizes are made up. One white glaze in star and cross, drawn by clay colored grout, over a clay floor, with brass. A tall niche in white tile stands with its middle on the middle of a tile, so no sliver is left round it. Colors are averages of the maker's pictures: order samples, and lay a few stars and crosses out dry before cutting. Check every product with its maker before ordering.",
+  "units": "in",
+  "currency": "$",
+  "rules": {
+    "minPiece": 25.4,
+    "wastePercent": 10,
+    "minFall": 2,
+    "cutGap": 6.35,
+    "cutMargin": 12.7,
+    "jointSpacing": 7315.2,
+    "jointSpacingExposed": 3657.6,
+    "minDcof": 0.42,
+    "jointPerSpread": 3,
+    "longTile": 381,
+    "longOffset": 0.33,
+    "maxStep": 0.79375,
+    "flatGap": 6.35,
+    "flatGapLong": 3.175,
+    "flatNear": 1.5875
+  },
+  "surfaces": [
+    {
+      "id": "room-floor",
+      "name": "Room floor",
+      "type": "floor",
+      "outline": [
+        [0, 0],
+        [1574.8, 0],
+        [1574.8, 1676.4],
+        [0, 1676.4]
+      ],
+      "openings": [],
+      "place": {
+        "x": 0,
+        "y": -2438.4,
+        "z": 0,
+        "turnDeg": 0,
+        "tiltDeg": 0
+      },
+      "color": "#dfe3e2",
+      "wet": false,
+      "outdoors": false,
+      "substrate": "Plywood or OSB, then DITRA",
+      "waterproofing": "schluter-ditra-5m",
+      "edges": [
+        {
+          "opening": null,
+          "side": 0,
+          "sealant": "custom-building-products-ccsc172",
+          "strips": [],
+          "free": false,
+          "against": false,
+          "laps": null
+        },
+        {
+          "opening": null,
+          "side": 1,
+          "sealant": "custom-building-products-ccsc172",
+          "strips": [],
+          "free": false,
+          "against": false,
+          "laps": null
+        },
+        {
+          "opening": null,
+          "side": 2,
+          "sealant": "custom-building-products-ccsc172",
+          "strips": [],
+          "free": false,
+          "against": false,
+          "laps": null
+        },
+        {
+          "opening": null,
+          "side": 3,
+          "sealant": "custom-building-products-ccsc172",
+          "strips": [],
+          "free": false,
+          "against": false,
+          "laps": null
+        }
+      ],
+      "movementJoints": []
+    },
+    {
+      "id": "tub-surround-back-wall",
+      "name": "Tub surround back wall",
+      "type": "wall",
+      "outline": [
+        [0, 0],
+        [1524, 0],
+        [1524, 1993.9],
+        [0, 1993.9]
+      ],
+      "openings": [
+        {
+          "id": "niche",
+          "name": "Niche 1",
+          "type": "niche",
+          "outline": [
+            [944.372, 743.458],
+            [1261.8719999999998, 743.458],
+            [1261.8719999999998, 1251.458],
+            [944.372, 1251.458]
+          ]
+        }
+      ],
+      "place": {
+        "x": 25.4,
+        "y": 0,
+        "z": 444.5,
+        "turnDeg": 0,
+        "tiltDeg": 90
+      },
+      "color": "#dfe3e2",
+      "wet": true,
+      "outdoors": false,
+      "substrate": "Bare studs, then KERDI-BOARD",
+      "waterproofing": null,
+      "edges": [
+        {
+          "opening": null,
+          "side": 0,
+          "sealant": "custom-building-products-ccsc105",
+          "strips": [],
+          "free": false,
+          "against": false,
+          "laps": null
+        },
+        {
+          "opening": null,
+          "side": 1,
+          "sealant": null,
+          "strips": [
+            "schluter-keba-100-185-5m"
+          ],
+          "free": false,
+          "against": false,
+          "laps": null
+        },
+        {
+          "opening": null,
+          "side": 3,
+          "sealant": null,
+          "strips": [
+            "schluter-keba-100-185-5m"
+          ],
+          "free": false,
+          "against": false,
+          "laps": null
+        },
+        {
+          "opening": "niche",
+          "side": 1,
+          "sealant": null,
+          "strips": [
+            "schluter-j-80-amgb"
+          ],
+          "free": false,
+          "against": false,
+          "laps": 3.175
+        },
+        {
+          "opening": "niche",
+          "side": 2,
+          "sealant": null,
+          "strips": [
+            "schluter-j-80-amgb"
+          ],
+          "free": true,
+          "against": false,
+          "laps": 3.175
+        },
+        {
+          "opening": "niche",
+          "side": 3,
+          "sealant": null,
+          "strips": [
+            "schluter-j-80-amgb"
+          ],
+          "free": true,
+          "against": false,
+          "laps": 3.175
+        }
+      ],
+      "movementJoints": []
+    },
+    {
+      "id": "tub-surround-left-wall",
+      "name": "Tub surround left wall",
+      "type": "wall",
+      "outline": [
+        [0, 0],
+        [762, 0],
+        [762, 1993.9],
+        [0, 1993.9]
+      ],
+      "openings": [
+        {
+          "id": "for-shower-valve",
+          "name": "Shower valve trim",
+          "type": "pipe",
+          "outline": [
+            [330.2, 723.9],
+            [431.8, 723.9],
+            [431.8, 825.5],
+            [330.2, 825.5]
+          ]
+        },
+        {
+          "id": "for-shower-head",
+          "name": "Shower head",
+          "type": "pipe",
+          "outline": [
+            [396.875, 1612.9],
+            [396.7392, 1614.9721],
+            [396.3341, 1617.0088],
+            [395.6666, 1618.9751],
+            [394.7482, 1620.8375],
+            [393.5945, 1622.5641],
+            [392.2253, 1624.1253],
+            [390.6641, 1625.4945],
+            [388.9375, 1626.6482],
+            [387.0751, 1627.5666],
+            [385.1088, 1628.2341],
+            [383.0721, 1628.6392],
+            [381, 1628.775],
+            [378.9279, 1628.6392],
+            [376.8912, 1628.2341],
+            [374.9249, 1627.5666],
+            [373.0625, 1626.6482],
+            [371.3359, 1625.4945],
+            [369.7747, 1624.1253],
+            [368.4055, 1622.5641],
+            [367.2518, 1620.8375],
+            [366.3334, 1618.9751],
+            [365.6659, 1617.0088],
+            [365.2608, 1614.9721],
+            [365.125, 1612.9],
+            [365.2608, 1610.8279],
+            [365.6659, 1608.7912],
+            [366.3334, 1606.8249],
+            [367.2518, 1604.9625],
+            [368.4055, 1603.2359],
+            [369.7747, 1601.6747],
+            [371.3359, 1600.3055],
+            [373.0625, 1599.1518],
+            [374.9249, 1598.2334],
+            [376.8912, 1597.5659],
+            [378.9279, 1597.1608],
+            [381, 1597.025],
+            [383.0721, 1597.1608],
+            [385.1088, 1597.5659],
+            [387.0751, 1598.2334],
+            [388.9375, 1599.1518],
+            [390.6641, 1600.3055],
+            [392.2253, 1601.6747],
+            [393.5945, 1603.2359],
+            [394.7482, 1604.9625],
+            [395.6666, 1606.8249],
+            [396.3341, 1608.7912],
+            [396.7392, 1610.8279]
+          ]
+        },
+        {
+          "id": "for-tub-spout",
+          "name": "Tub spout",
+          "type": "pipe",
+          "outline": [
+            [396.875, 215.9],
+            [396.7392, 217.9721],
+            [396.3341, 220.0088],
+            [395.6666, 221.9751],
+            [394.7482, 223.8375],
+            [393.5945, 225.5641],
+            [392.2253, 227.1253],
+            [390.6641, 228.4945],
+            [388.9375, 229.6482],
+            [387.0751, 230.5666],
+            [385.1088, 231.2341],
+            [383.0721, 231.6392],
+            [381, 231.775],
+            [378.9279, 231.6392],
+            [376.8912, 231.2341],
+            [374.9249, 230.5666],
+            [373.0625, 229.6482],
+            [371.3359, 228.4945],
+            [369.7747, 227.1253],
+            [368.4055, 225.5641],
+            [367.2518, 223.8375],
+            [366.3334, 221.9751],
+            [365.6659, 220.0088],
+            [365.2608, 217.9721],
+            [365.125, 215.9],
+            [365.2608, 213.8279],
+            [365.6659, 211.7912],
+            [366.3334, 209.8249],
+            [367.2518, 207.9625],
+            [368.4055, 206.2359],
+            [369.7747, 204.6747],
+            [371.3359, 203.3055],
+            [373.0625, 202.1518],
+            [374.9249, 201.2334],
+            [376.8912, 200.5659],
+            [378.9279, 200.1608],
+            [381, 200.025],
+            [383.0721, 200.1608],
+            [385.1088, 200.5659],
+            [387.0751, 201.2334],
+            [388.9375, 202.1518],
+            [390.6641, 203.3055],
+            [392.2253, 204.6747],
+            [393.5945, 206.2359],
+            [394.7482, 207.9625],
+            [395.6666, 209.8249],
+            [396.3341, 211.7912],
+            [396.7392, 213.8279]
+          ]
+        }
+      ],
+      "place": {
+        "x": 25.4,
+        "y": -762,
+        "z": 444.5,
+        "turnDeg": 90,
+        "tiltDeg": 90
+      },
+      "color": "#dfe3e2",
+      "wet": true,
+      "outdoors": false,
+      "substrate": "Bare studs, then KERDI-BOARD",
+      "waterproofing": null,
+      "edges": [
+        {
+          "opening": null,
+          "side": 0,
+          "sealant": "custom-building-products-ccsc105",
+          "strips": [],
+          "free": false,
+          "against": false,
+          "laps": null
+        },
+        {
+          "opening": null,
+          "side": 1,
+          "sealant": "custom-building-products-ccsc105",
+          "strips": [],
+          "free": false,
+          "against": true,
+          "laps": null
+        },
+        {
+          "opening": null,
+          "side": 3,
+          "sealant": null,
+          "strips": [
+            "schluter-j-80-amgb"
+          ],
+          "free": true,
+          "against": false,
+          "laps": null
+        }
+      ],
+      "movementJoints": []
+    },
+    {
+      "id": "tub-surround-right-wall",
+      "name": "Tub surround right wall",
+      "type": "wall",
+      "outline": [
+        [0, 0],
+        [762, 0],
+        [762, 1993.9],
+        [0, 1993.9]
+      ],
+      "openings": [],
+      "place": {
+        "x": 1549.4,
+        "y": 0,
+        "z": 444.5,
+        "turnDeg": -90,
+        "tiltDeg": 90
+      },
+      "color": "#dfe3e2",
+      "wet": true,
+      "outdoors": false,
+      "substrate": "Bare studs, then KERDI-BOARD",
+      "waterproofing": null,
+      "edges": [
+        {
+          "opening": null,
+          "side": 0,
+          "sealant": "custom-building-products-ccsc105",
+          "strips": [],
+          "free": false,
+          "against": false,
+          "laps": null
+        },
+        {
+          "opening": null,
+          "side": 1,
+          "sealant": null,
+          "strips": [
+            "schluter-j-80-amgb"
+          ],
+          "free": true,
+          "against": false,
+          "laps": null
+        },
+        {
+          "opening": null,
+          "side": 3,
+          "sealant": "custom-building-products-ccsc105",
+          "strips": [],
+          "free": false,
+          "against": true,
+          "laps": null
+        }
+      ],
+      "movementJoints": []
+    },
+    {
+      "id": "tub-surround-niche-back",
+      "name": "Tub surround niche, back",
+      "type": "other",
+      "outline": [
+        [0, 0],
+        [317.5, 0],
+        [317.5, 506.222],
+        [0, 506.222]
+      ],
+      "openings": [],
+      "place": {
+        "x": 969.772,
+        "y": 88.9,
+        "z": 1189.736,
+        "turnDeg": 0,
+        "tiltDeg": 90
+      },
+      "color": "#dfe3e2",
+      "wet": true,
+      "outdoors": false,
+      "substrate": "Bare studs, then KERDI-BOARD",
+      "waterproofing": null,
+      "edges": [
+        {
+          "opening": null,
+          "side": 0,
+          "sealant": null,
+          "strips": [
+            "schluter-keba-100-125-5m"
+          ],
+          "free": false,
+          "against": false,
+          "laps": null
+        },
+        {
+          "opening": null,
+          "side": 1,
+          "sealant": null,
+          "strips": [
+            "schluter-keba-100-125-5m"
+          ],
+          "free": false,
+          "against": false,
+          "laps": null
+        },
+        {
+          "opening": null,
+          "side": 2,
+          "sealant": null,
+          "strips": [
+            "schluter-keba-100-125-5m"
+          ],
+          "free": false,
+          "against": false,
+          "laps": null
+        },
+        {
+          "opening": null,
+          "side": 3,
+          "sealant": null,
+          "strips": [
+            "schluter-keba-100-125-5m"
+          ],
+          "free": false,
+          "against": false,
+          "laps": null
+        }
+      ],
+      "movementJoints": []
+    },
+    {
+      "id": "tub-surround-niche-sill",
+      "name": "Tub surround niche, sill",
+      "type": "other",
+      "outline": [
+        [0, 0],
+        [317.5, 0],
+        [317.5, 88.917778],
+        [0, 88.917778]
+      ],
+      "openings": [],
+      "place": {
+        "x": 969.772,
+        "y": 0,
+        "z": 1187.958,
+        "turnDeg": 0,
+        "tiltDeg": 1.1457628381751035
+      },
+      "color": "#dfe3e2",
+      "wet": true,
+      "outdoors": false,
+      "substrate": "Bare studs, then KERDI-BOARD",
+      "waterproofing": null,
+      "edges": [
+        {
+          "opening": null,
+          "side": 0,
+          "sealant": null,
+          "strips": [
+            "schluter-j-80-amgb"
+          ],
+          "free": false,
+          "against": false,
+          "laps": 3.175
+        },
+        {
+          "opening": null,
+          "side": 1,
+          "sealant": "custom-building-products-ccsc642",
+          "strips": [
+            "schluter-keba-100-125-5m"
+          ],
+          "free": false,
+          "against": true,
+          "laps": null
+        },
+        {
+          "opening": null,
+          "side": 2,
+          "sealant": "custom-building-products-ccsc642",
+          "strips": [],
+          "free": false,
+          "against": true,
+          "laps": null
+        },
+        {
+          "opening": null,
+          "side": 3,
+          "sealant": "custom-building-products-ccsc642",
+          "strips": [
+            "schluter-keba-100-125-5m"
+          ],
+          "free": false,
+          "against": true,
+          "laps": null
+        }
+      ],
+      "movementJoints": []
+    },
+    {
+      "id": "tub-surround-niche-top",
+      "name": "Tub surround niche, top",
+      "type": "other",
+      "outline": [
+        [0, 0],
+        [317.5, 0],
+        [317.5, 88.9],
+        [0, 88.9]
+      ],
+      "openings": [],
+      "place": {
+        "x": 969.772,
+        "y": 88.9,
+        "z": 1695.958,
+        "turnDeg": 0,
+        "tiltDeg": 180
+      },
+      "color": "#dfe3e2",
+      "wet": true,
+      "outdoors": false,
+      "substrate": "Bare studs, then KERDI-BOARD",
+      "waterproofing": null,
+      "edges": [
+        {
+          "opening": null,
+          "side": 0,
+          "sealant": "custom-building-products-ccsc642",
+          "strips": [],
+          "free": false,
+          "against": true,
+          "laps": null
+        },
+        {
+          "opening": null,
+          "side": 1,
+          "sealant": null,
+          "strips": [
+            "schluter-keba-100-125-5m"
+          ],
+          "free": false,
+          "against": false,
+          "laps": null
+        },
+        {
+          "opening": null,
+          "side": 3,
+          "sealant": null,
+          "strips": [
+            "schluter-keba-100-125-5m"
+          ],
+          "free": false,
+          "against": false,
+          "laps": null
+        }
+      ],
+      "movementJoints": []
+    },
+    {
+      "id": "tub-surround-niche-left",
+      "name": "Tub surround niche, left",
+      "type": "other",
+      "outline": [
+        [0, 0],
+        [88.9, 1.778],
+        [88.9, 508],
+        [0, 508]
+      ],
+      "openings": [],
+      "place": {
+        "x": 969.772,
+        "y": 0,
+        "z": 1187.958,
+        "turnDeg": 90,
+        "tiltDeg": 90
+      },
+      "color": "#dfe3e2",
+      "wet": true,
+      "outdoors": false,
+      "substrate": "Bare studs, then KERDI-BOARD",
+      "waterproofing": null,
+      "edges": [
+        {
+          "opening": null,
+          "side": 1,
+          "sealant": "custom-building-products-ccsc642",
+          "strips": [],
+          "free": false,
+          "against": true,
+          "laps": null
+        },
+        {
+          "opening": null,
+          "side": 2,
+          "sealant": "custom-building-products-ccsc642",
+          "strips": [],
+          "free": false,
+          "against": true,
+          "laps": null
+        }
+      ],
+      "movementJoints": []
+    },
+    {
+      "id": "tub-surround-niche-right",
+      "name": "Tub surround niche, right",
+      "type": "other",
+      "outline": [
+        [0, 1.778],
+        [88.9, 0],
+        [88.9, 508],
+        [0, 508]
+      ],
+      "openings": [],
+      "place": {
+        "x": 1287.272,
+        "y": 88.9,
+        "z": 1187.958,
+        "turnDeg": -90,
+        "tiltDeg": 90
+      },
+      "color": "#dfe3e2",
+      "wet": true,
+      "outdoors": false,
+      "substrate": "Bare studs, then KERDI-BOARD",
+      "waterproofing": null,
+      "edges": [
+        {
+          "opening": null,
+          "side": 2,
+          "sealant": "custom-building-products-ccsc642",
+          "strips": [],
+          "free": false,
+          "against": true,
+          "laps": null
+        },
+        {
+          "opening": null,
+          "side": 3,
+          "sealant": "custom-building-products-ccsc642",
+          "strips": [],
+          "free": false,
+          "against": true,
+          "laps": null
+        }
+      ],
+      "movementJoints": []
+    }
+  ],
+  "materials": [
+    {
+      "id": "white-gloss-3x6",
+      "name": "White gloss 3 x 6",
+      "maker": "",
+      "type": "tile",
+      "shape": "rectangle",
+      "size": [152.4, 76.2],
+      "point": 0,
+      "thickness": 7.9375,
+      "color": "#f1f0ea",
+      "finish": "gloss",
+      "variation": 3,
+      "veins": {
+        "amount": 0,
+        "clouds": 0,
+        "spacing": 60,
+        "color": "#8a8d90"
+      },
+      "relief": {
+        "height": 0,
+        "spacing": 40
+      },
+      "wetAreas": "unknown",
+      "floors": "unknown",
+      "exterior": "unknown",
+      "dcof": null,
+      "spread": {
+        "size": null,
+        "bow": null
+      },
+      "sheet": null,
+      "clay": null,
+      "grain": "any",
+      "verified": false,
+      "source": "Placeholder. Measure the real product and check its data sheet.",
+      "pack": {
+        "kind": "box",
+        "pieces": null,
+        "area": null,
+        "litres": null
+      },
+      "price": null
+    },
+    {
+      "id": "sage-gloss-2x8",
+      "name": "Sage gloss 2 x 8",
+      "maker": "",
+      "type": "tile",
+      "shape": "rectangle",
+      "size": [203.2, 50.8],
+      "point": 0,
+      "thickness": 7.9375,
+      "color": "#8fa58c",
+      "finish": "gloss",
+      "variation": 3,
+      "veins": {
+        "amount": 0,
+        "clouds": 0,
+        "spacing": 60,
+        "color": "#8a8d90"
+      },
+      "relief": {
+        "height": 0,
+        "spacing": 40
+      },
+      "wetAreas": "unknown",
+      "floors": "unknown",
+      "exterior": "unknown",
+      "dcof": null,
+      "spread": {
+        "size": null,
+        "bow": null
+      },
+      "sheet": null,
+      "clay": null,
+      "grain": "any",
+      "verified": false,
+      "source": "Placeholder. Measure the real product and check its data sheet.",
+      "pack": {
+        "kind": "box",
+        "pieces": null,
+        "area": null,
+        "litres": null
+      },
+      "price": null
+    },
+    {
+      "id": "charcoal-matte-12x24",
+      "name": "Charcoal matte 12 x 24",
+      "maker": "",
+      "type": "tile",
+      "shape": "rectangle",
+      "size": [609.6, 304.8],
+      "point": 0,
+      "thickness": 7.9375,
+      "color": "#4a4c4f",
+      "finish": "matte",
+      "variation": 3,
+      "veins": {
+        "amount": 0,
+        "clouds": 0,
+        "spacing": 60,
+        "color": "#8a8d90"
+      },
+      "relief": {
+        "height": 0,
+        "spacing": 40
+      },
+      "wetAreas": "unknown",
+      "floors": "unknown",
+      "exterior": "unknown",
+      "dcof": null,
+      "spread": {
+        "size": null,
+        "bow": null
+      },
+      "sheet": null,
+      "clay": null,
+      "grain": "any",
+      "verified": false,
+      "source": "Placeholder. Measure the real product and check its data sheet.",
+      "pack": {
+        "kind": "box",
+        "pieces": null,
+        "area": null,
+        "litres": null
+      },
+      "price": null
+    },
+    {
+      "id": "sand-matte-12x12",
+      "name": "Sand matte 12 x 12",
+      "maker": "",
+      "type": "tile",
+      "shape": "rectangle",
+      "size": [304.8, 304.8],
+      "point": 0,
+      "thickness": 7.9375,
+      "color": "#cdbfa6",
+      "finish": "matte",
+      "variation": 3,
+      "veins": {
+        "amount": 0,
+        "clouds": 0,
+        "spacing": 60,
+        "color": "#8a8d90"
+      },
+      "relief": {
+        "height": 0,
+        "spacing": 40
+      },
+      "wetAreas": "unknown",
+      "floors": "unknown",
+      "exterior": "unknown",
+      "dcof": null,
+      "spread": {
+        "size": null,
+        "bow": null
+      },
+      "sheet": null,
+      "clay": null,
+      "grain": "any",
+      "verified": false,
+      "source": "Placeholder. Measure the real product and check its data sheet.",
+      "pack": {
+        "kind": "box",
+        "pieces": null,
+        "area": null,
+        "litres": null
+      },
+      "price": null
+    },
+    {
+      "id": "white-hex-2",
+      "name": "White matte 2 in hexagon",
+      "maker": "",
+      "type": "tile",
+      "shape": "hexagon",
+      "size": [50.8, 50.8],
+      "point": 0,
+      "thickness": 6.35,
+      "color": "#ecebe6",
+      "finish": "matte",
+      "variation": 3,
+      "veins": {
+        "amount": 0,
+        "clouds": 0,
+        "spacing": 60,
+        "color": "#8a8d90"
+      },
+      "relief": {
+        "height": 0,
+        "spacing": 40
+      },
+      "wetAreas": "unknown",
+      "floors": "unknown",
+      "exterior": "unknown",
+      "dcof": null,
+      "spread": {
+        "size": null,
+        "bow": null
+      },
+      "sheet": null,
+      "clay": null,
+      "grain": "any",
+      "verified": false,
+      "source": "Placeholder. Measure the real product and check its data sheet.",
+      "pack": {
+        "kind": "box",
+        "pieces": null,
+        "area": null,
+        "litres": null
+      },
+      "price": null
+    },
+    {
+      "id": "marble-1x2",
+      "name": "White marble 1 x 2",
+      "maker": "",
+      "type": "stone",
+      "shape": "rectangle",
+      "size": [50.8, 25.4],
+      "point": 0,
+      "thickness": 9.525,
+      "color": "#e4e4e0",
+      "finish": "satin",
+      "variation": 8,
+      "veins": {
+        "amount": 75,
+        "clouds": 25,
+        "spacing": 90,
+        "color": "#7d8289"
+      },
+      "relief": {
+        "height": 0,
+        "spacing": 40
+      },
+      "wetAreas": "unknown",
+      "floors": "unknown",
+      "exterior": "unknown",
+      "dcof": null,
+      "spread": {
+        "size": null,
+        "bow": null
+      },
+      "sheet": null,
+      "clay": null,
+      "grain": "any",
+      "verified": false,
+      "source": "Placeholder. Measure the real product and check its data sheet.",
+      "pack": {
+        "kind": "box",
+        "pieces": null,
+        "area": null,
+        "litres": null
+      },
+      "price": null
+    },
+    {
+      "id": "grout-white",
+      "name": "White grout",
+      "maker": "",
+      "type": "grout",
+      "shape": "none",
+      "size": [0, 0],
+      "point": 0,
+      "thickness": 0,
+      "color": "#e6e4dd",
+      "finish": "matte",
+      "variation": 0,
+      "veins": {
+        "amount": 0,
+        "clouds": 0,
+        "spacing": 60,
+        "color": "#8a8d90"
+      },
+      "relief": {
+        "height": 0,
+        "spacing": 40
+      },
+      "wetAreas": "unknown",
+      "floors": "unknown",
+      "exterior": "unknown",
+      "dcof": null,
+      "spread": {
+        "size": null,
+        "bow": null
+      },
+      "sheet": null,
+      "clay": null,
+      "grain": "any",
+      "verified": false,
+      "source": "Placeholder. Measure the real product and check its data sheet.",
+      "pack": {
+        "kind": "bag",
+        "pieces": null,
+        "area": null,
+        "litres": null
+      },
+      "price": null
+    },
+    {
+      "id": "grout-grey",
+      "name": "Warm grey grout",
+      "maker": "",
+      "type": "grout",
+      "shape": "none",
+      "size": [0, 0],
+      "point": 0,
+      "thickness": 0,
+      "color": "#a7a39b",
+      "finish": "matte",
+      "variation": 0,
+      "veins": {
+        "amount": 0,
+        "clouds": 0,
+        "spacing": 60,
+        "color": "#8a8d90"
+      },
+      "relief": {
+        "height": 0,
+        "spacing": 40
+      },
+      "wetAreas": "unknown",
+      "floors": "unknown",
+      "exterior": "unknown",
+      "dcof": null,
+      "spread": {
+        "size": null,
+        "bow": null
+      },
+      "sheet": null,
+      "clay": null,
+      "grain": "any",
+      "verified": false,
+      "source": "Placeholder. Measure the real product and check its data sheet.",
+      "pack": {
+        "kind": "bag",
+        "pieces": null,
+        "area": null,
+        "litres": null
+      },
+      "price": null
+    },
+    {
+      "id": "grout-charcoal",
+      "name": "Charcoal grout",
+      "maker": "",
+      "type": "grout",
+      "shape": "none",
+      "size": [0, 0],
+      "point": 0,
+      "thickness": 0,
+      "color": "#3f4042",
+      "finish": "matte",
+      "variation": 0,
+      "veins": {
+        "amount": 0,
+        "clouds": 0,
+        "spacing": 60,
+        "color": "#8a8d90"
+      },
+      "relief": {
+        "height": 0,
+        "spacing": 40
+      },
+      "wetAreas": "unknown",
+      "floors": "unknown",
+      "exterior": "unknown",
+      "dcof": null,
+      "spread": {
+        "size": null,
+        "bow": null
+      },
+      "sheet": null,
+      "clay": null,
+      "grain": "any",
+      "verified": false,
+      "source": "Placeholder. Measure the real product and check its data sheet.",
+      "pack": {
+        "kind": "bag",
+        "pieces": null,
+        "area": null,
+        "litres": null
+      },
+      "price": null
+    },
+    {
+      "id": "marazzi-ce60-6-x-6",
+      "name": "Constellaire, matte, cross handcrafted, Orion, 6 x 6",
+      "maker": "Marazzi",
+      "type": "tile",
+      "shape": "cross",
+      "size": [203.2, 203.2],
+      "point": 0,
+      "thickness": 7.9375,
+      "color": "#f1f1e8",
+      "finish": "matte",
+      "variation": 5,
+      "veins": {
+        "amount": 0,
+        "clouds": 36,
+        "spacing": 37.9,
+        "color": "#c7c7bb"
+      },
+      "relief": {
+        "height": 0.9,
+        "spacing": 55
+      },
+      "wetAreas": "yes",
+      "floors": "yes",
+      "exterior": "no",
+      "dcof": null,
+      "spread": {
+        "size": null,
+        "bow": null
+      },
+      "sheet": null,
+      "clay": null,
+      "grain": "any",
+      "verified": false,
+      "source": "Marazzi Constellaire, product pages of its colors, this one first, https://www.marazziusa.com/products/cotto-look/constellaire/aries, read 2026-12-25. Its size of 6 in is taken as measured with its arms on the slant. It is drawn to fill what stars of 8 in leave open, which is ≈ 5 21/32 in measured that way",
+      "pack": {
+        "kind": "box",
+        "pieces": null,
+        "area": null,
+        "litres": null
+      },
+      "price": null,
+      "surface": "matte",
+      "finishWords": "matte",
+      "sku": "CE60 6 x 6",
+      "product": "marazzi-constellaire-matte-cross-handcrafted",
+      "laidAs": {
+        "pattern": "star-cross",
+        "other": null
+      },
+      "showerFloor": "yes"
+    },
+    {
+      "id": "marazzi-ce62-8-x-8",
+      "name": "Constellaire, matte, star handcrafted, Aries, 8 x 8",
+      "maker": "Marazzi",
+      "type": "tile",
+      "shape": "star",
+      "size": [203.2, 203.2],
+      "point": 0,
+      "thickness": 7.9375,
+      "color": "#a5755e",
+      "finish": "matte",
+      "variation": 5,
+      "veins": {
+        "amount": 0,
+        "clouds": 36,
+        "spacing": 45.5,
+        "color": "#874b2e"
+      },
+      "relief": {
+        "height": 0.9,
+        "spacing": 55
+      },
+      "wetAreas": "yes",
+      "floors": "yes",
+      "exterior": "no",
+      "dcof": null,
+      "spread": {
+        "size": null,
+        "bow": null
+      },
+      "sheet": null,
+      "clay": null,
+      "grain": "any",
+      "verified": false,
+      "source": "Marazzi Constellaire, product pages of its colors, this one first, https://www.marazziusa.com/products/cotto-look/constellaire/aries, read 2026-12-25. Its size is taken as from point to point",
+      "pack": {
+        "kind": "box",
+        "pieces": null,
+        "area": null,
+        "litres": null
+      },
+      "price": null,
+      "surface": "matte",
+      "finishWords": "matte",
+      "sku": "CE62 8 x 8",
+      "product": "marazzi-constellaire-matte-star-handcrafted",
+      "laidAs": {
+        "pattern": "star-cross",
+        "other": null
+      },
+      "showerFloor": "yes"
+    },
+    {
+      "id": "marazzi-ce60-8-x-8",
+      "name": "Constellaire, matte, star handcrafted, Orion, 8 x 8",
+      "maker": "Marazzi",
+      "type": "tile",
+      "shape": "star",
+      "size": [203.2, 203.2],
+      "point": 0,
+      "thickness": 7.9375,
+      "color": "#f1f1e8",
+      "finish": "matte",
+      "variation": 5,
+      "veins": {
+        "amount": 0,
+        "clouds": 36,
+        "spacing": 45.5,
+        "color": "#c7c7bb"
+      },
+      "relief": {
+        "height": 0.9,
+        "spacing": 55
+      },
+      "wetAreas": "yes",
+      "floors": "yes",
+      "exterior": "no",
+      "dcof": null,
+      "spread": {
+        "size": null,
+        "bow": null
+      },
+      "sheet": null,
+      "clay": null,
+      "grain": "any",
+      "verified": false,
+      "source": "Marazzi Constellaire, product pages of its colors, this one first, https://www.marazziusa.com/products/cotto-look/constellaire/aries, read 2026-12-25. Its size is taken as from point to point",
+      "pack": {
+        "kind": "box",
+        "pieces": null,
+        "area": null,
+        "litres": null
+      },
+      "price": null,
+      "surface": "matte",
+      "finishWords": "matte",
+      "sku": "CE60 8 x 8",
+      "product": "marazzi-constellaire-matte-star-handcrafted",
+      "laidAs": {
+        "pattern": "star-cross",
+        "other": null
+      },
+      "showerFloor": "yes"
+    },
+    {
+      "id": "bostik-dimension-with-ezclean-technology",
+      "name": "Dimension with EzClean Technology, #H720 Copper, 9 lb pail",
+      "maker": "Bostik",
+      "type": "grout",
+      "shape": "none",
+      "size": [0, 0],
+      "point": 0,
+      "thickness": 0,
+      "color": "#a36637",
+      "finish": "matte",
+      "variation": 0,
+      "veins": {
+        "amount": 0,
+        "clouds": 0,
+        "spacing": 60,
+        "color": "#8a8d90"
+      },
+      "relief": {
+        "height": 0,
+        "spacing": 40
+      },
+      "wetAreas": "yes",
+      "floors": "yes",
+      "exterior": "yes",
+      "dcof": null,
+      "spread": {
+        "size": null,
+        "bow": null
+      },
+      "sheet": null,
+      "clay": null,
+      "grain": "any",
+      "verified": false,
+      "source": "Frequently Asked Questions About Grouts with EzClean Technology, B338522 (08.08.25), page 2, https://www.bostik.com/files/live/sites/shared_bostik/files/documents-brochures/united-states/Brochures/c-c/ezclean-technology-faq.pdf, read 2026-12-24. One pail fills 2.2 litres of joint, worked out from its coverage table",
+      "pack": {
+        "kind": "pail",
+        "pieces": null,
+        "area": null,
+        "litres": 2.2
+      },
+      "price": null,
+      "product": "bostik-dimension",
+      "joints": [1.5875, 12.7]
+    },
+    {
+      "id": "marazzi-zl11-3-x-12-handcrafted",
+      "name": "Zellige Neo, handcrafted glossy, Gesso, 3 x 12",
+      "maker": "Marazzi",
+      "type": "tile",
+      "shape": "rectangle",
+      "size": [304.8, 76.2],
+      "point": 0,
+      "thickness": 7.9375,
+      "color": "#eeebe2",
+      "finish": "gloss",
+      "variation": 16,
+      "veins": {
+        "amount": 0,
+        "clouds": 60,
+        "spacing": 60,
+        "color": "#dad7cd"
+      },
+      "relief": {
+        "height": 0.9,
+        "spacing": 55
+      },
+      "wetAreas": "yes",
+      "floors": "no",
+      "exterior": "unknown",
+      "dcof": null,
+      "spread": {
+        "size": null,
+        "bow": null
+      },
+      "sheet": null,
+      "clay": null,
+      "grain": "any",
+      "verified": false,
+      "source": "Marazzi Zellige Neo, product pages of its colors, this one first, https://www.marazziusa.com/products/wall/zellige-neo/argilla, read 2026-12-25",
+      "pack": {
+        "kind": "box",
+        "pieces": null,
+        "area": null,
+        "litres": null
+      },
+      "price": null,
+      "surface": "handmade",
+      "finishWords": "handcrafted",
+      "sku": "ZL11 3 x 12 Handcrafted",
+      "product": "marazzi-zellige-neo-handcrafted-glossy"
+    },
+    {
+      "id": "bostik-dimension-with-ezclean-technology-2",
+      "name": "Dimension with EzClean Technology, #H690 Snowflake, 18 lb pail",
+      "maker": "Bostik",
+      "type": "grout",
+      "shape": "none",
+      "size": [0, 0],
+      "point": 0,
+      "thickness": 0,
+      "color": "#f1ede3",
+      "finish": "matte",
+      "variation": 0,
+      "veins": {
+        "amount": 0,
+        "clouds": 0,
+        "spacing": 60,
+        "color": "#8a8d90"
+      },
+      "relief": {
+        "height": 0,
+        "spacing": 40
+      },
+      "wetAreas": "yes",
+      "floors": "yes",
+      "exterior": "yes",
+      "dcof": null,
+      "spread": {
+        "size": null,
+        "bow": null
+      },
+      "sheet": null,
+      "clay": null,
+      "grain": "any",
+      "verified": false,
+      "source": "Frequently Asked Questions About Grouts with EzClean Technology, B338522 (08.08.25), page 2, https://www.bostik.com/files/live/sites/shared_bostik/files/documents-brochures/united-states/Brochures/c-c/ezclean-technology-faq.pdf, read 2026-12-24. One pail fills 4.5 litres of joint, worked out from its coverage table",
+      "pack": {
+        "kind": "pail",
+        "pieces": null,
+        "area": null,
+        "litres": 4.5
+      },
+      "price": null,
+      "product": "bostik-dimension",
+      "joints": [1.5875, 12.7]
+    },
+    {
+      "id": "marazzi-cv52-8-x-9",
+      "name": "Cotto Revival, matte, hexagon, 3/16 in joint, Rust, 8 x 9",
+      "maker": "Marazzi",
+      "type": "tile",
+      "shape": "hexagon",
+      "size": [203.2, 203.2],
+      "point": 0,
+      "thickness": 7.9375,
+      "color": "#b48669",
+      "finish": "matte",
+      "variation": 14,
+      "veins": {
+        "amount": 0,
+        "clouds": 55,
+        "spacing": 49.3,
+        "color": "#955c36"
+      },
+      "relief": {
+        "height": 0.9,
+        "spacing": 55
+      },
+      "wetAreas": "yes",
+      "floors": "yes",
+      "exterior": "no",
+      "dcof": null,
+      "spread": {
+        "size": null,
+        "bow": null
+      },
+      "sheet": null,
+      "clay": null,
+      "grain": "any",
+      "verified": false,
+      "source": "Marazzi Cotto Revival, product pages of its colors, this one first, https://www.marazziusa.com/products/cotto-look/cotto-revival/alpaca, read 2026-12-25. It gives no thickness: 5/16 in is assumed",
+      "pack": {
+        "kind": "box",
+        "pieces": null,
+        "area": null,
+        "litres": null
+      },
+      "price": null,
+      "surface": "matte",
+      "finishWords": "matte",
+      "sku": "CV52 8 x 9",
+      "product": "marazzi-cotto-revival-matte-hexagon-3-16-in-joint",
+      "showerFloor": "no"
+    },
+    {
+      "id": "bostik-dimension-with-ezclean-technology-3",
+      "name": "Dimension with EzClean Technology, #H610 Opal, 18 lb pail",
+      "maker": "Bostik",
+      "type": "grout",
+      "shape": "none",
+      "size": [0, 0],
+      "point": 0,
+      "thickness": 0,
+      "color": "#c6b494",
+      "finish": "matte",
+      "variation": 0,
+      "veins": {
+        "amount": 0,
+        "clouds": 0,
+        "spacing": 60,
+        "color": "#8a8d90"
+      },
+      "relief": {
+        "height": 0,
+        "spacing": 40
+      },
+      "wetAreas": "yes",
+      "floors": "yes",
+      "exterior": "yes",
+      "dcof": null,
+      "spread": {
+        "size": null,
+        "bow": null
+      },
+      "sheet": null,
+      "clay": null,
+      "grain": "any",
+      "verified": false,
+      "source": "Frequently Asked Questions About Grouts with EzClean Technology, B338522 (08.08.25), page 2, https://www.bostik.com/files/live/sites/shared_bostik/files/documents-brochures/united-states/Brochures/c-c/ezclean-technology-faq.pdf, read 2026-12-24. One pail fills 4.5 litres of joint, worked out from its coverage table",
+      "pack": {
+        "kind": "pail",
+        "pieces": null,
+        "area": null,
+        "litres": 4.5
+      },
+      "price": null,
+      "product": "bostik-dimension",
+      "joints": [1.5875, 12.7]
+    },
+    {
+      "id": "schluter-j-80-amgb",
+      "name": "JOLLY, anodized aluminum, Brushed brass anodized aluminum, 5/16 in",
+      "maker": "Schluter",
+      "type": "strip",
+      "shape": "none",
+      "size": [2500, 3.571875],
+      "point": 0,
+      "thickness": 8,
+      "color": "#c2a661",
+      "finish": "satin",
+      "variation": 0,
+      "veins": {
+        "amount": 0,
+        "clouds": 0,
+        "spacing": 60,
+        "color": "#8a8d90"
+      },
+      "relief": {
+        "height": 0,
+        "spacing": 40
+      },
+      "wetAreas": "unknown",
+      "floors": "unknown",
+      "exterior": "unknown",
+      "dcof": null,
+      "spread": {
+        "size": null,
+        "bow": null
+      },
+      "sheet": null,
+      "clay": null,
+      "grain": "any",
+      "verified": false,
+      "source": "Schluter Illustrated Price List USA (2023-04-01), page 24, https://cdn.shopify.com/s/files/1/0418/4267/1782/files/Schluter_Price_List_USA.pdf, read 2026-12-24",
+      "pack": {
+        "kind": "piece",
+        "pieces": null,
+        "area": null,
+        "litres": null
+      },
+      "price": null,
+      "sku": "J 80 AMGB",
+      "product": "schluter-jolly-anodized"
+    },
+    {
+      "id": "schluter-keba-100-125-5m",
+      "name": "KERDI-BAND, 5 in x 16 ft 5 in",
+      "maker": "Schluter",
+      "type": "strip",
+      "shape": "none",
+      "size": [5000, 125],
+      "point": 0,
+      "thickness": 0.1016,
+      "color": "#b9bcbd",
+      "finish": "satin",
+      "variation": 0,
+      "veins": {
+        "amount": 0,
+        "clouds": 0,
+        "spacing": 60,
+        "color": "#8a8d90"
+      },
+      "relief": {
+        "height": 0,
+        "spacing": 40
+      },
+      "wetAreas": "yes",
+      "floors": "unknown",
+      "exterior": "unknown",
+      "dcof": null,
+      "spread": {
+        "size": null,
+        "bow": null
+      },
+      "sheet": null,
+      "clay": null,
+      "grain": "any",
+      "verified": false,
+      "source": "Schluter Illustrated Price List USA (2023-04-01), page 109, https://cdn.shopify.com/s/files/1/0418/4267/1782/files/Schluter_Price_List_USA.pdf, read 2026-12-24",
+      "pack": {
+        "kind": "roll",
+        "pieces": null,
+        "area": null,
+        "litres": null
+      },
+      "price": null,
+      "sku": "KEBA 100/125/5M",
+      "product": "schluter-kerdi-band"
+    },
+    {
+      "id": "schluter-keba-100-185-5m",
+      "name": "KERDI-BAND, 7-1/4 in x 16 ft 5 in",
+      "maker": "Schluter",
+      "type": "strip",
+      "shape": "none",
+      "size": [5000, 185],
+      "point": 0,
+      "thickness": 0.1016,
+      "color": "#b9bcbd",
+      "finish": "satin",
+      "variation": 0,
+      "veins": {
+        "amount": 0,
+        "clouds": 0,
+        "spacing": 60,
+        "color": "#8a8d90"
+      },
+      "relief": {
+        "height": 0,
+        "spacing": 40
+      },
+      "wetAreas": "yes",
+      "floors": "unknown",
+      "exterior": "unknown",
+      "dcof": null,
+      "spread": {
+        "size": null,
+        "bow": null
+      },
+      "sheet": null,
+      "clay": null,
+      "grain": "any",
+      "verified": false,
+      "source": "Schluter Illustrated Price List USA (2023-04-01), page 109, https://cdn.shopify.com/s/files/1/0418/4267/1782/files/Schluter_Price_List_USA.pdf, read 2026-12-24",
+      "pack": {
+        "kind": "roll",
+        "pieces": null,
+        "area": null,
+        "litres": null
+      },
+      "price": null,
+      "sku": "KEBA 100/185/5M",
+      "product": "schluter-kerdi-band"
+    },
+    {
+      "id": "schluter-ditra-5m",
+      "name": "DITRA, 54 sq ft roll",
+      "maker": "Schluter",
+      "type": "waterproofing",
+      "shape": "none",
+      "size": [0, 0],
+      "point": 0,
+      "thickness": 3.5,
+      "color": "#c9c5bc",
+      "finish": "matte",
+      "variation": 0,
+      "veins": {
+        "amount": 0,
+        "clouds": 0,
+        "spacing": 60,
+        "color": "#8a8d90"
+      },
+      "relief": {
+        "height": 0,
+        "spacing": 40
+      },
+      "wetAreas": "unknown",
+      "floors": "yes",
+      "exterior": "yes",
+      "dcof": null,
+      "spread": {
+        "size": null,
+        "bow": null
+      },
+      "sheet": null,
+      "clay": null,
+      "grain": "any",
+      "verified": false,
+      "source": "Schluter Illustrated Price List USA (2023-04-01), page 106, https://cdn.shopify.com/s/files/1/0418/4267/1782/files/Schluter_Price_List_USA.pdf, read 2026-12-24",
+      "pack": {
+        "kind": "roll",
+        "pieces": null,
+        "area": 5016764.16,
+        "litres": null
+      },
+      "price": null,
+      "sku": "DITRA 5M",
+      "product": "schluter-ditra"
+    },
+    {
+      "id": "schluter-seta50w",
+      "name": "ALL-SET, White, 50 lb",
+      "maker": "Schluter",
+      "type": "mortar",
+      "shape": "none",
+      "size": [0, 0],
+      "point": 0,
+      "thickness": 0,
+      "color": "#efefeb",
+      "finish": "matte",
+      "variation": 0,
+      "veins": {
+        "amount": 0,
+        "clouds": 0,
+        "spacing": 60,
+        "color": "#8a8d90"
+      },
+      "relief": {
+        "height": 0,
+        "spacing": 40
+      },
+      "wetAreas": "yes",
+      "floors": "yes",
+      "exterior": "yes",
+      "dcof": null,
+      "spread": {
+        "size": null,
+        "bow": null
+      },
+      "sheet": null,
+      "clay": null,
+      "grain": "any",
+      "verified": false,
+      "source": "Schluter Illustrated Price List USA (2023-04-01), page 176, https://cdn.shopify.com/s/files/1/0418/4267/1782/files/Schluter_Price_List_USA.pdf, read 2026-12-24",
+      "pack": {
+        "kind": "bag",
+        "pieces": null,
+        "area": 5109667.2,
+        "litres": null
+      },
+      "price": null,
+      "sku": "SETA50W",
+      "product": "schluter-all-set",
+      "packFor": "1/4 x 3/8 in trowel, tile over KERDI or KERDI-BOARD"
+    },
+    {
+      "id": "schluter-seta50g",
+      "name": "ALL-SET, Grey, 50 lb",
+      "maker": "Schluter",
+      "type": "mortar",
+      "shape": "none",
+      "size": [0, 0],
+      "point": 0,
+      "thickness": 0,
+      "color": "#9a9a97",
+      "finish": "matte",
+      "variation": 0,
+      "veins": {
+        "amount": 0,
+        "clouds": 0,
+        "spacing": 60,
+        "color": "#8a8d90"
+      },
+      "relief": {
+        "height": 0,
+        "spacing": 40
+      },
+      "wetAreas": "yes",
+      "floors": "yes",
+      "exterior": "yes",
+      "dcof": null,
+      "spread": {
+        "size": null,
+        "bow": null
+      },
+      "sheet": null,
+      "clay": null,
+      "grain": "any",
+      "verified": false,
+      "source": "Schluter Illustrated Price List USA (2023-04-01), page 176, https://cdn.shopify.com/s/files/1/0418/4267/1782/files/Schluter_Price_List_USA.pdf, read 2026-12-24",
+      "pack": {
+        "kind": "bag",
+        "pieces": null,
+        "area": 3716121.6,
+        "litres": null
+      },
+      "price": null,
+      "sku": "SETA50G",
+      "product": "schluter-all-set",
+      "packFor": "1/4 x 3/8 in trowel, tile over DITRA or DITRA-HEAT"
+    },
+    {
+      "id": "custom-building-products-ccsc105",
+      "name": "Commercial 100% Silicone Sealant, #105 Earth",
+      "maker": "Custom Building Products",
+      "type": "sealant",
+      "shape": "none",
+      "size": [0, 0],
+      "point": 0,
+      "thickness": 0,
+      "color": "#917560",
+      "finish": "matte",
+      "variation": 0,
+      "veins": {
+        "amount": 0,
+        "clouds": 0,
+        "spacing": 60,
+        "color": "#8a8d90"
+      },
+      "relief": {
+        "height": 0,
+        "spacing": 40
+      },
+      "wetAreas": "yes",
+      "floors": "unknown",
+      "exterior": "yes",
+      "dcof": null,
+      "spread": {
+        "size": null,
+        "bow": null
+      },
+      "sheet": null,
+      "clay": null,
+      "grain": "any",
+      "verified": false,
+      "source": "Commercial 100% Silicone Sealant, TDS-100 (May 29, 2026), page 2, https://www.custombuildingproducts.com/product-pdf?id=2028, read 2026-12-24",
+      "pack": {
+        "kind": "tube",
+        "pieces": null,
+        "area": null,
+        "litres": 0.3
+      },
+      "price": null,
+      "sku": "CCSC105",
+      "product": "custom-silicone"
+    },
+    {
+      "id": "custom-building-products-ccsc642",
+      "name": "Commercial 100% Silicone Sealant, #642 Ash",
+      "maker": "Custom Building Products",
+      "type": "sealant",
+      "shape": "none",
+      "size": [0, 0],
+      "point": 0,
+      "thickness": 0,
+      "color": "#f2efed",
+      "finish": "matte",
+      "variation": 0,
+      "veins": {
+        "amount": 0,
+        "clouds": 0,
+        "spacing": 60,
+        "color": "#8a8d90"
+      },
+      "relief": {
+        "height": 0,
+        "spacing": 40
+      },
+      "wetAreas": "yes",
+      "floors": "unknown",
+      "exterior": "yes",
+      "dcof": null,
+      "spread": {
+        "size": null,
+        "bow": null
+      },
+      "sheet": null,
+      "clay": null,
+      "grain": "any",
+      "verified": false,
+      "source": "Commercial 100% Silicone Sealant, TDS-100 (May 29, 2026), page 2, https://www.custombuildingproducts.com/product-pdf?id=2028, read 2026-12-24",
+      "pack": {
+        "kind": "tube",
+        "pieces": null,
+        "area": null,
+        "litres": 0.3
+      },
+      "price": null,
+      "sku": "CCSC642",
+      "product": "custom-silicone"
+    },
+    {
+      "id": "custom-building-products-ccsc172",
+      "name": "Commercial 100% Silicone Sealant, #172 Urban Putty",
+      "maker": "Custom Building Products",
+      "type": "sealant",
+      "shape": "none",
+      "size": [0, 0],
+      "point": 0,
+      "thickness": 0,
+      "color": "#c6b295",
+      "finish": "matte",
+      "variation": 0,
+      "veins": {
+        "amount": 0,
+        "clouds": 0,
+        "spacing": 60,
+        "color": "#8a8d90"
+      },
+      "relief": {
+        "height": 0,
+        "spacing": 40
+      },
+      "wetAreas": "yes",
+      "floors": "unknown",
+      "exterior": "yes",
+      "dcof": null,
+      "spread": {
+        "size": null,
+        "bow": null
+      },
+      "sheet": null,
+      "clay": null,
+      "grain": "any",
+      "verified": false,
+      "source": "Commercial 100% Silicone Sealant, TDS-100 (May 29, 2026), page 2, https://www.custombuildingproducts.com/product-pdf?id=2028, read 2026-12-24",
+      "pack": {
+        "kind": "tube",
+        "pieces": null,
+        "area": null,
+        "litres": 0.3
+      },
+      "price": null,
+      "sku": "CCSC172",
+      "product": "custom-silicone"
+    }
+  ],
+  "layers": [
+    {
+      "type": "field",
+      "id": "tub-surround-left-wall-tile",
+      "name": "Field tile",
+      "surface": "tub-surround-left-wall",
+      "region": null,
+      "material": "marazzi-ce60-8-x-8",
+      "grout": "bostik-dimension-with-ezclean-technology",
+      "mortar": "schluter-seta50w",
+      "bed": 3.175,
+      "pattern": {
+        "type": "star-cross",
+        "others": [
+          "marazzi-ce60-6-x-6"
+        ]
+      },
+      "joint": 3.175,
+      "edgeJoint": 3.175,
+      "trim": null,
+      "groutRecess": 1,
+      "origin": [479.900061, 61.812538],
+      "rotationDeg": 0,
+      "mix": null,
+      "soldAs": null,
+      "swaps": []
+    },
+    {
+      "type": "field",
+      "id": "tub-surround-back-wall-tile",
+      "name": "Field tile",
+      "surface": "tub-surround-back-wall",
+      "region": null,
+      "material": "marazzi-ce60-8-x-8",
+      "grout": "bostik-dimension-with-ezclean-technology",
+      "mortar": "schluter-seta50w",
+      "bed": 3.175,
+      "pattern": {
+        "type": "star-cross",
+        "others": [
+          "marazzi-ce60-6-x-6"
+        ]
+      },
+      "joint": 3.175,
+      "edgeJoint": 3.175,
+      "trim": null,
+      "groutRecess": 1,
+      "origin": [64.74904, 61.812538],
+      "rotationDeg": 0,
+      "mix": null,
+      "soldAs": null,
+      "swaps": []
+    },
+    {
+      "type": "field",
+      "id": "tub-surround-right-wall-tile",
+      "name": "Field tile",
+      "surface": "tub-surround-right-wall",
+      "region": null,
+      "material": "marazzi-ce60-8-x-8",
+      "grout": "bostik-dimension-with-ezclean-technology",
+      "mortar": "schluter-seta50w",
+      "bed": 3.175,
+      "pattern": {
+        "type": "star-cross",
+        "others": [
+          "marazzi-ce60-6-x-6"
+        ]
+      },
+      "joint": 3.175,
+      "edgeJoint": 3.175,
+      "trim": null,
+      "groutRecess": 1,
+      "origin": [484.845064, 61.812538],
+      "rotationDeg": 0,
+      "mix": null,
+      "soldAs": null,
+      "swaps": []
+    },
+    {
+      "type": "field",
+      "id": "tub-surround-niche-back-tile",
+      "name": "Field tile",
+      "surface": "tub-surround-niche-back",
+      "region": null,
+      "material": "marazzi-zl11-3-x-12-handcrafted",
+      "grout": "bostik-dimension-with-ezclean-technology-2",
+      "mortar": "schluter-seta50w",
+      "bed": 3.175,
+      "pattern": {
+        "type": "grid"
+      },
+      "joint": 3.175,
+      "edgeJoint": 3.175,
+      "trim": null,
+      "groutRecess": 1,
+      "origin": [157.1625, 254.6985],
+      "rotationDeg": 90,
+      "mix": null,
+      "soldAs": null,
+      "swaps": []
+    },
+    {
+      "type": "field",
+      "id": "tub-surround-niche-sill-tile",
+      "name": "Field tile",
+      "surface": "tub-surround-niche-sill",
+      "region": null,
+      "material": "marazzi-zl11-3-x-12-handcrafted",
+      "grout": "bostik-dimension-with-ezclean-technology-2",
+      "mortar": "schluter-seta50w",
+      "bed": 3.175,
+      "pattern": {
+        "type": "grid"
+      },
+      "joint": 3.175,
+      "edgeJoint": 3.175,
+      "trim": null,
+      "groutRecess": 1,
+      "origin": [157.1625, -107.941111],
+      "rotationDeg": 90,
+      "mix": null,
+      "soldAs": null,
+      "swaps": []
+    },
+    {
+      "type": "field",
+      "id": "tub-surround-niche-top-tile",
+      "name": "Field tile",
+      "surface": "tub-surround-niche-top",
+      "region": null,
+      "material": "marazzi-zl11-3-x-12-handcrafted",
+      "grout": "bostik-dimension-with-ezclean-technology-2",
+      "mortar": "schluter-seta50w",
+      "bed": 3.175,
+      "pattern": {
+        "type": "grid"
+      },
+      "joint": 3.175,
+      "edgeJoint": 3.175,
+      "trim": null,
+      "groutRecess": 1,
+      "origin": [157.1625, -107.95],
+      "rotationDeg": 90,
+      "mix": null,
+      "soldAs": null,
+      "swaps": []
+    },
+    {
+      "type": "field",
+      "id": "tub-surround-niche-left-tile",
+      "name": "Field tile",
+      "surface": "tub-surround-niche-left",
+      "region": null,
+      "material": "marazzi-zl11-3-x-12-handcrafted",
+      "grout": "bostik-dimension-with-ezclean-technology-2",
+      "mortar": "schluter-seta50w",
+      "bed": 3.175,
+      "pattern": {
+        "type": "grid"
+      },
+      "joint": 3.175,
+      "edgeJoint": 3.175,
+      "trim": null,
+      "groutRecess": 1,
+      "origin": [-107.95, 215.9],
+      "rotationDeg": 0,
+      "mix": null,
+      "soldAs": null,
+      "swaps": []
+    },
+    {
+      "type": "field",
+      "id": "tub-surround-niche-right-tile",
+      "name": "Field tile",
+      "surface": "tub-surround-niche-right",
+      "region": null,
+      "material": "marazzi-zl11-3-x-12-handcrafted",
+      "grout": "bostik-dimension-with-ezclean-technology-2",
+      "mortar": "schluter-seta50w",
+      "bed": 3.175,
+      "pattern": {
+        "type": "grid"
+      },
+      "joint": 3.175,
+      "edgeJoint": 3.175,
+      "trim": null,
+      "groutRecess": 1,
+      "origin": [-107.95, 215.9],
+      "rotationDeg": 0,
+      "mix": null,
+      "soldAs": null,
+      "swaps": []
+    },
+    {
+      "type": "field",
+      "id": "room-floor-tile",
+      "name": "Field tile",
+      "surface": "room-floor",
+      "region": null,
+      "material": "marazzi-cv52-8-x-9",
+      "grout": "bostik-dimension-with-ezclean-technology-3",
+      "mortar": "schluter-seta50g",
+      "bed": 3.175,
+      "pattern": {
+        "type": "hexagon"
+      },
+      "joint": 4.7625,
+      "edgeJoint": 3.175,
+      "trim": null,
+      "groutRecess": 1,
+      "origin": [787.4, 889.409616],
+      "rotationDeg": 0,
+      "mix": null,
+      "soldAs": null,
+      "swaps": []
+    }
+  ],
+  "stock": [],
+  "onHand": [],
+  "parts": [
+    {
+      "id": "delta-t14459-cz",
+      "name": "Trinsic Monitor 14 Series tub and shower trim, Champagne Bronze",
+      "maker": "Delta",
+      "sku": "T14459-CZ",
+      "product": "delta-trinsic-t14459",
+      "count": 1,
+      "unit": "piece",
+      "note": "Shower valve trim. In the box: shower head, shower arm and flange, tub spout.",
+      "price": null,
+      "source": "Delta brochure DL-1958, Trinsic Bath Collection (hosted by Consolidated Supply) (10/18), page 3, https://res.cloudinary.com/consolidated-supply/resource/raw/delta_t27859bl_catalog.pdf, read 2026-12-24",
+      "verified": false,
+      "fixture": {
+        "slot": "valve",
+        "finish": "Champagne Bronze",
+        "hole": null,
+        "plate": 165.1,
+        "depth": null,
+        "opening": null,
+        "notes": "Plasterguard of the rough valve: Face of plasterguard should be flush with finish wall line. Thicker wall: stem extension kit RP77991 allows for an additional 1 3/4\" wall thickness",
+        "needs": [
+          "delta-r10000",
+          "delta-r10000-stops"
+        ]
+      }
+    },
+    {
+      "id": "delta-r10000-un",
+      "name": "MultiChoice Universal rough valve body, without stops, Universal Inlets/Outlets",
+      "maker": "Delta",
+      "sku": "R10000-UN",
+      "product": "delta-r10000",
+      "count": 1,
+      "unit": "piece",
+      "note": "Valve behind the wall",
+      "price": null,
+      "source": "Delta specification sheet DSP-B-R10000 Rev. K (hosted by Lowe's) (2023), page 1, https://pdf.lowes.com/productdocuments/23f86af3-082c-4368-85ee-1ccd6031ade0/66074908.pdf, read 2026-12-24",
+      "verified": false,
+      "fixture": {
+        "slot": "rough-valve",
+        "finish": "Universal Inlets/Outlets",
+        "hole": null,
+        "plate": null,
+        "depth": [63.5, 76.2],
+        "opening": null,
+        "notes": "Depth is measured: from the finished wall to the face of the stringer behind the valve, not to the middle of the valve. Plasterguard: 4\" (102 mm) by 4\" (102 mm). Tub spout drop: no less than 8\" (203 mm) but no more than 18\" (457 mm) long. Thicker wall: extension kits: RP77991 (13/14 Series), RP77992 (17 Series), RP75136 (17T Series). Thin wall: RP47202 might be needed",
+        "needs": []
+      }
+    },
+    {
+      "id": "american-standard-1392202",
+      "name": "Princeton Pro above floor rough bathtub, 60 x 30 in, Left drain, white",
+      "maker": "American Standard",
+      "sku": "1392202",
+      "product": "american-standard-princeton-pro-60x30",
+      "count": 1,
+      "unit": "piece",
+      "note": "Bathtub",
+      "price": null,
+      "source": "American Standard Princeton Pro above floor rough bathtub, 1392202 / 1393202 (hosted by Lowe's) (v.0925), page 2, https://pdf.lowes.com/productdocuments/9d4453ff-cbef-4fb5-bddd-d366a3b5f1ca/80750209.pdf, read 2026-12-24",
+      "verified": false,
+      "fixture": {
+        "slot": "tub",
+        "finish": "Left drain, white",
+        "hole": null,
+        "plate": null,
+        "depth": null,
+        "opening": null,
+        "notes": "Tile flange: Integral 3-sided tile/water retention flange. Soaking depth: 9-3/16\"",
+        "needs": []
+      }
+    },
+    {
+      "id": "wall-board-kb-12-1220-2440",
+      "name": "KERDI-BOARD, 1/2 in thick, 48 x 96 in",
+      "maker": "Schluter",
+      "sku": "KB 12 1220 2440",
+      "product": "schluter-kerdi-board",
+      "count": 3,
+      "unit": "piece",
+      "note": "On the studs, cut as on the board sheets",
+      "price": null,
+      "source": "Schluter Illustrated Price List USA (2023-04-01), page 98, https://cdn.shopify.com/s/files/1/0418/4267/1782/files/Schluter_Price_List_USA.pdf, read 2026-12-24",
+      "verified": false,
+      "role": "wall-board",
+      "counts": {
+        "by": "boards",
+        "on": [
+          "wet-walls",
+          "niches"
+        ],
+        "per": 1,
+        "step": [0, 0],
+        "less": 0,
+        "board": {
+          "product": "schluter-kerdi-board",
+          "sheet": [2438.4, 1219.2]
+        }
+      },
+      "dry": [
+        "wet-walls",
+        "niches"
+      ]
+    },
+    {
+      "id": "wall-screws-kb-zs-35-gt-32-z-100",
+      "name": "KERDI-BOARD-ZT/-ZS washer and screw set, 100 screws and 100 washers",
+      "maker": "Schluter",
+      "sku": "KB ZS 35 GT 32 Z 100",
+      "product": "schluter-kerdi-board-zt-zs",
+      "count": 2,
+      "unit": "box",
+      "note": "Every 12 in",
+      "price": null,
+      "source": "Schluter Illustrated Price List USA (2023-04-01), page 103, https://cdn.shopify.com/s/files/1/0418/4267/1782/files/Schluter_Price_List_USA.pdf, read 2026-12-24",
+      "verified": false,
+      "role": "wall-screws",
+      "counts": {
+        "by": "board-screws",
+        "on": [
+          "wet-walls",
+          "niches"
+        ],
+        "per": 100,
+        "step": [0, 0],
+        "less": 0,
+        "board": {
+          "product": "schluter-kerdi-board",
+          "sheet": [2438.4, 1219.2]
+        }
+      }
+    },
+    {
+      "id": "seam-band-keba-100-125-10m",
+      "name": "KERDI-BAND, 5 in x 33 ft",
+      "maker": "Schluter",
+      "sku": "KEBA 100/125/10M",
+      "product": "schluter-kerdi-band",
+      "count": 2,
+      "unit": "roll",
+      "note": "Seams, rows of screws and outside edges",
+      "price": null,
+      "source": "Schluter Illustrated Price List USA (2023-04-01), page 109, https://cdn.shopify.com/s/files/1/0418/4267/1782/files/Schluter_Price_List_USA.pdf, read 2026-12-24",
+      "verified": false,
+      "role": "seam-band",
+      "counts": {
+        "by": "band-seams",
+        "on": [
+          "wet-walls",
+          "niches"
+        ],
+        "per": 10000,
+        "step": [0, 0],
+        "less": 0,
+        "board": {
+          "product": "schluter-kerdi-board",
+          "sheet": [2438.4, 1219.2]
+        }
+      }
+    },
+    {
+      "id": "band-mortar-seta50g",
+      "name": "ALL-SET, Grey, 50 lb",
+      "maker": "Schluter",
+      "sku": "SETA50G",
+      "product": "schluter-all-set",
+      "count": 1,
+      "unit": "bag",
+      "note": "KERDI-TROWEL or 1/4 x 3/16 in V-notch, for the band and corners",
+      "price": null,
+      "source": "Schluter Illustrated Price List USA (2023-04-01), page 176, https://cdn.shopify.com/s/files/1/0418/4267/1782/files/Schluter_Price_List_USA.pdf, read 2026-12-24",
+      "verified": false,
+      "role": "band-mortar",
+      "counts": {
+        "by": "band-seams",
+        "on": [
+          "wet-walls",
+          "niches"
+        ],
+        "per": 99728.28447632548,
+        "step": [0, 0],
+        "less": 0,
+        "board": {
+          "product": "schluter-kerdi-board",
+          "sheet": [2438.4, 1219.2]
+        }
+      }
+    },
+    {
+      "id": "inside-corners-kereck-fi-2",
+      "name": "KERDI-KERECK-F, 90 degree inside corners, 2-pack",
+      "maker": "Schluter",
+      "sku": "KERECK/FI 2",
+      "product": "schluter-kerdi-kereck-f",
+      "count": 2,
+      "unit": "box",
+      "note": "",
+      "price": null,
+      "source": "Schluter Illustrated Price List USA (2023-04-01), page 109, https://cdn.shopify.com/s/files/1/0418/4267/1782/files/Schluter_Price_List_USA.pdf, read 2026-12-24",
+      "verified": false,
+      "role": "inside-corners",
+      "counts": {
+        "by": "inside-corners",
+        "on": [
+          "wet-walls",
+          "niches"
+        ],
+        "per": 2,
+        "step": [0, 0],
+        "less": 0
+      }
+    },
+    {
+      "id": "outside-corners-kereck-fa-2",
+      "name": "KERDI-KERECK-F, 90 degree outside corners, 2-pack",
+      "maker": "Schluter",
+      "sku": "KERECK/FA 2",
+      "product": "schluter-kerdi-kereck-f",
+      "count": 2,
+      "unit": "box",
+      "note": "",
+      "price": null,
+      "source": "Schluter Illustrated Price List USA (2023-04-01), page 109, https://cdn.shopify.com/s/files/1/0418/4267/1782/files/Schluter_Price_List_USA.pdf, read 2026-12-24",
+      "verified": false,
+      "role": "outside-corners",
+      "counts": {
+        "by": "outside-corners",
+        "on": [
+          "wet-walls",
+          "niches"
+        ],
+        "per": 2,
+        "step": [0, 0],
+        "less": 0
+      }
+    },
+    {
+      "id": "pipe-seals-kms172-12",
+      "name": "KERDI-SEAL-PS, 1/2 in pipe",
+      "maker": "Schluter",
+      "sku": "KMS172/12",
+      "product": "schluter-kerdi-seal-ps",
+      "count": 2,
+      "unit": "piece",
+      "note": "",
+      "price": null,
+      "source": "Schluter Illustrated Price List USA (2023-04-01), page 111, https://cdn.shopify.com/s/files/1/0418/4267/1782/files/Schluter_Price_List_USA.pdf, read 2026-12-24",
+      "verified": false,
+      "role": "pipe-seals",
+      "counts": {
+        "by": "pipes",
+        "on": [
+          "wet-walls",
+          "niches"
+        ],
+        "per": 1,
+        "step": [0, 0],
+        "less": 0
+      }
+    },
+    {
+      "id": "valve-seals-kmsmv235-114",
+      "name": "KERDI-SEAL-MV, 4-1/2 in opening",
+      "maker": "Schluter",
+      "sku": "KMSMV235/114",
+      "product": "schluter-kerdi-seal-mv",
+      "count": 1,
+      "unit": "piece",
+      "note": "",
+      "price": null,
+      "source": "Schluter Illustrated Price List USA (2023-04-01), page 111, https://cdn.shopify.com/s/files/1/0418/4267/1782/files/Schluter_Price_List_USA.pdf, read 2026-12-24",
+      "verified": false,
+      "role": "valve-seals",
+      "counts": {
+        "by": "valves",
+        "on": [
+          "wet-walls",
+          "niches"
+        ],
+        "per": 1,
+        "step": [0, 0],
+        "less": 0
+      }
+    },
+    {
+      "id": "mat-mortar-seta50g",
+      "name": "ALL-SET, Grey, 50 lb",
+      "maker": "Schluter",
+      "sku": "SETA50G",
+      "product": "schluter-all-set",
+      "count": 1,
+      "unit": "bag",
+      "note": "DITRA-TROWEL 11/64 x 11/64 in, DITRA to the floor",
+      "price": null,
+      "source": "Schluter Illustrated Price List USA (2023-04-01), page 176, https://cdn.shopify.com/s/files/1/0418/4267/1782/files/Schluter_Price_List_USA.pdf, read 2026-12-24",
+      "verified": false,
+      "role": "mat-mortar",
+      "counts": {
+        "by": "area",
+        "on": [
+          "floors"
+        ],
+        "per": 13935456.000000002,
+        "step": [0, 0],
+        "less": 0
+      }
+    }
+  ],
+  "clay": {
+    "way": "cutters",
+    "bed": [256, 256],
+    "wall": 1.2,
+    "plate": 2,
+    "vent": 5,
+    "slab": [400, 300],
+    "gap": 8,
+    "bit": 3.175,
+    "spares": 20,
+    "least": 8,
+    "longest": 150,
+    "slender": 4
+  },
+  "views": [
+    {
+      "id": "from-the-door",
+      "name": "From the door",
+      "from": {
+        "x": 558.8,
+        "y": -3098.8,
+        "z": 1371.6
+      },
+      "to": {
+        "x": 787.4,
+        "y": 0,
+        "z": 1143
+      },
+      "fovDeg": 50
+    }
+  ],
+  "lighting": {
+    "daylight": 20,
+    "daylightFromDeg": -60,
+    "brightness": 1.7,
+    "whiteBalance": 4000,
+    "lamps": [
+      {
+        "id": "mood-1",
+        "name": "Ceiling light 1",
+        "at": {
+          "x": 787.4,
+          "y": -3796.1,
+          "z": 2438.4
+        },
+        "size": [100, 100],
+        "turnDeg": 0,
+        "lumens": 529,
+        "kelvin": 4000,
+        "beam": 110
+      },
+      {
+        "id": "mood-2",
+        "name": "Ceiling light 2",
+        "at": {
+          "x": 787.4,
+          "y": -2711.5,
+          "z": 2438.4
+        },
+        "size": [100, 100],
+        "turnDeg": 0,
+        "lumens": 529,
+        "kelvin": 4000,
+        "beam": 110
+      },
+      {
+        "id": "mood-3",
+        "name": "Ceiling light 3",
+        "at": {
+          "x": 787.4,
+          "y": -1626.9,
+          "z": 2438.4
+        },
+        "size": [100, 100],
+        "turnDeg": 0,
+        "lumens": 529,
+        "kelvin": 4000,
+        "beam": 110
+      },
+      {
+        "id": "mood-4",
+        "name": "Ceiling light 4",
+        "at": {
+          "x": 787.4,
+          "y": -542.3,
+          "z": 2438.4
+        },
+        "size": [100, 100],
+        "turnDeg": 0,
+        "lumens": 529,
+        "kelvin": 4000,
+        "beam": 110
+      }
+    ]
+  },
+  "things": [
+    {
+      "id": "bathtub",
+      "name": "Bathtub",
+      "kind": "tub",
+      "at": {
+        "x": 25.4,
+        "y": 0,
+        "z": 0
+      },
+      "size": [
+        1524,
+        762,
+        444.5
+      ],
+      "turnDeg": 0,
+      "color": "#f6f6f3",
+      "finish": "gloss",
+      "part": "american-standard-1392202"
+    },
+    {
+      "id": "shower-valve",
+      "name": "Shower valve trim",
+      "kind": "shower-valve",
+      "at": {
+        "x": 36.5125,
+        "y": -463.55,
+        "z": 1136.65
+      },
+      "size": [
+        165.1,
+        76.2,
+        165.1
+      ],
+      "turnDeg": 90,
+      "color": "#c3a46e",
+      "finish": "satin",
+      "part": "delta-t14459-cz"
+    },
+    {
+      "id": "shower-head",
+      "name": "Shower head",
+      "kind": "shower-head",
+      "at": {
+        "x": 36.5125,
+        "y": -482.6,
+        "z": 1832.707692
+      },
+      "size": [
+        203.2,
+        406.4,
+        254
+      ],
+      "turnDeg": 90,
+      "color": "#c3a46e",
+      "finish": "satin",
+      "part": "delta-t14459-cz"
+    },
+    {
+      "id": "tub-spout",
+      "name": "Tub spout",
+      "kind": "tub-spout",
+      "at": {
+        "x": 36.5125,
+        "y": -412.75,
+        "z": 614.68
+      },
+      "size": [
+        63.5,
+        152.4,
+        76.2
+      ],
+      "turnDeg": 90,
+      "color": "#c3a46e",
+      "finish": "satin",
+      "part": "delta-t14459-cz"
+    }
+  ],
+  "pictures": [],
+  "offer": {
+    "intro": "",
+    "showPrice": false,
+    "materials": true,
+    "markupPercent": 0,
+    "lines": [],
+    "labor": [],
+    "taxPercent": 0,
+    "taxOn": "materials",
+    "itemized": true,
+    "depositPercent": 0,
+    "validDays": 30,
+    "from": "",
+    "excludes": "",
+    "terms": ""
+  },
+  "approvals": [],
+  "site": {
+    "sizes": [],
+    "work": [],
+    "lots": [],
+    "punch": [],
+    "level": [],
+    "photos": []
+  },
+  "history": [],
+  "build": {
+    "system": "schluter",
+    "walls": "studs",
+    "dryWalls": "drywall",
+    "floor": "wood",
+    "pan": "tray",
+    "studs": 406.4,
+    "grout": "keep",
+    "picks": [],
+    "skip": []
+  },
+  "room": {
+    "paint": "#ebe4d8",
+    "floor": "stone",
+    "ceiling": 2438.4,
+    "furnished": true,
+    "snug": false
+  }
+}

@@ -10,7 +10,7 @@ import { patternLevelProblems } from './repeats.ts';
 import { whyLoose } from './sheets.ts';
 import { cornerProblems } from './sides.ts';
 import { othersOf, stepSize } from './mix.ts';
-import { area, bounds, hullOf, intersect, offset, poly, rect, rotate, sides, signedArea, smallestRect, union, type Point, type Poly } from './geometry.ts';
+import { area, bounds, hullOf, intersect, offset, poly, rect, rotate, sides, signedArea, smallestRect, union, type Point, type Poly, type Ring } from './geometry.ts';
 import { heatsOf } from './heat.ts';
 import { panelProblems, withoutRows } from './panels.ts';
 import { lowOf, raisedProblems, setTight } from './raised.ts';
@@ -57,6 +57,17 @@ export function isNarrow(drawn: Piece, width: number): boolean {
     if (plain > width + 0.2) return false;
     if (plain < width - 0.2 && (plainWidth(poly(drawn.whole)) ?? 0) > width + 0.2) return true;
   }
+  return narrowOnce(drawn, width);
+}
+/** What was found for a cut, by its outline and that of its tile from the tile's own corner, to a thousandth of a millimetre. Along an edge the same cut comes again in every tile or every second row, and a look
+ *  for the best start judges the same wall dozens of times: scales and lanterns with their many corners took most of a minute. The judging itself uses the moved outlines, so that it never depends on which came first. */
+const judged = new Map<string, boolean>(), JUDGED = 20000;
+function narrowOnce(drawn: Piece, width: number): boolean {
+  const [ox, oy] = drawn.whole[0], home = (r: Ring): Ring => r.map(([x, y]) => [Math.round((x - ox) * 1000) / 1000, Math.round((y - oy) * 1000) / 1000]), shape: Poly = { outer: home(drawn.shape.outer), holes: drawn.shape.holes.map(home) }, whole = home(drawn.whole);
+  const key = [width, whole, shape.outer, ...shape.holes].join('|'), had = judged.get(key); if (had !== undefined) return had;
+  const narrow = narrowAnew({ ...drawn, shape, whole }, width); if (judged.size >= JUDGED) judged.clear(); judged.set(key, narrow); return narrow;
+}
+function narrowAnew(drawn: Piece, width: number): boolean {
   const piece = withoutTongues(drawn);
   // Beside a round hole the corners of the notch count as thin by a speck, although the tile is wide there.
   const round = piece.shape.outer.length > piece.whole.length + 8, thin = narrowParts([piece.shape], width - EVEN).filter(p => (!round || area([p]) > SPECK) && !heel(p, piece.shape));

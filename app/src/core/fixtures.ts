@@ -277,6 +277,9 @@ export function chooseFixtures(start: Job, c: Catalog, wish: Wish, stand: Stand 
   // A usual height is only a start, so fittings that were not on the wall before go to the tile. One that somebody has placed stays.
   const piped = wish.holes && fresh.size ? pipesToTile(job, fresh) : null;
   if (piped) { job = piped.job; notes.push(`Moved from the usual place so that their holes leave no strip of tile that breaks: ${pipeWords(job, piped.moved)}. ${piped.now ? `${piped.now} narrow pieces beside them stay. ` : ''}Give the plumber the new places; if the pipes are in the wall already, put the fittings where those are.`); }
+  // Glass that this tool drew for a door goes with the door. A pane or door that somebody drew without a product stays.
+  const noDoor = wish.without.includes('shower-door') ? job.things.filter(t => t.part && drawsAs(t, 'shower-door', job) && start.parts.some(p => p.id === t.part && p.fixture?.slot === 'shower-door')) : [];
+  if (noDoor.length) { job = { ...job, things: job.things.filter(t => !noDoor.includes(t)) }; notes.push(`Taken out of the drawing with the glass that is left out: ${noDoor.map(t => t.name.toLowerCase()).join(', ')}. Glass made to measure is drawn by shower_glass.`); }
   // Pictures of what is not in the job any more lose their product, and keep their place.
   job = { ...job, things: job.things.map(t => { if (!t.part || job.parts.some(p => p.id === t.part)) return t; const { part: _, ...rest } = t; return rest; }) };
   const still = lines.filter(l => l.skipped && slotOf(l.slot).draws && job.things.some(t => drawsAs(t, l.slot, job))).map(l => l.does.toLowerCase()); if (still.length) notes.push(`Left out of the list and still drawn: ${still.join(', ')}. That is right when somebody else brings it. If nothing goes there, remove it from the drawing, and its hole.`);

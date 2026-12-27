@@ -33,7 +33,7 @@ export function readLight(picture: ArrayLike<number>, colors: ArrayLike<number>)
 }
 
 /** Only so much of a tint is taken out, and no color is changed by more than `MOST`. */
-const SHARE = 0.7, MOST = 0.08;
+const SHARE = 0.7, MOST = 0.1;
 /** White paper in a well exposed room comes out about this light; a darker picture is brought part of the way there, and never made darker. */
 const WELL = 0.62, PART = 0.6, LONGEST = 1.5;
 /** The same where the light itself is meant to be white, by day or with the lights on in a bathroom: there white tile has to come out white. From wall to wall light turns yellow, and yellow in a dim picture looks olive. By measure
@@ -43,13 +43,17 @@ const PLAIN = { share: 0.85, most: 0.2, well: 0.8, part: 0.85, longest: 2.2 };
  *  window may go white, as in any photograph, or the tile further in would come out gray. By eye. */
 const BURNS = 1.1, SHORTEST = 0.78, BESIDE_WINDOW = 1.35;
 /** And by day no more light than this on the lightest third of it: white tile, white paint and a white toilet all ran into one. */
-const WASHED = 0.76; export const THIRD = 0.35;
+const WASHED = 0.76; const THIRD = 0.35;
+/** Where the light was set far too strong, even that third is burnt out, and white with a little yellow in it reads as yellow paint. Then the picture may be taken this much shorter, as any camera would by itself. */
+const FAR_TOO_BRIGHT = 0.3;
 /** `plain`: the light is meant to be white. `bright` and `third`: how light the brightest part is, and the lightest third (`brightest`). */
 export function develop(l: Light | null, { plain = false, bright = 0, third = 0 }: { plain?: boolean; bright?: number; third?: number } = {}): Develop {
-  const held = (longer: number) => Math.min(longer, bright > 0 ? plain ? Math.max(1, BESIDE_WINDOW / bright) : Math.max(SHORTEST, BURNS / bright) : Infinity, plain && third > 0 ? Math.max(SHORTEST, WASHED / third) : Infinity);
+  const held = (longer: number) => Math.min(longer, bright > 0 ? plain ? Math.max(1, BESIDE_WINDOW / bright) : Math.max(SHORTEST, BURNS / bright) : Infinity, plain && third > 0 ? Math.max(FAR_TOO_BRIGHT, WASHED / third) : Infinity);
   if (!l) return { longer: held(1), white: [1, 1, 1] };
   const { share, most, well, part, longest } = plain ? PLAIN : { share: SHARE, most: MOST, well: WELL, part: PART, longest: LONGEST };
-  const by = l.tint.map(t => Math.min(1 + most, Math.max(1 - most, t ** -share))), keep = light(by[0], by[1], by[2]); // as light as before
+  // Held back as a whole and not color by color: with only its blue cut short, what is left of the filter took red out of lamplight and gave green for it, and oak and pale paint came out olive in the evening.
+  const far = Math.max(...l.tint.map(t => Math.log(t) / Math.log(t > 1 ? 1 / (1 - most) : 1 / (1 + most)))), by = l.tint.map(t => t ** -Math.min(share, 1 / Math.max(far, 1e-6)));
+  const keep = light(by[0], by[1], by[2]); // as light as before
   return { longer: held(Math.min(longest, Math.max(1, (well / l.level) ** part))), white: by.map(v => v / keep) as Develop['white'] };
 }
 /** How light the brightest part of a picture is before its tone curve (white is 1), but for the last `past` of it, in which lamps mirror. Both as in `readLight`. What glows by itself, a window or a lamp, has no color of its own and does not count. */
@@ -59,6 +63,10 @@ export function brightest(picture: ArrayLike<number>, colors: ArrayLike<number>,
   return all.length < picture.length / 4 * 0.05 ? 0 : all.sort((a, b) => a - b)[Math.floor(all.length * (1 - past))];
 }
 const SPARKS = 0.02;
+/** Width by height of the pictures these shares were chosen with. */
+const USUAL = 1.5;
+/** The same for a picture of any shape. An upright one is cut out of a wide one, and the patch of light in its middle fills more of it: measured by the same share, a square picture in a comparison came out a quarter darker than the wide one from the same place. */
+export function sharesOf(width: number, height: number): { sparks: number; third: number } { const narrow = Math.min(2.5, Math.max(1, USUAL * height / width)); return { sparks: SPARKS * narrow, third: Math.min(0.5, THIRD * Math.sqrt(narrow)) }; }
 
 /** Puts the white of `develop` on a picture (RGBA, 0 to 255, changed in place). What is white already stays white. Rounded a little up or down in a fixed pattern, so that even paint does not
  *  show steps. */

@@ -1,17 +1,20 @@
-// What people said of designs before, so that the next ones begin there: the grades the owner gave in December 2026, and the jobs of this folder that a client approved.
+// What people said of designs before, so that the next ones begin there: the grades the owner gave in December 2026, and what customers of this folder loved, refused and approved.
 // It is read by the AI before it designs (design_guide). It holds no names of clients, and nothing here is guessed: a design that nobody spoke about is not in it.
+// What customers said is read from the jobs each time and kept nowhere else, so a job that is taken away takes its answers along. The user can switch it off, or have single jobs left out.
+import { designs } from './choices.ts';
 import type { Job } from './job.ts';
+import { FormatError } from './schema.ts';
 import { patternWords, plural } from './words.ts';
 
 /** How a design works. The four a person can tell apart at a glance; found from the recipe of a job by `kindOf`. */
 export const TASTE_KINDS = { gradient: 'one color that changes over the wall', 'one-tile': 'the tile itself: its shape, laying, grout and color', figure: 'a figure or picture drawn in tile', check: 'a check or plaid' } as const;
 export type TasteKind = keyof typeof TASTE_KINDS;
 /** `grade`: 1 to 10, where somebody gave one. An approved job has none: the client took it, which says yes and not how much. */
-export type Taste = { id: string; who: 'owner' | 'client'; place: string; kind: TasteKind; look: string; grade: number | null; note: string };
+export type Taste = { id: string; who: 'owner' | 'client'; place: string; kind: TasteKind; look: string; grade: number | null; note: string; /** What a client said of it; null in one that was graded. */ answer: 'approved' | 'love' | 'maybe' | 'no' | null };
 
-const owner = (id: string, place: string, kind: TasteKind, look: string, grade: number, note: string): Taste => ({ id, who: 'owner', place, kind, look, grade, note });
+const owner = (id: string, place: string, kind: TasteKind, look: string, grade: number, note: string): Taste => ({ id, who: 'owner', place, kind, look, grade, note, answer: null });
 /** The owner's grades of 2026-12-27, their notes shortened. The kinds were named after the grades were known. */
-export const OWNER_TASTE: readonly Taste[] = [
+export const FIRST_ROUND: readonly Taste[] = [
   owner('d07', 'tub', 'one-tile', 'white star and cross drawn by clay grout, brass, clay floor', 8, 'Colors very nice, cream and bronze, great pattern. Only the dark niche against the light wall throws one off.'),
   owner('d08', 'shower', 'gradient', 'deep blue-green to white, hand-made 4 in tile', 7, 'Nice colors. Smaller tile would blend the gradient better.'),
   owner('d11', 'shower', 'gradient', 'caramel tile on the slant with one pale beam', 7, 'Cool and creative, colors go together. Matte would be better than gloss for tile like this.'),
@@ -37,6 +40,26 @@ export const OWNER_TASTE: readonly Taste[] = [
   owner('d09', 'patio', 'figure', 'light of a window in mosaic', 2, 'Not sure what the idea was.'),
   owner('d20', 'shop floor', 'figure', 'blue twill with red letters', 2, ''),
 ];
+/** The owner's grades of the sixteen that were made after the first round was read, all by what it had shown. Given within two minutes and without notes: they say that this way is liked, not which is better. */
+export const SECOND_ROUND: readonly Taste[] = [
+  owner('r01', 'tub', 'one-tile', 'clay star and cross, cream grout', 8, ''),
+  owner('r02', 'shower', 'one-tile', 'rose glaze in herringbone, brass', 8, ''),
+  owner('r03', 'fireplace', 'one-tile', 'caramel star and cross, cream grout', 8, ''),
+  owner('r04', 'tub', 'one-tile', 'white star and cross, clay grout, white niche', 8, ''),
+  owner('r05', 'powder room', 'one-tile', 'navy fish scale, brass', 8, ''),
+  owner('r06', 'shower', 'gradient', 'navy to cream in 1 in mosaic', 8, ''),
+  owner('r07', 'entry', 'one-tile', 'terracotta herringbone in a frame', 8, ''),
+  owner('r08', 'shower', 'one-tile', 'teal herringbone, brass', 8, ''),
+  owner('r09', 'shower', 'gradient', 'dusk blue to white in small mosaic', 8, ''),
+  owner('r10', 'shower', 'one-tile', 'dark petrol herringbone, brass', 8, ''),
+  owner('r11', 'tub', 'one-tile', 'green fish scale, one glaze', 8, ''),
+  owner('r12', 'shower', 'gradient', 'matte caramel tile with one pale beam', 8, ''),
+  owner('r13', 'kitchen', 'one-tile', 'dusty blue square handmade look, oak hood', 8, ''),
+  owner('r14', 'shower', 'gradient', 'green to white, a bench, the niche in the tile of the wall', 8, ''),
+  owner('r15', 'tub', 'one-tile', 'green flutes with one gold line', 7, ''),
+  owner('r16', 'kitchen', 'one-tile', 'small green pickets, white oak', 8, ''),
+];
+export const OWNER_TASTE: readonly Taste[] = [...FIRST_ROUND, ...SECOND_ROUND];
 
 /** How the design of a job works, from its recipes; one tile without a recipe is the tile itself. */
 export function kindOf(job: Pick<Job, 'composed'>): TasteKind {
@@ -46,34 +69,61 @@ export function kindOf(job: Pick<Job, 'composed'>): TasteKind {
 const PLACES: [RegExp, string][] = [[/tub/, 'tub'], [/shower/, 'shower'], [/powder/, 'powder room'], [/kitchen|backsplash|splash/, 'kitchen'], [/fire|hearth|mantel/, 'fireplace'], [/entry|entrance|foyer|hall/, 'entry'], [/patio|pool|terrace|outdoor/, 'patio'], [/bar\b/, 'bar'], [/shop|store|cafe|restaurant/, 'shop floor'], [/bath/, 'tub']];
 /** The kind of place in what somebody says of it; empty when none is named. */
 export const placeIn = (words: string): string => PLACES.find(([r]) => r.test(words.toLowerCase()))?.[1] ?? '';
-/** A job that a client approved, as one that was liked. Null when no client did. The name of the client stays out. */
-export function tasteOf(job: Job): Taste | null {
-  if (!job.approvals.some(a => a.role === 'client')) return null;
+/** What a design is made of, in a line; empty when nothing is laid. */
+function lookOf(job: Job): string {
   const areas = new Map<string, number>(); let pattern = '';
-  for (const l of job.layers) if (l.type === 'field') { const s = job.surfaces.find(x => x.id === l.surface); areas.set(l.material, (areas.get(l.material) ?? 0) + (s ? 1 : 0)); pattern ||= patternWords(l.pattern); }
-  const names = [...areas].sort((a, b) => b[1] - a[1]).slice(0, 3).flatMap(([id]) => job.materials.find(m => m.id === id)?.name ?? []); if (!names.length) return null;
-  return { id: job.id, who: 'client', place: placeIn(`${job.name} ${job.surfaces.map(s => s.name).join(' ')}`), kind: kindOf(job), look: `${names.join(', ')}${pattern ? `, ${pattern}` : ''}`, grade: null, note: '' };
+  for (const l of job.layers) if (l.type === 'field') { areas.set(l.material, (areas.get(l.material) ?? 0) + (job.surfaces.some(x => x.id === l.surface) ? 1 : 0)); pattern ||= patternWords(l.pattern); }
+  const names = [...areas].sort((a, b) => b[1] - a[1]).slice(0, 3).flatMap(([id]) => job.materials.find(m => m.id === id)?.name ?? []); return names.length ? `${names.join(', ')}${pattern ? `, ${pattern}` : ''}` : '';
 }
+/** What the client of a job said of its designs: the one they approved, and each they loved, may take or refused. Empty when nothing was said. The name of the client stays out, and a design without an answer is left out: that is not a no. */
+export function tastesOf(job: Job): Taste[] {
+  const approved = job.approvals.some(a => a.role === 'client'), place = placeIn(`${job.name} ${job.surfaces.map(s => s.name).join(' ')}`); if (!approved && !job.choices?.some(c => c.said)) return [];
+  return designs(job).flatMap((d): Taste[] => {
+    const said = job.choices?.find(c => c.id === d.id)?.said, answer = approved && d.open ? 'approved' : said?.answer, look = lookOf(d.job); if (!answer || !look) return [];
+    return [{ id: d.id ? `${job.id}/${d.id}` : job.id, who: 'client', place, kind: kindOf(d.job), look, grade: null, note: [said?.about.length ? `about its ${said.about.join(', ')}` : '', withoutContact(said?.note ?? '').replace(/\s+/g, ' ').slice(0, 200)].filter(Boolean).join(': '), answer }];
+  });
+}
+const CONTACT = /[\w.+-]+@[\w-]+\.[\w.]+|(?:\+?\d{1,2}[ .-]?)?\(?\b\d{3}\)?[ .-]\d{3}[ .-]\d{4}\b/g;
+/** An address or a number to reach somebody by does not belong in what a customer wished. */
+export const withoutContact = (s: string): string => s.replace(CONTACT, '[contact left out]').trim();
+
+// ---- What the user lets it learn from ----
+/** `forgotten`: ids of jobs that are left out. */
+export type Learning = { on: boolean; forgotten: string[] };
+export const ALL_LEARNING: Learning = { on: true, forgotten: [] };
+export function readLearning(text: string): Learning {
+  let d: Partial<Learning> & { kind?: unknown }; try { d = JSON.parse(text); } catch { throw new FormatError('This file does not say what is learned from: it is not valid JSON.'); }
+  if (d?.kind !== 'tile-learning' || typeof d.on !== 'boolean' || !Array.isArray(d.forgotten)) throw new FormatError('This file does not say what is learned from.');
+  return { on: d.on, forgotten: [...new Set(d.forgotten.filter(x => typeof x === 'string'))] };
+}
+export const writeLearning = ({ on, forgotten }: Learning): string => JSON.stringify({ kind: 'tile-learning', on, forgotten }, null, 2) + '\n';
+/** Whether the text of a job can hold an answer at all: most do not, and need not be read. */
+export const mayTell = (text: string): boolean => /"approvals":\s*\[\s*\{|"said":\s*\{/.test(text);
 
 const SAME = [['petrol', 'teal', 'blue-green', 'turquoise'], ['white', 'cream', 'ivory', 'pale'], ['clay', 'terracotta', 'caramel', 'ochre', 'orange', 'rust', 'honey'], ['blue', 'navy'], ['gold', 'brass', 'bronze'], ['green', 'sage', 'olive', 'emerald'], ['black', 'dark']];
 const words = (s: string) => { const own = new Set(s.toLowerCase().match(/[a-z][a-z-]+/g) ?? []); for (const group of SAME) if (group.some(w => own.has(w))) own.add(`~${group[0]}`); return own; };
 const DULL = new Set(['tile', 'the', 'and', 'with', 'one', 'for', 'that', 'on', 'in', 'to', 'by', 'of', 'shower', 'tub', 'kitchen', 'wall', 'floor', 'want', 'like', 'something', 'room', 'we', 'our', 'it', 'is', 'not', 'very']);
+/** Only for the order of cases that are equally near: an answer is not a grade. */
+const liked = (t: Taste) => t.grade ?? { approved: 9, love: 8.5, maybe: 5.5, no: 2 }[t.answer!];
 /** The cases nearest to a place and a wish in words, nearest first; of equals the one that was liked better, then the client's own. */
 export function nearestTaste(all: readonly Taste[], place: string, wish: string, most = 5): Taste[] {
   const at = placeIn(place) || placeIn(wish), asked = words(wish);
   return all.map(t => ({ t, n: (at && t.place === at ? 2 : 0) + [...words(`${t.look} ${t.note}`)].filter(w => asked.has(w) && !DULL.has(w)).length * 1.5 })).filter(x => x.n > 0)
-    .sort((a, b) => b.n - a.n || (b.t.grade ?? 8) - (a.t.grade ?? 8)).slice(0, most).map(x => x.t);
+    .sort((a, b) => b.n - a.n || liked(b.t) - liked(a.t)).slice(0, most).map(x => x.t);
 }
 /** What a new design of this kind would get, by the cases that have a grade: the mean of its kind, drawn a little to the mean of all while there are few. */
 export function likelyGrade(all: readonly Taste[], kind: TasteKind): number | null {
   const graded = all.filter(t => t.grade !== null), own = graded.filter(t => t.kind === kind), sum = (l: Taste[]) => l.reduce((n, t) => n + t.grade!, 0);
   return graded.length ? (sum(own) + 2 * sum(graded) / graded.length) / (own.length + 2) : null;
 }
+const SAID = { approved: 'approved by a client', love: 'loved by a client', maybe: 'a client said maybe', no: 'refused by a client' } as const;
 /** For the AI, before it designs. It says how little stands behind it. */
 export function tasteWords(all: readonly Taste[], place: string, wish: string): string {
-  const near = nearestTaste(all, place, wish), graded = all.filter(t => t.grade !== null), yes = all.length - graded.length;
-  const kinds = (Object.keys(TASTE_KINDS) as TasteKind[]).map(k => ({ k, own: graded.filter(t => t.kind === k) })).filter(x => x.own.length).map(({ k, own }) => `${TASTE_KINDS[k]} ${(own.reduce((n, t) => n + t.grade!, 0) / own.length).toFixed(1)} (${own.length})`);
-  return [`WHAT PEOPLE SAID BEFORE: ${plural(graded.length, 'design')} graded 1 to 10 by one tile seller${yes ? `, ${plural(yes, 'job')} of this folder approved by clients` : ''}. Hints, no laws: few cases, and the client’s own words come first.`,
-    `Mean grade by kind: ${kinds.join('; ')}.`,
-    ...near.length ? ['Nearest to this wish:', ...near.map(t => `- ${t.who === 'client' ? 'approved by a client' : `${t.grade} of 10`}, ${t.place || 'another place'}: ${t.look}.${t.note ? ` “${t.note}”` : ''}`)] : ['Nothing before is near this wish.']].join('\n');
+  const near = nearestTaste(all, place, wish, 6), graded = all.filter(t => t.grade !== null), told = all.filter(t => t.answer), customers = new Set(told.map(t => t.id.split('/')[0])).size, each = Object.keys(TASTE_KINDS) as TasteKind[];
+  const kinds = each.map(k => ({ k, own: graded.filter(t => t.kind === k) })).filter(x => x.own.length).map(({ k, own }) => `${TASTE_KINDS[k]} ${(own.reduce((n, t) => n + t.grade!, 0) / own.length).toFixed(1)} (${own.length})`);
+  const heard = each.flatMap(k => { const own = told.filter(t => t.kind === k), n = (a: Taste['answer']) => own.filter(t => t.answer === a).length, parts = [[n('approved'), 'approved'], [n('love'), 'loved'], [n('maybe'), 'maybe'], [n('no'), 'refused']].filter(([x]) => x).map(([x, w]) => `${x} ${w}`); return parts.length ? [`${TASTE_KINDS[k]}: ${parts.join(', ')}`] : []; });
+  return [`WHAT PEOPLE SAID BEFORE: ${plural(graded.length, 'design')} graded 1 to 10 by one tile seller${told.length ? `, ${plural(told.length, 'design')} answered by ${plural(customers, 'customer')} of this folder` : ''}. Hints, no laws: few cases, one person’s taste is not everybody’s, and the client’s own words come first.`,
+    ...graded.length ? [`Mean grade by kind: ${kinds.join('; ')}.`] : [], ...heard.length ? [`Customers: ${heard.join('; ')}.`] : [],
+    ...all.some(t => t.id === 'r01') ? ['Sixteen of them were made after the first 24 were graded, by what those had shown (familiar patterns, one family of color, gradients in many small steps, the niche in the tile of the wall): all got 8 but one 7. That is a safe start. It does not say what makes a 9, so do not lay the same few again for every client.'] : [],
+    ...near.length ? ['Nearest to this wish:', ...near.map(t => `- ${t.answer ? SAID[t.answer] : `${t.grade} of 10`}, ${t.place || 'another place'}: ${t.look}.${t.note ? ` “${t.note}”` : ''}`)] : ['Nothing before is near this wish.']].join('\n');
 }

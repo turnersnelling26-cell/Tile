@@ -76,17 +76,19 @@ export function openChoice(job: Job, id: string): Job {
     return same(was, now) ? c : { ...c, design: keep(now, was.site) };
   }) };
 }
-/** Adds a design, to be changed: a copy of the one that is open, or of `from`. It is open afterwards. The first time, the design that is there becomes a choice too. */
-export function addChoice(job: Job, name = '', from = job.openChoice): Job {
+/** Adds a design, to be changed: a copy of the one that is open, or of `from`. It is open afterwards. The first time, the design that is there becomes a choice too. A `from` that is named is kept with it. */
+export function addChoice(job: Job, name = '', from?: string): Job {
   const was = from && from !== job.openChoice ? openChoice(job, from) : job, list = was.choices ?? [{ id: 'choice-1', name: '', note: '', shown: true, lines: [], design: '' }], open = was.openChoice ?? list[0].id, id = newId(`choice ${list.length + 1}`, list.map(c => c.id));
   const old = list.find(c => c.id === open)!;
   // Records stay with the job: the copy has every surface and material they are about.
-  return { ...was, openChoice: id, choices: [...list.map(c => c === old ? { ...c, design: keep(was) } : c), { id, name, note: '', shown: true, lines: structuredClone(old.lines), design: '' }] };
+  return { ...was, openChoice: id, choices: [...list.map(c => c === old ? { ...c, design: keep(was) } : c), { id, name, note: '', shown: true, lines: structuredClone(old.lines), design: '', ...from ? { from } : {} }] };
 }
 /** Takes a design away. With one left there is no choice any more: it is the job, and amounts it had for itself go to the price of the job. */
 export function removeChoice(job: Job, id: string): Job {
   find(job, id);
-  const next = job.choices!.find(c => c.id !== id)!.id, now = id === job.openChoice ? openChoice(job, next) : job, choices = now.choices!.filter(c => c.id !== id);
+  const next = job.choices!.find(c => c.id !== id)!.id, now = id === job.openChoice ? openChoice(job, next) : job, all = now.choices!, i = all.findIndex(c => c.id === id), asked = all[i].asked;
+  // What the customer asked for after this design stands after the one before it from now on.
+  const choices = all.map((c, k) => { const { from, ...rest } = c, before = c.asked; return { ...rest, ...from && from !== id ? { from } : {}, ...asked && k === i - 1 ? { asked: { ...asked, words: [before?.words, asked.words].filter(Boolean).join('; ') } } : {} }; }).filter(c => c.id !== id);
   if (choices.length > 1) return { ...now, choices };
   return { ...now, offer: { ...now.offer, lines: [...now.offer.lines, ...ownLines(now)] }, choices: undefined, openChoice: undefined };
 }
@@ -101,25 +103,28 @@ export function ownLines(job: Job): Job['offer']['lines'] {
 }
 
 // ---- Telling them apart ----
-/** The tile that covers most, which a design is called after. */
-export function mainTile(job: Job): Material | null {
+/** The tile of a job, what covers most first. */
+export function tilesByCover(job: Job): { tile: Material; covers: number }[] {
   const sum = new Map<string, number>();
   for (const l of job.layers) { const s = job.surfaces.find(s => s.id === l.surface)!, id = l.type === 'field' ? l.material : cutFrom(l)[0]; if (id) sum.set(id, (sum.get(id) ?? 0) + coversOf(l, s)); }
-  const most = [...sum].sort((a, b) => b[1] - a[1])[0];
-  return most ? job.materials.find(m => m.id === most[0])! : null;
+  return [...sum].sort((a, b) => b[1] - a[1]).map(([id, covers]) => ({ tile: job.materials.find(m => m.id === id)!, covers }));
 }
+/** The tile that covers most, which a design is called after. */
+export const mainTile = (job: Job): Material | null => tilesByCover(job)[0]?.tile ?? null;
 /** About how much of a surface a layer covers, without laying it out. */
 function coversOf(l: Job['layers'][number], s: Surface): number {
   if (l.type === 'field') return area([{ outer: l.region ?? s.outline, holes: [] }]);
   const b = bounds([s.outline]);
   return l.type === 'border' ? l.width * 2 * (b.x1 - b.x0 + b.y1 - b.y0) : 0;
 }
-export type Design = { id: string; /** Its place, as a letter: what the client can say. */ letter: string; name: string; note: string; shown: boolean; open: boolean; /** The whole job with this design open. */ job: Job };
+export type Design = { id: string; /** Its place, as a letter: what the client can say. */ letter: string; name: string; note: string; shown: boolean; open: boolean; /** 1 for the designs shown first, one more for those made each time the customer asked for more. */ round: number; /** The design of an earlier round it began as. */ from: { letter: string; name: string } | null; /** The whole job with this design open. */ job: Job };
 /** Every design of the job, in order. A job without choices is one design. */
 export function designs(job: Job): Design[] {
   const name = (j: Job, c?: Choice) => c?.name.trim() || mainTile(j)?.name || 'Nothing laid yet';
-  if (!job.choices) return [{ id: '', letter: 'A', name: name(job), note: '', shown: true, open: true, job }];
-  return job.choices.map((c, i) => { const open = c.id === job.openChoice, j = open ? job : openChoice(job, c.id); return { id: c.id, letter: letterOf(i), name: name(j, c), note: c.note, shown: c.shown, open, job: j }; });
+  if (!job.choices) return [{ id: '', letter: 'A', name: name(job), note: '', shown: true, open: true, round: 1, from: null, job }];
+  let round = 1; const out: Design[] = [];
+  for (const [i, c] of job.choices.entries()) { const open = c.id === job.openChoice, j = open ? job : openChoice(job, c.id), from = out.find(d => d.id === c.from && d.round < round); out.push({ id: c.id, letter: letterOf(i), name: name(j, c), note: c.note, shown: c.shown, open, round, from: from ? { letter: from.letter, name: from.name } : null, job: j }); if (c.asked) round++; }
+  return out;
 }
 /** What the open design is called, for the bar at the top. */
 export const openName = (job: Job): { letter: string; name: string } | null => { const i = job.choices?.findIndex(c => c.id === job.openChoice) ?? -1; return i < 0 ? null : { letter: letterOf(i), name: job.choices![i].name.trim() || mainTile(job)?.name || 'Nothing laid yet' }; };

@@ -551,7 +551,9 @@ const choice = obj({
   /** On the proposal. */ shown: bool,
   /** Amounts that only this one has, such as more labor for a pattern. */ lines: list(obj({ id, text: str(), amount: num(-1e8, 1e8) })),
   /** Its surfaces, tile, materials, parts and things in the room as the text of a job file, upgraded when it is read; empty for the one that is open. */ design: str(),
-}, { /** What the customer said of it when it was shown (said.ts). Only a person puts it in. */ said: obj({ answer: oneOf('love', 'maybe', 'no'), about: list(oneOf('color', 'pattern', 'tile', 'grout', 'niche', 'floor', 'metal')), note: str(), on: str() }) });
+}, { /** What the customer said of it when it was shown (said.ts). Only a person puts it in. */ said: obj({ answer: oneOf('love', 'maybe', 'no'), about: list(oneOf('color', 'pattern', 'tile', 'grout', 'niche', 'floor', 'metal')), note: str(), on: str() }),
+  /** The design it began as a copy of, where whoever added it named one. */ from: id,
+  /** After this design, the last one there was, the customer asked for another round: what should be different, in their words, and what they had said by then (said.ts). Designs that follow in the list are that round. Only a person puts it in. */ asked: obj({ on: str(), words: str(), heard: str() }) });
 
 /** How tile the user makes is formed: with printed cutters pressed into a rolled slab, or cut by a machine from a slab that lies face down.
  *  All in mm of wet clay or printed plastic, except `least`, `longest` and `slender`, which are about the finished tile. */

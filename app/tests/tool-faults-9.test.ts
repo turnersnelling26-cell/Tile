@@ -22,7 +22,7 @@ const stacked = { product: 'marazzi-cotto-revival-glossy-stacked-handcrafted', i
 test('lay_tile lays the tile that was asked for, off its sheets where the pattern asks for that, or lays nothing and names what fits', async () => {
   await shower(); assert.doesNotMatch(await call('lay_tile', { surfaces: walls, tile: stacked, pattern: 'running-bond' }), /NOT the tile/); assert.match(laidAs(), /Pollen Crackle/); assert.equal(fieldOn(back).pattern.type, 'running-bond');
   const was = kept.get('j')!.text; await assert.rejects(call('lay_tile', { surfaces: walls, tile: stacked, pattern: 'four-sizes' }), /cannot be laid as .*nothing was laid\. It can be laid as grid, running-bond.*without “pattern” it is grid/); assert.equal(kept.get('j')!.text, was);
-  assert.match(await call('lay_tile', { surfaces: walls, tile: stacked, pattern: 'hexagon' }), /^NOT the tile that was asked for/); // another shape gets a stand-in, and that is said first
+  await assert.rejects(call('lay_tile', { surfaces: walls, tile: stacked, pattern: 'hexagon' }), /cannot be laid as hexagon, and nothing was laid.*It can be laid as grid, running-bond/); assert.equal(kept.get('j')!.text, was); // another shape is refused as well, since later that day
 });
 
 test('moving the inside of a niche leaves the walls, moving the wall takes it along, and composed tile is painted again', async () => {

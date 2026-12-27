@@ -5,6 +5,7 @@ import { itemKey, pickWords, readPick, wishLine, type Wishes } from '../src/core
 import type { Catalog } from '../src/core/products.ts';
 import { SPOTS, type SaidSizes, type Spot } from '../src/core/saidSizes.ts';
 import { candidates, placesOf, PLACES, speaksAgainst, type Idea, type Place } from '../src/core/suggest.ts';
+import { withoutContact } from '../src/core/taste.ts';
 import { lab } from '../src/core/wear.ts';
 
 export const sessionShape = {
@@ -19,10 +20,6 @@ export const sessionShape = {
 };
 export type SessionAsk = { [K in keyof typeof sessionShape]?: z.infer<(typeof sessionShape)[K]> };
 export const SESSION_SAYS = 'The best first call when somebody describes what they want: rough sizes, their own words and, if there are any, tile they picked become a job in one step, with the space drawn. Each pick is answered with the exact tile, the few it could be, or “not in the catalog”; nothing is ever put in its place silently. A wish without picks is enough. What nobody said gets a usual size and is named as assumed. The picks and words stay with the job, and suggest_designs, compose, carry_idea and read_job bring them back. Do not ask the customer for name, address, contact, budget or prices. Then make six designs: suggest_designs for a start, your own with lay_tile and compose. With “job” it writes down what they say later.';
-
-const CONTACT = /[\w.+-]+@[\w-]+\.[\w.]+|(?:\+?\d{1,2}[ .-]?)?\(?\b\d{3}\)?[ .-]\d{3}[ .-]\d{4}\b/g;
-/** An address or a number to reach somebody by does not belong in what a customer wished. */
-export const withoutContact = (s: string): string => s.replace(CONTACT, '[contact left out]').trim();
 
 const sure = (p: Picked) => p.state === 'sure';
 /** Wishes with these picks, likes and words added. Throws in words. */

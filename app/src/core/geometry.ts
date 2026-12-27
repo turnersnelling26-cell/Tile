@@ -83,7 +83,7 @@ export function simplify(r: Ring, distance: number): Ring {
 /** Positive when the ring runs anticlockwise (y up). */
 export function signedArea(r: Ring): number {
   let s = 0;
-  for (let i = 0; i < r.length; i++) { const [a, b] = r[i], [c, d] = r[(i + 1) % r.length]; s += a * d - b * c; }
+  for (let i = 0, n = r.length; i < n; i++) { const p = r[i], q = r[i + 1 < n ? i + 1 : 0]; s += p[0] * q[1] - p[1] * q[0]; } // asked for millions of times
   return s / 2;
 }
 export const ringArea = (r: Ring): number => Math.abs(signedArea(r));

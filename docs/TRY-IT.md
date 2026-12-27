@@ -17,6 +17,19 @@ Write as you would to a colleague: what it should feel like, the few sizes you k
 
 > Use Tile. Small shower. I like the sea, not kitschy. Show me three really different ideas side by side.
 
+## With a customer beside you
+The way it is meant to go when somebody plans a shower with you. It works with or without tile they have picked; names from memory are enough.
+
+> Use Tile. A customer wants a new shower, about 5 by 3 feet, eight foot ceiling. They like green and brass, nothing gray, and it should look handmade. In the showroom they stopped at a white star and cross from Riad Tile. Make a first round of six designs, from quiet to bold.
+
+1. While it works, look at **Watch the AI work**. It names what it took for a size nobody gave, and any picked tile it does not know.
+2. In the job, open **Compare designs** and press **Show the customer**. The page has pictures and names only, no prices.
+3. The customer presses **Love it**, **Maybe** or **Not for us**, says what it is about, and compares two or three side by side.
+4. **More like these** asks for the second round. Then tell Claude: “The customer has answered, make the next round.” The new designs show above the first ones.
+5. When one is right, open it and use **Client** to approve it. Only a person can do that.
+
+What they loved and refused is remembered for the next customer, on this PC. **What it learned** on the start page shows it, and leaves a job out or switches it off.
+
 ## Then change your mind
 Say it in your own words, one or two things at a time:
 

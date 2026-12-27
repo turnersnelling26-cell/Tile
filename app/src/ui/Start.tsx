@@ -4,6 +4,7 @@ import { startedJob } from '../core/starter.ts';
 import type { Units } from '../core/units.ts';
 import herringbonePicture from '../assets/samples/herringbone-shower.webp';
 import deepPicture from '../assets/samples/deep-water-shower.webp';
+import whiteStarPicture from '../assets/samples/white-star-tub.webp';
 import greenPicture from '../assets/samples/green-kitchen.webp';
 import cubePicture from '../assets/samples/cube-kitchen.webp';
 import curtainPicture from '../assets/samples/curtain-powder-room.webp';
@@ -31,6 +32,7 @@ import { STANDS, standWords, type Stand } from '../core/answers.ts';
 import { hear, keepNew, listJobs, openKept, removeKept, standOfKept, type Listed } from './home.ts';
 import { SpaceArt, type SpaceKind } from './SpaceArt.tsx';
 import { switchTheme } from './theme.ts';
+import { TastePart } from './TastePart.tsx';
 import { today } from './today.ts';
 import { billsCsv } from '../core/billsList.ts';
 import { AllJobsPart } from './ResultsAll.tsx';
@@ -51,8 +53,8 @@ const FILES = import.meta.glob<string>('../../samples/*.json', { query: '?raw', 
 const ROOMS = [
   { file: 'deep-water-shower', picture: deepPicture, name: 'Deep water shower', button: 'deep water shower', words: 'Navy rises to cream in one inch mosaic, tone by tone. Daltile Keystones' },
   { file: 'green-kitchen', picture: greenPicture, name: 'Green kitchen', button: 'green kitchen', words: 'One green glaze in small pickets, white oak and brass. Daltile Miramo, 2 x 5' },
+  { file: 'white-star-tub', picture: whiteStarPicture, name: 'White star tub', button: 'white star tub', words: 'White star and cross drawn by clay grout, a clay floor, brass. Marazzi Constellaire' },
   { file: 'herringbone-shower', picture: herringbonePicture, name: 'Petrol shower', button: 'petrol herringbone shower', words: 'One glaze, one pattern, brass. Marazzi Zellige Neo, 3 x 12' },
-  { file: 'golden-string-bar', picture: stringPicture, name: 'Whisky bar', button: 'whisky bar', words: 'Seven strings swing in gold on black, from fine to bold. Daltile Color Wheel penny rounds' },
   { file: 'hill-country-shower', picture: hillCountryPicture, name: 'Hill Country shower', button: 'Hill Country shower', words: 'Real tile, bronze fixtures and glass, all with item numbers' },
   { file: 'marble-bathroom', picture: marblePicture, name: 'Marble bathroom', button: 'marble bathroom', words: 'Calacatta look walls, a black and white floor, black fixtures, all with item numbers' },
 ];
@@ -66,6 +68,7 @@ const SAMPLES = [
   { file: 'entryway', picture: entrywayPicture, name: 'Entryway floor', button: 'entryway floor', words: 'Octagons, vine border, medallion' },
   { file: 'kitchen-backsplash', picture: backsplashPicture, name: 'Kitchen backsplash', button: 'kitchen backsplash', words: 'Brick bond, herringbone panel, outlets' },
   { file: 'mosaic-panel', picture: mosaicPicture, name: 'Mosaic panel', button: 'mosaic panel', words: 'Cut stone chips in shaded colors' },
+  { file: 'golden-string-bar', picture: stringPicture, name: 'Whisky bar', button: 'whisky bar', words: 'Seven strings swing in gold on black, from fine to bold. Daltile Color Wheel penny rounds' },
   { file: 'cube-kitchen', picture: cubePicture, name: 'Cube kitchen', button: 'cube kitchen', words: 'Blue cubes turn white along one sweep, toward the window. Daltile Color Wheel, 2 x 3' },
   { file: 'star-entry', picture: starPicture, name: 'Entry of stars', button: 'entry of stars', words: 'A carpet of clay stars in an ochre frame. Marazzi Constellaire star and cross' },
   { file: 'curtain-powder-room', picture: curtainPicture, name: 'Powder room', button: 'curtain powder room', words: 'A curtain of ochre lines parts round the mirror. Marazzi Cotto Revival, 1 x 6' },
@@ -133,6 +136,7 @@ export function Start({ home, problem, onOpen, onRate, onScan, onPlan, onWatch }
     <Coming jobs={jobs} onOpen={id => void keep(Promise.resolve(id))} />
     <Owed jobs={jobs} onOpen={id => void keep(Promise.resolve(id))} />
     {home && <CopiesPart any={jobs.length > 0} />}
+    {home && <TastePart jobs={jobs} />}
     {recent.length > 0 && <section aria-label="Recent jobs"><h2>{home ? 'Files opened before' : 'Recent'}</h2>
       <ul className="recent">{recent.map(r => <li key={r.key}>
         <button className="card" onClick={() => again(r)}><Shown picture={r.picture} /><b>{r.name}</b><small>{r.file}, {day(r.at)}</small></button>

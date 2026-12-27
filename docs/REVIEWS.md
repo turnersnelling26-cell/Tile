@@ -2,6 +2,26 @@
 
 What was looked at with fresh eyes, from which side, and what came of it. Newest first.
 
+## 2026-12-27, noon: the owner's second round, and what it proves
+
+**The owner graded the 16 pictures of round 2: fifteen 8s and one 7, mean 7.9, against 5.0 in round 1.** "They all look great", without notes, within two minutes. The rules found in round 1 (familiar patterns, one family of color, gradients in many small steps, the niche in the tile of the wall) hold. The grades do not say which of the 16 is better, nor what would make a 9.
+
+- Would the grades of round 1 have foretold round 2? By the kind of design they miss by 2.17 on average, the plain mean by 2.98. Nearer, but both far too low (test `taste`). Not a proof that the program learns: the 16 were made with the first grades in hand.
+- The white star and cross tub (8) is a sample on the start page now and had 26 pieces with a part under 1 in. It has none: the start of the pattern was right already, the niche was not. With its middle on the middle of a tile and 12 1/2 x 20 in, nothing narrow is left round it. The same way should clear the other star and cross and fish scale designs: put the middle of the niche on the middle of a tile, then try sizes.
+
+## 2026-12-27, noon: a whole design session by a fresh AI, and what goes with a picked tile
+
+**One fresh AI with only the MCP tools, a kids' bath with a tub, a customer played by us.** First designs after 8 minutes, all six after 12 1/2, a second round 4 minutes later; 254 calls, 5 refused. Its own grades 7 to 9 (the maker of a design is no judge of it). Pictures: `.autopilot/night/session-first-round-of-six-kids-bath.jpg` and `session-second-round-kids-bath.jpg`. No person has judged them.
+
+- The six are really different and none is an invention. No tile the customer had picked was laid as such: the white star was not in the catalog under that name.
+- Mended after it: fittings sank into thicker tile (`core/onFace.ts`), a niche in star and cross or scales got slivers (`core/clearNiche.ts`), brass at the outer edges was on the list and drawn as grout, `choices` can put only some designs into one picture (`of`); tub length and tile height were mixed up, a shape was taken for the name of a tile, “I think” counted as sure, and “no gray” still brought gray grouts (`session-reads`, `first-round`).
+- Not mended: `move_tile` `center_on` ignores `round_corners` without a word; star and cross on three walls is 1/8 in off at the corners; `centered` with `whole_tile` ends off center unsaid; `check_job` is noisy for shaped tile; a trim of the old thickness stays on a niche sill; white glossy tile has gray pieces in the picture; answers are long (586 KB in all).
+- `first_round` was made for the slow part: six starts in 5 to 30 seconds. A first look at its pictures: green and petrol herringbone, green growing into white, white star and cross are strong; two shades of sand, plain matte white and the four-step aqua gradient are weak.
+
+**What goes with a picked tile (`goes_with`).** A blind critic compared its sets for eight picks with those of the older suggestions: 7 of 8 for the new ones (5 of 6 where both used the same tile). Some sets were changed after that and not judged again. Weak: brass always first on caramel, few answers for outdoors, colors marked `~` are guessed.
+
+**Light in realistic pictures.** One blind critic, 16 pairs, before and after: 7 for the new, 3 for the old, 6 the same. What lost was changed afterwards and not shown again. Whites still burn out beside windows.
+
 ## 2026-12-27, before noon: the owner's 24 grades, critics measured against them, and 18 pictures made after them
 
 **One person has judged here: the owner, 24 pictures (`.autopilot/grades/`).** Everything else below comes from AIs.

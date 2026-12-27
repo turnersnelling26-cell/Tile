@@ -49,11 +49,13 @@ export function tonesText(c: Catalog, words: string, maker?: string, asked: Aske
   if (only && setsOf(c, text, of, {}).length) return `There are series that fit “${words}”, but none ${only}. What is not stated counts as no. Look at other series with find_products and the same “suits”.`;
   return `No series with three or more plain colors in one size fits “${words}”${only ? ` ${only}` : ''}. Say less, such as the name of the series and one size.`;
 }
+/** The soft trowel marks of tile that looks like concrete are no pattern: from across a room it is one color. Veins of marble, wood and travertine are. */
+const quiet = (m: Material): boolean => !m.motif && m.marks === 'trowel' && m.veins.amount <= 40;
 /** The series of three and more plain colors that these words find, the largest first. */
 function setsOf(c: Catalog, text: string, maker: string | undefined, { suits, dcof }: Asked): Tone[][] {
   const found = findProducts(c, { text, maker, suits }).filter(f => (f.product.kind === 'tile' || f.product.kind === 'mosaic') && (!dcof || f.product.dcof !== null && f.product.dcof >= dcof - 1e-9)), sets: Tone[][] = [];
   for (const { product: p } of found.slice(0, 60)) for (const i of p.items) {
-    if (!materialType(p, i)) continue; const m = asMaterial(c, p, i, `${p.id}/${i.sku ?? i.name}`); if (hasFace(m)) continue; // a pattern is no tone
+    if (!materialType(p, i)) continue; const m = asMaterial(c, p, i, `${p.id}/${i.sku ?? i.name}`); if (hasFace(m) && !quiet(m)) continue; // a pattern is no tone
     const own = sets.find(s => sameFace(s[0].m, m) && s[0].m.laidAs?.pattern === m.laidAs?.pattern), tone = { m, product: p.id, item: i.name }; if (own) own.push(tone); else sets.push([tone]);
   }
   return sets.filter(s => s.length > 2).sort((a, b) => b.length - a.length);

@@ -140,19 +140,22 @@ Natural stone is read too, and "for wet walls" rests on Daltile's page, which sp
 
 ### Riad Tile
 
-`riad.ts` reads the product pages of riadtile.com: zellige, marble, limestone, slate, cement, terrazzo, terracotta and ceramic. A page is one color in one size, with a **real item number**, thickness, pieces and square feet in a box, and the places it may go. Read on 2026-12-27, not finished: 120 products with 324 items, from 386 of 578 pages; 62 pages were left out.
+`riad.ts` reads the product pages of riadtile.com: zellige, marble, limestone, slate, cement, terrazzo, terracotta and ceramic. A page is one color in one size, with a **real item number**, thickness, pieces and square feet in a box, and the places it may go. Read on 2026-12-27, all 578 pages: 156 products with 474 items; 103 pages were left out, and one (a sealer) is not laid out like a product.
 The site answered 429 once when it was asked too fast. So it is asked every 12 s, and when it says wait, the reader waits as long as it asks (`slow` in `makers.ts`, `patient` in `polite.ts`); at the third time for one page it stops.
 
-- **To build it again** when more pages are there: `node tools/read-maker.ts riad --pages --tell` in `app/`. It takes the pages in `runs/riad/pages` and asks the site for nothing.
+- **To build it again** after a change to the reader: `node tools/read-maker.ts riad --pages --tell` in `app/`. It takes the pages in `runs/riad/pages` and asks the site for nothing.
 - **Riad sells what others make.** `Riad Tile` is the maker in the catalog, because its numbers are the ones to order by; the brand on the page ("New Wave", "Ft Mosaics") is kept as a fact.
 - **Where it may go** is only what the page lists. "Shower" is not taken for shower floors: these stay "not stated". Outdoors is "yes" when walls and floors are both listed; with one of them it stays "not stated", and the list itself is among the facts.
 - **Steam showers** are on nearly every list of theirs. The catalog does not say it yet: what is said of steam stands in the table of `core/steam.ts`, which has no tile. The words are kept in `server/readers/known/riad.json.gz`.
 - **Thickness** of zellige is a range (1/2 to 5/8 in). The thickest counts, because trim has to go with it.
 - **Hexagons** go by the width from flat to flat. Where length and width on the page do not fit a hexagon, the number in its name counts and the page's own figures are kept beside it. Three patterns (Nola, Scout, Trident) are hexagons only by their measures and box: the page does not say so, and the catalog does.
 - **Doubtful:** the box of Terracotta 2 x 8 (7.20 sq ft and 17 pieces cannot both be right). Such a box is left empty, with the page's words among the facts.
-- **Colors** are only judged from their names so far, and names without a color ("Agave", "Medina", "Baobab") get a stand-in. Pages of patterned ceramic, terrazzo and terracotta name no finish: they are drawn matte, and say so.
+- **Colors:** one average each was read for 84 of 196 colors on 2026-12-27, from the first picture of a page, and the rest have only their name. `node tools/read-colors.ts riad --until HH:MM` reads on (12 s for each), then `--write`. A light ground behind the tile is taken away before counting. Names without a color come first, so none of these is a stand-in now except “Shroom” (next to be read) and a few patterned tiles.
+  11 readings are not believed and the name goes first (`believed` in the tool): Nightfall and Snow Cap, whose pictures say the opposite of their names; Terracotta, a pale peach; two of formed ceramic, far lighter than the same flat ones; and six blacks that glare makes gray.
+  The older pictures, of tiles in a group (cement, formed ceramic, some stone), are bright: expect the real tile to be darker. Pages of patterned ceramic, terrazzo and terracotta name no finish: they are drawn matte, and say so.
 - **Patterned and painted tile** has "deco" in its name here, which is our word: it is drawn with a pattern of our own.
-- **Left out:** breeze blocks, slabs and sealer; sets and sheets of two stones in a checkerboard (lay the two stones as a checkerboard); trapezoid, triangle, oval, diamond, fish scale, fluted, cabochon and squoval pieces, whose page leaves the size or outline open; and the sheet of Casablanca Carrara and Nero Marquina that is one large hexagon.
+- **Loose sets:** stars with their crosses, and octagons sold with their dots by the bundle, are not on sheets. The catalog says so and gives what a box or bundle covers; the number of pieces counts both shapes and stands among the facts. The terracotta octagons are 3 3/4 in by their page and “4x4” by their name: the page counts.
+- **Left out:** breeze blocks, slabs and sealer; sets and sheets of two stones or two zellige colors in a checkerboard (lay the two as a checkerboard); trapezoid, triangle, oval, diamond, fish scale, fluted, cabochon and squoval pieces, whose page leaves the size or outline open; and the sheet of Casablanca Carrara and Nero Marquina that is one large hexagon.
 
 ## How tile is drawn
 

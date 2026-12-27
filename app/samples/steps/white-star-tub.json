@@ -1,0 +1,286 @@
+[
+ [
+  "create_job",
+  {
+   "name": "Sample: white star tub",
+   "units": "in"
+  }
+ ],
+ [
+  "add_space",
+  {
+   "space": {
+    "kind": "room",
+    "width": "62 in",
+    "depth": "96 in"
+   }
+  }
+ ],
+ [
+  "add_space",
+  {
+   "in": {
+    "floor": "room-floor",
+    "wall": "back",
+    "across": "1 in"
+   },
+   "space": {
+    "kind": "tub",
+    "width": "60 in",
+    "depth": "30 in",
+    "rim": "20 in",
+    "height": "96 in",
+    "niches": [
+     {
+      "wall": "back",
+      "across": "37.18 in",
+      "up": "46.77 in",
+      "width": "12.5 in",
+      "height": "20 in"
+     }
+    ]
+   }
+  }
+ ],
+ [
+  "choose_fixtures",
+  {
+   "finish": "brass",
+   "tile_to_tub": true,
+   "swap": [
+    {
+     "place": "tub",
+     "product": "american-standard-princeton-pro-60x30",
+     "item": "1392202"
+    }
+   ]
+  }
+ ],
+ [
+  "use_product",
+  {
+   "product": "marazzi-constellaire-matte-cross-handcrafted",
+   "item": "Orion, 6 x 6"
+  }
+ ],
+ [
+  "use_product",
+  {
+   "product": "marazzi-constellaire-matte-star-handcrafted",
+   "item": "Orion, 8 x 8"
+  }
+ ],
+ [
+  "lay_tile",
+  {
+   "surfaces": [
+    "tub-surround-left-wall",
+    "tub-surround-back-wall",
+    "tub-surround-right-wall"
+   ],
+   "tile": "marazzi-ce60-8-x-8",
+   "pattern": "star-cross",
+   "grout": {
+    "product": "bostik-dimension",
+    "item": "#H720 Copper, 9 lb pail"
+   }
+  }
+ ],
+ [
+  "edit_job",
+  {
+   "changes": [
+    {
+     "at": "layers/tub-surround-left-wall-tile",
+     "set": {
+      "pattern": {
+       "type": "star-cross",
+       "others": [
+        "marazzi-ce60-6-x-6"
+       ]
+      }
+     }
+    },
+    {
+     "at": "layers/tub-surround-back-wall-tile",
+     "set": {
+      "pattern": {
+       "type": "star-cross",
+       "others": [
+        "marazzi-ce60-6-x-6"
+       ]
+      }
+     }
+    },
+    {
+     "at": "layers/tub-surround-right-wall-tile",
+     "set": {
+      "pattern": {
+       "type": "star-cross",
+       "others": [
+        "marazzi-ce60-6-x-6"
+       ]
+      }
+     }
+    }
+   ]
+  }
+ ],
+ [
+  "lay_tile",
+  {
+   "surfaces": [
+    "tub-surround-niche-back",
+    "tub-surround-niche-sill",
+    "tub-surround-niche-top"
+   ],
+   "tile": {
+    "product": "marazzi-zellige-neo-handcrafted-glossy",
+    "item": "Gesso, 3 x 12"
+   },
+   "pattern": "grid",
+   "grout": {
+    "look": "blend"
+   },
+   "turned": 90
+  }
+ ],
+ [
+  "lay_tile",
+  {
+   "surfaces": [
+    "tub-surround-niche-left",
+    "tub-surround-niche-right"
+   ],
+   "tile": {
+    "product": "marazzi-zellige-neo-handcrafted-glossy",
+    "item": "Gesso, 3 x 12"
+   },
+   "pattern": "grid",
+   "grout": {
+    "look": "blend"
+   }
+  }
+ ],
+ [
+  "lay_tile",
+  {
+   "surfaces": [
+    "room-floor"
+   ],
+   "tile": {
+    "product": "marazzi-cotto-revival-matte-hexagon-3-16-in-joint",
+    "item": "Rust"
+   },
+   "joint": "3/16 in",
+   "grout": {
+    "look": "soft"
+   }
+  }
+ ],
+ [
+  "use_product",
+  {
+   "product": "schluter-jolly-anodized",
+   "item": "J 80 AMGB"
+  }
+ ],
+ [
+  "set_behind_and_edges",
+  {
+   "trim": {
+    "strip": "schluter-j-80-amgb",
+    "at": "outside-corners"
+   }
+  }
+ ],
+ [
+  "set_behind_and_edges",
+  {
+   "trim": {
+    "strip": "schluter-j-80-amgb",
+    "at": [
+     {
+      "surface": "tub-surround-left-wall",
+      "sides": [
+       "left"
+      ]
+     },
+     {
+      "surface": "tub-surround-right-wall",
+      "sides": [
+       "right"
+      ]
+     }
+    ]
+   }
+  }
+ ],
+ [
+  "build_up",
+  {}
+ ],
+ [
+  "edit_job",
+  {
+   "changes": [
+    {
+     "at": "",
+     "set": {
+      "notes": "Sample job, made only with the MCP tools: samples/steps/white-star-tub.json. Sizes are made up. One white glaze in star and cross, drawn by clay colored grout, over a clay floor, with brass. A tall niche in white tile stands with its middle on the middle of a tile, so no sliver is left round it. Colors are averages of the maker's pictures: order samples, and lay a few stars and crosses out dry before cutting. Check every product with its maker before ordering."
+     }
+    },
+    {
+     "at": "lighting",
+     "set": {
+      "mood": "day"
+     }
+    },
+    {
+     "at": "",
+     "set": {
+      "room": {
+       "paint": "#ebe4d8",
+       "ceiling": "96 in",
+       "furnished": true,
+       "snug": false
+      }
+     }
+    },
+    {
+     "at": "views",
+     "add": {
+      "id": "from-the-door",
+      "name": "From the door",
+      "from": {
+       "x": "22 in",
+       "y": "-122 in",
+       "z": "54 in"
+      },
+      "to": {
+       "x": "31 in",
+       "y": "0 in",
+       "z": "45 in"
+      },
+      "fovDeg": 50
+     }
+    }
+   ]
+  }
+ ],
+ [
+  "check_job",
+  {}
+ ],
+ [
+  "look",
+  {
+   "what": "picture",
+   "view": "from-the-door"
+  }
+ ],
+ [
+  "save_package",
+  {}
+ ]
+]

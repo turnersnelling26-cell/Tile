@@ -25,3 +25,9 @@ export function repaint(was: Job, job: Job, walls: string[], at: { wall: string;
   } catch (e) { if (!(e instanceof ComposeError)) throw e; return { job: next, said: [`NOT PAINTED AGAIN: ${e.message}`] }; }
 }
 const same = (a: string[], b: string[]) => a.length === b.length && a.every(x => b.includes(x));
+
+/** After corners, trim or the build-up changed where tile is cut: tiles that came into the picture new, such as a row round a niche, get the color of their place. Walls that lie as their recipe says stay untouched. */
+export function stillPainted(was: Job, job: Job): { job: Job; said: string[] } {
+  const off = was.composed?.length ? driftedFrom(job) : null; if (!off || off.why || !off.surfaces.length) return { job, said: [] };
+  const before = driftedFrom(was)?.surfaces ?? [], fresh = off.surfaces.filter(id => !before.includes(id)); return fresh.length ? repaint(was, job, fresh, null, true) : { job, said: [] };
+}

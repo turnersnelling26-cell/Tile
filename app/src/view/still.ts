@@ -7,8 +7,8 @@ import { photograph, type Look } from './camera.ts';
 import { type BufferGeometry, Frustum, Matrix4, Mesh, type MeshPhysicalMaterial, type RectAreaLight, type Scene, SpotLight, Vector3 } from 'three';
 import { buildBeside } from './beside.ts';
 import { closedIn, innerFace, inPicture, openTowards, type Built } from './scene.ts';
-import { addGlare, balance, brightest, develop, glareOf, readLight, SHORTER, THIRD } from './develop.ts';
-import { exposure, SPILLS } from './light.ts';
+import { addGlare, balance, brightest, develop, glareOf, readLight, sharesOf, SHORTER } from './develop.ts';
+import { exposure, fixtures, hoodLamps, SPILLS } from './light.ts';
 import { frost, tileOf, undarken, unveil } from './finish.ts';
 import { litFor } from './moods.ts';
 import { FINE } from './slab.ts';
@@ -76,8 +76,9 @@ export async function renderStill(given: Job, look: Look, options: StillOptions,
     // Daylight comes from a lamp in each window that the camera does not see: it looks past it at the view outside, which would be burnt out if it had to light the room.
     // A window in a wall that is left out goes on lighting the room by it too. Where its wall stands, sash and casing take a part away.
     const there = new Set(built.scene.children.map(o => o.name));
-    for (const l of built.scene.userData.windows as (RectAreaLight & { visibleToCameraRays?: boolean })[]) { l.visibleToCameraRays = false; if (there.has(l.userData.pane)) l.intensity *= PAST_SASH; built.scene.add(l); }
+    for (const l of built.scene.userData.windows as (RectAreaLight & { visibleToCameraRays?: boolean })[]) { l.visibleToCameraRays = false; if (there.has(l.userData.pane)) l.intensity *= PAST_SASH; built.scene.add(...softened(l)); }
     spill(built.scene);
+    if (built.scene.userData.shell) built.scene.add(...fixtures({ ...job.lighting, lamps: hoodLamps(job, built.scene.userData.stood) }));
     for (const o of built.scene.children) if (o instanceof Mesh && o.name.startsWith('thing:') && o.material.transparent) o.material.opacity *= FILTERED;
     for (const o of built.scene.children) if (o instanceof Mesh) { const color = tileOf(job, o.name); if (color) unveil(o.material, color); undarken(o, job); } // each has a look of its own
     if (shut || mirrored) built.scene.environment = null; else if ((built.scene.userData.windows as unknown[]).length) built.scene.environmentIntensity = 0.3;
@@ -116,6 +117,14 @@ export async function renderStill(given: Job, look: Look, options: StillOptions,
   }
 }
 
+/** How wide each of the sheets of light is that stand for one window in a picture, as a share of it. */
+const SHEETS = [1.2, 1.05, 0.9, 0.75, 0.6];
+/** A window as light that fades toward its edge, as much of it as before: as one even sheet it was mirrored in glaze like a piece of white paper with a cut edge. */
+function softened(l: RectAreaLight): RectAreaLight[] {
+  const all = SHEETS.reduce((t, s) => t + s * s, 0);
+  return SHEETS.map((s, i) => { const one = l.clone() as RectAreaLight & { visibleToCameraRays?: boolean }; one.width *= s; one.height *= s; one.intensity /= all; one.translateZ(-0.001 * i); one.visibleToCameraRays = false; return one; });
+}
+
 /** Lets the lens of each lamp shine beside its beam as bright as its lamp makes it: that is what glaze mirrors at eye level, and what lights the wall above the beam. What it spills is taken from the beam, so that no light is made up; a lens that fades or is capped gives back a little less. */
 function spill(scene: Scene): void {
   const lenses = scene.children.filter((o): o is Mesh<BufferGeometry, MeshPhysicalMaterial> => o instanceof Mesh && o.name === 'room-ceiling/lens'), at = new Vector3();
@@ -138,7 +147,7 @@ async function developed(renderer: WebGPURenderer, tracer: WebGPUPathTracer, can
   const copy = (w: number, h: number) => { const c = Object.assign(document.createElement('canvas'), { width: w, height: h }), pen = c.getContext('2d', { willReadFrequently: true })!; pen.imageSmoothingQuality = 'high'; pen.drawImage(canvas, 0, 0, w, h); return { c, pen, image: pen.getImageData(0, 0, w, h) }; };
   // Each is drawn and read in the same turn.
   const picture = copy(...small).image.data; tracer.renderAuxBuffer('albedo'); const colors = copy(...small).image.data;
-  const { longer, white } = develop(readLight(picture, colors), { plain, bright: brightest(picture, colors), third: brightest(picture, colors, THIRD) });
+  const share = sharesOf(width, height), { longer, white } = develop(readLight(picture, colors), { plain, bright: brightest(picture, colors, share.sparks), third: brightest(picture, colors, share.third) });
   renderer.toneMappingExposure *= longer * SHORTER; tracer.renderTo(null); const glare = glareOf(copy(width, height).image.data, width, height);
   renderer.toneMappingExposure /= SHORTER; tracer.renderTo(null);
   const { c, pen, image } = copy(width, height);

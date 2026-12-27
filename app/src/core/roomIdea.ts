@@ -69,10 +69,17 @@ export function metalFor(lead: Lead): { family: Family; why: string } {
   return l < 62 ? { family: 'brass', why: 'warm against deep green or blue' } : { family: 'nickel', why: 'cool and soft beside a pale, cool wall' };
 }
 
-/** The metal of this room: that of the fittings already chosen for it, or the one that goes with the wall. */
+/** The one metal the customer asked for; null when none was named, or more than one. “Gold”, “black” and “silver” can be said of tile too and count only beside a fitting. */
+export function askedMetal(job: Pick<Job, 'wishes'>): Family | null {
+  const all = [job.wishes?.words ?? '', ...job.wishes?.likes ?? []].join('. ').toLowerCase().replace(/\b(?:no|not|without|never|hates?|avoid|instead of|don['’]t (?:like|want))\s+[^.,;!]*/g, ' ');
+  const said = [...all.matchAll(/\b(brass|bronze|nickel|chrome)\b|\b(gold(?:en)?|black|silver|copper)\s+(?:fixtures?|fittings?|faucets?|taps?|hardware|metals?|trim|handles?)\b/g)].flatMap(m => familyOf(m[0]) ?? []), one = [...new Set(said)];
+  return one.length === 1 ? one[0] : null;
+}
+/** The metal of this room: that of the fittings already chosen for it, the one the customer asked for, or the one that goes with the wall. */
 export function metalOf(job: Job, lead: Lead): { family: Family; why: string } {
+  const asked = askedMetal(job);
   const chosen = [...new Set(job.parts.flatMap(p => p.fixture ? familyOf(p.fixture.finish) ?? [] : []))].filter(f => f !== 'white');
-  return chosen.length === 1 ? { family: chosen[0], why: 'as the fittings already chosen for this job' } : metalFor(lead);
+  return chosen.length === 1 ? { family: chosen[0], why: 'as the fittings already chosen for this job' } : asked ? { family: asked, why: 'as the customer asked' } : metalFor(lead);
 }
 /** Which metal a finish looks like. Plated brass looks like chrome; `plain` is bare aluminum, and null is a color or no metal at all. */
 const metalLook = (finish: string): Family | 'plain' | null => { const f = /chrome/i.test(finish) ? 'chrome' : familyOf(finish); return f === 'white' ? null : f ?? (/alumin/i.test(finish) ? 'plain' : null); };

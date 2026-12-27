@@ -4,12 +4,13 @@ import { plateOver } from '../core/boxes.ts';
 import { capsOn } from '../core/caps.ts';
 import { Box3, BufferAttribute, BufferGeometry, Color, DataTexture, type DirectionalLight, FrontSide, Frustum, LinearFilter, LinearMipmapLinearFilter, Matrix4, Mesh, MeshPhysicalMaterial, RepeatWrapping, RGBAFormat, Scene, SRGBColorSpace, Vector3 } from 'three';
 import { BARE, cutFrom, inlayOf, isShaped, type Job, type Layer, type Material, type Opening, type RoomLook, type Surface } from '../core/job.ts';
+import { WET_BAND } from '../core/days.ts';
 import { bounds, crossesItself, intersect, offset, poly, rect, subtract, union, type Point, type Poly } from '../core/geometry.ts';
 import { layoutSurface, type Piece, type SurfaceLayout } from '../core/layout.ts';
 import { SURFACES, surfaceOf, type Build } from '../core/finishes.ts';
 import { coverColor } from '../core/fixtures.ts';
 import { madeGlass, madePanes, undrawn } from '../core/glassOrder.ts';
-import { beside, edgeAt, endTrim, meetings, miters, reachOf, regionOf, sidesOf, trimsOf, type Outside } from '../core/sides.ts';
+import { beside, beside as alongSide, edgeAt, endTrim, meetings, miters, reachOf, regionOf, sidesOf, trimsOf, type Outside } from '../core/sides.ts';
 import { crossed, movementArea, tileable, toRoom, type Vec3 } from '../core/surface.ts';
 import { toScene, type Look } from './camera.ts';
 import { daylight, fixtures, openSky, paneLight, windowGlow, type OpenSky } from './light.ts';
@@ -357,7 +358,10 @@ export function* sceneSteps(job: Job, surroundings: boolean, slabPixels: number,
       const above = layout!.layers.slice(layout!.layers.findIndex(l => l.layer === layer) + 1).flatMap(l => l.grouted);
       // Grown by a hair first, so no sliver is left along the edge of the grout.
       const gap = subtract(subtract(reach, offset(filled, 0.005)), [...offset(above, 0.005), ...offset(grouted, 0.005), ...ends]);
-      put(`${s.id}/${layer.id}/edge`, solids(sealed(job, s, layer.edgeJoint, gap, grout.color), bed, level, 0, leaning(0)), sealantLook(null), at);
+      // Tile that ends in the open with a trim chosen for that edge: the trim fills the gap there.
+      const ended = layer.type !== 'field' || layer.trim ? [] : sidesOf(s).flatMap(x => { const e = edgeAt(x), strip = e.free && e.laps === null ? job.materials.find(m => e.strips.includes(m.id) && m.type === 'strip' && !WET_BAND.test(m.name)) : undefined, there = strip ? intersect(gap, [alongSide(x, 0, layer.edgeJoint + 0.01)]) : []; return strip && there.length ? [{ x, m: strip, shapes: there }] : []; });
+      for (const { x, m, shapes } of ended) put(`${s.id}/${layer.id}/end-${x.opening?.id ?? 'edge'}-${x.side}`, solids(flat(shapes), 0, level, 0.3), plain(m.color, roughOf(m.finish)), at);
+      put(`${s.id}/${layer.id}/edge`, solids(sealed(job, s, layer.edgeJoint, ended.length ? subtract(gap, ended.flatMap(e => e.shapes)) : gap, grout.color), bed, level, 0, leaning(0)), sealantLook(null), at);
       if (bed) put(`${s.id}/${layer.id}/mortar`, solids(flat([...filled, ...gap]), 0, bed, 0, leaning(0)), plain(shell && s.type === 'wall' ? around.paint : MORTAR, 0.95), at); // where wall tile ends, its side is caulked and painted: in the shade, bare mortar was a black line
       grouted.push(...filled);
     }

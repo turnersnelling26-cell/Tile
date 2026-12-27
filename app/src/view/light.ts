@@ -2,7 +2,7 @@
 // scaled so that a normally lit room comes out as a normal picture.
 import { AmbientLight, Color, DataTexture, DataUtils, DirectionalLight, EquirectangularReflectionMapping, HalfFloatType, HemisphereLight, LinearFilter, RectAreaLight, RepeatWrapping, RGBAFormat, SpotLight } from 'three';
 import { area, poly } from '../core/geometry.ts';
-import { cutFrom, isTile, type Job, type Lamp, type Lighting } from '../core/job.ts';
+import { cutFrom, isTile, type Job, type Lamp, type Lighting, type Thing } from '../core/job.ts';
 import { toScene } from './camera.ts';
 
 const RAD = Math.PI / 180;
@@ -181,3 +181,17 @@ export function roomTint(job: Job, /** Square millimeters round the room. */ rou
   sum.multiplyScalar(1 / all); const gives = Math.min(1, (0.2126 * sum.r + 0.7152 * sum.g + 0.0722 * sum.b) / GIVES); sum.setRGB(sum.r ** TIMES, sum.g ** TIMES, sum.b ** TIMES);
   const light = 0.2126 * sum.r + 0.7152 * sum.g + 0.0722 * sum.b; return light > 0 ? sum.multiplyScalar(gives / light).addScalar(1 - gives) : new Color(1, 1, 1);
 }
+
+/** A hood that is lit: two small lamps under its front half, this strong together (lumens, for a camera that is not opened further). Ours by eye. */
+const UNDER_HOOD = 260, HOOD_LENS = 60, HOOD_BEAM = 130;
+/** The lamps every range hood has in its underside, for pictures by lamplight: without them the hood keeps the light of the ceiling off the tile behind the range, which came out nearly black, and that is where one looks. None by day, out of doors,
+ *  or where the job has a lamp there already, and none in a plain box that is called a hood, as of plaster: a blind critic liked its shade on the tile better, twice. */
+export function hoodLamps(job: Pick<Job, 'things' | 'lighting'>, stood: readonly Thing[] = []): Lamp[] {
+  const { lamps, daylight, brightness } = job.lighting; if (!lamps.length || daylight > BY_LAMPS) return [];
+  const mid = (t: Thing, out: number): [number, number] => { const a = t.turnDeg * RAD, u = t.size[0] / 2, v = t.size[1] * out; return [t.at.x + u * Math.cos(a) + v * Math.sin(a), t.at.y + u * Math.sin(a) - v * Math.cos(a)]; };
+  const within = (t: Thing, [x, y]: readonly [number, number]) => { const a = t.turnDeg * RAD, [dx, dy] = [x - t.at.x, y - t.at.y], u = dx * Math.cos(a) + dy * Math.sin(a), v = dx * Math.sin(a) - dy * Math.cos(a); return u > 0 && u < t.size[0] && v > 0 && v < t.size[1]; };
+  return [...job.things, ...stood].filter(t => t.kind === 'hood' && !lamps.some(l => l.at.z > t.at.z - 400 && l.at.z < t.at.z + t.size[2] && within(t, [l.at.x, l.at.y])))
+    .flatMap(t => [-0.25, 0.25].map((by, i): Lamp => { const [x, y] = mid(t, 0.6), a = t.turnDeg * RAD; return { id: `${t.id}/light-${i + 1}`, name: `Light in ${t.name.toLowerCase()}`, at: { x: x + by * t.size[0] * Math.cos(a), y: y + by * t.size[0] * Math.sin(a), z: t.at.z - 4 }, size: [HOOD_LENS, HOOD_LENS], turnDeg: 0, lumens: UNDER_HOOD / 2 / Math.max(1, brightness), kelvin: Math.min(...lamps.map(l => l.kelvin)), beam: HOOD_BEAM }; }));
+}
+/** With less daylight than this (lux) a room is lit by its lamps. */
+const BY_LAMPS = 60;

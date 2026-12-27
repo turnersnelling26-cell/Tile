@@ -6,6 +6,7 @@ import type { Item, Product } from './catalog.ts';
 import type { Job, Picked } from './job.ts';
 import { lengthMm } from './catalog.ts';
 import type { Catalog } from './products.ts';
+import { BLUE_GREEN } from './nearColor.ts';
 import { lab } from './wear.ts';
 
 export type Tile = { p: Product; i: Item };
@@ -20,9 +21,11 @@ const wordsOf = (s: string) => plain(s).split(/[^a-z0-9]+/).filter(w => w.length
 
 // ---- Words that say what a tile is like, and not what it is called ----
 const has = (r: RegExp) => (e: Entry) => r.test(e.text), short = (e: Entry) => Math.min(...e.sizes[0] ?? [99]), long = (e: Entry) => Math.max(...e.sizes[0] ?? [0]);
+const FISH = /fish.?scale|scallop|\bfans?\b/i, STAR = /\bstars?\b[^a-z0-9]*(?:(?:and|n|with|plus)\b[^a-z0-9]*)?(?:a )?cross(?:es)?\b/;
 const LIKE_THAT: [RegExp, (e: Entry) => boolean][] = [
   [/^(matte?|flat)$/, e => e.p.face === 'matte' || /matte|unglazed/.test(e.text)], [/^(gloss|glossy|shiny|polished|glazed)$/, e => e.p.face === 'gloss' || /gloss|polish/.test(e.text)], [/^satin$/, has(/satin/)], [/^honed$/, has(/honed/)], [/^tumbled$/, has(/tumbled/)], [/^textured$/, has(/textur|structur/)],
   [/^(hex|hexes|hexagons?|hexagonal|honeycomb)$/, has(/hexagon/)], [/^(penny|pennies|rounds?|circles?)$/, has(/penny|round/)], [/^(picket|pickets)$/, has(/picket/)], [/^(chevrons?)$/, has(/chevron/)], [/^(herringbone)$/, has(/herringbone/)],
+  [/^fishscale$/, e => FISH.test(e.p.name)], [/^(arabesques?|lanterns?)$/, has(/arabesque|lantern/)],
   [/^(subway|subways)$/, e => e.p.shape === 'rectangle' && short(e) <= 6.2 && long(e) / short(e) >= 1.8 && long(e) <= 16.5], [/^(squares?)$/, e => !!e.sizes[0] && long(e) / short(e) < 1.03], [/^(planks?)$/, e => long(e) / short(e) > 3.4], [/^(mosaics?|sheets?)$/, e => e.p.kind === 'mosaic'], [/^(bullnose|trim)$/, e => e.trim],
   [/^(handmade|handcrafted|artisan)$/, has(/handmade|hand.?crafted|zellige|undulat|artisan/)], [/^(crackled?)$/, has(/crackle/)],
   [/^(wavy|waves?|undulating)$/, has(/wave|undulat/)], [/^(fluted|flutes|ribbed|ribs|reeded)$/, has(/flut|\brib/)], [/^(patterned|encaustic|deco)$/, has(/encaustic|\bdeco|pattern/)], [/^(3d|dimensional)$/, has(/3d|dimensional|wave|flut/)],
@@ -38,7 +41,7 @@ const HUES: Record<string, (e: Entry) => boolean> = {
 const like = (w: string): ((e: Entry) => boolean) | null => LIKE_THAT.find(([r]) => r.test(w))?.[1] ?? HUES[w.replace(/ish$/, '')] ?? null;
 /** Said round a name. They count when a tile is called so (“Color Wheel”) and are passed over otherwise. */
 const FILL = new Set(`the a an and or of in on at to for from with without by it its is was were that this those these one ones some thing something kind sort type like liked love loved really very nice pretty please maybe think called name named tile tiles tiled item number no sku code tag color colour colors colored shade
- series collection line we i my our you they saw see seen show showroom display board sample wall walls floor floors shower bath bathroom kitchen backsplash pan corner back front left right top bottom shelf row big large small little long thin inch inches size sized look looks looking style version finish maybe probably also but not just only there where which what used want wanted would could brand made maker has have had same other new old light dark`.split(/\s+/));
+ series collection line we i my our you they saw see seen show showroom display board sample wall walls floor floors shower bath bathroom kitchen backsplash pan corner back front left right top bottom shelf row big large small little long thin inch inches size sized look looks looking style version finish maybe probably also but not just only there where which what used want wanted would could brand made maker has have had same other new old light dark shape shapes shaped pattern guess sure perhaps similar believe`.split(/\s+/));
 /** Makers people name whose tile is not here. One that the catalog has by now is taken from it and never from this list. */
 const ELSEWHERE = ['Bedrosians', 'Fireclay', 'Heath', 'Cle', 'Zia', 'Ann Sacks', 'Emser', 'Interceramic', 'Florida Tile', 'Porcelanosa', 'Tilebar', 'Crossville', 'American Olean', 'Arizona Tile', 'Walker Zanger', 'Jeffrey Court', 'Merola', 'Atlas Concorde', 'Ragno', 'Riad', 'Popham', 'Granada', 'Ceramica', 'Artistic Tile', 'Sonoma', 'Mercury Mosaics', 'Pratt and Larson', 'Motawi', 'Mutina', 'Equipe', 'Roca', 'Stonepeak', 'Milestone', 'Happy Floors', 'Tile Shop', 'Floor and Decor'];
 
@@ -98,6 +101,16 @@ function indexOf(c: Catalog): Index {
 }
 
 const list = (all: string[], most = 6) => all.length > most ? `${all.slice(0, most).join(', ')} and ${all.length - most} more` : all.join(', ');
+/** Shapes people call by a name. A pick that says no more than one of them, with a color or finish, is answered with real tile of that shape. */
+const SHAPES: { said: RegExp; called: string; is: RegExp }[] = [
+  { said: /^fishscale$/, called: 'fish scale or fan', is: FISH }, { said: /^(stars?|cross(es)?)$/, called: 'star and cross', is: /star and cross|and cross,.*\bstar\b|\b(?:star|cross) handcrafted/i }, { said: /^pickets?$/, called: 'picket', is: /picket/i }, { said: /^(hex|hexes|hexagons?|hexagonal|honeycomb)$/, called: 'hexagon', is: /hexagon/i },
+  { said: /^(penny|pennies|rounds?|circles?)$/, called: 'penny round', is: /penny/i }, { said: /^(arabesques?|lanterns?)$/, called: 'arabesque or lantern', is: /arabesque|lantern/i }, { said: /^chevrons?$/, called: 'chevron', is: /chevron/i }, { said: /^herringbone$/, called: 'herringbone', is: /herringbone/i }, { said: /^zell?iges?$/, called: 'zellige', is: /zellige/i },
+];
+/** Beside a shape these only narrow it. A look such as “marble” or “zellige” stays a wish, with examples in the note. */
+const NARROWS = /^(matte?|flat|gloss|glossy|shiny|polished|glazed|satin|honed|mosaics?|sheets?|porcelain|ceramic|glass|squares?)$/;
+/** How many tiles of a shape are named. */
+const SHAPES_NAMED = 6;
+const UNSURE = /\b(i think|i guess|i believe|maybe|perhaps|probably|possibly|not (?:quite |really |so |too )?sure|something like|(?:kind|sort) of like|similar to|might be|could be|or something)\b/i;
 const nameOf = (g: Group) => `${g.maker} ${g.series}${g.color ? `, ${g.color}` : ''}`;
 const idOf = (i: Item) => i.sku ?? i.name;
 const sized = (e: Entry) => { const s = e.i.name.split(',').slice(1).join(',').trim(); return s || e.i.size?.filter(Boolean).join(' x ') || ''; };
@@ -107,8 +120,12 @@ const tileOf = (e: Entry, apart = false): Picked['tiles'][number] => ({ product:
 /** The most sizes that are kept of one sure tile. */
 const SIZES_KEPT = 24;
 
-/** What a customer said for one tile, read against the whole catalog. */
+/** What a customer said for one tile, read against the whole catalog. Who says “I think” is asked, however well the name fits. */
 export function readPick(c: Catalog, said: string): Read {
+  const r = readName(c, said), unsure = UNSURE.exec(said); if (r.state !== 'sure' || !unsure) return r;
+  return { ...r, state: 'open', tiles: r.tiles.slice(0, 3), note: [`“${unsure[0]}” was said, so ask whether this is the one.`, r.note].filter(Boolean).join(' ') };
+}
+function readName(c: Catalog, said: string): Read {
   const x = indexOf(c), whole = said.trim(), { sizes, rest } = sizesIn(whole);
   const answer = (state: Read['state'], entries: Entry[], note: string[]): Read => ({ said: whole, state, tiles: entries.slice(0, state === 'sure' ? SIZES_KEPT : 3).map(e => tileOf(e, state !== 'sure')), note: note.filter(Boolean).join(' ') });
 
@@ -123,6 +140,7 @@ export function readPick(c: Catalog, said: string): Read {
   const taken = wordsOf(text);
   if (!maker) for (const w of taken) { const m = w.length > 4 && !x.words.has(w) && !like(w) ? x.makers.find(m => apart(w, tight(m), slack(w)) <= slack(w)) : undefined; if (m) { maker = m; notes.push(`“${w}” is read as ${m}.`); text = text.replace(w, ' '); break; } }
   if (!maker) for (const m of ELSEWHERE) if (!x.makers.some(y => tight(shortMaker(y)) === tight(shortMaker(m))) && !x.words.has(tight(m)) && cut(m)) { other = m; break; }
+  text = text.replace(/\b(?:fish|mermaid|dragon)[^a-z0-9]*(?:scales?|tails?)\b|\bmermaids?\b|\bscallop(?:s|ed)?\b|\bfans?\b/g, ' fishscale '); if (!x.words.has('bluegreen')) text = text.replace(BLUE_GREEN, 'teal');
   if (other) return answer('missing', [], [`The catalog has no tile made by ${other}.`]);
 
   // ---- An item number ----
@@ -144,7 +162,7 @@ export function readPick(c: Catalog, said: string): Read {
     if (good && of.length > 1) notes.push(`That number is its color: ${choices(of)}.`);
     return answer(good ? 'sure' : 'open', good ? of : byGroup(of, x), notes);
   }
-  const names = all.filter(w => !FILL.has(w)), telling = names.filter(w => !like(w));
+  const star = STAR.test(text), names = all.filter(w => !FILL.has(w)), telling = names.filter(w => !like(w) && !(star && SHAPES[1].said.test(w)));
   type Hit = { g: Group; n: number; /** How well each said word is met, by word. */ met: Map<string, number>; own: Set<string>; score: number };
   const hits = new Map<number, Hit>(), rare = (of: number) => Math.log(1 + x.groups.length / of), weight = new Map<string, number>();
   const meet = (saids: string[], spoken: string) => {
@@ -161,8 +179,9 @@ export function readPick(c: Catalog, said: string): Read {
   const byName = (h: Hit) => [...h.g.seriesWords, ...h.g.colorWords].every(w => h.own.has(w) || FILL.has(w)) || !!maker && h.g.colorWords.length > 1 && h.g.colorWords.every(w => h.own.has(w));
   if (!telling.length) {
     // “White subway” is what it looks like, though a series is called Subway: only with its maker is it a name.
-    const exact = [...hits.values()].filter(h => maker && h.g.maker === maker && byName(h) && names.length > 1 && names.every(w => (h.met.get(w) ?? 0) > 0.9 || h.g.entries.some(like(w)!)));
+    const exact = [...hits.values()].filter(h => (maker ? h.g.maker === maker : star) && byName(h) && names.length > 1 && names.every(w => (h.met.get(w) ?? 0) > 0.9 || h.g.entries.some(e => like(w)?.(e))));
     if (lost && !exact.length) return answer('missing', [], [...notes, `The catalog has no item number “${lost}”.`]);
+    const shape = !exact.length && ofShape(x, names, maker, text, fits); if (shape) return { ...answer('open', [], [...notes, shape.note]), tiles: shape.tiles.map(e => tileOf(e, true)) };
     if (!exact.length) { const n = names.length || sizes.length ? x.groups.flatMap(g => count(g.entries).filter(e => !e.trim && names.every(w => like(w)!(e)))).length : 0; return answer('open', [], [...notes, `This describes a tile and names none${n ? `; ${n} in the catalog fit` : ''}. It is kept as a wish.`]); }
   }
   // A word such as “hexagon” or “white” is met by a name that has it, or by what the tile is.
@@ -170,7 +189,7 @@ export function readPick(c: Catalog, said: string): Read {
   const judged = [...hits.values()].map((h): Fit => {
     let entries = h.g.entries; const left: string[] = [], against: string[] = []; let byLook = false;
     const wantsTrim = names.some(w => /^(bullnose|trim)$/.test(w)); if (!wantsTrim && entries.some(e => !e.trim)) entries = entries.filter(e => !e.trim);
-    for (const w of names) { if (h.met.get(w)) continue; const test = like(w), those = test ? entries.filter(test) : []; if (those.length) { entries = those; if (HUES[w.replace(/ish$/, '')]) byLook = true; } else if (test) against.push(w); else left.push(w); }
+    for (const w of names) { if (h.met.get(w)) continue; const test = star && SHAPES[1].said.test(w) ? (e: Entry) => SHAPES[1].is.test(e.p.name) : like(w), those = test ? entries.filter(test) : []; if (those.length) { entries = those; if (HUES[w.replace(/ish$/, '')]) byLook = true; } else if (test) against.push(w); else left.push(w); }
     if (sizes.length) { const those = entries.filter(fits); if (those.length) entries = those; else against.push(sizes.map(s => s.join(' x ')).join(', ')); }
     // Someone who names a series means the tile, not the small pieces on sheets that go with it.
     const field = entries.filter(e => e.p.kind === 'tile'); if (field.length && !names.some(w => /^(mosaics?|sheets?)$/.test(w))) entries = field;
@@ -189,11 +208,17 @@ export function readPick(c: Catalog, said: string): Read {
   const rivals = open.filter(h => h !== top && !(top.full && !h.full && h.g.maker === top.g.maker)), read = names.filter(w => (top.met.get(w) ?? 1) < 0.9);
   if (read.length) notes.push(`Read as ${nameOf(top.g)}.`);
   const forms = new Set(top.entries.map(e => e.p.kind === 'mosaic' ? e.p.name.split(',').filter(s => !/joint$|matte|gloss|honed|polished/.test(s)).join() : e.p.shape));
-  if (!rivals.length && top.series && top.tint && !top.left.length && !top.against.length && !top.byLook && !lost && forms.size === 1) {
+  // “White” is not all of a tile called “Black and White”.
+  const plainly = names.filter(w => HUES[w]), unsaid = plainly.length ? [...top.g.seriesWords, ...top.g.colorWords].filter(w => HUES[w] && !names.includes(w)) : [], half = unsaid.length > 0 && plainly.some(w => top.g.seriesWords.includes(w) || top.g.colorWords.includes(w));
+  const others = half && ofShape(x, names, maker, text, fits); if (others && others.tiles.length > 1) return { ...answer('open', [], [...notes, others.note]), tiles: others.tiles.map(e => tileOf(e, true)) };
+  if (half) notes.push(`It is ${unsaid.join(' and ')} too, and only ${plainly.join(' and ')} was said.`);
+  if (!half && !rivals.length && top.series && top.tint && !top.left.length && !top.against.length && !top.byLook && !lost && forms.size === 1) {
     if (top.entries.length > 1) notes.push(`Not said which: ${choices(top.entries)}.`);
     if (top.entries[0].p.kind === 'tile' && top.g.entries.some(e => e.p.kind === 'mosaic')) notes.push('It is sold as mosaic on sheets too.');
     return answer('sure', top.entries, notes);
   }
+  // Maker, whole color name and size were said, and one single tile answers to that: its series need not be said.
+  if (!half && !rivals.length && maker && top.tint && top.entries.length === 1 && !top.left.length && !top.against.length && !top.byLook && !lost && sizes.length) return answer('sure', top.entries, [...notes, `The only tile of ${maker} that fits what was said.`]);
   if (top.left.length) notes.push(`Nothing there is called “${top.left.join(' ')}”.`);
   if (top.against.length) notes.push(`${top.g.series} is not sold as “${top.against.join(', ')}”${sizes.length && top.against.some(a => /\d/.test(a)) ? `: its sizes are ${list([...new Set(top.entries.map(sized))])}` : ''}.`);
   const colors = [...new Set(open.map(h => h.g).filter(g => g.maker === top.g.maker && g.series === top.g.series).map(g => g.color).filter(Boolean))];
@@ -201,6 +226,22 @@ export function readPick(c: Catalog, said: string): Read {
   else if (forms.size > 1 && !rivals.length) notes.push('It comes in more than one shape: which one?');
   else if (rivals.length > 2) notes.push(`${rivals.length + 1} tiles go by such a name; these are the nearest.`);
   return answer('open', rivals.length ? [top, ...rivals].flatMap(h => h.entries.slice(0, 1)) : [...new Map(top.entries.map(e => [e.p.id, e])).values()], notes);
+}
+/** Real tile of a shape that was said without a name: small pieces first, or large ones for “large”. Where the maker that was named has none in that color, what it has is said, and those of others are named as such. */
+function ofShape(x: Index, names: string[], maker: string | null, text: string, fits: (e: Entry) => boolean): { tiles: Entry[]; note: string } | null {
+  const shape = SHAPES.find(s => names.some(w => s.said.test(w)) && (s !== SHAPES[1] || STAR.test(text))); if (!shape) return null;
+  const more = names.filter(w => !shape.said.test(w)), colors = more.filter(w => HUES[w.replace(/ish$/, '')]), area = (e: Entry) => e.sizes[0] ? e.sizes[0][0] * e.sizes[0][1] : null, large = /\b(large|big|huge)\b/.test(text);
+  const every = x.groups.flatMap(g => g.entries).filter(e => !e.trim && shape.is.test(e.p.name)), right = every.filter(e => fits(e) && more.every(w => like(w)?.(e)));
+  const order = (es: Entry[]) => { const seen = new Set<string>(); return [...es].sort((a, b) => { const [p, q] = [area(a), area(b)]; return p === null || q === null ? Number(p === null) - Number(q === null) : large ? q - p : p - q; }).filter(e => { const g = x.groupOf.get(e)!, k = `${g.maker}|${g.series}`; return !seen.has(k) && !!seen.add(k); }); };
+  const called = (es: Entry[]) => [...new Set(es.map(e => nameOf(x.groupOf.get(e)!)))].slice(0, SHAPES_NAMED).join('; '), wish = colors.join(' and ');
+  if (more.some(w => !HUES[w.replace(/ish$/, '')] && !NARROWS.test(w)) || shape.called === 'zellige') return { tiles: [], note: `This describes a tile and names none; ${right.length} in the catalog fit${right.length ? `, for instance ${called(order(right).slice(0, 3))}` : ''}. It is kept as a wish.` };
+  const own = maker ? every.filter(e => e.p.maker === maker) : [], mine = maker ? order(right.filter(e => e.p.maker === maker)) : order(right);
+  if (mine.length) return { tiles: mine.slice(0, SHAPES_NAMED), note: `“${shape.called}” is a shape and no name: ${mine.length} series${maker ? ` of ${maker}` : ''} in the catalog ${mine.length === 1 ? 'has' : 'have'} it${more.length ? ` in ${more.join(', ')}` : ''}, most in more colors and sizes. Which one?` };
+  // A two-colored tile of the maker with the color in its name may be the one they saw.
+  const partly = colors.length ? order(own.filter(e => colors.some(w => { const g = x.groupOf.get(e)!; return g.seriesWords.includes(w) || g.colorWords.includes(w); }))) : [], others = order(right).filter(e => e.p.maker !== maker);
+  const has = !maker ? `No ${shape.called} tile in the catalog is ${more.join(', ')}.` : own.length ? `${maker} has this shape only as ${called(own)}: none of them is ${more.join(', ') || 'of that size'}${wish ? ' alone' : ''}.` : `${maker} has no ${shape.called} tile in the catalog.`;
+  const next = (others.length ? others : maker ? [] : order(every)).slice(0, SHAPES_NAMED - partly.length);
+  return { tiles: [...partly, ...next], note: `${has}${next.length ? ` ${maker ? `NOT of ${maker}, but the nearest${wish ? ` ${wish} ones` : ''} of other makers` : 'The same shape otherwise'}: ${called(next)}.` : ''}` };
 }
 /** One tile for each name. */
 const byGroup = (es: Entry[], x: Index): Entry[] => [...new Map(es.map(e => [x.groupOf.get(e), e])).values()];

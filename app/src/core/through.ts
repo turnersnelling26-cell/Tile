@@ -5,6 +5,7 @@ import { doorsOf, putDoor, type DoorIn } from './doorways.ts';
 import { bounds, intersect, poly, signedArea, type Point, type Poly, type Ring } from './geometry.ts';
 import type { Doorway, FieldLayer, Job, MovementJoint, Surface } from './job.ts';
 import { baysOf, jointsAlong, leadOf } from './movement.ts';
+import { onNewFace } from './onFace.ts';
 import { evenOffset } from './patterns.ts';
 import { repeatOf } from './rows.ts';
 import { reshape, sidesOf } from './sides.ts';
@@ -205,9 +206,9 @@ export function countedTwice(job: Job, laid: Map<string, { whole: Point[]; mater
   return twice;
 }
 
-/** After the tile was moved: movement joints that lay at its rows go along, and where that changes how far the tile is moved apart, the next floors follow again, so that rows which ran on still do. */
+/** After the tile was changed or moved: fittings hang on its new face, movement joints that lay at its rows go along, and where that changes how far the tile is moved apart, the next floors follow again, so that rows which ran on still do. */
 export function settle(before: Job, after: Job): Job {
-  let next = followPrints(before, jointsAlong(before, after)); if (before.layers === after.layers && before.surfaces === after.surfaces) return next;
+  after = onNewFace(before, after); let next = followPrints(before, jointsAlong(before, after)); if (before.layers === after.layers && before.surfaces === after.surfaces) return next;
   const ways = throughs(next), old = throughs(before), meets = (job: Job, id: string, by: Through[]) => job.layers.some(l => l.id === id) && floorsWith(job, id, by).every(l => !throughProblems(job, findSurface(job, l.surface), by).length), there = (id: string) => before.layers.some(l => l.id === id);
   // Tile just laid in one more room follows the rooms that have it already, also when it is the largest.
   const met = leads(after, ways).map(id => there(id) ? id : floorsWith(after, id, ways).find(l => there(l.id))?.id ?? id).filter(id => meets(after, id, ways) || meets(before, id, old));

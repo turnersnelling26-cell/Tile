@@ -36,3 +36,10 @@ export function trimFits(c: Catalog, thick: number, floor: boolean, words = ''):
   for (let n = 0; n < most; n++) for (const r of rows) if (r[n]) out.push(r[n]);
   return out;
 }
+
+/** The same profile in the same finish, in the height that goes with the tile of this surface: thinner tile on a curb than on the walls takes a lower one. Null where this height goes, where nothing is laid, and where its maker has none that does. */
+export function heightFor(job: Job, p: Product, i: Item, s: Surface): Item | null {
+  const tiles = job.materials.filter(m => isTile(m) && job.layers.some(l => l.surface === s.id && l.type === 'field' && cutFrom(l).includes(m.id))), high = (x: Item) => x.thickness ? lengthMm(x.thickness) : 0; if (p.kind !== 'edge-profile' || !high(i) || !tiles.length) return null;
+  const goes = (n: number) => tiles.every(m => n >= lowOf(m) - TRIM_UNDER && n <= m.thickness + TRIM_OVER), finish = i.name.split(', ')[0]; if (goes(high(i))) return null;
+  return p.items.filter(x => x.name.split(', ')[0] === finish && high(x) && goes(high(x)) && !/ length$/.test(x.name)).sort((a, b) => high(a) - high(b))[0] ?? null;
+}

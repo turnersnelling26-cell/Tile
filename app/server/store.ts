@@ -10,6 +10,7 @@
 //   jobs/materials.json       the user's material library, for all jobs
 //   jobs/ratings.json         what the user thinks of the inlay designs, until it is saved beside them
 //   jobs/favorites.json       the designs of the library the user marked with a star
+//   jobs/learning.json        whether the AI may learn from what customers said, and which jobs are left out
 //   jobs/usual.json           the contractor's rates and conditions
 //   jobs/ways.json            how the contractor builds: system, boards, grout, trim, by name
 //   jobs/kiln.json            the user's own kiln, and how they load and fire it
@@ -23,6 +24,7 @@ import { gunzipSync, gzipSync } from 'node:zlib';
 import { JOB_ID, newId, readJob, writeJob } from '../src/core/job.ts';
 import { readMaterials, writeMaterials } from '../src/core/library.ts';
 import { readFavorites, writeFavorites } from '../src/core/favorites.ts';
+import { readLearning, writeLearning } from '../src/core/taste.ts';
 import { readAllRatings, writeAllRatings } from '../src/core/ratings.ts';
 import { readUsual, writeUsual } from '../src/core/price.ts';
 import { heardOf, type Stand } from '../src/core/answers.ts';
@@ -37,7 +39,7 @@ export type Owed = { invoice: string; amount: number; due: string | null; curren
 export type Version = { version: string; /** When it stopped being the newest. */ at: string; /** Who changed it then: `app` or `mcp`. */ by: string };
 export type Kept = { id: string; rev: string; text: string };
 /** What is kept for all jobs together, and how it is checked before it is. */
-const SHARED = { materials: (text: string) => writeMaterials(readMaterials(text)), ratings: (text: string) => writeAllRatings(readAllRatings(text)), usual: (text: string) => writeUsual(readUsual(text)), ways: (text: string) => writeWays(readWays(text)), brands: (text: string) => writeBrands(readBrands(text)), favorites: (text: string) => writeFavorites(readFavorites(text)), kiln: (text: string) => writeMyKiln(readMyKiln(text)) };
+const SHARED = { materials: (text: string) => writeMaterials(readMaterials(text)), ratings: (text: string) => writeAllRatings(readAllRatings(text)), usual: (text: string) => writeUsual(readUsual(text)), ways: (text: string) => writeWays(readWays(text)), brands: (text: string) => writeBrands(readBrands(text)), favorites: (text: string) => writeFavorites(readFavorites(text)), kiln: (text: string) => writeMyKiln(readMyKiln(text)), learning: (text: string) => writeLearning(readLearning(text)) };
 /** `brands`: price lists the user brought (core/brand.ts). */
 export type SharedName = keyof typeof SHARED;
 export const SHARED_NAMES = Object.keys(SHARED) as SharedName[];

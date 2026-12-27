@@ -21,7 +21,7 @@ const GOOD = 0.5, SMALL = 0.25, POOR = 0.35, SLIVER = 6, BLADE = 3, SHAVED = 0.1
 /** The finest step (mm), about 1/32 in, how many starts are looked at on one surface, how many of them more closely, and how many with whole tile at an edge. */
 const FINE = 0.8, FEW = 150, MANY = 900, WORK = 90000, ROUGH = 12, ENDS = 16;
 
-const around = (r: Ring): number => r.reduce((t, p, i) => { const q = r[(i + 1) % r.length]; return t + Math.hypot(q[0] - p[0], q[1] - p[1]); }, 0);
+const around = (r: Ring): number => { let t = 0; for (let i = 0, n = r.length; i < n; i++) { const p = r[i], q = r[i + 1 < n ? i + 1 : 0], x = q[0] - p[0], y = q[1] - p[1]; t += Math.hypot(x, y); } return t; };
 /** How large a piece is for its use: its area by its outline, which is small for a sliver and for a tip alike, however long they are. As a share of the whole tile. */
 const stout = (r: Ring): number => ringArea(r) / around(r);
 const costOf = (share: number): number => share >= GOOD ? 0 : ((GOOD - share) / GOOD) ** 2 + (share < POOR ? SLIVER * ((POOR - share) / POOR) ** 2 + (share < SMALL ? 0.1 /* of two that are alike, the one with fewer of them */ : 0) : 0);
@@ -29,7 +29,7 @@ const costOf = (share: number): number => share >= GOOD ? 0 : ((GOOD - share) / 
 function clip(r: Ring, [ax, ay]: Point, [nx, ny]: Point): Ring {
   const out: Ring = [];
   for (let i = 0; i < r.length; i++) {
-    const p = r[i], q = r[(i + 1) % r.length], a = (p[0] - ax) * nx + (p[1] - ay) * ny, b = (q[0] - ax) * nx + (q[1] - ay) * ny;
+    const p = r[i], q = r[i + 1 < r.length ? i + 1 : 0], a = (p[0] - ax) * nx + (p[1] - ay) * ny, b = (q[0] - ax) * nx + (q[1] - ay) * ny;
     if (a >= 0) out.push(p);
     if (a >= 0 !== b >= 0) { const t = a / (a - b); out.push([p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t]); }
   }
