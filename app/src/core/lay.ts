@@ -12,12 +12,12 @@ import { easedRows, usualPattern } from './wear.ts';
 
 export type Cover = {
   grout: string; mortar?: string; /** The usual one of the tile when left out. */ pattern?: Pattern['type']; /** For running bond and courses. */ offset?: number; joint?: number; turned?: number;
-  /** Only on a part, in front of what is there. */ region?: Ring; /** In front of what is there, on the whole surface. */ over?: boolean; mix?: NonNullable<FieldLayer['mix']>;
+  /** Only on a part, in front of what is there. */ region?: Ring; /** In front of what is there, on the whole surface. */ over?: boolean; /** Behind tile that ends along its own outlines (drift.ts), which else goes with the old tile. */ under?: boolean; mix?: NonNullable<FieldLayer['mix']>;
   /** corner: a whole tile in the lower left, instead of the start with the fewest narrow cuts. */ start?: 'best' | 'corner';
 };
 /** Throws, in words, when the tile does not fit the pattern or the mix. */
 export function cover(job: Job, s: Surface, tile: Material, a: Cover): { job: Job; id: string; added: Material[] } {
-  const own = job.layers.filter(l => l.surface === s.id), front = !!a.region || !!a.over, gone = front ? [] : own.filter(l => l.type === 'field' && !l.region), kept = job.layers.filter(l => !gone.includes(l));
+  const own = job.layers.filter(l => l.surface === s.id), front = !!a.region || !!a.over, gone = front ? [] : own.filter(l => l.type === 'field' && (!l.region || l.kept && !a.under)), kept = job.layers.filter(l => !gone.includes(l));
   let l = newField(newId(`${s.name.slice(0, 40)} tile`, kept.map(x => x.id)), a.region || own.some(x => x.type === 'field') && a.over ? 'Accent tile' : 'Field tile', s.id, tile.id, a.grout);
   l = { ...l, mortar: a.mortar ?? own.at(-1)?.mortar ?? null, joint: a.joint ?? (tile.bumps === 'ledger' ? 0 /* stacked stone is set stone on stone */ : l.joint), rotationDeg: a.turned ?? 0, region: a.region ?? null };
   const made = withPattern({ ...job, layers: kept }, l, a.pattern ?? (a.offset !== undefined && usualPattern(tile) === 'grid' ? 'running-bond' : usualPattern(tile)));

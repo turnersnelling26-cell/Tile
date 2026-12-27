@@ -674,12 +674,12 @@
       "thickness": 7.9375,
       "color": "#2c4336",
       "finish": "gloss",
-      "variation": 5,
+      "variation": 18,
       "veins": {
         "amount": 0,
-        "clouds": 36,
+        "clouds": 60,
         "spacing": 60,
-        "color": "#486554"
+        "color": "#536c5b"
       },
       "relief": {
         "height": 0.9,

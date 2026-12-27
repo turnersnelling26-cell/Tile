@@ -1,6 +1,7 @@
 // Rows of tile that run on round the corners of a room: laying a layer on more surfaces at the same height, and finding rows that do not meet.
 import { area, bounds, intersect, subtract } from './geometry.ts';
 import { isDrawing, type FieldLayer, type Job, type Layer, type Surface } from './job.ts';
+import { evenly } from './mix.ts';
 import { beside, LEFT_OVER, meetings, regionOf, type Meeting, type Side } from './sides.ts';
 import { findSurface, tileable, toRoom } from './surface.ts';
 import { formatLength, tidy } from './units.ts';
@@ -23,7 +24,7 @@ export function alsoOn(job: Job, l: Layer, targets: Surface[], idFor: (taken: st
     taken.push(id);
     const b = bounds([to.outline]), at = { ...l, id, surface: to.id };
     if (isDrawing(at)) return { ...at, center: [tidy((b.x0 + b.x1) / 2), tidy((b.y0 + b.y1) / 2)] } as Layer;
-    if (at.type === 'field') return { ...at, region: null, swaps: [], origin: level ? [at.origin[0], same(at.origin[1])] : at.origin } as Layer;
+    if (at.type === 'field') return { ...evenly(at), region: null, origin: level ? [at.origin[0], same(at.origin[1])] : at.origin } as Layer;
     return { ...at, region: null, strip: at.strip && { ...at.strip, span: null, at: level && !at.strip.upright ? same(at.strip.at) : at.strip.at } } as Layer;
   });
 }

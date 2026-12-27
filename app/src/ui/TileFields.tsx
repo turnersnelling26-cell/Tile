@@ -78,7 +78,7 @@ export function TileFields({ layer: l, about, job, listed, painting, onPattern, 
       onChange({ soldAs: made.id }, [made]);
     }} /></Row>
     {l.soldAs && <p className="hint">Counted by what one {find(l.soldAs).pack.kind} covers. Enter that and its price under Materials.</p>}
-    <details className="singles" open={painting !== null || l.swaps.length > 0}><summary>Single tiles{l.swaps.length ? `: ${l.swaps.length} changed` : ''}</summary>
+    <details className="singles" open={painting !== null || l.swaps.length > 0 || !!l.turns?.length}><summary>Single tiles{l.swaps.length ? `: ${l.swaps.length} changed` : ''}</summary>
       {swappable.length > 1 && painting !== null && <LookRow label="Change to" job={job} value={painting} options={swappable.map(listed)} onChange={onPaint} like={main} onTake={(m, added) => { onChange({}, added); onPaint(m); }} />}
       <button aria-pressed={painting !== null} onClick={() => {
         if (painting !== null) { onPaint(null); return; }
@@ -89,6 +89,7 @@ export function TileFields({ layer: l, about, job, listed, painting, onPattern, 
       }}>Click tiles to change them</button>
       {painting !== null && <p className="hint">Click a tile in the drawing. Click it again to put it back.</p>}
       {l.swaps.length > 0 && <button className="remove" onClick={() => onChange({ swaps: [] })}>Put all back</button>}
+      {!!l.turns?.length && <><p className="hint">{l.turns.length} {l.turns.length === 1 ? 'tile is' : 'tiles are'} turned.</p><button className="remove" onClick={() => onChange({ turns: undefined })}>Turn all back</button></>}
     </details>
   </>;
 }

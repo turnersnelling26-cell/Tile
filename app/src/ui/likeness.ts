@@ -21,7 +21,7 @@ export function sampleOf(job: Job, m: Material): Sample | null {
   const base: Job = { ...newJob(AT, 'Likeness', job.units), surfaces: [s], materials: [...job.materials.filter(x => x.id !== tile.id && x.id !== grout.id), tile, grout], layers: [] };
   try {
     // A joint crossing stands a little off the middle, where the eye goes first.
-    const origin: [number, number] = [wide * 0.86, wide * 0.68], laid = own ? { ...own, id: AT, surface: AT, region: null, trim: null, mortar: null, soldAs: null, swaps: [], edgeJoint: 0 } : cover(base, s, tile, { grout: grout.id, joint: long <= 60 ? 2 : inches(1 / 8), start: 'corner' });
+    const origin: [number, number] = [wide * 0.86, wide * 0.68], laid = own ? { ...own, id: AT, surface: AT, region: null, trim: null, mortar: null, soldAs: null, swaps: [], turns: undefined, edgeJoint: 0 } : cover(base, s, tile, { grout: grout.id, joint: long <= 60 ? 2 : inches(1 / 8), start: 'corner' });
     const [with_, layer] = 'job' in laid ? [laid.job, laid.job.layers[0] as FieldLayer] : [{ ...base, layers: [laid] }, laid];
     const field = { ...layer, origin };
     const at = { x: wide, y: 0, z: 1000 + wide * 0.75 }, away = wide * 1.9;

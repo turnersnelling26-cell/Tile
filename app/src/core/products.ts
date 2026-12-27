@@ -1,7 +1,7 @@
 // Finding real products in the catalog and putting them into a job. A product becomes a material when the drawings count it (tile, grout, mortar,
 // membrane, trim), and a part when it is bought by the piece (drain, corner, pipe seal, tool). Nothing is filled in that its source does not say.
 import { NO_COLOR } from './caps.ts';
-import { lab } from './wear.ts';
+import { groutFor, lab } from './wear.ts';
 import { areaMm2, lengthMm, type CatalogFile, type Item, type Kind, type Product, type Source } from './catalog.ts';
 import { newId, newPack, plainLook, plainMake, plainStone, type Job, type Material, type Part } from './job.ts';
 import { conflict } from './library.ts';
@@ -11,7 +11,7 @@ import { tileable } from './surface.ts';
 import { area } from './geometry.ts';
 import { formatLength, tidy, type Units } from './units.ts';
 import { perWords } from './words.ts';
-import { layingOf, sheetCover } from './sheeted.ts';
+import { layingOf, mateOf, sheetCover } from './sheeted.ts';
 import { steamHit, steamText } from './steam.ts';
 
 /** A price as the user's own list gives it. A pack is the box, bag, pail or roll. */
@@ -23,7 +23,7 @@ export const ownKey = (p: Pick<Product, 'maker' | 'id'>, i: Pick<Item, 'sku' | '
 const inWords = (p: Product): Product => p.kind === 'tile' || p.kind === 'mosaic' ? { ...p, items: p.items.map(i => { const look = tileLookOf(p, i)!; return { ...i, color: look.told ? look.color : null }; }) } : p;
 /** Tiles the user keeps in their library with another color or pattern than the words gave: every size of that color is drawn their way from then on. Jobs keep what they have. */
 export function withLooks(c: Catalog, mine: Material[]): Catalog {
-  const all = new Map<string, Pick<Material, 'color' | 'variation' | 'veins' | 'relief' | 'marks' | 'bumps'>>(), looks = ({ color, variation, veins, relief, marks, bumps }: Pick<Material, 'color' | 'variation' | 'veins' | 'relief' | 'marks' | 'bumps'>) => ({ color, variation, veins, relief, ...marks ? { marks } : {}, ...bumps ? { bumps } : {} });
+  const all = new Map<string, Pick<Material, 'color' | 'variation' | 'veins' | 'relief' | 'marks' | 'bumps' | 'motif'>>(), looks = ({ color, variation, veins, relief, marks, bumps, motif }: Pick<Material, 'color' | 'variation' | 'veins' | 'relief' | 'marks' | 'bumps' | 'motif'>) => ({ color, variation, veins, relief, ...marks ? { marks } : {}, ...bumps ? { bumps } : {}, ...motif ? { motif } : {} });
   for (const m of mine) {
     const p = m.product ? c.products.find(p => p.id === m.product) : undefined, i = p?.items.find(i => m.sku ? i.sku === m.sku : itemName(p, i) === m.name), was = i && lookFromWords(p!, i);
     if (was && JSON.stringify(looks(m)) !== JSON.stringify(looks(was)) && !flat(m)) all.set(colorKey(p!, i!), looks(m));
@@ -233,7 +233,7 @@ export function asMaterial(c: Catalog, p: Product, i: Item, id: string, coverage
   const tile = type === 'tile' || type === 'stone' || type === 'glass', strip = type === 'strip', laying = tile ? layingOf(p, i) : null, cover = laying && !i.pack.area ? sheetCover(p, laying) : null, line = lineFor(p, i, coverage), filled = type === 'grout' && !i.pack.litres ? groutLitres(p, i) : null,
     // A width that is not in the list is only needed to draw the piece: its height stands in for it.
     size = i.size && [lengthMm(i.size[0]), i.size[1] ? lengthMm(i.size[1]) : i.thickness ? lengthMm(i.thickness) : 0] as [number, number];
-  const hex = tile && p.shape === 'hexagon', chips = p.kind === 'mosaic', area = i.pack.area ? areaMm2(i.pack.area) : cover ? cover.area : !tile && !strip && line ? areaMm2(line.least) : null, noThickness = tile && !i.thickness, covers = strip && p.kind === 'tile-trim' && size && size[1] && !/\b(corner|end)\b/i.test(i.name) /* a single piece, not a run */ ? size[1] : 0, kind = i.pack.kind, look = tile ? tileLookOf(p, i) : null, said = tile ? finishSaid(p) : null, edge = tile ? edgeSaid(p) : null;
+  const hex = tile && p.shape === 'hexagon', chips = p.kind === 'mosaic', area = i.pack.area ? areaMm2(i.pack.area) : cover ? cover.area : !tile && !strip && line ? areaMm2(line.least) : null, noThickness = tile && !i.thickness, covers = strip && p.kind === 'tile-trim' && size && size[1] && !/\b(corner|end)\b/i.test(i.name) /* a single piece, not a run */ ? size[1] : 0, kind = i.pack.kind, look = tile ? tileLookOf(laying?.shape === 'star' ? { ...p, name: p.name.replace(/\bstar\b/i, 'tile') } /* its outline, and no relief */ : p, i) : null, said = tile ? finishSaid(p) : null, edge = tile ? edgeSaid(p) : null;
   return {
     id, name: itemName(p, i), maker: p.maker, type, shape: laying ? laying.shape : tile ? hex ? 'hexagon' : 'rectangle' : 'none',
     size: laying ? laying.size : tile || strip ? hex ? [Math.min(...size!), Math.min(...size!)] : size! : [0, 0], thickness: i.thickness ? lengthMm(i.thickness) : tile ? ASSUMED : 0,
@@ -242,7 +242,7 @@ export function asMaterial(c: Catalog, p: Product, i: Item, id: string, coverage
     source: `${sourceLine(c, p, 'sku')}${noThickness ? `. It gives no thickness: ${formatLength(ASSUMED, 'in')} is assumed` : ''}${covers && !i.thickness ? '. It gives no thickness, so how far it stands out is not known' : ''}${filled ? `. One ${i.pack.kind} fills ${filled} litres of joint, worked out from its coverage table` : ''}${[...laying?.said ?? [], ...cover?.said ?? []].map(s => `. ${s}`).join('')}`,
     // A sheet of mosaic is counted by the area of its box: how many sheets that is, is not how many tiles.
     pack: { ...newPack(tile ? kind === 'sheet' ? 'sheet' : kind === 'piece' && i.pack.pieces === 1 && !chips ? 'piece' /* sold singly, as large panels are */ : 'box' : kind === 'piece' && !strip ? 'box' : kind), pieces: (tile && !chips) || strip && kind === 'box' ? i.pack.pieces : null, area: strip ? null : area && tidy(area), litres: type === 'grout' || type === 'sealant' ? i.pack.litres ?? filled : null }, price: listPrice(c, p, i, type),
-    ...look?.marks ? { marks: look.marks } : {}, ...look?.bumps ? { bumps: look.bumps } : {}, ...said?.surface ? { surface: said.surface, finishWords: said.words } : {}, ...edge ? { edge } : {}, ...i.sku ? { sku: i.sku } : {}, product: p.id, ...laying?.laidAs ? { laidAs: laying.laidAs } : {}, ...p.showerFloor ? { showerFloor: p.showerFloor } : {}, ...covers ? { covers } : {}, ...p.joint && (type === 'grout' || type === 'sealant') ? { joints: p.joint.map(s => tidy(lengthMm(s))) as [number, number] } : {}, ...!i.pack.area && line && !tile && !strip ? { packFor: line.how } : {},
+    ...look?.motif ? { motif: look.motif } : {}, ...look?.marks ? { marks: look.marks } : {}, ...look?.bumps ? { bumps: look.bumps } : {}, ...said?.surface ? { surface: said.surface, finishWords: said.words } : {}, ...edge ? { edge } : {}, ...i.sku ? { sku: i.sku } : {}, product: p.id, ...laying?.laidAs ? { laidAs: laying.laidAs } : {}, ...p.showerFloor ? { showerFloor: p.showerFloor } : {}, ...covers ? { covers } : {}, ...p.joint && (type === 'grout' || type === 'sealant') ? { joints: p.joint.map(s => tidy(lengthMm(s))) as [number, number] } : {}, ...!i.pack.area && line && !tile && !strip ? { packFor: line.how } : {},
   };
 }
 
@@ -257,8 +257,16 @@ export function enoughFor(job: Job, p: Product, i: Item, surfaces: string[], cov
   return Math.ceil(+(all * (1 + job.rules.wastePercent / 100) / one).toFixed(6));
 }
 
+/** A star is laid only with a cross, and the other way round. Where they are sold apart, choosing one puts the other into the job too, unless the job has one: in the color of the same series that stands out from it most like a dark grout would. */
+function withMate(job: Job, c: Catalog, p: Product, m: Material): { job: Job; /** The one a layer is made of: always the star. */ id: string } {
+  const mate = mateOf(c.products, p), there = mate && job.materials.findLast(x => x.product === mate.id); if (!mate || there) return { job, id: m.shape === 'cross' && there ? there.id : m.id };
+  const all = mate.items.filter(i => materialType(mate, i)).map(i => asMaterial(c, mate, i, newId(`${mate.maker} ${i.sku ?? mate.name}`, job.materials.map(x => x.id)))), other = groutFor(m.color, 'strong', all.filter(x => x.color !== m.color));
+  return { job: other ? { ...job, materials: [...job.materials, other] } : job, id: m.shape === 'cross' && other ? other.id : m.id };
+}
+
 export type Use = { /** Put it in the place of this material everywhere in the job. */ replace?: string; coverage?: string; /** For parts. */ count?: number; note?: string };
-/** Puts an item into the job. The same one again is not added twice: a part gets the new count. Throws, in words, when it cannot be used that way. */
+/** Puts an item into the job. The same one again is not added twice: a part gets the new count. Throws, in words, when it cannot be used that way.
+ *  For a cross the id is that of the star it lies with, because a layer is made of stars and takes its crosses along. */
 export function useProduct(job: Job, c: Catalog, p: Product, i: Item, use: Use = {}): { job: Job; id: string; part: boolean } {
   const type = materialType(p, i);
   if (use.coverage !== undefined && !coverageChoices(p, i).some(x => x.how === use.coverage)) throw new Error(`${itemName(p, i)} has no coverage to choose for “${use.coverage}”. It has: ${coverageChoices(p, i).map(x => x.how).join('; ') || 'none'}.`);
@@ -276,9 +284,9 @@ export function useProduct(job: Job, c: Catalog, p: Product, i: Item, use: Use =
     return { job: { ...job, materials: job.materials.map(m => m === old ? next : m) }, id: old.id, part: false };
   }
   const had = job.materials.find(m => mine(m) && (use.coverage === undefined || m.packFor === use.coverage));
-  if (had) return { job, id: had.id, part: false };
-  const id = newId(`${p.maker} ${i.sku ?? p.name}`, job.materials.map(m => m.id));
-  return { job: { ...job, materials: [...job.materials, asMaterial(c, p, i, id, use.coverage)] }, id, part: false };
+  if (had) return { ...withMate(job, c, p, had), part: false };
+  const id = newId(`${p.maker} ${i.sku ?? p.name}`, job.materials.map(m => m.id)), made = asMaterial(c, p, i, id, use.coverage);
+  return { ...withMate({ ...job, materials: [...job.materials, made] }, c, p, made), part: false };
 }
 
 /** What the trade calls the size of a tile, when the name of the item ends in it: "Canvas White, 3 x 6" is a 3 x 6, whatever it measures. */

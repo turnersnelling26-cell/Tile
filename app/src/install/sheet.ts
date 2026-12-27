@@ -12,6 +12,7 @@ import { formatLength, type Units } from '../core/units.ts';
 import { escape, fixed, path } from '../make/cutfile.ts';
 import { cutSides, onRound, type SurfaceCuts, type TileCut } from '../make/cutlist.ts';
 import { scaleFrom, usualScales } from '../make/scale.ts';
+import { lightOf, motifFills, motifOn } from '../core/motifs.ts';
 import { roundOf } from '../core/round.ts';
 import { labelPoint, letterOf } from '../make/nest.ts';
 import type { LevelLine } from './levelLine.ts';
@@ -53,9 +54,16 @@ export function hatched(layout: SurfaceLayout): Hatched[] {
 const LINES = ['M0 0L1 1', 'M0 1L1 0', 'M0 .5L1 .5', 'M.5 0L.5 1', 'M0 0L1 1M0 1L1 0', 'M0 .5L1 .5M.5 0L.5 1', 'M.35 .5L.65 .5'];
 /** A hatching that is still clear when printed in black and white. After the seventh they start again, wider apart. */
 const hatch = (name: string, style: number, step: number): string => { const size = fixed(step * (1 + 0.8 * Math.floor((style - 1) / LINES.length))); return `<pattern id="${name}" patternUnits="userSpaceOnUse" width="${size}" height="${size}" viewBox="0 0 1 1"><path d="${LINES[(style - 1) % LINES.length]}" fill="none" stroke="#333" stroke-width="${style % LINES.length ? 0.13 : 0.3}"/></pattern>`; };
-/** The key to them. */
+/** A tile with a pattern on its face as it lies unturned, long side level; with `arrow`, one beside it that points up. Null for tile without a pattern. */
+export function faceSvg(m: Material, arrow = false): string | null {
+  const n = (v: number) => fixed(v), [w, h] = [Math.max(...m.size), Math.min(...m.size)], R = m.size[0] / Math.sqrt(3), whole: Point[] = m.shape === 'hexagon' ? [0, 60, 120, 180, 240, 300].map((a): Point => [R * Math.cos(a * Math.PI / 180), R * Math.sin(a * Math.PI / 180)]) : [[-w / 2, -h / 2], [w / 2, -h / 2], [w / 2, h / 2], [-w / 2, h / 2]];
+  const b = bounds([whole]), fills = motifFills(m, [{ whole, shape: poly(whole), cut: false }]); if (!fills) return null;
+  const k = Math.max((b.x1 - b.x0) / 13, (b.y1 - b.y0) / 11), W = b.x1 - b.x0 + (arrow ? 5 : 1) * k, H = b.y1 - b.y0 + k, x = b.x1 + 2.5 * k;
+  return `<svg xmlns="http://www.w3.org/2000/svg" data-face="" width="${n(W / k)}mm" height="${n(H / k)}mm" viewBox="${n(b.x0 - 0.5 * k)} ${n(-b.y1 - 0.5 * k)} ${n(W)} ${n(H)}"><path fill="${m.motif!.colors[0]}" d="${path(whole)}"/>${fills.map(([c, all]) => `<path fill="${c}" fill-rule="evenodd" d="${all.flatMap(q => [q.outer, ...q.holes]).map(q => path(q)).join('')}"/>`).join('')}<path fill="none" stroke="#333" stroke-width="${n(0.25 * k)}" d="${path(whole)}"/>${arrow ? `<path fill="none" stroke="#000" stroke-width="${n(0.35 * k)}" d="${path([[x, -2 * k], [x, k]], false)}"/><path d="${path([[x, 2.4 * k], [x - k, 0.6 * k], [x + k, 0.6 * k]])}"/>` : ''}</svg>`;
+}
+/** The key to them. A tile with a pattern shows it, and its hatching beside it if it has one. */
 export const hatchKey = (layout: SurfaceLayout, name: string): string => hatched(layout).map(({ material: m, style, whole, cut }) =>
-  `<span class="kind"><svg xmlns="http://www.w3.org/2000/svg" width="9mm" height="5mm" viewBox="0 0 9 5">${style ? `<defs>${hatch(`${name}-key-${style}`, style, 1.6)}</defs>` : ''}<rect x=".2" y=".2" width="8.6" height="4.6" fill="${style ? `url(#${name}-key-${style})` : '#fff'}" stroke="#333" stroke-width=".25"/></svg> ${escape(m.name)}: ${whole} whole${cut ? `, ${cut} cut` : ''}</span>`).join(' ');
+  `<span class="kind">${(face => face && !style ? face : `${face ? `${face} ` : ''}<svg xmlns="http://www.w3.org/2000/svg" width="9mm" height="5mm" viewBox="0 0 9 5">${style ? `<defs>${hatch(`${name}-key-${style}`, style, 1.6)}</defs>` : ''}<rect x=".2" y=".2" width="8.6" height="4.6" fill="${style ? `url(#${name}-key-${style})` : '#fff'}" stroke="#333" stroke-width=".25"/></svg>`)(faceSvg(m))} ${escape(m.name)}: ${whole} whole${cut ? `, ${cut} cut` : ''}</span>`).join(' ');
 
 /** Room beside the drawing for its sizes (mm on paper). */
 const LEFT = 24, BELOW = 25, SPARE = 8;
@@ -126,6 +134,8 @@ export function surfaceSvg(job: Job, surface: Surface, layout: SurfaceLayout, { 
       // Close enough together to show on the smallest tile, as far as print allows.
       if (style) out.push(`<defs>${hatch(name, style, Math.max(0.6 * k, Math.min(1.8 * k, Math.min(...m.size) / 2.5)))}</defs><path data-kind="${m.id}" fill="url(#${name})" fill-rule="evenodd" d="${own.map(p => all(p.shape)).join('')}"/>`);
     }
+    // The pattern on the face of a tile, each color as gray as it is dark, so that the yellow of the cuts and the numbers stay clear.
+    for (const [m, own] of Map.groupBy(pieces, p => p.material)) for (const [color, shapes] of motifFills(m, own) ?? []) { const gray = 0.3 * (1 - lightOf(color) / 100); if (gray > 0.02) out.push(`<path data-motif="${m.id}" fill="#000" fill-opacity="${gray.toFixed(2)}" fill-rule="evenodd" d="${shapes.map(all).join('')}"/>`); }
     if (sheets) out.push(`<path data-sheets="${layer.id}" fill="none" stroke="#1d2224" stroke-width="${n(0.3 * k)}" d="${sheetLines(sheets, room).map(all).join('')}"/>`);
   }
   if (rest.length) out.push(`<path data-tiles="rest" fill="#dfe3e4" fill-rule="evenodd" stroke="#777" stroke-width="${n(0.12 * k)}" d="${rest.map(r => all(r.piece.shape)).join('')}"/>`);
@@ -222,10 +232,12 @@ export function smallNotches({ shape: { outer: r }, tile, kind }: Pick<TileCut, 
 }
 
 /** One cut: the finished piece on its tile, face up, with the length of each side. */
-export function cutSvg({ shape, tile, kind, rounds }: TileCut, units: Units): string {
+export function cutSvg({ shape, tile, kind, rounds, material }: TileCut, units: Units): string {
   const told = new Set(smallNotches({ shape, tile, kind }, units).flatMap(x => x.sides));
   const b = bounds([tile]), k = Math.max(b.x1 / 40, b.y1 / 24), n = (v: number) => fixed(v), r = shape.outer, W = 54, H = 36, out: string[] = [];
   out.push(`<path fill="#eee" stroke="#999" stroke-width="${n(0.2 * k)}" stroke-dasharray="${n(k)} ${n(0.7 * k)}" d="${path(tile)}"/>`, `<path fill="#fdedc4" fill-rule="evenodd" stroke="#000" stroke-width="${n(0.35 * k)}" d="${[r, ...shape.holes].map(x => path(x)).join('')}"/>`);
+  // The pattern on its face, pale: which end is cut off decides which part of it is left.
+  const face = motifOn(material, { whole: tile, shape, cut: true }); if (face) out.push(`<path data-motif="" fill="#00000038" fill-rule="evenodd" d="${face.filter(f => f.color !== material.motif!.colors[0]).flatMap(f => [f.shape.outer, ...f.shape.holes]).map(x => path(x)).join('')}"/>`);
   const turn = signedArea(r) < 0 ? -1 : 1, box = bounds([r]);
   const label = (x: number, y: number, words: string, deg = 0) => out.push(`<text x="${n(x)}" y="${n(-y)}" font-size="${n(2.7 * k)}" text-anchor="middle" dominant-baseline="central"${deg ? ` transform="rotate(${n(deg)} ${n(x)} ${n(-y)})"` : ''}>${escape(words)}</text>`);
   if (kind === 'shaped' || (kind === 'straight' && r.length === 4)) { // two sizes say it all, or the template does

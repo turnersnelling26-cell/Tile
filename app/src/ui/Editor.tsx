@@ -92,6 +92,7 @@ import { MadeAs } from './MadeAs.tsx';
 import { PanelsPart } from './PanelsPart.tsx';
 import { canPrint, printedOn, printNew } from '../core/printed.ts';
 import { movePrint } from '../core/prints.ts';
+import { ComposedPart } from './ComposedPart.tsx';
 import { TileFields } from './TileFields.tsx';
 import { LaidPicture } from './LaidPicture.tsx';
 import { LookRow } from './LookPick.tsx';
@@ -526,6 +527,7 @@ export function Editor({ opened, onClose, onApprove }: { opened: Opened; onClose
           return <details key={l.id} data-part={l.id} className={many ? 'one-of' : undefined} open={!many || l === unfolded || !!trouble} onToggle={e => { if (!many || trouble || e.target !== e.currentTarget) return; const open = e.currentTarget.open; if (open && l !== unfolded) setOpenLayer(l.id); else if (!open && l === unfolded) setOpenLayer(''); }}><summary className={trouble ? 'problem' : undefined}>{l.name}{many && l !== unfolded && !trouble && <small>{layerSays(l, job)}</small>}</summary>
           {trouble && <p className="problem">{trouble}</p>}
           {l.type === 'field' && <div className="look"><button className="picture-of" aria-label="Choose from pictures" title="Choose from pictures" onClick={() => pick(wearing ? null : 'tile', l.id)}><LaidPicture job={job} layer={l} /></button><Wearing job={job} layer={l} picking={field === l ? wearing?.what ?? null : null} onPick={what => pick(what, l.id)} /></div>}
+          {l.type === 'field' && !!job.composed?.length && <ComposedPart job={job} layer={l} onJob={(next, said) => { edit({ layers: next.layers, composed: next.composed }); setMessage(said); }} />}
           {(canPrint(l) || printedOn(job, l.id)) && <MadeAs job={job} layer={l} print={printedOn(job, l.id)} onJob={(next, said) => { setOpenLayer(l.id); edit({ layers: next.layers, materials: next.materials, prints: next.prints, artworks: next.artworks }); setMessage(said); }} />}
           {l.type === 'field' && <PanelsPart layer={l} job={job} onChange={patch => setLayer(l.id, patch)} onJob={(next, said) => { edit({ surfaces: next.surfaces, layers: next.layers, room: next.room }); setMessage(said); }} />}
           {l.type === 'inlay' && <InlayFields fold={fold} open={folds.includes(l.type)} layer={l} laid={layout?.layers.find(x => x.layer === l)} job={job} surface={surface} listed={listed} onChange={(patch: Partial<InlayLayer>) => setLayer(l.id, patch)} onColors={way => recolor(l, way)} onRedraw={() => setRedrawing({ design: l.design, of: l })} />}

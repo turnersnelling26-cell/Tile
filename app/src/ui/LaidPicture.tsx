@@ -21,7 +21,7 @@ export function laidPaths(job: Job, layer: FieldLayer, wide?: number, tall = 2 /
   if (!main) return null;
   const w = wide ?? across(main), h = wide ? w * tall : w * HIGH / WIDE, s = newSurface('picture', '', 'wall', w, h);
   try {
-    const laid = layoutSurface({ ...job, surfaces: [s], layers: [{ ...layer, surface: s.id, region: null, trim: null, origin: [w * 0.04, h * 0.05], edgeJoint: 0, swaps: [] }] }, s.id).layers[0].pieces, by = new Map<string, string[]>();
+    const laid = layoutSurface({ ...job, surfaces: [s], layers: [{ ...layer, surface: s.id, region: null, trim: null, origin: [w * 0.04, h * 0.05], edgeJoint: 0, swaps: [], turns: undefined }] }, s.id).layers[0].pieces, by = new Map<string, string[]>();
     laid.forEach((p, i) => { const fill = toned(p.material.color, TONES[(i * 7 + (i >> 2)) % 4]), d = shapes([p.shape]); if (!by.has(fill)) by.set(fill, []); by.get(fill)!.push(d); });
     return { w, h, paths: [...by].map(([fill, d]) => ({ fill, d: d.join('') })), pieces: laid };
   } catch { return null; }

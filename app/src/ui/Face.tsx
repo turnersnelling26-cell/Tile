@@ -2,11 +2,12 @@
 // screen (`faceWorker.ts`), one at a time, so a picture is first plain and then gets its face.
 import { useEffect, useId, useMemo, useState } from 'react';
 import { isShaped, type FieldLayer, type Material } from '../core/job.ts';
+import { motifFills } from '../core/motifs.ts';
 import { facePart, slabMatrix } from '../core/panels.ts';
-import { CUTS, cutOf, hasFace, litSlab } from '../view/face.ts';
+import { coatOf, CUTS, cutOf, hasFace, litSlab } from '../view/face.ts';
 import type { FaceAnswer, FaceAsk } from './faceWorker.ts';
 import { pieceFacets, shadeOf } from '../view/shaped.ts';
-import { randoms, type Faced } from '../view/slab.ts';
+import { glazeStep, isGlaze, randoms, type Faced } from '../view/slab.ts';
 import type { Piece } from '../core/layout.ts';
 import type { Ring } from '../core/geometry.ts';
 
@@ -83,18 +84,24 @@ export function ReliefShade({ m, pieces, px }: { m: Pick<Material, 'bumps' | 're
   return <>{[...paths].map(([s, d]) => <path key={s} d={d.join('')} fill={s > 0 ? '#fff' : '#000'} opacity={Math.abs(s) * (s > 0 ? 0.75 : 0.6)} stroke="none" fillRule="evenodd" shapeRendering="crispEdges" />)}{edges && <path d={edges} fill="none" stroke="#000" strokeOpacity={0.45} strokeWidth={Math.max(px, m.relief.height * 0.12)} />}</>;
 }
 
+/** The pattern on the face of a tile, over pieces that are filled already. Points with y up, drawn with y down. */
+export function MotifFills({ m, pieces }: { m: Pick<Material, 'shape' | 'motif'>; pieces: Pick<Piece, 'whole' | 'shape' | 'cut' | 'turn'>[] }) {
+  const fills = useMemo(() => motifFills(m, pieces)?.map(([color, all]) => [color, all.map(p => outline([p.outer, ...p.holes])).join('')] as const), [m.shape, m.motif, pieces]);
+  return fills ? <g className="motif" pointerEvents="none" aria-hidden="true">{fills.map(([color, d]) => <path key={color} d={d} fill={color} fillRule="evenodd" stroke="none" />)}</g> : null;
+}
 /** The pieces of one material of a drawing with their faces, laid over the same pieces in plain color. Nothing for a plain tile, or while tiles are too small on screen to show it. */
 export function FacedPieces({ m, pieces, px, draw, layer, detail = 512 }: { m: Material; pieces: Piece[]; /** Of large panels whose veins meet: each then shows its own place on the slab. */ layer?: FieldLayer; /** Millimetres to a pixel of the screen. */ px: number; draw: (pieces: Piece[]) => string; detail?: number }) {
   const small = Math.max(...m.size) / px < 9, face = useFace(small ? null : m, detail), id = useId();
+  if (m.motif) return <MotifFills m={m} pieces={pieces} />;
   if (!face || small) return null;
   if (layer && pieces[0] && facePart(layer, m, pieces[0].whole)) {
     const panels = [...Map.groupBy(pieces, p => p.tile).values()];
     return <g className="faces" pointerEvents="none" aria-hidden="true"><defs>{panels.map(([p], i) => <pattern key={p.tile} id={`${id}-panel-${i}`} patternUnits="userSpaceOnUse" width={face.world} height={face.world} patternTransform={`matrix(${slabMatrix(facePart(layer, m, p.whole)!).map(n => +n.toFixed(6)).join(' ')})`}><image href={face.url} width={face.world} height={face.world} preserveAspectRatio="none" /></pattern>)}</defs>
       {panels.map((own, i) => <path key={own[0].tile} data-panel-face={i} d={draw(own)} fill={`url(#${id}-panel-${i})`} fillRule="evenodd" />)}</g>;
   }
-  const groups = Map.groupBy(pieces, p => { const { cut, turn } = cutOf(m, p.tile, p.whole); return `${cut}-${turn}`; }), turns = [...new Set([...groups.keys()].map(k => +k.split('-')[1]))];
+  const groups = Map.groupBy(pieces, p => { const { cut, turn } = cutOf(m, p.tile, p.whole); return `${cut}-${turn}`; }), turns = [...new Set([...groups.keys()].map(k => +k.split('-')[1]))], glaze = isGlaze(m);
   return <g className="faces" pointerEvents="none" aria-hidden="true"><FaceFills id={id} face={face} turns={turns} />{[...groups].map(([key, own]) => {
-    const d = draw(own), tone = TONES[+key.split('-')[0]] * m.variation / 100;
+    const d = draw(own), tone = glaze ? 0 : TONES[+key.split('-')[0]] * m.variation / 100;
     return <g key={key}><path d={d} fill={`url(#${id}-${key})`} fillRule="evenodd" />{Math.abs(tone) > 0.004 && <path d={d} fill={tone > 0 ? '#fff' : '#000'} opacity={Math.abs(tone)} fillRule="evenodd" />}</g>;
-  })}<ReliefShade m={m} pieces={pieces} px={px} /></g>;
+  })}{glaze && [...Map.groupBy(pieces, p => glazeStep(p.tile))].map(([step, own]) => <path key={`coat ${step}`} d={draw(own)} {...coatOf(m, step)} fillRule="evenodd" />)}<ReliefShade m={m} pieces={pieces} px={px} /></g>;
 }

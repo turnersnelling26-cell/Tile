@@ -49,8 +49,9 @@ function doubts(m: Material, on: Surface[]): { note: string; bad: boolean } {
   return no.length ? { note: `Not for ${no.join(', ')}`, bad: true } : { note: unsaid.length ? `Not stated for ${unsaid.join(', ')}` : '', bad: false };
 }
 
+const patternNote = (l: ReturnType<typeof tileLookOf>) => l?.standIn && (l.motif ? 'The pattern is ours, of the same kind' : 'Its own pattern is not drawn');
 /** A tile whose color is not known is drawn in a middle tone, and has to say so. */
-const colorless = (i: Item, d: { note: string; bad: boolean }, p: Product) => { const more = [!i.color && 'Its color is not known: a stand-in', tileLookOf(p, i)?.standIn && 'Its own pattern is not drawn'].filter(Boolean); return more.length ? { ...d, note: [d.note, ...more].filter(Boolean).join('. ') } : d; };
+const colorless = (i: Item, d: { note: string; bad: boolean }, p: Product) => { const more = [!i.color && 'Its color is not known: a stand-in', patternNote(tileLookOf(p, i))].filter(Boolean); return more.length ? { ...d, note: [d.note, ...more].filter(Boolean).join('. ') } : d; };
 
 export function PickTray({ job, surface, layer, what, onWhat, onTry, onUse }: {
   job: Job; surface: Surface; /** The field tile that is changed, or null where there is none yet. */ layer: FieldLayer | null; what: Picking; onWhat: (what: Picking | null) => void;

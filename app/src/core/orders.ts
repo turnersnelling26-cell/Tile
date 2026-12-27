@@ -94,7 +94,7 @@ export function compare(was: Job, now: Job): { changes: string[]; seen: Set<stri
       if (p.joint !== l.joint) facet(s, `joints: ${len(p.joint)} → ${len(l.joint)}`);
       if (p.type === 'field' && l.type === 'field') {
         const how = (f: typeof l) => `${patternWords(f.pattern)}${f.rotationDeg ? `, turned ${+f.rotationDeg.toFixed(1)}°` : ''}`; if (how(p) !== how(l)) facet(s, `pattern: ${how(p)} → ${how(l)}`); else if (!same(p.pattern, l.pattern)) facet(s, 'details of the pattern changed');
-        if (!same([p.mix, p.swaps], [l.mix, l.swaps])) facet(s, 'the tile mixed in changed'); if (!same(p.origin, l.origin) && how(p) === how(l) && p.material === l.material) facet(s, 'the tile starts in another place'); if (!same(p.region, l.region)) facet(s, 'the tile covers another area');
+        if (!same([p.mix, p.swaps], [l.mix, l.swaps])) facet(s, 'the tile mixed in changed'); if (!same(p.turns ?? [], l.turns ?? [])) facet(s, 'tiles are turned another way'); if (!same(p.kept?.omit ?? [], l.kept?.omit ?? [])) facet(s, 'other tiles are left out along its edge'); if (!same(p.origin, l.origin) && how(p) === how(l) && p.material === l.material) facet(s, 'the tile starts in another place'); if (!same(p.region, l.region)) facet(s, 'the tile covers another area');
       } else if (l.type === 'border' && p.type === 'border' && p.width !== l.width) facet(s, `border: ${len(p.width)} → ${len(l.width)} wide`);
     }
     turn(s, 'waterproofing', j => [j.surfaces.find(x => x.id === s.id)!.waterproofing]);

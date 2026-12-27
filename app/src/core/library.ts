@@ -83,7 +83,7 @@ export function editMaterial(m: Material, patch: Partial<Material>): Material {
   else if (patch.finish !== undefined && patch.finish !== m.finish && patch.surface === undefined) delete next.surface;
   if (next.finishWords && 'surface' in patch && patch.surface !== m.surface && patch.finishWords === undefined) delete next.finishWords;
   if (!isTile(next)) { delete next.surface; delete next.edge; delete next.finishWords; }
-  for (const k of ['marks', 'bumps', 'surface', 'edge', 'finishWords'] as const) if (!next[k]) delete next[k];
+  for (const k of ['marks', 'bumps', 'motif', 'surface', 'edge', 'finishWords'] as const) if (!next[k]) delete next[k];
   const changed = FACTS.some(k => JSON.stringify(m[k]) !== JSON.stringify(next[k]));
   if ((changed && patch.verified === undefined) || !hasSource(next)) next.verified = false;
   return next;

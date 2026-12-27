@@ -1,6 +1,7 @@
 // The look of stone and of hand-made faces: a seamless slab of color and relief worked out from a material's own settings,
 // which every tile is then cut from at a place of its own. Made from random noise, never from a maker's pictures.
 // Everything is in millimetres, so a finer slab shows the same veins, only sharper. Needs no browser and no 3D code.
+import { surfaceOf } from '../core/finishes.ts';
 import { isShaped, type Material } from '../core/job.ts';
 import { hash, veinRun } from '../core/veins.ts';
 
@@ -85,6 +86,30 @@ export function partOf(m: Material, layer: string, { tile, whole }: { tile: stri
 export const SHADES = 16;
 /** How much lighter or darker than its material a piece is, from -1 to 1. */
 export const toneOf = (layer: string, tile: string): number => hash(`${layer}:${tile}`) % SHADES / (SHADES - 1) * 2 - 1;
+
+/** What decides how pieces of a glaze differ. */
+export type Glazed = Pick<Material, 'color' | 'finish' | 'type' | 'surface' | 'variation'>;
+/** Whether pieces of it differ as glaze does, thick on one and thin on the next. Even factory glaze (V1, V2) does not. */
+export const isGlaze = (m: Glazed): boolean => { const s = surfaceOf(m); return s === 'handmade' || s === 'glazed' && m.variation > 5; };
+/** The tones a glaze comes in, from pooled (-1) to thin: most pieces lie near the middle and a few are much darker, as in a box of it. They add up to nothing, so a wall keeps its color. */
+const BOX = [-1, -0.69, -0.5, -0.35, -0.22, -0.11, -0.02, 0.06, 0.13, 0.2, 0.27, 0.34, 0.4, 0.46, 0.5, 0.53];
+/** Which tone a piece has, by its name alone, so that drawing, pictures and 3D agree on which one is dark. Counted on along rows and columns by steps that never come out even, with chance on
+ *  top: chance alone lays tiles of one tone side by side, where a setter would swap one, and the steps alone would show as a pattern. */
+export function glazeStep(tile: string): number {
+  const [r = 0, c = 0] = (tile.match(/-?\d+/g) ?? []).slice(0, 2).map(Number), at = r * 0.5698402910 + c * 0.7548776662 + hash(tile) % 1009 / 1009 * 0.3;
+  return Math.floor((at - Math.floor(at)) * SHADES);
+}
+/** The color of a piece of glaze as a share of its material's, for red, green and blue as a screen counts them. `variation` is how much darker the darkest is, in percent. Thick glaze is
+ *  stronger in color, thin glaze paler and a little warmer; a trace of warm and cool has nothing to do with either. What is nearly white can hardly get lighter, so it hardly gets darker. */
+export function castOf(m: Glazed, step: number): [number, number, number] {
+  const own = [1, 3, 5].map(i => parseInt(m.color.slice(i, i + 2), 16) / 255), top = Math.max(...own, 0.01), v = Math.min(m.variation / 100, Math.max(0.03, (0.965 - top) / top / BOX[SHADES - 1])), t = BOX[step], mean = (own[0] + own[1] + own[2]) / 3 + 0.02;
+  const warm = v * Math.min(1, 3 * (1.02 - top)) /* on white a trace of blue already shows */ * (0.07 * t + 0.11 * ((step * 7 + 3) % SHADES / 7.5 - 1));
+  return own.map((c, i) => Math.max(0, (1 + v * t) * ((c + 0.02) / mean) ** (-0.7 * v * t) * (1 + warm * (1 - i)))) as [number, number, number];
+}
+/** The color itself of a piece in this tone. */
+export const castHex = (m: Glazed, step: number): string => { const cast = castOf(m, step); return `#${[1, 3, 5].map((at, i) => Math.round(Math.min(255, parseInt(m.color.slice(at, at + 2), 16) * cast[i])).toString(16).padStart(2, '0')).join('')}`; };
+/** The same as amounts of light, for 3D. */
+export const lightCast = (m: Glazed, tile: string): [number, number, number] => castOf(m, glazeStep(tile)).map(v => v ** 2.2) as [number, number, number];
 /** Adds other markings than veins to `part`: how far each pixel is on its way to the marking color. */
 function mark(part: Float32Array, m: Faced, px: number, world: number, random: () => number): void {
   const { amount, spacing } = m.veins, step = world / px, n = world / spacing, a = amount / 100, put = (i: number, v: number) => { part[i] += (1 - part[i]) * a * Math.min(1, Math.max(0, v)); };
@@ -229,12 +254,16 @@ function colors(m: Faced, px: number, random: () => number): Slab['color'] {
   // Large enough that one tile never shows the pattern repeating.
   const world = Math.max(500, 5 * spacing, 1.5 * Math.hypot(...m.size)), n = world / (m.marks === 'chips' || m.marks === 'cloth' || m.marks === 'wood' ? 90 : m.marks === 'layers' ? Math.max(40, spacing) : spacing);
   const part = new Float32Array(px * px); // how far each pixel is from `color` to the marking color
-  if (clouds && (m.marks || !amount)) {
+  // Glaze pools: broad soft clouds, as much lighter as darker than its color, so that the average stays what it is. Fine grain in them would look like dirt.
+  const pools = !!clouds && !amount && !m.marks && m.finish === 'gloss';
+  if (pools) ([[0.55, 0.5, 1], [1.2, 1.3, 0.3], [2.9, 2.7, 0.05]]).forEach(([x, y, s]) => addNoise(part, px, random, count(n * x), count(n * y), s));
+  if (pools) for (let i = 0; i < part.length; i++) part[i] = clouds / 100 * Math.min(1, Math.max(0, 0.5 + 0.75 * part[i]));
+  else if (clouds && (m.marks || !amount)) {
     [1, 2, 4, 8, 16].forEach((k, i) => addNoise(part, px, random, count(n * 0.5 * k), count(n * 0.8 * k), 0.6 ** i));
     for (let i = 0; i < part.length; i++) part[i] = clouds / 100 * Math.min(1, Math.max(0, 0.4 + 0.7 * part[i]));
   }
   if (amount && m.marks) mark(part, m, px, world, random); else if (amount) veined(part, m, px, world, random);
-  const base = lightOf(m.color), vein = lightOf(m.veins.color), mix = (p: number) => base.map((v, i) => v + (vein[i] - v) * p), data = new Uint8Array(px * px * 4);
+  const base = lightOf(m.color), vein = lightOf(m.veins.color), middle = pools ? part.reduce((t, v) => t + v, 0) / part.length : 0, mix = (p: number) => base.map((v, i) => Math.min(1, Math.max(0, v + (vein[i] - v) * (p - middle)))), data = new Uint8Array(px * px * 4);
   // Turned into sRGB through a table: one step of it is far finer than 8 bits can hold.
   const table = Array.from({ length: 4097 }, (_, i) => mix(i / 4096).map(srgb));
   // Healed marble is seldom of one color: iron has browned its veins in some places, and the stone round them is a trace creamier there.

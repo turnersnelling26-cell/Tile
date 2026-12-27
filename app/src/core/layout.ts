@@ -18,6 +18,7 @@ import { lineOf, meetings, reachOf } from './sides.ts';
 import { findSurface, movementArea, tileable } from './surface.ts';
 import { openStrips } from './through.ts';
 import { faceArea } from './tileShape.ts';
+import { tileOutline } from './outline.ts';
 import { formatLength, MM_PER_IN } from './units.ts';
 
 export type Piece = {
@@ -28,6 +29,8 @@ export type Piece = {
   whole: Ring;
   shape: Poly;
   area: number;
+  /** Field tile only: how far it is turned from the way the pattern lays it (degrees, counterclockwise), for a tile with a pattern on its face. Left out for 0. */
+  turn?: number;
   /** Changed to fit the area. For inlay, changed after the shop rules, so it has to be checked for narrow parts again. */
   cut: boolean;
   /** Inlay only: the shop rules could not make it as wide as the shop's limit. */
@@ -114,19 +117,20 @@ export function cutToArea(layer: FieldLayer, material: Material, room: Poly[], c
   // Rows of small tile between large ones are counted as if all were small; in the other patterns there is about one of each kind for each main tile.
   const estimate = (local.x1 - local.x0) * (local.y1 - local.y0) / (rows ? Math.min(...[material.size, ...others].map(cell)) : shaped ? faceArea(material, layer.joint) : cell(material.size)) * (rows || shaped ? 1 : 1 + others.length);
   if (estimate > MAX_TILES) throw new Error(`This layout needs about ${Math.round(estimate)} tiles, more than the ${MAX_TILES} the app can draw. Check the tile size.`);
-  const { tiles, note, about } = patternTiles(layer.pattern, material.size, layer.joint, local, others, job && (n => formatLength(n, job.units)), material.point), materialOf = job ? chooser(layer, find) : () => material;
+  const { tiles, note, about } = patternTiles(layer.pattern, material.size, layer.joint, local, others, job && (n => formatLength(n, job.units)), material.point), materialOf = job ? chooser(layer, find) : () => material, turned = new Map(layer.turns?.map(t => [t.tile, t.turn])), omit = layer.kept && new Set(layer.kept.omit);
   const edges = rings.flatMap(r => r.map((p, i) => [p, r[(i + 1) % r.length]] as [Point, Point]));
   const pieces: Piece[] = [];
   for (const t of tiles) {
+    if (omit?.has(t.key)) continue;
     const whole = (cells ? t.cell : t.ring).map(([x, y]) => rotate([x + layer.origin[0], y + layer.origin[1]], layer.rotationDeg, layer.origin));
-    const full = ringArea(whole);
+    const full = ringArea(whole), turn = turned.get(t.key), more = turn ? { turn } : {};
     if (clearOfEdges(bounds([whole]), edges)) {
-      if (contains(rings, whole[0])) pieces.push({ tile: t.key, material: materialOf(t), whole, shape: poly(whole), area: full, cut: false });
+      if (contains(rings, whole[0])) pieces.push({ tile: t.key, material: materialOf(t), whole, shape: poly(whole), area: full, cut: false, ...more });
       continue;
     }
     for (const shape of intersect([poly(whole)], room)) {
       const a = area([shape]);
-      if (cells ? a > NOTHING : a > CHIP && !onlyStrip(shape, a)) pieces.push({ tile: t.key, material: materialOf(t), whole, shape, area: a, cut: full - a > CHIP });
+      if (cells ? a > NOTHING : a > CHIP && !onlyStrip(shape, a)) pieces.push({ tile: t.key, material: materialOf(t), whole, shape, area: a, cut: full - a > CHIP, ...more });
     }
   }
   return { pieces, note, ...about ? { about } : {} };
@@ -250,10 +254,19 @@ function cutBorder(job: Job, layer: BorderLayer, room: Poly[], plan: BorderPlan)
   return { pieces, fixes, note, plan };
 }
 
-/** The area each layer's pieces may cover, from the first layer to the last. Later layers win; earlier ones stop a joint away. */
-export function layerAreas(job: Job, surfaceId: string, plans = plansOf(job, surfaceId)): Map<Layer, { room: Poly[]; grouted: Poly[] }> {
+/** Where a layer of which only some tiles are laid really is: inside the outer edges of its tiles. Kept by all that it depends on, as it is asked for often. */
+const keptIn = new Map<string, Poly[]>();
+export function keptArea(job: Job, layer: FieldLayer, room: Poly[]): Poly[] {
+  const m = job.materials.find(x => x.id === layer.material)!, key = JSON.stringify([layer.kept!.omit, layer.origin, layer.rotationDeg, layer.pattern, layer.joint, cutFrom(layer).map(id => { const { size, shape, point } = job.materials.find(x => x.id === id)!; return [size, shape, point]; }), room]);
+  let own = keptIn.get(key); if (own) return own;
+  own = tileOutline([...new Map(cutToArea(layer, m, room, true, job).pieces.map(p => [p.tile, p.whole])).values()], layer.joint);
+  if (keptIn.size > 40) keptIn.delete(keptIn.keys().next().value!); keptIn.set(key, own); return own;
+}
+
+/** The area each layer's pieces may cover, from the first layer to the last. Later layers win; earlier ones stop a joint away. `lay`: where the pattern is cut, for a layer that ends along its tiles. */
+export function layerAreas(job: Job, surfaceId: string, plans = plansOf(job, surfaceId)): Map<Layer, { room: Poly[]; grouted: Poly[]; lay?: Poly[] }> {
   const surface = findSurface(job, surfaceId), met = meetings(job), gaps = movementArea(surface), above: Poly[][] = [];
-  const result = new Map<Layer, { room: Poly[]; grouted: Poly[] }>();
+  const result = new Map<Layer, { room: Poly[]; grouted: Poly[]; lay?: Poly[] }>();
   for (const layer of job.layers.filter(l => l.surface === surfaceId).reverse()) {
     const base = reachOf(job, layer, met);
     let room = isDrawing(layer) ? inlayRoom(base, layer) : layer.type === 'border' ? borderRoom(base, layer, plans.get(layer)!) : offset(base, -layer.edgeJoint);
@@ -261,6 +274,7 @@ export function layerAreas(job: Job, surfaceId: string, plans = plansOf(job, sur
     room = subtract(room, gaps); // a movement joint goes through everything, and is not grout
     let grouted = room;
     for (const other of above) { room = subtract(room, offset(other, layer.joint)); grouted = subtract(grouted, other); }
+    if (layer.type === 'field' && layer.kept) { const lay = room, own = keptArea(job, layer, room); room = intersect(room, own); grouted = intersect(grouted, own); above.push(room); result.set(layer, { room, grouted, lay }); continue; }
     above.push(room);
     result.set(layer, { room, grouted });
   }
@@ -279,10 +293,10 @@ const plansOf = (job: Job, surfaceId: string): Map<Layer, BorderPlan> =>
 export const layoutSurface = (job: Job, surfaceId: string): SurfaceLayout => laidOnce(job, surfaceId, () => layAnew(job, surfaceId));
 export function layAnew(job: Job, surfaceId: string): SurfaceLayout {
   const plans = plansOf(job, surfaceId);
-  const layers = [...layerAreas(job, surfaceId, plans)].map(([layer, { room, grouted }]): LayerPieces => {
+  const layers = [...layerAreas(job, surfaceId, plans)].map(([layer, { room, grouted, lay }]): LayerPieces => {
     const find = (id: string) => job.materials.find(m => m.id === id)!;
     const depth = Math.max(...cutFrom(layer).map(id => find(id).thickness));
-    return { layer, depth, room, grouted, ...layer.type === 'inlay' ? trimInlay(job, layer, room) : layer.type === 'mosaic' ? layChips(job, layer, room) : layer.type === 'border' ? cutBorder(job, layer, room, plans.get(layer)!) : layField(job, layer, room) };
+    return { layer, depth, room, grouted, ...layer.type === 'inlay' ? trimInlay(job, layer, room) : layer.type === 'mosaic' ? layChips(job, layer, room) : layer.type === 'border' ? cutBorder(job, layer, room, plans.get(layer)!) : layField(job, layer, lay ?? room) };
   });
   return {
     layers, net: area(tileable(findSurface(job, surfaceId))),

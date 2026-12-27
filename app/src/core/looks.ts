@@ -4,6 +4,7 @@
 import { lengthMm, type Item, type Product } from './catalog.ts';
 import { finishSaid, SURFACES } from './finishes.ts';
 import type { Material } from './job.ts';
+import { averageOf, kindFor, kindNamed, motifColors, MOTIFS } from './motifs.ts';
 import { TILE_COLORS } from './tileColors.ts';
 import { lab } from './wear.ts';
 
@@ -12,10 +13,10 @@ export const TILE_KINDS = {
   terrazzo: 'Terrazzo chips', speckled: 'Fine speckles', brick: 'Brick', handmade: 'Hand-made glaze', pebble: 'Smooth pebble', metal: 'Metal', glass: 'Glass', plain: 'Plain color',
 } as const;
 export type TileKind = keyof typeof TILE_KINDS;
-type Face = Pick<Material, 'veins' | 'relief' | 'marks' | 'bumps'>;
+type Face = Pick<Material, 'veins' | 'relief' | 'marks' | 'bumps' | 'motif'>;
 export type TileLook = Face & {
   kind: TileKind; color: string; variation: number;
-  /** It is sold with a pattern of its own that is not drawn. */ standIn: boolean;
+  /** It is sold with a pattern of its own, which is not what is drawn: one of ours of the same kind (`motif`), or none. */ standIn: boolean;
   /** Whether its name says a color. When not, `color` is a middle tone that stands for "not known". */ told: boolean;
   /** Which words led to what, to show beside it. */ from: { words: string; gave: string }[];
 };
@@ -95,6 +96,18 @@ const UNTOLD: Partial<Record<TileKind, string>> = { marble: '#dcdad5', wood: '#a
 /** Light to dark from tile to tile, in percent, for the four grades a maker states. How much each grade means in numbers is our own judgment: the grades are words. */
 const GRADES: Record<string, number> = { 1: 1.5, 2: 4, 3: 8, 4: 14 };
 
+/** The same for glaze of high variation and for hand-made glaze, whose tiles differ far more to the eye: how much darker the darkest of a box is than its color, in percent. Our own judgment, as
+ *  is that of zellige, the most uneven of all; `none` where the page states no grade. */
+const GLAZES: Record<string, number> = { 1: 1.5, 2: 5, 3: 14, 4: 21, none: 10, zellige: 16 }, MOST_UNEVEN = 30;
+/** How a glaze varies: from tile to tile by its grade, and more where the picture it was read from shows light and dark (`spread`, L*); and within a tile, where it pools (`veins`, `view/slab.ts`).
+ *  Low variation stated by its maker stays low. */
+export function glazeOf(color: string, grade: string, spread: number): { variation: number; clouds: number; pool: string } {
+  const [l] = lab(color), base = GLAZES[grade], shown = spread < MIXED ? 100 * spread / 2 / (l + 8) : 0, variation = Math.round(grade === '1' ? base : Math.min(MOST_UNEVEN, Math.max(base, 0.6 * base + 0.8 * shown)));
+  // Dark glaze is drawn from its thin places and light glaze from its thick ones: either way there is room to go.
+  const deep = Math.min(grade === '1' ? 9 : 9 + variation * 0.7, l < 30 ? 4 + l * 0.5 : l - 8) * (l > 80 ? Math.max(0.35, 1 - (l - 80) / 18) /* white shows every shade */ : 1);
+  return { variation: grade === '1' ? base : variation, clouds: 60, pool: l < 30 ? shift(color, deep, 1.1, 1) : shift(color, -deep, 1 + deep / 70) };
+}
+
 /** Marbles that everyone in the trade knows by how they are veined. How strong and how far apart is our own judgment. */
 const DRIFTING = /carrara|bardiglio|venatino/i, BOLD = /cala?catt?a|statuar/i;
 /** Veined stone differs from piece to piece by its veins far more than by its ground, so little of its grade goes to the shade. Our own judgment. */
@@ -150,7 +163,7 @@ const MIXED = 35;
 /** Swatches print black as no light at all (L* 0); the blackest glaze still gives back about this much. Our own judgment. */
 const DARKEST = 9;
 /** The average color of its maker's picture (tileColors.ts), where one was read. It goes before the name: “Galaxy” is a blue and “Reef” a mossy green. */
-export function photographed(key: string): { color: string; mixed: boolean } | null { const at = key.lastIndexOf('/'), c = TILE_COLORS[key.slice(0, at)]?.[key.slice(at + 1)]?.split(','); return c ? { color: lab(c[0])[0] < DARKEST ? shift(c[0], DARKEST - lab(c[0])[0]) : c[0], mixed: +c[1] >= MIXED } : null; }
+export function photographed(key: string): { color: string; mixed: boolean; spread: number } | null { const at = key.lastIndexOf('/'), c = TILE_COLORS[key.slice(0, at)]?.[key.slice(at + 1)]?.split(','); return c ? { color: lab(c[0])[0] < DARKEST ? shift(c[0], DARKEST - lab(c[0])[0]) : c[0], mixed: +c[1] >= MIXED, spread: +c[1] } : null; }
 /** How a tile is drawn: as the user set it, or else from its words. Null for anything that is not a tile. */
 export function tileLookOf(p: Product, i: Item): TileLook | null {
   const words = lookFromWords(p, i), own = words && corrected.get(colorKey(p, i));
@@ -168,20 +181,35 @@ export function lookFromWords(p: Product, i: Item): TileLook | null {
     metal = kind === 'marble' && heard && METALS.test(heard.words) ? heard : null, said = metal ? null : heard, seen = photographed(colorKey(p, i)), photo = seen && !(seen.mixed && said && kind !== 'marble') ? seen.color : null, split = p.body === 'stone' && p.kind === 'tile' && LEDGER.test(design), color = photo ?? (split && said ? shift(said.color, 0, QUIET) : said?.color ?? UNTOLD[kind] ?? '#c9c5bc'), second = metal?.color ?? (['marble', 'slate', 'terrazzo', 'speckled', 'handmade'].includes(kind) ? said?.second ?? null : null);
   if (metal) from.push({ words: metal.words, gave: 'the color of its veins' });
   from.push(photo ? { words: 'the picture on its maker’s page', gave: 'its color, as one average' } : said ? { words: said.words, gave: leads ? 'its color, led by the main color on its page' : 'its color' } : { words: `“${called}”`, gave: 'no color: a middle tone stands in until you set it' });
-  const grade = /V([1-4])/.exec(p.facts.find(f => f.label === 'Shade variation')?.value ?? '')?.[1], variation = grade ? GRADES[grade] * (kind === 'marble' ? GROUND_SHARE : 1) : kind === 'plain' || kind === 'glass' ? 2 : 5;
-  if (grade) from.push({ words: p.facts.find(f => f.label === 'Shade variation')!.value, gave: `${Math.round(variation * 10) / 10}% lighter or darker from piece to piece${kind === 'marble' ? ', and other veins on each' : ''}` });
+  const grade = /V([1-4])/.exec(p.facts.find(f => f.label === 'Shade variation')?.value ?? '')?.[1], shine = finishSaid(p), uneven = p.face === 'gloss' && p.body !== 'stone' && (kind === 'handmade' || kind === 'plain' && +(grade ?? 0) > 2 && (shine.surface === 'glazed' || shine.surface === 'handmade')) ? glazeOf(color, grade ?? (/zellige/.test(text) ? 'zellige' : 'none'), seen?.spread ?? 0) : null, variation = uneven ? uneven.variation : grade ? GRADES[grade] * (kind === 'marble' ? GROUND_SHARE : 1) : kind === 'plain' || kind === 'glass' ? 2 : 5;
+  if (grade) from.push({ words: p.facts.find(f => f.label === 'Shade variation')!.value, gave: `${uneven ? 'up to ' : ''}${Math.round(variation * 10) / 10}% lighter or darker from piece to piece${kind === 'marble' ? ', and other veins on each' : ''}` });
   const finish = p.face || 'matte', long = i.size ? Math.max(...i.size.map(s => s ? lengthMm(s) : 0)) || 300 : 300;
   const face = faceOf(kind, color, second, finish, p.kind === 'mosaic' ? Math.min(long, 100) : long, grade ? GRADES[grade] : 5, called), bump = p.kind === 'tile' ? RELIEFS.find(([r]) => r.test(design)) : undefined;
   if (bump) { from.push({ words: bump[0].exec(design)![0], gave: BUMP_WORDS[bump[1]] }); Object.assign(face, { bumps: bump[1], relief: { height: bump[2], spacing: bump[3] } }); }
   // The stones of a panel differ from each other (`view/shaped.ts`); patches or veins that run on over them would look painted.
   if (split) { delete face.marks; face.veins = { ...face.veins, amount: 0, clouds: 26, spacing: 55 }; }
-  const shine = finishSaid(p);
+  if (uneven) { face.veins = { ...face.veins, clouds: uneven.clouds, spacing: Math.max(24, face.veins.spacing), color: second ?? uneven.pool }; if (!grade || uneven.variation > GLAZES[grade]) from.push({ words: seen && uneven.variation > GLAZES[grade ?? 'none'] && seen.spread < MIXED && !/zellige/.test(text) ? 'light and dark in the picture on its maker’s page' : TILE_KINDS[kind].toLowerCase(), gave: `up to ${uneven.variation}% lighter or darker from piece to piece` }); }
   if (shine.surface) from.push({ words: shine.words, gave: `the surface “${SURFACES[shine.surface].name.toLowerCase()}”` });
   else if (shine.unread) from.push({ words: shine.unread, gave: `no one finish the app knows: drawn ${finish === 'gloss' ? 'glossy' : finish}, and to be compared with a sample` });
-  const pattern = PATTERNED.exec(`${p.name} ${called}`)?.[0] ?? PRINTED.exec(design)?.[0]; if (pattern) from.push({ words: pattern.toLowerCase(), gave: 'a pattern of its maker’s own, which is not drawn: this is a stand-in without it' });
-  return { kind, color, standIn: !!pattern, told: !!(photo ?? said), variation, from, ...face };
+  const pattern = PATTERNED.exec(`${p.name} ${called}`)?.[0] ?? PRINTED.exec(design)?.[0] ?? (p.kind === 'tile' && seen && seen.spread >= TWO_COLORS ? FIGURED.exec(called)?.[0] : undefined), motif = pattern ? ownMotif(p, i, pattern, kind, seen, main) : null;
+  if (!motif) { if (pattern) from.push({ words: pattern.toLowerCase(), gave: 'a pattern of its maker’s own, which is not drawn: this is a stand-in without it' }); return { kind, color, standIn: !!pattern, told: !!(photo ?? said), variation, from, ...face }; }
+  // Its face is that of the ground: markings of stone under a printed pattern would only cloud it.
+  const plain = faceOf('plain', motif.colors[0], null, finish === 'textured' ? 'matte' : finish, long, 5), average = averageOf(motif, { shape: p.shape === 'hexagon' ? 'hexagon' : 'rectangle', size: sizeOf(i) });
+  return { kind, color: average, standIn: true, told: !!(seen ?? said), variation, from: [...from.filter(f => !/its color|no color/.test(f.gave)), { words: motif.from, gave: motif.gave }, { words: motif.words, gave: `${motif.named ? '' : 'a kind its name does not say. '}In place of a pattern of its maker’s own: our own drawing, ${MOTIFS[motif.kind].name}, not its maker’s` }], ...plain, motif: { kind: motif.kind, colors: motif.colors } };
 }
-/** Names of printed or molded patterns that are the maker's own. They are not imitated: the tile is drawn without. */
+const sizeOf = (i: Item): [number, number] => { const [a, b] = i.size ?? [null, null], w = a ? lengthMm(a) : 200, h = b ? lengthMm(b) : w; return [w, h]; };
+/** A picture whose light and dark lie this far apart (L*) shows more than one color. Our own judgment. */
+const TWO_COLORS = 25, FIGURED = /\b(?:petal|weave|frame|convex)\b/i;
+/** A motif of ours for a tile with a pattern: of the kind its words name, else one that patterned cement tile is known for, always the same for the same name. Null where we have none that would be fair:
+ *  loose shapes, marble and slate, whose words name veins or cuts, and names of things we do not draw. */
+function ownMotif(p: Product, i: Item, pattern: string, kind: TileKind, seen: ReturnType<typeof photographed>, main: string | undefined) {
+  if (p.kind !== 'tile' || p.shape === 'other' || !i.size || p.body === 'stone' || p.body === 'glass' || kind === 'slate' || /cobblestone/i.test(pattern) || kind === 'marble' && (seen?.spread ?? 0) < TWO_COLORS && /arabesque|deco/i.test(pattern)) return null;
+  const called = i.name.split(',')[0], text = `${p.name.split(',').slice(1).join(' ')} ${called}`, named = kindNamed(text), chosen = named?.kind ?? kindFor(called.replace(/^(?:cool|warm|matte)\s/i, '')), shape = p.shape === 'hexagon' ? 'hexagon' as const : 'rectangle' as const;
+  // The colors in its name. One that is sold plain in the same series has that color.
+  const series = `${p.maker}/${p.name.split(',')[0]}/`.toLowerCase(), hues = (t: string) => t.toLowerCase().replace(/\b(?:cool|warm|blend|matte|sun|petal|leaf|clover|lily)\b/g, ' ').split(/[^a-z]+/).filter(w => w && COLORS[w] && !(named && named.words.includes(w))), byName = hues(called), words = byName.length ? byName : hues(main ?? ''), said = [...new Set(words)].map(w => { const x = photographed(series + w); return x && x.spread < 15 ? x.color : COLORS[w]; });
+  return { kind: chosen, named: !!named, words: (named?.words ?? pattern).toLowerCase(), from: words.length ? words.join(' and ') : 'the picture on its maker’s page', ...((x: ReturnType<typeof motifColors>) => byName.length || !words.length ? x : { ...x, gave: x.gave.replace('its name says', 'is the main color on its page') })(motifColors(chosen, { shape, size: sizeOf(i) }, said, seen, p.face === 'textured' || /ripple/i.test(pattern), ['white', 'bianco'].map(w => photographed(series + w)).find(x => x && x.spread < 15)?.color)) };
+}
+/** Names of printed or molded patterns that are the maker's own. They are not imitated: the tile gets a pattern of ours of the same kind (motifs.ts), or is drawn without. */
 const PATTERNED = /\b(?:deco|encaustic|cube (?:negative|positive)|multiplex|sun (?:green|marsala)|honeycomb|plot|run ?up|target|asanoha|quilt|circolo|figura|fiore|petalo|rombo|piazza|sole|prism|arabesque|geometric|kaleidoscope|lattice|trellis|pinwheel|cobblestone|half moon|abstract|botanical|argyle|lumia leaf)\b/i;
 /** The same, but only where the maker's word for the design says so: “Monarch” or “Lily” can also be a color. */
 const PRINTED = /\b(?:birdseye|double diamond|kaleido|parisi?an|plaid|starlit|stella|peak|clover|lily|monarch|chalet|croix|fleur-de-lis|fresco|aziza|crescent|triangle(?= matte| glossy)|ripple mix)\b/;

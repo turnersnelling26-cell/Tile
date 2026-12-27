@@ -1,14 +1,15 @@
 // Calls the app's MCP tools from a terminal, the way an LLM's program does. For trying the tools, and for headline runs in a session without MCP.
 //   node tools/mcp-try.ts                       lists the tools
 //   node tools/mcp-try.ts steps.json [folder]   runs [["tool", {arguments}], ...] in order; pictures go into the folder
-// A step without "job" gets the job made or named last, and "@1" stands for the first material a set_material added, "@2" for the second. TILE_JOBS and TILE_PORT keep a trial away from the real jobs.
+// A step without "job" gets the job made or named last, and "@1" stands for the first material a set_material added, "@2" for the second. TILE_JOBS and TILE_PORT keep a trial away from the real jobs; without TILE_JOBS steps run only with --real.
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Client } from '@modelcontextprotocol/client';
 import { StdioClientTransport } from '@modelcontextprotocol/client/stdio';
 
-const [file, folder = '.'] = process.argv.slice(2), client = new Client({ name: 'mcp-try', version: '1' });
+const [file, folder = '.'] = process.argv.slice(2).filter(x => x !== '--real'), client = new Client({ name: 'mcp-try', version: '1' });
+if (file && !process.env.TILE_JOBS && !process.argv.includes('--real')) { console.error('This would write into the real jobs. Set TILE_JOBS (and TILE_PORT) in the same command, or add --real.'); process.exit(2); }
 await client.connect(new StdioClientTransport({ command: process.execPath, args: [fileURLToPath(new URL('../server/mcp.ts', import.meta.url))], env: { ...process.env } as Record<string, string>, stderr: 'inherit' }));
 if (!file) for (const t of (await client.listTools()).tools) console.log(`${t.name}: ${t.description}\n`);
 else {

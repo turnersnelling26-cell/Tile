@@ -148,7 +148,9 @@ const material = obj({
   /** Grout and sealant: the narrowest and widest joint the data sheet allows (mm). */ joints: pair(num(0, 200)),
   /** For tile that is made for one pattern which its shape does not tell: that pattern, and the second tile that comes on the same sheet, such as the dots between
    *  octagons. Laying it takes both along (sheeted.ts). */
-  laidAs: obj({ pattern: oneOf('basketweave', 'octagon-dot', 'windmill', 'chevron', 'cubes'), other: nullable(obj({ size: num(1, 1000), /** Null where its maker does not name it. */ color: nullable(color) })) }),
+  laidAs: obj({ pattern: oneOf('basketweave', 'octagon-dot', 'windmill', 'chevron', 'cubes', 'grid', 'running-bond', 'star-cross'), other: nullable(obj({ size: num(1, 1000), /** Null where its maker does not name it. */ color: nullable(color) })) }),
+  /** A pattern on the face of every tile, drawn by us after the kind its name says (motifs.ts), never after its maker's picture. `colors` run from the ground up; `color` of the material is their average. */
+  motif: obj({ kind: str(/^[a-z-]{1,40}$/), colors: list(color, 2) }),
   /** Whether its maker lists it for shower floors. */ showerFloor: oneOf('yes', 'no'),
   /** What the coverage of a pack counts for, such as the trowel. */ packFor: str(),
   /** Of a strip that is ceramic trim, such as a chair rail or bullnose: how high its face is (mm). Along a free edge it takes the place of that much tile (caps.ts). */ covers: num(1, 1000),
@@ -219,6 +221,8 @@ const minWidth = num(1, 200), maxPiece = num(20, 3000);
 const bed = num(0, 100);
 
 /** Work laid on a surface. Later layers sit on top: earlier ones are cut around them. */
+/** `where` is more than 0 for a tile that stays; between 0 and 1 it is its chance. `region`: the part of the surface the layer had before. */
+const kept = obj({ surfaces: list(id, 1), where: str(/\S/), unit: num(0.001, 1e4), seed: num(), omit: list(str(/^[-:a-z0-9]{1,60}$/)), region: nullable(ring) }, { shapes: record(/^[A-Za-z]\w{0,60}$/, obj({}, { line: list(pair(num()), 2), area: list(pair(num()), 3) })) });
 const layer = variant({
   field: obj({
     type: oneOf('field'), id, name: str(), surface: id,
@@ -243,6 +247,11 @@ const layer = variant({
     panels: obj({ veins: oneOf('any', 'same', 'book', 'flow'), first: num(-1000, 1000) }),
     /** Base along the foot of a wall (wallBase.ts): how high it is (mm). Its area follows the floor tile. */
     foot: positive,
+    /** Tiles that are turned, for a tile with a pattern on its face: the name of the tile in its pattern, and by how much (degrees, counterclockwise as one looks at it). A tile that is not named lies as the
+     *  pattern lays it. Only turns that bring the tile onto itself count: `turnsOf` in motifs.ts. */
+    turns: list(obj({ tile: str(/^[-:a-z0-9]{1,60}$/), turn: num(0, 359) })),
+    /** Only some of its tiles are laid, each one whole, so that the layer ends along the outlines of tiles (drift.ts): what was asked for, in the words of compose, and by name the tiles left out. */
+    kept,
   }),
   /** A drawing cut from several stones by waterjet or by hand. The inlay engine makes the pieces, with its shop rules. */
   inlay: obj({
@@ -630,6 +639,11 @@ const print = obj({
   /** What it takes to make its tiles (making.ts), as the user typed it; null for what they have not said. */ work: printWork,
 });
 
+const shapeName = /^[A-Za-z]\w{0,60}$/, sum = str();
+/** What a composition was asked with (compose.ts), so that it can be worked out again after the job has changed. Surfaces and materials it names may be gone by then: that is said when it is asked for. */
+const recipe = obj({ surfaces: list(id, 1), paint: list(obj({ tiles: list(str(/^[\w-]{1,64}$/), 1) }, { where: sum, tone: sum, spread: num(0, 100), seed: num() })), /** mm in one of the units its formulas and shapes count in. */ unit: num(0.001, 1e4) }, {
+  along: list(id), shapes: record(shapeName, obj({}, { line: list(pair(num()), 2), area: list(pair(num()), 3) })), /** Short names for materials. */ tiles: record(shapeName, id), turn: list(obj({ /** The name of an arrangement, or a formula. */ turn: str(/\S/) }, { where: sum, seed: num() })),
+});
 const jobShape = obj({
   kind: oneOf('tile-job'), schemaVersion: oneOf(SCHEMA_VERSION),
   id: str(JOB_ID), name: str(), client: str(), notes: str(),
@@ -656,7 +670,8 @@ const jobShape = obj({
   history: list(obj({ at: str(/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(\.\d+)?Z$/), changes: list(str()) })),
 }, { build, heat: list(heat), prep: list(prep), stairs, entry, plan: workPlan, tearout, scans: list(fromScan), room: roomLook, glass: list(glassOrder), orders: list(order), bills: list(bill), supply: list(supplyOrder), spent, choices: list(choice, 2), /** Which of them the job itself is. */ openChoice: id,
   /** Pictures for tile, and where they lie (prints.ts). */ artworks: list(artwork), prints: list(print),
-  /** Somebody asked for a bathroom that a wheelchair user or an older person can use: which kind of shower of the 2010 ADA Standards it is compared with (access.ts). */ access: oneOf('transfer', 'roll-in', 'alternate') });
+  /** Somebody asked for a bathroom that a wheelchair user or an older person can use: which kind of shower of the 2010 ADA Standards it is compared with (access.ts). */ access: oneOf('transfer', 'roll-in', 'alternate'),
+  /** The recipes of what was composed tile by tile, oldest first (compose.ts). The tiles themselves are in the layers. */ composed: list(recipe) });
 
 export type Job = Infer<typeof jobShape>;
 export type Surface = Infer<typeof surface>;
@@ -688,6 +703,7 @@ export type Layer = Infer<typeof layer>;
 export type Artwork = Infer<typeof artwork>;
 export type Print = Infer<typeof print>;
 export type FieldLayer = Extract<Layer, { type: 'field' }>;
+export type Recipe = Infer<typeof recipe>;
 export type InlayLayer = Extract<Layer, { type: 'inlay' }>;
 export type MosaicLayer = Extract<Layer, { type: 'mosaic' }>;
 export type BorderLayer = Extract<Layer, { type: 'border' }>;
@@ -939,6 +955,7 @@ export function checkJob(data: unknown): Job {
     const wrong = misfit(l, find);
     if (wrong) throw new FormatError(`layers.${l.id}: ${wrong}`);
     unique(l.swaps.map(s => ({ id: s.tile })), `layers.${l.id}.swaps`);
+    if (l.turns) unique(l.turns.map(s => ({ id: s.tile })), `layers.${l.id}.turns`);
     if (l.pattern.type === 'random-bond' && l.pattern.least > l.pattern.most) throw new FormatError(`layers.${l.id}.pattern.least: must not be more than the most`);
     if (l.mix?.type === 'spaced' && ![l.mix.across, l.mix.up, ...l.mix.first].every(Number.isInteger)) throw new FormatError(`layers.${l.id}.mix: must count in whole tiles`);
     if (l.mix?.type === 'flowers' && !Number.isInteger(l.mix.apart)) throw new FormatError(`layers.${l.id}.mix.apart: must count in whole tiles`);

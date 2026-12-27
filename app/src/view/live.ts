@@ -149,7 +149,7 @@ export class LiveView {
     this.#built = built; this.#coming = null;
     // What is being dragged goes on from where it is held, in the new room.
     if (this.#drag) { const d = this.#drag; d.meshes = (built.scene.children.filter(o => o instanceof Mesh && o.name.startsWith(`thing:${d.t.id}/`)) as Mesh[]).map(mesh => ({ mesh, was: mesh.matrix.clone() })); this.#carry(); }
-    const tint = roomTint(job), tinted = <T extends { color: Color }>(l: T): T => { l.color.multiply(tint); return l; }, floor = fromFloor(job.lighting, roomArea(job)); floor.groundColor.multiply(tint);
+    const tint = roomTint(job, roomArea(job) * 1e6), tinted = <T extends { color: Color }>(l: T): T => { l.color.multiply(tint); return l; }, floor = fromFloor(job.lighting, roomArea(job)); floor.groundColor.multiply(tint);
     this.#built.scene.add(tinted(bounced(job.lighting, roomArea(job))), floor);
     const windows = this.#built.scene.userData.windows as RectAreaLight[];
     if (windows.length) { this.#built.scene.add(...windows); this.#built.scene.environmentIntensity = BOUNCED; this.#built.scene.add(tinted(evenDay(job.lighting, EVEN))); }

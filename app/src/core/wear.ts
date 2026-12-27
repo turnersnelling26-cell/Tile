@@ -9,7 +9,7 @@ import { largestCuts } from './largest.ts';
 import { withPattern } from './companions.ts';
 import { isWall, lineUp, rowsWith } from './courses.ts';
 import { floorsWith, runThrough, throughs } from './through.ts';
-import { sameFace, tilesOf } from './mix.ts';
+import { othersOf, sameFace, tilesOf } from './mix.ts';
 import { likeSheet } from './sheets.ts';
 import { newField } from './starter.ts';
 import { findSurface } from './surface.ts';
@@ -83,7 +83,7 @@ export function wear(start: Job, ids: string[], what: Wear, settle = true): Worn
     const wanted = what.pattern ?? (tile !== old && (tile.laidAs || old.laidAs) ? usualPattern(tile) : was.pattern.type), only = wanted === was.pattern.type && !(tile !== old && (tile.laidAs?.other || old.laidAs?.other));
     if (only && sameFace(old, tile)) l = { ...l, material: tile.id, ...tile === old ? {} : { soldAs: null, ...likeSheet(tile) } };
     else {
-      const lay = (type: Pattern['type']) => { const made = withPattern(job, { ...l, material: tile.id, ...tile === old ? {} : likeSheet(tile) }, type); return made && (what.tile === undefined || made.layer.material === tile.id) ? made : null; };
+      const lay = (type: Pattern['type']) => { const made = withPattern(job, { ...l, material: tile.id, ...tile === old ? {} : likeSheet(tile) }, type); return made && (what.tile === undefined || lies(made.layer, tile)) ? made : null; };
       // A tile somebody chose is laid as it is: a pattern that would need it in another size gives way.
       let made = shapeFor(wanted) === tile.shape ? lay(wanted) : null;
       if (!made && what.pattern) made = what.tile ? null : lay(wanted);
@@ -105,6 +105,8 @@ export function wear(start: Job, ids: string[], what: Wear, settle = true): Worn
   }
   return { job: fresh.size && settle ? throughRooms(meeting(job, [...fresh]), [...fresh]) : job, layers: ids, added, pattern: turned };
 }
+/** Whether a tile that was chosen is in the layer: as its own tile, or as the cross between its stars. */
+const lies = (l: FieldLayer, tile: Material): boolean => l.material === tile.id || tile.shape === 'cross' && othersOf(l.pattern).includes(tile.id);
 function settled(job: Job, id: string): Job {
   const l = job.layers.find(x => x.id === id) as FieldLayer, [best] = startsFor(job, l);
   return best ? { ...job, layers: job.layers.map(x => x === l ? { ...l, origin: [tidy(best.origin[0]), tidy(best.origin[1])] } : x) } : job;
@@ -153,9 +155,9 @@ export function wearFirst(job: Job, surface: string, tile: Material, grout: Mate
   if (!isTile(tile)) throw new Error(`${tile.name} is not a tile.`);
   const s = findSurface(job, surface), mortar = job.layers.at(-1)?.mortar ?? null, id = newId(`${s.name.slice(0, 40)} tile`, job.layers.map(l => l.id)), have = new Set(job.materials.map(m => m.id));
   const start = { ...job, materials: [...job.materials, ...[tile, grout].filter(m => !have.has(m.id))] }, made = withPattern(start, { ...newField(id, 'Field tile', surface, tile.id, grout.id), mortar }, usualPattern(tile));
-  if (!made || made.layer.material !== tile.id) throw new Error(`${tile.name} cannot be laid as field tile.`);
+  if (!made || !lies(made.layer, tile)) throw new Error(`${tile.name} cannot be laid as field tile.`);
   const first = job.layers.findIndex(l => l.surface === surface), at = first < 0 ? job.layers.length : first;
-  const next = { ...start, materials: [...start.materials, ...made.added], layers: [...job.layers.slice(0, at), easedRows(job, made.layer, tile), ...job.layers.slice(at)] };
+  const next = { ...start, materials: [...start.materials, ...made.added], layers: [...job.layers.slice(0, at), easedRows(job, made.layer, made.layer.material === tile.id ? tile : [...start.materials, ...made.added].find(m => m.id === made.layer.material)!), ...job.layers.slice(at)] };
   return { job: settle ? settled(next, id) : next, layers: [id], added: made.added, pattern: null };
 }
 

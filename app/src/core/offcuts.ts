@@ -20,7 +20,7 @@ function blockOf(whole: Point[], used: Point[]): Block & { full: boolean } {
 /** Tiles of one size it takes when offcuts are used, or null where that is not looked at: small tile, tile that is no rectangle, sheets. The largest piece goes first,
  *  into the first tile that has room at a corner. An installer may find a better way or a worse one, so this is about, not at least. */
 export function withOffcuts(m: Material, pieces: Piece[]): number | null {
-  if (m.sheet || m.size[0] * m.size[1] < LARGE) return null;
+  if (m.sheet || m.motif /* what is left has another part of the pattern */ || m.size[0] * m.size[1] < LARGE) return null;
   const tiles = [...Map.groupBy(pieces, p => p.tile).values()]; if (tiles.some(t => t[0].whole.length !== 4)) return null;
   let whole = 0; const cut: Block[] = [];
   for (const t of tiles) { const b = blockOf(t[0].whole, t.flatMap(p => p.shape.outer)); if (b.full) whole++; else cut.push(b); }

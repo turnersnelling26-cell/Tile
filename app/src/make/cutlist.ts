@@ -6,6 +6,7 @@ import { meetings, miters, sameSide, type Side } from '../core/sides.ts';
 import { hasMap, type Job, type Layer, type Material, type Surface } from '../core/job.ts';
 import type { Across } from '../core/across.ts';
 import type { Piece, SurfaceLayout } from '../core/layout.ts';
+import { toUpright, turnsAlike } from '../core/motifs.ts';
 import { roundOf, type Round } from '../core/round.ts';
 import { isDiamond } from '../core/tileShape.ts';
 
@@ -17,7 +18,7 @@ export type TileCut = {
   layer: Layer; material: Material; kind: CutKind;
   /** The finished piece and the tile it is cut from, face up, long side across, with the tile's lower left at (0, 0). */ shape: Poly; tile: Ring;
   /** Width and height of the finished piece, as it lies in `shape`. */ size: [number, number];
-  /** Every place it goes. They are alike to within SAME, some of them turned. */ pieces: Piece[];
+  /** Every place it goes. They are alike to within SAME, some of them turned. Tile with a pattern on its face lies here with the pattern as on the unturned tile, and is turned only where that shows the same. */ pieces: Piece[];
   /** Round holes that take something out of it, in the same directions as `shape`. The middle can lie off the tile. */ rounds: Round[];
   /** Has a part narrower than the job's limit. */ narrow: boolean;
   /** Lies across a doorway: the names of the other floors it goes on into. */ into?: string[];
@@ -103,6 +104,13 @@ export function miterCuts(job: Job, surface: Surface, layout: SurfaceLayout, all
   return found;
 }
 
+/** Turns a cut of patterned tile on its page so that the pattern lies as on the unturned tile: half a circle cut off on the left is another piece than the same cut on the right. */
+function faced(p: Piece, on: ReturnType<typeof onTile>): ReturnType<typeof onTile> {
+  const by = toUpright(p.material, p, on.tile); if (by === null) return on;
+  const b = bounds([on.tile]), mid: Point = [b.x1 / 2, b.y1 / 2], put = (r: Ring): Ring => by ? r.map(q => rotate(q, by, mid)) : r;
+  return { tile: on.tile.length === 4 ? [[0, 0], [b.x1, 0], [b.x1, b.y1], [0, b.y1]] : put(on.tile), shape: { outer: put(on.shape.outer), holes: on.shape.holes.map(put) }, rounds: on.rounds.map(r => ({ at: put([r.at])[0], d: r.d })) };
+}
+
 /** Numbers the cuts of one surface, layer by layer, from the bottom row up and from left to right. `index` is its place in the job.
  *  `across`: the tiles that lie across doorways (core/across.ts). Each is one piece on the floor that has the largest part of it, and is left out on the others. */
 export function surfaceCuts(job: Job, surface: Surface, layout: SurfaceLayout, across?: Map<Piece, Across>): SurfaceCuts {
@@ -114,12 +122,12 @@ export function surfaceCuts(job: Job, surface: Surface, layout: SurfaceLayout, a
     const own: (TileCut & { turned: Poly[]; area: number })[] = [];
     const rows = pieces.filter(p => here(p) && cutOf(p).cut).map(p => { const b = bounds([p.whole]); return { p, row: Math.round((b.y0 + b.y1) / 2 / (Math.min(...p.material.size) / 2)), x: b.x0 }; });
     for (const { p } of rows.sort((a, b) => a.row - b.row || a.x - b.x)) {
-      const { shape, tile, rounds } = onTile(cutOf(p), roundsIn(surface, layer, p)), size = cutOf(p).area, into = joined(p)?.parts.filter(x => x.floor !== surface).map(x => x.floor.name), slack = SAME * shape.outer.reduce((s, q, i) => s + gap(q, shape.outer[(i + 1) % shape.outer.length]), 0) * 1.5 + 1;
+      const { shape, tile, rounds } = faced(p, onTile(cutOf(p), roundsIn(surface, layer, p))), size = cutOf(p).area, into = joined(p)?.parts.filter(x => x.floor !== surface).map(x => x.floor.name), slack = SAME * shape.outer.reduce((s, q, i) => s + gap(q, shape.outer[(i + 1) % shape.outer.length]), 0) * 1.5 + 1;
       const same = own.find(c => c.material === p.material && Math.abs(c.area - size) <= slack && c.into?.join() === into?.join() && c.turned.some(t => alikeShapes(shape, t)));
       if (same) { same.pieces.push(p); continue; }
       const b = bounds([shape.outer]), middle = [0, 1].map(k => tile.length === 3 ? tile.reduce((t, q) => t + q[k], 0) / 3 : Math.max(...tile.map(q => q[k])) / 2) as Point;
-      const spin = (by: number) => (r: Ring) => r.map(q => rotate(q, by, middle)), step = [45, 60, 90, 120, 180].find(by => alike(spin(by)(tile), tile, 0.01)) ?? 360, number = cuts.length + own.length + 1;
-      const turned = Array.from({ length: 360 / step }, (_, k): Poly => { const by = spin(k * step); return { outer: by(shape.outer), holes: shape.holes.map(by) }; });
+      const spin = (by: number) => (r: Ring) => r.map(q => rotate(q, by, middle)), step = [45, 60, 90, 120, 180].find(by => alike(spin(by)(tile), tile, 0.01)) ?? 360, ways = Array.from({ length: 360 / step }, (_, k) => k * step), number = cuts.length + own.length + 1;
+      const turned = (toUpright(p.material, p, tile) === null ? ways : turnsAlike(p.material, ways)).map((deg): Poly => { const by = spin(deg); return { outer: by(shape.outer), holes: shape.holes.map(by) }; });
       own.push({ number, label: `${index}-${number}`, layer, material: p.material, kind: kindOf(shape, tile, rounds), shape, tile, rounds, size: [b.x1 - b.x0, b.y1 - b.y0], pieces: [p], narrow: isNarrow(cutOf(p), flagCut(job, p.material, layer)), ...into && { into }, turned, area: ringArea(shape.outer) - shape.holes.reduce((s, r) => s + ringArea(r), 0) });
     }
     cuts.push(...own.map(({ turned, area, ...c }) => c));

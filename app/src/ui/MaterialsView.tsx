@@ -6,6 +6,7 @@ import { conflict, copyOf, editMaterial, hasSource, materialNotes, merge, put, r
 import { newsOf, type News } from '../core/news.ts';
 import { coverageChoices, useProduct } from '../core/products.ts';
 import { EDGES, SURFACE_IDS, SURFACES, surfaceOf } from '../core/finishes.ts';
+import { averageOf, bearsMotif, isMotif, motifColors, MOTIFS, type MotifKind } from '../core/motifs.ts';
 import { faceOf, LIKENESS, recolored, TILE_KINDS, USUAL_RELIEF } from '../core/looks.ts';
 import { LOOKS, newMaterial } from '../core/starter.ts';
 import { formatArea, formatLength, formatRun, type Units } from '../core/units.ts';
@@ -53,7 +54,13 @@ function Look({ m, units, set }: { m: Material; units: Units; set: (patch: Parti
   const { veins, relief } = m, marked = veins.amount > 0 || veins.clouds > 0;
   const start = !marked && !relief.height ? 'plain' : ALL_STARTS.find(([k]) => isLook(m, k))?.[0] ?? 'own';
   const vein = (patch: Partial<Material['veins']>) => set({ veins: { ...veins, ...patch } }), bump = (patch: Partial<Material['relief']>) => set({ relief: { ...relief, ...patch } });
+  const wear = (motif: Material['motif']) => set(motif ? { motif, color: averageOf(motif, m) } : { motif: undefined, color: m.motif?.colors[0] ?? m.color });
   return <>
+    {bearsMotif(m) && <><h3>Pattern on its face</h3>
+    <Row label="Pattern"><Choice label="Pattern on its face" value={m.motif && isMotif(m.motif.kind) ? m.motif.kind : 'none'} options={[['none', 'None'], ...Object.entries(MOTIFS).map(([k, x]) => [k as MotifKind, x.name[0].toUpperCase() + x.name.slice(1)] as const)]}
+      onChange={k => wear(k === 'none' ? undefined : { kind: k, colors: m.motif?.colors ?? motifColors(k, m, [m.color], null).colors })} /></Row>
+    {m.motif && <Row label="Its colors">{m.motif.colors.map((c, i) => <input key={i} type="color" aria-label={i ? `Pattern color ${i}` : 'Ground color'} value={c} onChange={e => wear({ kind: m.motif!.kind, colors: m.motif!.colors.map((x, n) => n === i ? e.target.value : x) })} />)}</Row>}
+    {m.motif && <p className="hint">Our own drawing of that kind, not the maker’s. Compare it with a sample.</p>}</>}
     <h3>Markings and surface</h3>
     <Row label="Start from"><Choice label="Look" value={start as Start | 'own'} options={[...(start === 'own' ? [['own', 'Your own settings'] as const] : []), ...ALL_STARTS]}
       onChange={k => { if (k !== 'own') set({ marks: undefined, bumps: undefined, ...structuredClone(lookFor(m, k)) }); }} /></Row>

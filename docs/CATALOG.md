@@ -149,7 +149,9 @@ the finish, the shade variation (V1 to V4) and design words such as fluted, wave
   Colors that the monthly update finds have only their name until the tool is run again.
 - V1 to V4 are words too: 1.5, 4, 8 and 14% lighter or darker from piece to piece is our own reading. So are the sizes of ribs, waves and chips.
 - **Stacked stone** is drawn with ledges of uneven depth, also where its maker calls it a wave, and each stone of a panel in its own shade, without patches that run across them, and with about a fifth of the strength of the color its name says: "Sierra Blue" is a blue-gray rock and no blue glaze. Our own judgment.
-- **Printed and molded patterns of a maker are not imitated.** Names such as "deco" or "honeycomb" are drawn without the pattern, and say so.
+- **Patterned tile gets a drawing of our own of the same kind**, never the maker's: `core/motifs.ts` has 28 kinds (half, quarter circle, half moon, crescent, stripes, rings, star, sun, leaf, triangles, cube and so on), made of a few flat colors. The name of the product chooses the kind (`kindFor`), or, where it says only "deco", our own judgment of what suits the shape.
+  The colors come from the name, else from the one average color that was read: its mix of light and dark is kept, so a wall is as light as the real one. 138 items have one (2026-12-26); every place says it is ours. About 115 stay without and say so: mostly mosaics, loose shapes, printed marble and slate. Raised tile (a relief with a true depth) shows it in the drawing, not in 3D.
+  `node tools/motif-sheet.ts <file.png> [rectangle|hexagon|long]` in `app/` shows all kinds laid.
 - **Finish:** the maker's words for it ("satin polished", "abrasive", "undulated glossy") choose one of eleven surfaces, by the table `WORDS` in `core/finishes.ts`. The words go into the job with the tile. Words the table does not know are not guessed: the tile says so and is drawn by its short finish (now only "mix" and "mixed"). A new word belongs in that table, with a line in `finishes.test.ts`.
 - **Putting one right:** change color, markings or relief of the tile under Materials and press **Save to library** (MCP: `set_material`, then `library_material` with `save`). From then on every size of that color of the series is drawn that way.
   Jobs keep the look they were made with.
@@ -157,11 +159,12 @@ the finish, the shade variation (V1 to V4) and design words such as fluted, wave
 
 ## How mosaic sheets are laid
 
-`layingOf` in `core/sheeted.ts` reads it from the names of series, product and size: octagon and dot, basketweave, windmill, chevron, cubes, penny round, pebble, picket, diamond, fish scale, arabesque, star, triangle. MCP `find_products` says it for one product.
+`layingOf` in `core/sheeted.ts` reads it from the names of series, product and size: octagon and dot, basketweave, windmill, chevron, cubes, penny round, pebble, picket, long hexagon, diamond (also argyle), fish scale, arabesque, star and cross, straight joints or stacked, brick and subway. Where MSI's list gives no size, the title of the page (`2" Octagon ... with Black 5/8x5/8`) or the item number (`-2X6`, `-2OCTG`) is read, and the latter is said. MCP `find_products` says it for one product.
 
-- **Not on the pages, so assumed, and said in the job:** penny rounds are 3/4 in when no size is named, pebbles about 1 1/2 in, points of pickets 90°, ends of chevrons 45°; the dot is what equal-sided octagons leave open.
+- **Not on the pages, so assumed, and said in the job:** penny rounds are 3/4 in when no size is named, pebbles about 1 1/2 in, points of pickets 90°, ends of chevrons 45°; the dot is what equal-sided octagons leave open; a linear hexagon has corners of 120°.
+- **Star and cross:** a star is measured from point to point. Marazzi Constellaire sells its star (8 x 8) and cross (6 x 6) apart: 8 in stars leave a cross of 5 21/32 in when it is measured on the slant, which is taken for the 6. Choosing either puts both into the job, in two colors. MSI has three on sheets, whose pages do not name the color of the cross.
 - **What a sheet covers** is taken from its outer size only for octagon and dot and basketweave. Interlocking sheets cover less than they measure: enter the area on the box, until then the list asks for square feet.
-- **Not drawn:** 79 products in an arrangement of their maker's own (random linear, lattice weave, kaleidoscope, framed and others). They are counted by the sheet. Do not guess one from a picture.
+- **Not drawn:** 259 products with 454 items on 2026-12-26 (290 and 514 before that day's work): 126 in an arrangement of their maker's own (lattice weave, kaleidoscope, framed and others), 56 whose arrangement is named but not the size of a piece (mostly MSI herringbone, picket, arabesque and basketweave), 35 interlocking, 19 random or mixed, 10 sets of several sizes, 13 shapes with an open outline (oval, capsule, trapezoid, triangle, elongated octagon). `whyNotLaid` tells the user which. They are counted by the sheet. Do not guess one from a picture; `tests/star-cross.test.ts` keeps the number from growing.
 
 ## Your price lists
 

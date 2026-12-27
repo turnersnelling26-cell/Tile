@@ -12,6 +12,7 @@ export const rowShift = (l: Layer): number => { const f = (l.type === 'field' &&
  *  curve from end to end, which is our own estimate. */
 export const stepFromBow = (bow: number, shift: number): number => 4 * shift * (1 - shift) * bow;
 
+const listed = (all: string[]): string => all.length > 1 ? `${all.slice(0, -1).join(', ')} and ${all.at(-1)}` : all[0];
 /** How far the faces of a layer stand off the bare surface (mm). */
 const face = (l: LayerPieces) => l.depth + l.layer.bed;
 const touching = (a: LayerPieces, b: LayerPieces) => area(intersect(offset(a.room, Math.max(a.layer.joint, b.layer.joint) + 1), b.room)) > 1;
@@ -33,8 +34,8 @@ export function levelProblems(job: Job, layout: SurfaceLayout): string[] {
     }
   }
   for (const { layer: l, pieces } of layout.layers) if (l.type === 'field' || (l.type === 'border' && l.fill.type === 'tile')) {
-    const used = [...new Set(pieces.map(p => p.material))].sort((a, b) => b.thickness - a.thickness), step = used.length ? used[0].thickness - used.at(-1)!.thickness : 0;
-    if (step > maxStep + 0.01) out.push(`${l.name}: ${used.at(-1)!.name} is ${len(step)} thinner than ${used[0].name}. Bed each thinner tile that much thicker, or its face lies lower.`);
+    const used = [...new Set(pieces.map(p => p.material))].sort((a, b) => b.thickness - a.thickness), step = (m: Material) => used[0].thickness - m.thickness, thin = used.filter(m => step(m) > maxStep + 0.01).reverse(), alike = new Set(thin.map(m => len(step(m)))).size === 1;
+    if (thin.length) out.push(`${l.name}: ${listed(thin.map(m => alike ? m.name : `${m.name} (${len(step(m))})`))} ${thin.length > 1 ? 'are' : 'is'} ${alike ? `${len(step(thin[0]))} ` : ''}thinner than ${used[0].name}. Bed each thinner tile that much thicker, or its face lies lower.`);
   }
   const laid = layout.layers.filter(l => l.pieces.length);
   laid.forEach((a, i) => laid.slice(i + 1).forEach(b => {

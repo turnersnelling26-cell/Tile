@@ -11,7 +11,7 @@ import { formatLength, type Units } from '../core/units.ts';
 import { trimFits } from '../core/trimFits.ts';
 import { colorGap } from '../core/wear.ts';
 import { useCatalog } from './catalog.ts';
-import { useFace } from './Face.tsx';
+import { MotifFills, useFace } from './Face.tsx';
 import { Choice } from './fields.tsx';
 import { KindArt } from './ProductArt.tsx';
 import './look-pick.css';
@@ -24,7 +24,7 @@ function TileFace({ m }: { m: Material }) {
   // The slab at least as large as in the drawing: finer veins than a pixel are only gray.
   const world = face ? Math.max(face.world * k, 40) : 0;
   return <svg viewBox={`0 0 ${W} ${H}`} aria-hidden="true">{face && <defs><pattern id={id} patternUnits="userSpaceOnUse" width={world} height={world}><image href={face.url} width={world} height={world} preserveAspectRatio="none" /></pattern></defs>}
-    <path d={d} fill={m.color} />{face && <path d={d} fill={`url(#${id})`} />}<path d={d} className="rim" /></svg>;
+    <path d={d} fill={m.color} />{face && <path d={d} fill={`url(#${id})`} />}{m.motif && <g transform={`translate(${W / 2 - (b.x0 + b.x1) / 2 * k} ${H / 2 + (b.y0 + b.y1) / 2 * k}) scale(${k})`}><MotifFills m={m} pieces={[{ whole: ring, shape: { outer: ring, holes: [] }, cut: false }]} /></g>}<path d={d} className="rim" /></svg>;
 }
 /** Grout between the tile it goes with: alone, no color of grout can be judged. */
 function GroutFace({ m, beside }: { m: Material; beside: string }) {

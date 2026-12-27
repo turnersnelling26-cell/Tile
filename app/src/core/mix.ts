@@ -1,5 +1,6 @@
 // More than one tile in a layer of field tile: the other sizes a pattern is made of, colors mixed in by a rule, and single tiles changed by hand.
 import type { FieldLayer, Material, Pattern } from './job.ts';
+import { turnsOf } from './motifs.ts';
 import { chance, chevronOf, type Tile } from './patterns.ts';
 import { cubeSide, laid, makesCube, shapeFor } from './tileShape.ts';
 
@@ -38,11 +39,12 @@ export function misfit(l: FieldLayer, find: (id: string) => Material): string | 
   for (const s of l.swaps) if (![main, ...others].some(m => sameFace(find(s.material), m))) return `"${find(s.material).name}" is not the size of any tile of the pattern`;
   return null;
 }
-/** A layer without the mixed-in tiles and the changes by hand that no longer fit it. */
+/** A layer without the mixed-in tiles, the changes by hand and the turns that no longer fit it. */
 export function onlyFitting(l: FieldLayer, find: (id: string) => Material): FieldLayer {
   const main = find(l.material), roles = [main, ...othersOf(l.pattern).map(find)], fits = (id: string) => sameFace(find(id), main);
   const mix = !l.mix || (l.mix.type === 'flowers' && l.pattern.type !== 'hexagon') ? null : mixed(l).every(fits) ? l.mix : l.mix.type === 'scatter' && l.mix.shares.some(s => fits(s.material)) ? { ...l.mix, shares: l.mix.shares.filter(s => fits(s.material)) } : null;
-  return { ...l, mix, swaps: l.swaps.filter(s => roles.some(m => sameFace(find(s.material), m))) };
+  const { turns, ...rest } = l, kept = turns?.filter(t => roles.some(m => turnsOf(m).includes(t.turn)));
+  return { ...rest, mix, swaps: l.swaps.filter(s => roles.some(m => sameFace(find(s.material), m))), ...kept?.length ? { turns: kept } : {} };
 }
 
 const every = (n: number, step: number, first: number) => (((n - first) % step) + step) % step === 0;
@@ -87,3 +89,6 @@ export const stepSize = (p: Pattern, m: Pick<Material, 'size' | 'point'>, joint:
   const shape = shapeFor(p.type);
   return shape === 'rectangle' || shape === 'hexagon' ? m.size : laid(shape, m.size, m.point, joint).step.map(n => n - joint) as [number, number];
 };
+
+/** A layer without single tiles that were changed or turned, for when it is laid another way. */
+export function evenly<T extends FieldLayer>(l: T): T { const { turns: _, ...rest } = l; return { ...rest, swaps: [] } as unknown as T; }

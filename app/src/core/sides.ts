@@ -2,6 +2,7 @@
 import { underCaps } from './caps.ts';
 import { planBorder } from './border.ts';
 import { area, intersect, offset, poly, signedArea, subtract, union, type Point, type Poly, type Ring } from './geometry.ts';
+import { keptArea } from './layout.ts';
 import { inlayOutline } from './inlay.ts';
 import { roundOf } from './round.ts';
 import { cutFrom, isDrawing, type BorderLayer, type Edge, type Job, type Layer, type Opening, type Surface } from './job.ts';
@@ -137,7 +138,7 @@ export const beside = ({ a, b, length, inward: [x, y] }: Side, near: number, far
 /** The outline a border follows. */
 export const lineOf = (job: Job, l: BorderLayer): Ring => l.region ?? findSurface(job, l.surface).outline;
 /** The part of the surface a layer covers; null is all of it. */
-export const regionOf = (job: Job, l: Layer): Poly[] | null => isDrawing(l) ? [poly(inlayOutline(l))] : l.type === 'border' ? [planBorder(l, lineOf(job, l)).band] : l.region && [poly(l.region)];
+export const regionOf = (job: Job, l: Layer): Poly[] | null => isDrawing(l) ? [poly(inlayOutline(l))] : l.type === 'border' ? [planBorder(l, lineOf(job, l)).band] : l.kept && l.region ? offset(keptArea(job, l, offset([poly(l.region)], -l.edgeJoint)), Math.max(l.edgeJoint, l.joint)) /* round the tiles that are laid, not all of its box */ : l.region && [poly(l.region)];
 
 /** How far the tile along a side stands off the wall or floor (mm): the face of the thickest there with its mortar, and the back of the
  *  lowest. Null where none is laid, such as at a drain that takes up the edge, or beside a panel smaller than the wall. */
@@ -296,7 +297,7 @@ function onPast(x: Side, by: number, from: number, to: number, sides: Side[]): [
 /** The area the tile of a layer can cover, before its gap at the edges is taken off: the bare surface, less what tile in inside corners takes
  *  up, and more where tile runs on in outside corners. With `end` 0 it stops at the face of the next tile, where nothing comes off. */
 export function reachOf(job: Job, l: Layer, all = meetings(job), end = l.type === 'field' ? l.edgeJoint : 0): Poly[] {
-  const s = findSurface(job, l.surface), bare = tileable(s), taken = [...takenByCorners(job, s, all), ...underCaps(job, s)], region = l.type === 'field' ? regionOf(job, l) : null, own = region ? subtract(intersect(bare, region), endTrim(job, l)) : bare;
+  const s = findSurface(job, l.surface), bare = tileable(s), taken = [...takenByCorners(job, s, all), ...underCaps(job, s)], region = l.type === 'field' ? l.region && [poly(l.region)] : null, own = region ? subtract(intersect(bare, region), endTrim(job, l)) : bare;
   const mine = l.type !== 'field' ? [] : outsides(job, all).filter(c => c.one.surface === s && settled(c)); // a border or a drawing ends where it was drawn
   if (!mine.length) return subtract(own, taken);
   const inner = corners(job, all), on = mitersOn(job, s, all);

@@ -13,7 +13,7 @@ import { layoutSurface } from './layout.ts';
 import { sidesOf, edgeAt, endRuns, freeEnds, lengthOf } from './sides.ts';
 import type { RoughCosts } from './rough.ts';
 import { crossed, isCeiling, tileable } from './surface.ts';
-import { jobTakeoff } from './takeoff.ts';
+import { handWork, jobTakeoff } from './takeoff.ts';
 import { SQFT_MM2 } from './units.ts';
 import { bool, FormatError, list, nullable, num, obj, oneOf, pair, str } from './schema.ts';
 
@@ -68,6 +68,7 @@ export function priceOf(job: Job, work = job.offer.labor.some(l => l.of !== 'typ
   }
   const twice = doubled(job); if (twice) gaps = [...gaps, `“${twice}” stands beside the counted lines for taking out the old. Leave one of them out, or the client pays twice.`];
   if (work && work.ceilings > 0 && offer.labor.some(l => l.of === 'walls') && !offer.labor.some(l => l.of === 'ceilings')) gaps = [...gaps, 'The tile of the ceiling has no line of its own, and the line for wall tile leaves it out.'];
+  const hand = work && offer.labor.some(l => l.of !== 'typed') && !offer.labor.some(l => l.text === BY_HAND) ? handWork(job) : null; if (hand) gaps = [...gaps, `${hand.chips} chips of mosaic are set by hand, because its sheets come in one color. That work has no line of its own yet: “${BY_HAND}”.`];
   if (job.prints?.some(p => p.work)) gaps = [...gaps, ...makingStale(job)];
   if (glassUnpriced(job, [...offer.lines, ...ownLines(job)])) gaps = [...gaps, 'The glass made to measure is not in this price yet. Put in what the glass shop asks, or write under what is not included that the client orders the glass.'];
   for (const l of offer.labor) {
@@ -100,19 +101,21 @@ export const learn = (was: Usual, o: Offer): Usual => { const now = o.labor.filt
 
 const TEAR_OUT = 'Tear out and haul away', DUMPSTER = 'Dumpster and dump fees', PUT_BACK = 'Put back what was set aside';
 const WATER_TEST = 'Water test of the shower floor', ELECTRICIAN = 'Electrician for the floor warming';
+/** Mosaic comes on sheets of one color. Changing its chips by hand takes far longer than hanging sheets, and nothing in the drawing tells how long. */
+export const BY_HAND = 'Take mosaic off its sheets and set chips by hand';
 /** Lines to start from: the work that is easily forgotten, then all that the drawing counts. */
-const START: [WorkOf, string, Labor['per']?][] = [['typed', TEAR_OUT, 'job'], ['old-things', 'Take out old fixtures'], ['old-walls', 'Take out old walls'], ['old-floors', 'Take out old floors'], ['debris', 'Carry out and haul away debris'], ['typed', DUMPSTER, 'job'], ['typed', PUT_BACK, 'job'], ['typed', 'Prep walls and floor', 'hour'], ['leveling', 'Prime and pour self-leveler'], ['boards', 'Hang backer board'], ['waterproofing', 'Waterproofing'], ['mats', 'Lay mat under floor tile'], ['typed', WATER_TEST, 'job'], ['heat', 'Lay heating cable and test it'], ['typed', ELECTRICIAN, 'job'], ['wet-floors', 'Set shower floor tile'], ['floors', 'Set floor tile'], ['ceilings', 'Set ceiling tile'], ['walls', 'Set wall tile'], ['tops', 'Tile benches, curbs and sills'], ['niches', 'Build and tile niches'], ['trim', 'Set trim'], ['holes', 'Holes for pipes and outlets'], ['typed', 'Protect and clean up', 'job']];
+const START: [WorkOf, string, Labor['per']?][] = [['typed', TEAR_OUT, 'job'], ['old-things', 'Take out old fixtures'], ['old-walls', 'Take out old walls'], ['old-floors', 'Take out old floors'], ['debris', 'Carry out and haul away debris'], ['typed', DUMPSTER, 'job'], ['typed', PUT_BACK, 'job'], ['typed', 'Prep walls and floor', 'hour'], ['leveling', 'Prime and pour self-leveler'], ['boards', 'Hang backer board'], ['waterproofing', 'Waterproofing'], ['mats', 'Lay mat under floor tile'], ['typed', WATER_TEST, 'job'], ['heat', 'Lay heating cable and test it'], ['typed', ELECTRICIAN, 'job'], ['wet-floors', 'Set shower floor tile'], ['floors', 'Set floor tile'], ['ceilings', 'Set ceiling tile'], ['walls', 'Set wall tile'], ['typed', BY_HAND, 'job'], ['tops', 'Tile benches, curbs and sills'], ['niches', 'Build and tile niches'], ['trim', 'Set trim'], ['holes', 'Holes for pipes and outlets'], ['typed', 'Protect and clean up', 'job']];
 /** Labor for a job that has none yet, at the usual rates where there are any. Work that is on it already stays as it is. */
 export function startLabor(job: Job, usual: Usual, work = workIn(job)): Labor[] {
   const out = [...job.offer.labor], add = (l: Omit<Labor, 'id'>) => out.push({ ...l, id: newId(l.text, out.map(x => x.id)) });
-  const pan = workGroups(job).groups.has('pan'), old = tearoutOf(job);
+  const pan = workGroups(job).groups.has('pan'), old = tearoutOf(job), hand = handWork(job);
   for (const [of, text, per] of START) {
-    if (text === WATER_TEST && !pan || text === ELECTRICIAN && !(work.heat > 0) || text === TEAR_OUT && old || text === DUMPSTER && job.tearout?.haul !== 'dumpster' || text === PUT_BACK && !old?.kept.length) continue;
+    if (text === WATER_TEST && !pan || text === ELECTRICIAN && !(work.heat > 0) || text === BY_HAND && !hand || text === TEAR_OUT && old || text === DUMPSTER && job.tearout?.haul !== 'dumpster' || text === PUT_BACK && !old?.kept.length) continue;
     if (of !== 'typed' && !(work[of] - (of === 'walls' ? work.ceilings : 0) > 0) || out.some(l => of === 'typed' ? l.text === text : l.of === of)) continue;
     const known = usual.labor.find(l => of === 'typed' ? alike(l, { of, text } as Labor) : l.of === of && (l.per === 'piece' || l.per === usualUnit(of, job.units)));
     add(known ? { ...known } : { text, of, count: 1, per: per ?? usualUnit(of, job.units), rate: null, optional: false });
   }
-  for (const l of usual.labor) if (l.of === 'typed' && !out.some(x => alike(x, l)) && !([TEAR_OUT, DUMPSTER, PUT_BACK].includes(l.text) && old)) add({ ...l });
+  for (const l of usual.labor) if (l.of === 'typed' && !out.some(x => alike(x, l)) && !([TEAR_OUT, DUMPSTER, PUT_BACK].includes(l.text) && old) && (l.text !== BY_HAND || hand)) add({ ...l });
   return out;
 }
 /** An offer that was never touched takes over what is usual. What was entered stays. */

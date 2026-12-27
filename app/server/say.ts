@@ -29,7 +29,7 @@ import { SURFACES } from '../src/core/finishes.ts';
 import { newest, sinceYes, type Issue, type Need, type Shelf } from '../src/core/issue.ts';
 import { BUMP_WORDS } from '../src/core/looks.ts';
 import { raisedNotes, raisedOn, raisedSaid, setTight } from '../src/core/raised.ts';
-import { cutFrom, isShaped, isTile, type Job, type Layer, type Material, type Order, type Part } from '../src/core/job.ts';
+import { cutFrom, isShaped, isTile, type Job, type Layer, type Material, type Order, type Part, type Recipe } from '../src/core/job.ts';
 import { stripWords, twoStrips } from '../src/core/lay.ts';
 import { cutsLine, edgeCuts } from '../src/core/place.ts';
 import { amountOfWork, PER_WORDS, priceOf, usualUnit, workIn } from '../src/core/price.ts';
@@ -62,7 +62,7 @@ const nameOf = (job: Job, id: string | null) => id === null ? 'none' : job.mater
 
 function layerLine(job: Job, l: Layer): string {
   const joint = `${formatLength(l.joint, job.units)} joints`, grout = nameOf(job, l.grout), mortar = l.mortar ? `, set in ${nameOf(job, l.mortar)}` : '';
-  const what = l.type === 'field' ? `${nameOf(job, l.material)}, ${l.pattern.type}${'offset' in l.pattern ? ` ${Math.round(l.pattern.offset * 100)}%` : ''}${l.rotationDeg ? `, turned ${l.rotationDeg}°` : ''}${l.mix ? `, mixed (${l.mix.type})` : ''}`
+  const what = l.type === 'field' ? `${nameOf(job, l.material)}, ${l.pattern.type}${'offset' in l.pattern ? ` ${Math.round(l.pattern.offset * 100)}%` : ''}${l.rotationDeg ? `, turned ${l.rotationDeg}°` : ''}${l.mix ? `, mixed (${l.mix.type})` : ''}${l.turns?.length ? `, ${plural(l.turns.length, 'tile')} turned` : ''}${l.kept ? `, ends along its own tiles where “${l.kept.where}” (${plural(l.kept.omit.length, 'tile')} left out; change with drift_tile)` : ''}`
     : l.type === 'border' ? `${l.strip ? 'strip' : 'border'} ${formatLength(l.width, job.units)} wide of ${cutFrom(l).map(id => nameOf(job, id)).join(', ')}` : `design “${l.name}” in ${cutFrom(l).map(id => nameOf(job, id)).join(', ')}`;
   return `${l.id} (${l.type}): ${what}, ${setTight(job, l) ? 'set tight, without grout' : `${joint}, ${grout}`}${mortar}${'region' in l && l.region ? `; only ${boxOf(job, l.region)}, ${at(job, l.region)}` : ''}`;
 }
@@ -211,6 +211,7 @@ export function compared(job: Job): string {
       ...traits(d.job).map(t => `    ${t.what}: ${t.is}`), ...own.map(l => `    Only in this one: ${l.text}, ${cash(l.amount)}`), ...d.note ? [`    For the client: ${d.note}`] : [], ...apart.length ? [`    Drawn in another size than ${open.letter}: ${apart.join(', ')}. If that is not meant, use same_sizes.`] : []].join('\n'); }).join('\n');
 }
 
+const recipeLine = (r: Recipe): string => `- over ${r.surfaces.join(', ')}${r.along?.length ? ` with ${r.along.join(', ')}` : ''}, in ${r.unit === 1 ? 'mm' : 'inches'}: ${JSON.stringify({ ...r.tiles ? { tiles: r.tiles } : {}, ...r.shapes ? { shapes: Object.keys(r.shapes) } : {}, ...r.paint.length ? { paint: r.paint } : {}, ...r.turn ? { turn: r.turn } : {} })}`;
 export function summary(job: Job): string {
   const used = new Set(job.layers.flatMap(l => [...cutFrom(l), l.grout, l.mortar])), lines = [
     `${job.name} (id ${job.id})${job.client ? `, for ${job.client}` : ''}. Units: ${job.units}. ${plural(job.surfaces.length, 'surface')}.`, ...job.choices ? [`One of ${job.choices.length} designs to choose from. Open is ${openName(job)!.letter}. “${openName(job)!.name}”, and this is that one. See the tool choices.`] : [], ...job.notes ? [`Notes: ${job.notes}`] : [], '', 'SURFACES'];
@@ -223,6 +224,7 @@ export function summary(job: Job): string {
     for (const l of own) lines.push(`    layer ${layerLine(job, l)}`, ...l.type === 'field' ? printsOn(job, l.id).map(p => `      on its face: ${p.id} “${p.name}”${p.layers[0] === l.id ? '' : ', running on from another surface'}, ${methodOf(p)?.name ?? 'how it is made is not chosen'} (picture_on_tile)`) : []);
   }
   if (!job.surfaces.length) lines.push('none yet: use add_space');
+  if (job.composed?.length) lines.push('', 'COMPOSED, tile by tile. After a change to the tile or the walls: compose with again: true; to change one part, give only that part', ...job.composed.map(recipeLine));
   lines.push('', 'MATERIALS (* in use)', ...job.materials.map(m => `${used.has(m.id) ? '*' : '-'} ${materialLine(job, m)}`));
   if (job.parts.length) lines.push('', 'PARTS, bought by the piece', ...liveParts(job).map(p => `- ${partLine(p)}`));
   if (job.things.length) lines.push('', 'IN THE ROOM, for pictures only', ...job.things.map(t => `- ${t.id} (${t.kind}): ${t.name}, ${t.size.map(n => formatLength(n, job.units, false)).join(' x ')} ${job.units}`));

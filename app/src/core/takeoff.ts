@@ -8,14 +8,14 @@ import { showing } from './courses.ts';
 import { endRuns, freeEnds, edgeAt, meetings, miters, outsides, sidesOf, sideWhere, stretchesOf } from './sides.ts';
 import { cutFrom, inlayOf, isTile, newId, type Job, type Layer, type Material, type Part, type Surface } from './job.ts';
 import { area, ringArea } from './geometry.ts';
-import { layoutSurface, type SurfaceLayout } from './layout.ts';
+import { layoutSurface, type Piece, type SurfaceLayout } from './layout.ts';
 import { unitArea } from './library.ts';
-import { sameFace } from './mix.ts';
+import { isMixed, sameFace } from './mix.ts';
 import { blankNotes, moreBlanks } from './making.ts';
 import { withOffcuts } from './offcuts.ts';
 import { isPanel, panelPlans, planFaces } from './panels.ts';
 import { ledgerCorner, setTight } from './raised.ts';
-import { perSheet } from './sheets.ts';
+import { laidSheets, perSheet, type LaidSheet } from './sheets.ts';
 import { countedTwice, throughs } from './through.ts';
 import { crossed, tileable } from './surface.ts';
 import { formatArea, formatLength, formatRun, inches, SQFT_MM2, type Units } from './units.ts';
@@ -39,11 +39,35 @@ export type LayerTakeoff = {
   /** What its mortar has to cover: the tile and its joints (mm²). */ bedded: number;
 };
 
+/** A sheet of mosaic that single tiles are exchanged on is kept from this share of one color on; with less it is quicker to set its place chip by chip. Our own choice. */
+const KEEP_SHEET = 0.75;
+/** Mosaic that comes on sheets of one color, laid in several colors: what the setter does with each sheet. `one`: it goes on as it comes. `mended`: chips are cut out of it and others put in. `built`: its place is set chip by chip. */
+export type HandSheet = { sheet: LaidSheet; way: 'one' | 'mended' | 'built'; /** The color it is bought in; null when built. */ lead: Material | null; /** Chips that are put in by hand. */ chips: number };
+/** Null for a layer whose tile does not come on sheets, is all alike, or could not be laid in its sheets anyway. */
+export function handSheets(layer: Layer, main: Material, pieces: Piece[]): HandSheet[] | null {
+  if (layer.type !== 'field' || !main.sheet || !isMixed(layer) || layer.soldAs || 'others' in layer.pattern) return null;
+  const laid = laidSheets({ ...layer, mix: null, swaps: [] }, main, pieces), like = (m: Material) => m.sheet?.across === main.sheet!.across && m.sheet.up === main.sheet!.up;
+  return laid?.map((sheet): HandSheet => {
+    const colors = [...Map.groupBy(sheet.pieces, p => p.material)].map(([m, own]) => [m, new Set(own.map(p => p.tile)).size] as const).sort((a, b) => b[1] - a[1]), all = colors.reduce((n, c) => n + c[1], 0), [lead, most] = colors[0];
+    return !like(lead) || most < KEEP_SHEET * all ? { sheet, way: 'built', lead: null, chips: all } : { sheet, way: most === all ? 'one' : 'mended', lead, chips: all - most };
+  }) ?? null;
+}
+/** The extra work of such layers of a job, all together; null when there is none. */
+export function handWork(job: Job): { sheets: number; one: number; mended: number; built: number; chips: number } | null {
+  const sum = { sheets: 0, one: 0, mended: 0, built: 0, chips: 0 };
+  for (const s of job.surfaces) {
+    if (!job.layers.some(l => l.surface === s.id && l.type === 'field' && isMixed(l) && job.materials.find(m => m.id === l.material)?.sheet) || crossed(job, s)) continue;
+    try { for (const { layer: l, pieces } of layoutSurface(job, s.id).layers) if (l.type === 'field') for (const h of handSheets(l, job.materials.find(m => m.id === l.material)!, pieces) ?? []) { sum.sheets++; sum[h.way]++; sum.chips += h.chips; } } catch { continue; }
+  }
+  return sum.chips ? sum : null;
+}
+
 export function takeoff(job: Job, surfaceId: string, layout: SurfaceLayout = layoutSurface(job, surfaceId)): LayerTakeoff[] {
   const { layers } = layout, waste = 1 + job.rules.wastePercent / 100;
   return layers.map(({ layer, depth, pieces, grouted, sheets }) => {
     const inlay = inlayOf(layer) !== null;
-    const kinds = inlay ? [] : [...Map.groupBy(pieces, p => p.material)].map(([material, own]): TileUse => { const tiles = layer.type === 'mosaic' ? up(new Set(own.map(p => p.tile)).size / chipsFrom(material, layer.chip)) : new Set(own.map(p => p.tile)).size; const used = sheets?.length ?? (material.sheet ? tiles / perSheet(material) : 0); return { material, tiles, order: up(tiles * waste), sheets: material.sheet ? { used, order: up(used * waste), whole: !!sheets } : null }; });
+    const hand = layer.type === 'field' ? handSheets(layer, job.materials.find(m => m.id === layer.material)!, pieces) : null, /** Sheets of a color that go on, also where an edge cuts them: with only their chips counted there would be too few. */ kept = (m: Material) => hand?.filter(h => h.lead === m).length ?? 0;
+    const kinds = inlay ? [] : [...Map.groupBy(pieces, p => p.material)].map(([material, own]): TileUse => { const tiles = layer.type === 'mosaic' ? up(new Set(own.map(p => p.tile)).size / chipsFrom(material, layer.chip)) : new Set(own.map(p => p.tile)).size; const used = sheets?.length ?? (material.sheet ? Math.max(kept(material), tiles / perSheet(material)) : 0); return { material, tiles, order: up(tiles * waste), sheets: material.sheet ? { used, order: up(used * waste), whole: !!sheets } : null }; });
     const tiles = kinds.reduce((s, k) => s + k.tiles, 0), tileArea = pieces.reduce((s, p) => s + p.area, 0);
     const bedded = area(grouted), jointArea = Math.max(0, bedded - tileArea);
     return {

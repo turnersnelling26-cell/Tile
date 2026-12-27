@@ -3,6 +3,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { hairTooLarge, inlayProblems, tooLarge } from '../src/core/checks.ts';
 import type { InlayLayer, Job } from '../src/core/job.ts';
+import { compose } from '../src/core/compose.ts';
+import { cover } from '../src/core/lay.ts';
 import { layoutSurface } from '../src/core/layout.ts';
 import { mended, mends } from '../src/core/mend.ts';
 import { newSurface, startedJob } from '../src/core/starter.ts';
@@ -34,4 +36,9 @@ test('pieces a hair larger than their stone are named as that, and one step make
 test('the 3D view takes on the color of the tile, as light in a real room does', () => {
   const job = wall(), of = (color: string) => { const c = roomTint({ ...job, surfaces: job.surfaces.map(s => ({ ...s, color })) }); return [c.r, c.g, c.b]; };
   const [r, , b] = of('#e5dac7'); assert.ok(r > 1.05 && b < 0.9); for (const v of of('#808080')) assert.ok(Math.abs(v - 1) < 1e-6); const [cr, , cb] = of('#7090b0'); assert.ok(cb > cr);
+});
+test('a composed wall colors the room by all its tiles, dark tile hardly does, and a small splash leaves the paint white', () => {
+  const job = wall(), pale = { ...tiles(job)[0], id: 'pale', color: '#e8e8e8' }, navy = { ...pale, id: 'navy', color: '#13415c' }, laid = cover({ ...job, materials: [...job.materials, pale, navy] }, job.surfaces[0], navy, { pattern: 'grid', grout: job.materials.find(m => m.type === 'grout')!.id } as never).job, blue = (j: Job, round = 0) => { const c = roomTint(j, round); return c.b / c.r; };
+  assert.ok(blue(laid) < 1.5, String(blue(laid))); const composed = compose(laid, { surfaces: ['wall'], unit: 1, paint: [{ tiles: ['pale', 'navy'], tone: 'r', spread: 0 }] }).job; assert.ok(blue(composed) < 1.25 && blue(composed) > 1, String(blue(composed)));
+  const beige = { ...laid, materials: laid.materials.map(m => m.id === 'navy' ? { ...m, color: '#a9c3c6' } : m) }; assert.ok(blue(beige, 34e6) < blue(beige) && blue(beige, 34e6) < 1.15);
 });

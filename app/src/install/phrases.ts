@@ -193,6 +193,7 @@ Every straight cut of the job, by size: set the fence once and cut all pieces of
 The size is the part that is kept. → La medida es la parte que se queda.
 Write the number on each piece; it is on the drawing of its surface, with the surface first (2-7 is cut 7 on surface 2). → Escriba el número en cada pieza; está en el dibujo de su superficie, con la superficie primero (2-7 es el corte 7 de la superficie 2).
 Measure on site first. → Mida primero en la obra.
+Leave the cuts along the last wall until the tile beside them is set. → Deje los cortes de la última pared hasta que el azulejo de al lado esté puesto.
 Leave the cuts along the last wall and round the niche until the tile beside them is set. → Deje los cortes de la última pared y de alrededor del nicho hasta que el azulejo de al lado esté puesto.
 Straight across → Recto a lo ancho
 To length → Al largo
@@ -418,6 +419,7 @@ Cuts: # pieces in # kind → Cortes: # piezas de # tipo
 Cuts: # pieces in # kinds → Cortes: # piezas de # tipos
 Face up, on the outline of the whole tile. → Con la cara hacia arriba, sobre el contorno del azulejo entero.
 Some are used turned round. → Algunos se usan volteados.
+Patterned tile lies here with its pattern as shown: look which end is cut off. → El azulejo con dibujo está aquí con su dibujo como se ve: fíjese qué extremo se corta.
 Whole tiles: * # * #. → Azulejos enteros: * #, * #.
 Whole tiles: *. → Azulejos enteros: *.
 * # → * #
@@ -1497,6 +1499,9 @@ How thick * is, its source does not say, so it is drawn level with the tile. →
 Ask its maker how far it stands out. → Pregunte al fabricante cuánto sobresale.
 Under Setting, bed the lower one thicker, or leave it if it is meant to stand out. → En Setting, ponga más mortero al más bajo, o déjelo si debe sobresalir.
 *: * is @ thinner than *. → *: * es @ más delgado que *.
+*: * are @ thinner than *. → *: * son @ más delgados que *.
+*: * are thinner than *. → *: * son más delgados que *.
+* (@) → * (@)
 Bed each thinner tile that much thicker, or its face lies lower. → Ponga esa diferencia de mortero de más a cada azulejo delgado, o su cara queda más baja.
 Shower walls → Paredes de la ducha
 Curb → Bordillo

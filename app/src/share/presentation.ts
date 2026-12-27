@@ -1,5 +1,6 @@
 // The client presentation: pictures, each surface in its own colors, materials, a price if wanted, and room to approve. No cut lists.
 // Made from the job alone, like the job package; the day it was made is handed in.
+import { motifFills } from '../core/motifs.ts';
 import { beforeOf } from '../core/before.ts';
 import { capsOn } from '../core/caps.ts';
 import { bounds, type Ring } from '../core/geometry.ts';
@@ -14,6 +15,7 @@ import type { SurfaceLayout } from '../core/layout.ts';
 import { sceneMark } from '../core/marks.ts';
 import { priceOf, type Price } from '../core/price.ts';
 import { faceWords } from '../core/tileShape.ts';
+import { castHex, glazeStep, isGlaze } from '../view/slab.ts';
 import { formatLength } from '../core/units.ts';
 import { KIND_WORDS, money } from '../core/words.ts';
 import { page, sheets, type Sheet } from '../install/package.ts';
@@ -45,8 +47,9 @@ export function colorSvg(job: Job, surface: Surface, layout: SurfaceLayout, room
   out.push(`<path fill="${surface.color}" d="${path(surface.outline)}"/>`);
   for (const { layer, pieces, grouted } of layout.layers) {
     out.push(`<path fill="${job.materials.find(m => m.id === layer.grout)!.color}" fill-rule="evenodd" d="${grouted.map(all).join('')}"/>`);
-    for (const [m, own] of Map.groupBy(pieces, p => p.material)) for (const [step, same] of Map.groupBy(own, p => shadeOf(p.tile) % STEPS))
-      out.push(`<path fill="${shade(m.color, (step / (STEPS - 1) - 0.5) * m.variation / 100)}" fill-rule="evenodd" d="${same.map(p => all(p.shape)).join('')}"/>`);
+    for (const [m, own] of Map.groupBy(pieces, p => p.material)) for (const [step, same] of Map.groupBy(own, p => isGlaze(m) ? glazeStep(p.tile) : shadeOf(p.tile) % STEPS))
+      out.push(`<path fill="${isGlaze(m) ? castHex(m, step) : shade(m.color, (step / (STEPS - 1) - 0.5) * m.variation / 100)}" fill-rule="evenodd" d="${same.map(p => all(p.shape)).join('')}"/>`);
+    for (const [m, own] of Map.groupBy(pieces, p => p.material)) for (const [color, on] of motifFills(m, own) ?? []) out.push(`<path fill="${color}" fill-rule="evenodd" d="${on.map(all).join('')}"/>`);
     if (job.prints && drawnSmall(job, layer.id)) out.push(drawn(job, layer.id, `color-${surface.id}`));
   }
   for (const c of capsOn(job, surface)) out.push(`<path fill="${c.color}" fill-rule="evenodd" stroke="#777" stroke-width="${n(0.15 * k)}" d="${c.shapes.map(all).join('')}"/>`);
