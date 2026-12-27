@@ -10,13 +10,13 @@ import { patternLevelProblems } from './repeats.ts';
 import { whyLoose } from './sheets.ts';
 import { cornerProblems } from './sides.ts';
 import { othersOf, stepSize } from './mix.ts';
-import { area, bounds, hullOf, intersect, offset, poly, rect, rotate, sides, signedArea, smallestRect, union, type Point, type Poly, type Ring } from './geometry.ts';
+import { area, bounds, hullOf, intersect, offset, poly, rect, rotate, sides, signedArea, smallestRect, subtract, union, type Point, type Poly, type Ring } from './geometry.ts';
 import { heatsOf } from './heat.ts';
 import { panelProblems, withoutRows } from './panels.ts';
 import { lowOf, raisedProblems, setTight } from './raised.ts';
 import type { Product } from './catalog.ts';
 import { narrowParts } from './inlay.ts';
-import { laidFrom, layAnew, layoutSurface, withoutTongues, type Piece, type SurfaceLayout } from './layout.ts';
+import { laidFrom, layAnew, layerAreas, layoutSurface, withoutTongues, type Piece, type SurfaceLayout } from './layout.ts';
 import { tooLevel } from './shower.ts';
 import { findSurface, surfaceProblems } from './surface.ts';
 import { fittingProblems } from './things.ts';
@@ -161,10 +161,24 @@ export function makersJoint(p: Product, outdoors: boolean): number | null {
 /** Tile laid with a narrower joint than its maker names. Something to know and to decide, not a fault: the job does not carry the catalog, so its products are handed in. */
 export function jointNotes(job: Job, surface: Surface, products: Product[], layers?: string[]): string[] {
   const len = (n: number) => formatLength(n, job.units);
-  return [...new Set(job.layers.flatMap(l => l.type !== 'field' || l.surface !== surface.id || layers && !layers.includes(l.id) ? [] : laidFrom(job, l).flatMap(id => {
+  return [...tightParts(job, surface, layers), ...new Set(job.layers.flatMap(l => l.type !== 'field' || l.surface !== surface.id || layers && !layers.includes(l.id) ? [] : laidFrom(job, l).flatMap(id => {
     const m = job.materials.find(m => m.id === id), p = m?.product ? products.find(p => p.id === m.product) : undefined, least = p ? makersJoint(p, surface.outdoors) : null;
     return !p || !least || l.joint >= least - 0.1 ? [] : [`${p.maker} names a joint of ${len(least)} for ${p.name}, and it is laid with ${l.joint > 0 ? len(l.joint) : 'none'}. Tile differs a little in size, and a narrower joint shows it: lay it with ${len(least)}, or ask the maker and the setter first.`];
   })))];
+}
+/** Two parts laid with an area each, one against the other. Each keeps its own gap along its side, so together they leave twice that; and where no tile lies under both, nobody grouts it. */
+function tightParts(job: Job, surface: Surface, layers?: string[]): string[] {
+  const own = job.layers.filter((l): l is FieldLayer => l.type === 'field' && l.surface === surface.id), parts = own.filter(l => l.region && job.materials.find(m => m.id === l.material)?.bumps !== 'ledger' /* stacked stone is set tight */); if (parts.length < 2) return [];
+  const rooms = layerAreas(job, surface.id), len = (n: number) => formatLength(n, job.units), name = (l: FieldLayer) => `${job.materials.find(m => m.id === l.material)?.name ?? l.name} (${l.id})`;
+  return parts.flatMap((a, i) => parts.slice(i + 1).flatMap(b => {
+    if (layers && !layers.includes(a.id) && !layers.includes(b.id)) return [];
+    const [p, q] = [a, b].map(l => rooms.get(l)!.room), wide = a.edgeJoint + b.edgeJoint, near = (d: number) => area(intersect(offset(p, d), q)) > 25; if (!near(wide + 1)) return [];
+    if (near(0.5)) return [`NO JOINT between ${name(a)} and ${name(b)}: they touch. Leave a joint between their areas.`];
+    let strip = intersect(offset(p, wide + 0.1), offset(q, wide + 0.1)); for (const { room, grouted } of rooms.values()) strip = subtract(subtract(strip, room), grouted);
+    // Only where one lies along the other, not where two corners meet.
+    const bare = area(strip) > 25 * wide, joint = Math.max(a.joint, b.joint), twice = !near(joint + 1), how = `Lay the second again with an area that begins ${len(wide)} inside the first: then one joint is left, and it is grouted`;
+    return bare ? [`NO GROUT between ${name(a)} and ${name(b)}: no tile lies under the two, so the ${twice ? `${len(wide)} ` : ''}between them is grouted by neither. ${how}; or lay field tile under both first.`] : twice && joint > 0 ? [`WIDE JOINT between ${name(a)} and ${name(b)}: each keeps its own joint along its side, together ${len(wide)}. ${how}.`] : [];
+  }));
 }
 
 /** A real profile whose height does not go with the tile it ends. Its maker sells it by that height; a little more is taken up by the mortar, less leaves the edge

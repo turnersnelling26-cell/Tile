@@ -21,20 +21,20 @@ export const sessionShape = {
 };
 export const SESSION_SAYS = 'The best first call when somebody describes what they want: rough sizes, their own words and, if there are any, tile they picked become a job in one step, with the space drawn, and with the niches, the window, the bench or the kitchen they speak of; what is spoken of and not drawn is named. Each pick is answered with the exact tile, the few it could be, or “not in the catalog”; nothing is ever put in its place silently. A wish without picks is enough. What nobody said gets a usual size and is named as assumed. The picks and words stay with the job, and suggest_designs, compose, carry_idea and read_job bring them back. Do not ask the customer for name, address, contact, budget or prices. Then make six designs: suggest_designs for a start, your own with lay_tile and compose. With “job” it writes down what they say later.';
 
-export function sessionText(job: Job, c: Catalog, w: { fresh: Picked[]; dropped: Picked[] }, sizes?: SaidSizes, spoken: string[] = []): string {
+export function sessionText(job: Job, c: Catalog, w: { fresh: Picked[]; dropped: Picked[] }, sizes?: SaidSizes, spoken: string[] = [], heard = ''): string {
   const all = job.wishes!, line = (p: Picked) => p.state === 'sure' ? `- “${p.said}” is ${pickWords(p)}${p.tiles.length === 1 ? ` (${p.tiles[0].product}, item ${p.tiles[0].item})` : ` (${[...new Set(p.tiles.map(t => t.product))].slice(0, 3).join(', ')}: ${p.tiles.slice(0, 8).map(t => t.item).join(' | ')}${p.tiles.length > 8 ? ` and ${p.tiles.length - 8} more` : ''})`}. ${[p.note, placeWords(job, c, p)].filter(Boolean).join(' ')}`
     : p.state === 'missing' ? `- “${p.said}”: NOT IN THE CATALOG. ${p.note} Say so to the customer; take nothing else for it without telling them.` : `- “${p.said}” (${p.id}) IS OPEN. ${p.tiles.length ? `It could be ${p.tiles.map(t => `${t.name} (${t.product}, item ${t.item})`).join(', or ')}. ` : ''}${p.note}`;
   const open = all.picks.filter(p => p.state === 'open' && p.tiles.length), ask = [...sizes?.ask ?? [], ...open.map(p => `which tile is meant by “${p.said}”`)], clash = clashes(c, all.picks);
   return [
     w.fresh.length ? `PICKED:\n${w.fresh.map(line).join('\n')}` : sizes && !all.picks.length ? 'No tile was picked: the wish is enough, choose from the whole catalog.' : '', w.dropped.length ? `Taken off the list: ${w.dropped.map(p => `“${p.said}”`).join(', ')}.` : '', clash.length ? `DO NOT GO TOGETHER EASILY:\n${clash.map(x => `- ${x}`).join('\n')}` : '',
-    sizes?.read.length ? `SIZES AS READ: ${sizes.read.join(' ')}` : '', sizes?.assumed.length ? `ASSUMED, ours and not the customer’s: ${sizes.assumed.join('; ')}. resize_space changes a size later.` : '', sizes?.unused.length ? `SAID BUT NOT USED for the size: ${sizes.unused.join('; ')}.` : '', spoken.length ? `SPOKEN OF, NOT DRAWN YET: ${spoken.join('; ')}.` : '',
+    heard ? `WISHES AS READ (their own words count where this is wrong): ${heard}` : '', sizes?.read.length ? `SIZES AS READ: ${sizes.read.join(' ')}` : '', sizes?.assumed.length ? `ASSUMED, ours and not the customer’s: ${sizes.assumed.join('; ')}. resize_space changes a size later.` : '', sizes?.unused.length ? `SAID BUT NOT USED for the size: ${sizes.unused.join('; ')}.` : '', spoken.length ? `SPOKEN OF, NOT DRAWN YET: ${spoken.join('; ')}.` : '',
     ask.length ? `If the customer is there, ask only: ${ask.join('; ')}. Go on without an answer; an open pick is settled with “settle”.` : 'Nothing has to be asked before the first designs.',
   ].filter(Boolean).join('\n\n');
 }
 
 /** The answer to a new session. `job` is as it was saved. */
 export function begunText(job: Job, c: Catalog, place: Spot, b: Begun): string {
-  return [`Created and saved: “${job.name}” (id ${job.id}), units ${job.units}. ${SPOTS[place]}: ${job.surfaces.map(s => s.id).join(', ')}.`, sessionText(job, c, b, b.sizes, b.spoken), ...b.notes.length ? [b.notes.join('\n')] : [],
+  return [`Created and saved: “${job.name}” (id ${job.id}), units ${job.units}. ${SPOTS[place]}: ${job.surfaces.map(s => s.id).join(', ')}.`, sessionText(job, c, b, b.sizes, b.spoken, b.heard), ...b.notes.length ? [b.notes.join('\n')] : [],
     `Next: six designs. ${(ROUND_SPOTS as readonly string[]).includes(place) ? `first_round with "job": "${job.id}" lays six to start from, quiet to bold; then look at each and make it yours.` : `first_round with "job": "${job.id}" lays six for this ${place} too, picked tile first; then look at each and make it yours.`}`].join('\n\n');
 }
 

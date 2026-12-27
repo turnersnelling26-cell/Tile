@@ -45,3 +45,14 @@ test('light joints on a dark wall seen at a slant are lines, not dashes', async 
   // Drawn point by point 24 and 26; as the mean of four points 14 and 9.
   assert.ok(Math.max(left.dashes, right.dashes) < 19, `${left.dashes.toFixed(1)} and ${right.dashes.toFixed(1)}`);
 });
+
+test('without a window or lamps, as in the first six designs, both side walls are nearly as light as the back wall', async t => {
+  const page = await app(); await page.goto(`${page.url()}#shot`); await page.reload(); await page.waitForFunction(() => (window as any).shot);
+  for (const [name, color] of [['white', '#f1f0ea'], ['green', '#2f5a48']] as const) {
+    const job = read('emerald-shower'); Object.assign(job.lighting, { daylight: 600, daylightFromDeg: -60, brightness: 1, whiteBalance: 6500, lamps: [] }); delete job.lighting.throughWindow;
+    for (const m of job.materials) if (m.type === 'tile') m.color = color;
+    const [left, right, back] = (await seen(page, job, `side-walls-day-${name}`, [LEFT, RIGHT, BACK])).map(s => lab(s.color)); t.diagnostic(`${name}: ${[left, right, back].map(c => c[0].toFixed(1)).join(', ')}`);
+    assert.ok(back[0] - right[0] < 7 && Math.abs(left[0] - right[0]) < 7, `${name}: ${left[0].toFixed(1)}, ${right[0].toFixed(1)} and ${back[0].toFixed(1)}`);
+    if (name === 'white') assert.ok(back[0] > 92 && back[0] < 98.5, `white is ${back[0].toFixed(1)}`);
+  }
+});

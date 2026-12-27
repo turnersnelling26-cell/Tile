@@ -1,5 +1,5 @@
 // The live 3D view: orbit, zoom, and redraw only when something changed.
-import { Matrix4, type Color, Mesh, MeshBasicMaterial, MeshStandardMaterial, NeutralToneMapping, PCFSoftShadowMap, PerspectiveCamera, Plane, Raycaster, RectAreaLightNode, RenderPipeline, type RectAreaLight, SpotLight, Vector2, Vector3, WebGPURenderer, type PassNode, type Scene } from 'three/webgpu';
+import { Layers, Matrix4, type Color, Mesh, MeshBasicMaterial, MeshStandardMaterial, NeutralToneMapping, PCFSoftShadowMap, PerspectiveCamera, Plane, Raycaster, RectAreaLightNode, RenderPipeline, type RectAreaLight, SpotLight, Vector2, Vector3, WebGPURenderer, type PassNode, type Scene } from 'three/webgpu';
 import { mrt, normalView, pass, screenSize, screenUV, vec2, vec3, vec4 } from 'three/tsl';
 import { ao } from 'three/addons/tsl/display/GTAONode.js';
 import { denoise } from 'three/addons/tsl/display/DenoiseNode.js';
@@ -35,10 +35,18 @@ const BOUNCED = 0.45, EVEN = 0.2;
 /** And the camera is opened this much further, by eye, so that it is as light as a picture of the same. */
 const SHUT = 1.45;
 
+/** Daylight that does not come in at a window: this much is left of the open sky, which is what glazes and metal mirror, and this much comes from every side instead, because pale walls, floor and ceiling hand light on.
+ *  With the sky alone, the side wall of a shower that is turned away from it had a third of the light of the other, and people took it for another tile. By eye. */
+const SKY = 0.5, AROUND = 0.36;
+
 /** How near something has to be to take light away (metres). */
 const NEAR = 0.3;
 /** How much of that shade is drawn, and the least light left: joints are only a pixel wide and would turn into black dashes. */
 const DEPTH = 0.8, LEAST = 0.6;
+/** In a picture, the light also falls off gently toward the corners of the room, from this far (metres) and this much of it, and there is less of the shade close by, which alone looks like a dark frame round each wall. */
+const WIDE = 0.9, FALL = 0.3, CLOSE = 0.5;
+/** What sits on a sheet of glass, drawn in a layer of its own: the shade is worked out without it, or a wall far behind a door pull gets a smudge beside it. */
+const ON_GLASS = 1, onGlass = (name: string): boolean => /handles-(pull|roller|front|back|posts|hinges)/.test(name);
 
 /** A picture is drawn this many times as large across and up, and then made smaller: joints narrower than a point otherwise break up into dashes on a wall seen at a slant. Exactly 2, so that each point is the
  *  mean of its four. Not for a picture of more points than this, which would take half a gigabyte on the graphics card. */
@@ -121,6 +129,7 @@ export class LiveView {
     this.#renderer = new WebGPURenderer({ canvas, antialias: true });
     this.#renderer.toneMapping = NeutralToneMapping; // made for showing product colors as they are
     this.#renderer.shadowMap.enabled = true; this.#renderer.shadowMap.type = PCFSoftShadowMap; // only the sun over a yard casts any
+    this.#camera.layers.enable(ON_GLASS);
     canvas.addEventListener('pointerdown', this.#press, true); // before the controls, which would turn the view
     canvas.addEventListener('pointermove', this.#pull);
     canvas.addEventListener('pointerup', this.#drop);
@@ -177,10 +186,12 @@ export class LiveView {
     if (built.scene.getObjectByName('room-ceiling/lens')) { const lamps = built.scene.children.filter((o): o is SpotLight => o instanceof SpotLight); if (lamps.length <= SPILLING) built.scene.add(...lamps.map(spilled)); }
     const windows = this.#built.scene.userData.windows as RectAreaLight[];
     if (windows.length) { this.#built.scene.add(...windows); this.#built.scene.environmentIntensity = BOUNCED; this.#built.scene.add(tinted(evenDay(job.lighting, EVEN))); }
+    else if (built.scene.userData.shell && !built.scene.userData.yard && !built.scene.userData.soft) { built.scene.environmentIntensity = SKY; built.scene.add(evenDay(job.lighting, AROUND)); }
     const shut = windows.length > 0;
     if (!built.scene.userData.yard) layShade(built.scene, job, built.layouts); // in the sun there is a real one
     this.#mirrors.dress(built.scene); // the last room, until this one is there with all its stone
     calmAlong(built.scene, job);
+    for (const o of built.scene.children) if (o.name.startsWith('thing:') && onGlass(o.name)) o.layers.set(ON_GLASS);
     this.#job = job;
     this.#arrive(built, job);
     this.#renderer.toneMappingExposure = exposure(job.lighting) * (shut ? SHUT : 1);
@@ -297,7 +308,7 @@ export class LiveView {
 
   #ray(e: { clientX: number; clientY: number }): Raycaster {
     const r = this.canvas.getBoundingClientRect(), ray = new Raycaster();
-    ray.setFromCamera(new Vector2((e.clientX - r.left) / r.width * 2 - 1, 1 - (e.clientY - r.top) / r.height * 2), this.#camera);
+    ray.layers.enable(ON_GLASS); ray.setFromCamera(new Vector2((e.clientX - r.left) / r.width * 2 - 1, 1 - (e.clientY - r.top) / r.height * 2), this.#camera);
     return ray;
   }
   /** The surface under the pointer, seen through glass. */
@@ -415,14 +426,19 @@ export class LiveView {
     openTowards(scene, this.#job!, fromScene(this.#camera.position));
     if (!this.#shaded) {
       // Slopes and depths first, without glass, which would shade what is seen through it.
-      const slopes = pass(scene, this.#camera, { samples: 0 }); slopes.transparent = false; slopes.setMRT(mrt({ output: normalView }));
+      const slopes = pass(scene, this.#camera, { samples: 0 }); slopes.transparent = false; slopes.setLayers(new Layers()); slopes.setMRT(mrt({ output: normalView }));
       const all = pass(scene, this.#camera, { samples: 4 }), normal = slopes.getTextureNode('output'), depth = slopes.getTextureNode('depth'), near = ao(depth, normal, this.#camera);
       const { width, height } = this.canvas; if (this.#fine && width * height <= MOST_FINE) all.setResolutionScale(FINE);
       near.radius.value = NEAR; near.samples.value = 24;
       // One point that falls into a joint is no corner: in a picture each takes the lightest shade of itself and its neighbors, or a wall seen at a slant is strewn with black specks.
       const dark = near.getTextureNode(), beside = (x: number, y: number) => dark.sample(screenUV.add(vec2(x, y).div(screenSize))).r, shade = this.#fine ? dark.r.max(beside(1, 0), beside(-1, 0), beside(0, 1), beside(0, -1)) : dark.r;
       const smooth = denoise(vec4(vec3(shade), 1), { depth, normal, camera: this.#camera, quality: 'quality' }), pipeline = new RenderPipeline(this.#renderer);
-      pipeline.outputNode = vec4(all.rgb.mul(smooth.r.max(LEAST).mul(DEPTH).add(1 - DEPTH)), 1);
+      const close = this.#fine ? CLOSE : DEPTH; let light = smooth.r.max(LEAST).mul(close).add(1 - close);
+      if (this.#fine) {
+        const far = ao(depth, normal, this.#camera); far.radius.value = WIDE; far.samples.value = 32;
+        light = light.mul(denoise(vec4(vec3(far.getTextureNode().r), 1), { depth, normal, camera: this.#camera, quality: 'quality' }).r.mul(FALL).add(1 - FALL));
+      }
+      pipeline.outputNode = vec4(all.rgb.mul(light), 1);
       this.#shaded = { pipeline, passes: [slopes, all] };
     }
     for (const p of this.#shaded.passes) p.scene = scene;

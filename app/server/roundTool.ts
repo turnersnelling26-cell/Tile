@@ -52,5 +52,7 @@ export async function roundAnswer(job: Job, eyes: Eyes, a: RoundAskIn, more: { d
     `Now look at each one large (choices with “open”, then look), and judge it as the customer would: would they want to live with it? Give it a name and a sentence of your own (choices with “change”), refine or replace the weak ones, then show them. Fittings and edge trim are in already, chosen by the metal alone: for the one that is chosen, go through them with choose_fixtures, then build_up. Other ones: first_round with “beside”: true and “not” or “seed”.`,
   ].filter(Boolean).join('\n\n');
   if (a.picture === false || drafts.length < 2) return { text };
-  try { return { jpeg: await together(eyes, drafts.map((d, i) => ({ title: d.name, letter: letterOf.get(ids[i]), job: d.job }))), text }; } catch (e) { return { text: `${text}\n\nThe designs are saved, but the picture could not be made: ${(e as Error).message}` }; }
+  // The frame and handles of a sliding door stand across the middle of every shower, and it is the tile that is to be judged.
+  const GLASS = ['glass', 'glass-door', 'glass-slider'], bare = (j: Job): Job => ({ ...j, things: j.things.filter(t => !GLASS.includes(t.kind)) }), door = drafts.some(d => d.job.things.some(t => GLASS.includes(t.kind)));
+  try { return { jpeg: await together(eyes, drafts.map((d, i) => ({ title: d.name, letter: letterOf.get(ids[i]), job: bare(d.job) }))), text: door ? `${text}\n\nThe glass door is in the designs, but left out of this picture so that the tile can be seen.` : text }; } catch (e) { return { text: `${text}\n\nThe designs are saved, but the picture could not be made: ${(e as Error).message}` }; }
 }

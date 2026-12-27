@@ -3,12 +3,13 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { designs } from '../src/core/choices.ts';
 import { hueOf } from '../src/core/firstRound.ts';
-import { readJob, writeJob } from '../src/core/job.ts';
+import { cutFrom, readJob, writeJob } from '../src/core/job.ts';
 import { huesIn } from '../src/core/firstRound.ts';
 import { feelIn, forOthers, otherRound, withOthers } from '../src/core/otherRound.ts';
 import type { Spot } from '../src/core/saidSizes.ts';
 import { beginSession } from '../src/core/session.ts';
 import type { Idea } from '../src/core/suggest.ts';
+import { lab } from '../src/core/wear.ts';
 import { catalog } from '../server/catalog.ts';
 
 const begin = (spot: Spot, sizes: string, words: string) => beginSession(catalog(), { spot, sizes, words, picks: [], name: 'Trial' }).job;
@@ -26,7 +27,7 @@ for (const [spot, sizes, words, want, no] of [['floor', '12 x 10 ft', 'warm terr
   const other = otherRound(job, catalog(), { seed: 1 }).ideas, not = otherRound(job, catalog(), { not: [ideas[0].name] }).ideas; assert.notDeepEqual(other.map(i => i.id + i.chosen[0].tile.id), ideas.map(i => i.id + i.chosen[0].tile.id)); assert.ok(not.every(i => i.name !== ideas[0].name));
 });
 test('a floor gets the small patterns of old houses, and tile the customer picked comes first', () => {
-  const old = otherRound(begin('floor', '10 x 8 ft bathroom', 'black and white, vintage'), catalog()).ideas; assert.ok(old.some(i => i.id.startsWith('old-hexagons'))); assert.ok(old.every(i => !/walls/i.test(i.why) || /walls and furniture/.test(i.why)), 'no word of walls that nobody tiles');
+  const old = otherRound(begin('floor', '10 x 8 ft bathroom', 'black and white, vintage'), catalog()).ideas; assert.ok(old.some(i => /^(old-hexagons|flowers|octagon)-/.test(i.id))); for (const i of old) { const l = i.job.layers.flatMap(cutFrom).map(id => lab(i.job.materials.find(m => m.id === id)!.color)[0]); assert.ok(Math.max(...l) > 78 && Math.min(...l) < 36, `${i.name}: black and white, both`); } assert.ok(old.every(i => !/walls/i.test(i.why) || /walls and furniture/.test(i.why)), 'no word of walls that nobody tiles');
   const p = old.find(i => i.id.startsWith('checkered'))!.chosen[0].tile, job = begin('floor', '10 x 8 ft', 'green'), picked = { ...job, wishes: { ...job.wishes!, picks: [{ id: 'p', said: 'that white one', state: 'sure' as const, note: '', tiles: [{ product: p.product!, item: p.sku, name: p.name }] }] } } as typeof job;
   const { ideas } = otherRound(picked, catalog()); assert.equal(ideas[0].chosen[0].tile.sku, p.sku); assert.equal(ideas.length, 6);
 });

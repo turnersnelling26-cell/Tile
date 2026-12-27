@@ -28,6 +28,8 @@ const opening = obj({
   ready: obj({ product: str(/\S/), item: str(/\S/), size: pair(positive), flange: pair(num(0, 1000)) }),
   /** Of a drain in the floor of a room that is no shower (floorDrain.ts): how the floor falls to it, in percent, from how far out (mm; null from the walls), whether the slab has that fall or a mortar bed makes it, and how thick the bed is at the drain (mm). */
   falls: obj({ percent: num(0.1, 20), reach: nullable(positive), made: oneOf('bed', 'slab', 'unknown'), low: num(0, 1000) }),
+  /** Of an outlet or switch: the plate over it, for pictures only. Left out: white plastic. `metal`: brushed metal of that color, such as brass, not paint or plastic. */
+  cover: obj({ color }, { metal: bool }),
 });
 
 const ending: Check<number | 'miter'> = (v, path) => v === 'miter' ? v : num(0, 100)(v, path);

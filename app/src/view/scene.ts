@@ -146,7 +146,7 @@ const isFirebox = (o: Opening) => o.type === 'fixture' && /^firebox/.test(o.id),
 /** Stand-ins for what fills an opening. Doors stay open; windows get a bright pane. */
 function filling(o: Opening, face: number): { low: number; high: number; color: string; roughness: number } | null {
   switch (o.type) {
-    case 'outlet': return { low: Math.max(0, face - 0.5), high: face + 5.5, /* the plate, which lies on the tile */ color: '#f4f3ef', roughness: 0.3 };
+    case 'outlet': return { low: Math.max(0, face - 0.5), high: face + 5.5, /* the plate, which lies on the tile */ color: o.cover?.color ?? '#f4f3ef', roughness: 0.3 };
     case 'drain': return { low: 0, high: 0.5, color: '#1a1b1c', roughness: 0.9 }; // what one sees down into, under its cover
     case 'fixture': return { low: 0, high: face + 5, color: '#1b1c1e', roughness: 0.15 };
     case 'pipe': return { low: 0, high: 0.5, color: '#2b2c2d', roughness: 0.9 }; // the dark of the hole, which a fitting covers
@@ -394,7 +394,7 @@ export function* sceneSteps(job: Job, surroundings: boolean, slabPixels: number,
         // One looks into it: dark walls on all sides, and a back. The lining laps the raw edge of the wall by a hair. Where the inside is tiled, the dark begins at the back of the tile.
         const to = -FIREBOX, ring = o.outline, wall = subtract(offset([poly(ring)], 40), offset([poly(ring)], -4)), soot = () => plain('#3a332d', 0.95);
         put(`${name}/sides`, solids(flat(wall), to, 2), soot(), at); put(name, solids(flat([poly(ring)]), to - 20, to), plain('#2a2521', 0.95), at);
-      } else if (f) put(name, solids(hole, f.low, f.high, 1), plain(f.color, f.roughness), at);
+      } else if (f) put(name, solids(hole, f.low, f.high, 1), o.type === 'outlet' && o.cover?.metal ? brushedLook(f.color) : plain(f.color, f.roughness), at);
       // Sides and top of a firebox can be tiled, but nobody tiles the floor one burns on: that is firebrick, out to the face of the tile.
       if (f && deep !== null && isFirebox(o)) { const b = bounds([o.outline]); put(`${name}/floor`, solids(flat([poly(rect(b.x0, b.y0, b.x1 - b.x0, FIREBRICK))]), -deep, 0), plain('#6d625a', 0.95), at); }
       if (o.type === 'window') put(name, solids(seenThrough(hole.map(h => h.shape), bounds([o.outline])), pane, pane + 5), paneLook(), at);

@@ -108,7 +108,8 @@ export function describeChanges(first: Job, after: Job): string[] {
     });
   });
   const on = (l: Layer, job: Job) => `${job.surfaces.find(s => s.id === l.surface)?.name ?? l.surface}, ${l.name}`;
-  lists<Layer>(before.layers, after.layers, on, (x, y) => fields(on(y, after), x, y, LAYER, ['type']));
+  const painted = new Set(after.composed?.flatMap(r => [...r.surfaces, ...r.along ?? []])); // there the composition gives each tile its color, and no hand
+  lists<Layer>(before.layers, after.layers, on, (x, y) => fields(on(y, after), x, y, painted.has(y.surface) ? { ...LAYER, swaps: ['tiles colored one by one by the composition', LAYER.swaps[1]] } : LAYER, ['type']));
   for (const s of after.surfaces) { // layers that were there before and still are, in another order
     const order = (one: Job, other: Job) => one.layers.filter(l => l.surface === s.id && other.layers.some(m => m.id === l.id && m.surface === s.id)).map(l => l.id);
     if (!same(order(before, after), order(after, before))) out.push(`${s.name}: order of the layers changed`);

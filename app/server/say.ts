@@ -84,11 +84,21 @@ function onceOnly(): (words: string) => string {
   return words => words.split(/(?<=[.!?]) (?=[A-Z“])/).filter(x => x.length < 45 || !said.has(x) && said.add(x)).join(' ');
 }
 /** Every line of a build-up with its reason, amount and what could be swapped in. */
-export function builtUp({ job, lines, warnings }: ReturnType<typeof assemble>): string {
+/** The first words of a reason, and what in it was the user's own choice; the rest is there when asked for in full. */
+const inShort = (words: string): string => { const all = words.match(/.+?[.!?](?=\s+[A-Z“]|$)|.+$/gs)?.map(s => s.trim()) ?? []; let n = 0; return all.filter((s, i) => { n += s.length; return i === 0 || n < 110 || /\byour own\b|\byou asked\b/.test(s); }).join(' '); };
+export function builtUp({ job, lines, warnings }: ReturnType<typeof assemble>, full = false): string {
   const t = jobTakeoff(job), amount = (id: string, part: boolean) => { if (part) { const x = t.parts.find(x => x.part.id === id)!; return x.shared ?? plural(x.part.count, x.part.unit); } const p = t.items.find(x => x.material.id === id); return !p ? 'nothing to buy' : p.shared ? p.shared : p.packs === null ? amountOf(p, 'need', job.units) : plural(p.packs, p.material.pack.kind); };
   const fresh = onceOnly(), check = (l: typeof lines[number]) => { const words = fresh(l.check); return words ? ` CHECK: ${words}` : ''; };
   // The other colors of a sealant are no choice: it goes by the grout.
   const swaps = (l: typeof lines[number]) => /^sealant/.test(l.role) ? [] : l.others.slice(0, 3);
+  if (!full) {
+    const settle = warnings.length ? ['TO SETTLE', ...warnings.map(w => `- ${w}`)] : [], none = lines.filter(l => !l.skipped && !l.product);
+    return [`BUILD-UP with ${SYSTEM_NAMES[job.build!.system]}`, ...settle, ...none.length ? [`NOT IN THE CATALOG, so not on the buying list: ${none.map(l => `${l.does.toLowerCase()} (${l.role})`).join(', ')}.`] : [], ...settle.length || none.length ? ['', 'CHOSEN'] : [], ...lines.map(l => {
+      if (l.skipped) return `- ${l.role}: left out`; if (!l.product) return `- ${l.role}: ${l.does}. NOT IN THE CATALOG. ${l.check}`;
+      const words = inShort(fresh(l.why)), other = [...new Set(swaps(l).map(o => o.product))].filter(id => id !== l.product!.id).slice(0, 2);
+      return `- ${l.role}: ${amount(l.id, l.part)} of ${l.product.maker} ${l.product.name}${l.item!.name !== l.product.name ? `, ${l.item!.name}` : ''}${l.item!.sku ? `, item ${l.item!.sku}` : ', no item number found'} (${l.product.id}). ${words}${check(l)}${other.length ? ` Or: ${other.join(', ')}.` : ''}`.trim();
+    }), '', 'Other sizes and choices, where each thing goes and every reason: "full": true with "preview": true. The makers’ instructions and the local code decide.'].join('\n');
+  }
   return [`BUILD-UP with ${SYSTEM_NAMES[job.build!.system]}`, ...lines.map(l => `- ${l.role}: ${l.does}, ${l.on.map(g => GROUP_WORDS[g].toLowerCase()).join(', ')}\n    ${l.skipped ? 'left out' : !l.product ? `NOT IN THE CATALOG. ${l.check}` : `${amount(l.id, l.part)} of ${l.product.maker} ${l.product.name}${l.item!.name !== l.product.name ? `, ${l.item!.name}` : ''}${l.item!.sku ? `, item ${l.item!.sku}` : ', no item number found'} (${l.product.id}). ${fresh(l.why)}${check(l)}`}${swaps(l).length ? `\n    Or: ${[...Map.groupBy(swaps(l), o => o.product)].map(([product, of]) => `${of.map((o, i) => { const at = i ? o.name.indexOf(', ') : -1; return at > 0 && of[0].name.startsWith(o.name.slice(0, at + 2)) ? o.name.slice(at + 2) : o.name; }).join(' / ')} (${product})`).join('; ')}${l.others.length > 3 ? `; and ${l.others.length - 3} more` : ''}` : ''}`),
     ...warnings.length ? ['', 'TO SETTLE', ...warnings.map(w => `- ${w}`)] : [], '', 'What each maker says about its product was read on the page named in the job. Which product goes where is this app’s reading of it: the makers’ instructions and the local code decide.'].join('\n');
 }
@@ -177,14 +187,21 @@ export function boarded(job: Job): string {
 }
 
 /** Other products first, each once and those in the metal that was taken before the rest, then the other finishes of the one that was taken. */
-const swapsFor = (l: FixturePlan['lines'][number]): string => {
+const swapsFor = (l: FixturePlan['lines'][number], full: boolean): string => {
   const other = [...new Map(l.others.filter(o => o.product !== l.product?.id).toReversed().map(o => [o.product, o])).values()].reverse(), metal = familyOf(l.finish), fits = (o: { name: string }) => metal !== null && o.name.split(', ').some(w => familyOf(w) === metal), near = [...other.filter(fits), ...other.filter(o => !fits(o))].slice(0, 4), same = l.others.filter(o => o.product === l.product?.id).slice(0, 5);
+  if (!full) { const two = near.slice(0, 2), like = same.filter(o => metal !== null && familyOf(o.name.split(', ').at(-1)!) === metal).slice(0, 3); return `${two.length ? `\n    others: ${two.map(o => `${o.product} / ${o.item} (${o.name.split(', ').at(-1)})`).join('; ')}` : ''}${like.length ? `${two.length ? ';' : '\n   '} also as item ${like.map(o => o.item).join(', ')}` : ''}`; }
   return `${near.length ? `\n    others: ${near.map(o => `${o.product} / ${o.item} (${o.name})`).join('; ')}` : ''}${same.length ? `\n    also as item ${same.map(o => `${o.item} (${o.name.split(', ').at(-1)})`).join(', ')}` : ''}`;
 };
 /** The fixtures that were chosen, each with its reason, what to check, and others to swap in; then where the holes are. */
-export function fitted({ job, lines, warnings, notes, more }: FixturePlan): string {
+export function fitted({ job, lines, warnings, notes, more }: FixturePlan, full = false): string {
   const problems = fixtureProblems(job), rows = schedule(job);
-  return [...lines.map(l => `- ${l.slot}: ${l.does}\n    ${l.inBox ? `in the box of ${l.inBox}` : l.skipped ? 'left out' : !l.product ? `NOTHING FOUND. ${l.check}` : `${l.product.maker} ${l.product.name}, ${l.finish}, ${l.item!.sku ? `item ${l.item!.sku}` : 'no item number found'} (${l.product.id}). ${l.why}${l.check ? ` CHECK: ${l.check}` : ''} Read: ${l.source.replace(/, https?:\/\/\S+?(?=, read |$)/, '')}`}${swapsFor(l)}`),
+  if (!full) {
+    const settle = [...warnings, ...problems.map(x => x.text)], where = rows.filter(r => r.where || r.depth), from = (s: string) => s.replace(/, https?:\/\/\S+?(?=, read |$)/, '').replace(/ \((?:hosted by )[^)]*\)/, '').replace(/, read \S+$/, '');
+    return [...settle.length ? ['TO SETTLE', ...settle.map(x => `- ${x}`), ''] : [], ...lines.map(l => `- ${l.slot}: ${l.does}\n    ${l.inBox ? `in the box of ${l.inBox}` : l.skipped ? 'left out' : !l.product ? `NOTHING FOUND. ${l.check}` : `${l.product.maker} ${l.product.name}, ${l.finish}, ${l.item!.sku ? `item ${l.item!.sku}` : 'no item number found'} (${l.product.id}).${l.check ? ` CHECK: ${l.check}` : ''} Read: ${from(l.source)}`}${l.inBox || l.skipped ? '' : swapsFor(l, false)}`),
+      ...where.length ? ['', 'WHERE', ...where.map(r => `- ${r.slot}: ${[r.where, r.hole && `hole ${r.hole}`, r.depth && `depth from the finished tile ${r.depth}`].filter(Boolean).join('. ')}`)] : [], ...notes.length ? ['', ...notes] : [],
+      ...more.length ? ['', `Can be added: ${more.join(', ')}. Finishes: ${Object.keys(FAMILIES).join(', ')}. The makers’ notes for the plumber, every reason and more choices: "full": true with "preview": true.`] : []].join('\n');
+  }
+  return [...lines.map(l => `- ${l.slot}: ${l.does}\n    ${l.inBox ? `in the box of ${l.inBox}` : l.skipped ? 'left out' : !l.product ? `NOTHING FOUND. ${l.check}` : `${l.product.maker} ${l.product.name}, ${l.finish}, ${l.item!.sku ? `item ${l.item!.sku}` : 'no item number found'} (${l.product.id}). ${l.why}${l.check ? ` CHECK: ${l.check}` : ''} Read: ${l.source.replace(/, https?:\/\/\S+?(?=, read |$)/, '')}`}${swapsFor(l, true)}`),
     ...rows.some(r => r.where || r.depth || r.notes) ? ['', 'WHERE', ...rows.filter(r => r.where || r.depth || r.notes).map(r => `- ${r.slot}: ${[r.where, r.hole && `hole ${r.hole}`, r.depth && `depth from the finished tile ${r.depth}`, r.notes].filter(Boolean).join('. ')}`)] : [],
     ...notes.length ? ['', ...notes] : [], ...warnings.length || problems.length ? ['', 'TO SETTLE', ...warnings.map(x => `- ${x}`), ...problems.map(x => `- ${x.text}`)] : [], ...more.length ? ['', `Can be added: ${more.map(s => `${s} (${SLOTS[s].does.toLowerCase()})`).join(', ')}. Finishes: ${Object.entries(FAMILIES).map(([k, v]) => `${k} (${v.toLowerCase()})`).join(', ')}.`] : []].join('\n');
 }

@@ -2,6 +2,56 @@
 
 What was looked at with fresh eyes, from which side, and what came of it. Newest first.
 
+## 2026-12-27, 16:00 to 17:00: the first round graded blind, old against new
+
+No person has judged any of this; all grades are by AIs with the owner's scale.
+
+**First round, five wishes**, sheets of six without names, by one fresh AI:
+
+| Wish | Before | After |
+|---|---|---|
+| calm, warm tub | 5.7 | 6.2 |
+| blue and white shower | 3.7 | 6.3 |
+| deep green shower | 5.5 | 6.0 |
+| terracotta shower | 4.5 | 5.0 |
+| dusty blue kitchen | 4.0 | 5.5 |
+| **all** | **4.7** | **5.8** |
+
+The new round was preferred 5 of 5 times and 5 of 30 designs were wanted unchanged (1 of 30 before; the aim is 2 of 6). The best were three 8s. Two things weaken this: the rules were changed on these same wishes, and the new pictures also have better light and no glass door in front, so part of the gain is the picture and not the design. After these grades a few more rules changed (the first design is in the color asked for, the bench top goes with the wall, grout the customer names is used); they are in the second table only.
+
+Its faults, most frequent first: the color asked for comes too late (mended after); glare turns glossy tile gray at the upper right; bench top, niche and floor that do not belong, with the same pale floor everywhere; ribbed tile never convinces; loud or random patterns for quiet wishes (outlined star, diagonal beam, jagged fades). Also a color line at the height of the shower head.
+
+**Six more sheets, only the new rules**, graded by a second fresh AI. Olive, petrol and the walnut kitchen are wishes nobody had tuned for:
+
+| Wish | Mean | Wanted unchanged |
+|---|---|---|
+| deep green shower, brass | 6.5 | 3 of 6 |
+| terracotta, old house in Spain | 5.8 | 2 of 6 |
+| olive and cream, farmhouse, matte | 3.8 | 0 of 6 |
+| petrol blue, old hotel | 5.2 | 1 of 6 |
+| green beside walnut, handmade | 6.3 | 1 of 6 |
+| black and white Victorian entry | 7.3 | 2 of 6 |
+| **all** | **5.8** | **9 of 36** |
+
+The worst fault was the color: olive came as teal, bottle green, pinkish sand and red-brown (“bronze” had been read as brown tile), petrol as navy and turquoise. Mended at once: olive and petrol are now shades of their own, and a metal is no color of the tile. **A third fresh AI, old against new without knowing which: olive 3.5 to 5.5, petrol 4.7 to 6.7**, the new sheet chosen both times, but only one of these twelve designs was wanted unchanged (the same as before the change). What it still missed: “matte” gets glossy glaze; olive and cream rarely meet in one wall; nothing says “old hotel” (no border, chair rail or cap); ribs look modern everywhere. Pictures: `.autopilot/night/first-round-olive-farmhouse-before.jpg` and `-now.jpg`, `first-round-petrol-hotel-before.jpg` and `-now.jpg`.
+
+Pictures: `.autopilot/night/first-round-blue-and-white-before.jpg` and `-now.jpg`, `first-round-green-library-now.jpg`, `first-round-calm-warm-tub-now.jpg`, `first-round-green-for-walnut-kitchen.jpg`.
+
+**Floors, patios, fireplaces and steps, graded only by the AI that wrote the rules** (but for the Victorian entry, 7.3 above too), so read them as a direction and not as a measure: terracotta entry 3.3 to 6.8, limestone patio 4.0 to 5.5, green fireplace 3.7 to 7.2, blue-gray steps 3.3 to 5.2, Victorian entry 3.3 to 7.3. New wishes at the first run: sage bathroom 5.8, navy fireplace 6.3, navy and white mudroom 6.2, gray laundry 5.3, terracotta patio 4.8, white fireplace about 2 (it came out blue; mended, not graded again). `.autopilot/night/first-round-victorian-entry-before.jpg` and `first-round-victorian-entry.jpg`.
+
+**Forty briefs as customers say them**, written by another AI, judged by the one that mended:
+
+| | Right | Small miss | Wrong |
+|---|---|---|---|
+| 40, before mending | 14 | 14 | 12 |
+| the same 40 after | 39 | 1 | 0 |
+| 15 new ones, once | 0 | 5 | 10 |
+| 15 more, after mending on those | 4 | 6 | 5 |
+
+**The last row is the honest one:** of new briefs about a quarter are read quite rightly and a third wrongly. Rules for words alone will not get much further; an AI that reads the brief itself does better.
+
+**Side walls in the quick picture**, by measure on white tile: right wall 80.9 to 93.3 in lightness beside a back wall of 92.5; window glare about half. Still wrong: a metal shelf is a thin line, brass glows in the emerald sample.
+
 ## 2026-12-27, evening: a fourth session, second sets again, side walls, customers' words
 
 **A whole session by a fresh AI**, with another AI as the customer (old blue and white pottery, shower 5 x 3 ft). Six designs after 20 seconds and 2 calls, second round after 7 1/2 minutes and 67 calls, approval page and the paper after 12 1/2 minutes and about 140 calls. No person has judged it.

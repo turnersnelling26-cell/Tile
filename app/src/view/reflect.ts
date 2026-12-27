@@ -7,6 +7,8 @@ import { intoRoom, type Shell } from './shell.ts';
 
 /** Pixels along each side of the six pictures. A mirror shows about a fifth of one. */
 const SIZE = 512;
+/** How much of the room metal throws back: whole, brass and nickel beside white tile were as bright as a lamp. By eye. */
+const METAL = 0.62;
 /** How much a sheet of glass throws back looked at straight on, and along it. */
 const STRAIGHT = 0.045, ALONG = 0.5;
 type Box = { size: Vector3; mid: Vector3 };
@@ -40,7 +42,8 @@ export class Reflections {
       if (m.name === 'mirror') { const flat = new MeshBasicNodeMaterial(); flat.name = 'mirror'; flat.colorNode = cubeTexture(cube, inRoom).rgb.mul(0.92); m.dispose(); o.material = flat; }
       else if (m.metalness === 1 && m.envMap !== cube) {
         m.envMap = cube; m.needsUpdate = true;
-        if (m.name === 'pane') (m as unknown as { opacityNode: unknown }).opacityNode = mix(float(STRAIGHT), float(ALONG), normalView.dot(positionViewDirection).abs().oneMinus().pow(4));
+        if (m.name !== 'pane') m.envMapIntensity = METAL;
+        else (m as unknown as { opacityNode: unknown }).opacityNode = mix(float(STRAIGHT), float(ALONG), normalView.dot(positionViewDirection).abs().oneMinus().pow(4));
       }
     }
   }

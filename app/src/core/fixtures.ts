@@ -4,7 +4,7 @@
 // Facts come from the catalog. Which places a space has, and where on the wall they start, are choices of our own that can be moved afterwards.
 import { workGroups, type Work } from './amounts.ts';
 import { boardThick } from './base.ts';
-import { barPlace, barProblems, barWood, clearBars, grabBars } from './blocking.ts';
+import { barAtSeat, barPlace, barProblems, barWood, clearBars, grabBars } from './blocking.ts';
 import { lengthMm, type Item, type Product } from './catalog.ts';
 import { cornerGlass } from './curbs.ts';
 import { bounds, type Point } from './geometry.ts';
@@ -291,6 +291,9 @@ export function chooseFixtures(start: Job, c: Catalog, wish: Wish, stand: Stand 
   if (stays.length) warnings.push(`Not moved to ${onto!.name}: ${stays.map(x => `${x.t.name.toLowerCase()} on ${x.s.name}`).join(', ')}. What is drawn keeps its place. To move it, take it out of the drawing with its hole first, then choose again with this wall.`);
   const makers = new Set(lines.filter(l => l.part && !slotOf(l.slot).own && l.slot !== 'shower-door').map(l => l.product!.maker));
   if (makers.size > 1) warnings.push(`The metal comes from ${[...makers].join(' and ')}. Finishes of two makers seldom match exactly: compare samples before you order.`);
+  // With a seat in the shower the bar is for getting up from it, so it hangs beside the seat and not in the middle of the widest wall.
+  const seated = newBar ? barAtSeat(job, newBar, w.groups.get('wet-walls') ?? []) : null;
+  if (seated) { job = seated.job; const at = grabBars(job).find(b => b.thing.id === newBar); for (const l of lines) if (l.slot === 'grab-bar') l.check = l.check.replace(/Drawn in the middle of .*?, as a start of our own: /, `Drawn ${len(seated.aside)} from ${seated.seat.name}, for getting up from it${at ? `: ${barPlace(job, at)}` : ` on ${seated.wall.name}`}. A start of our own: `); }
   // Over a niche or a window nothing holds a grab bar.
   const clear = clearBars(job); if (clear.said.length) { job = clear.job; notes.push(...clear.said); for (const l of lines) if (l.part && clear.moved.includes(l.part)) l.check = l.check.replace('Drawn in the middle of ', 'Drawn on '); }
   return { job, lines, warnings, notes, more: SLOT_IDS.filter(s => !wanted.includes(s) && !slotOf(s).behind && c.products.some(p => slotOf(s).kinds.includes(p.kind) && suits(s, p))) };

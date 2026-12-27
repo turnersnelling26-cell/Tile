@@ -79,9 +79,9 @@ export function SessionForm({ units, name, onDone, onClose }: { units: Units; /*
 }
 
 function Heard({ got, spot, sized, chosen, onPick }: { got: Understood; spot: string; sized: boolean; chosen: Record<string, string>; onPick: (said: string, key: string) => void }) {
-  const { read, assumed, unused, ask, spoken, picks, clash } = got;
+  const { read, heard, assumed, unused, ask, spoken, picks, clash } = got;
   return <>
-    {read.length > 0 && <><h2>We heard</h2><p>{cap(read.join(' '))}</p></>}
+    {(read.length > 0 || heard) && <><h2>We heard</h2>{read.length > 0 && <p>{cap(read.join(' '))}</p>}{heard && <p>{heard}</p>}</>}
     <h2>{read.length ? 'We assume' : 'The usual size, until you say'}</h2><p className="ours">{cap(assumed.join('; '))}.</p>
     {(sized || read.length > 0) && ask.length > 0 && <p className="caution">Worth asking: {ask.join('; ')}.</p>}{unused.length > 0 && <p className="caution">Not used for the size: {unused.join('; ')}.</p>}
     {picks.length > 0 && <><h2>Tile they picked</h2><ul>{picks.map(p => <li key={p.id} data-state={p.state}>

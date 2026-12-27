@@ -346,7 +346,7 @@ export function resizeSpace(job: Job, id: string, want: NewSize): Resized {
     const cut = next.surfaces.filter((s, i) => JSON.stringify([s.outline, s.openings]) !== JSON.stringify([start.surfaces[i].outline, start.surfaces[i].openings])).map(s => s.id), color = repaint(start, next, cut, null, true); note.push(...color.said); next = color.job;
     return next;
   };
-  const first = job.surfaces.find(s => s.id === was.surfaces[0])!.id, next = designJob(job, j => one(j, j === job ? notes : []), j => j.surfaces.some(s => s.id === first)), space = spaceAt(next, was.surfaces[0]) as SpaceSize;
+  const old: string[] = [], first = job.surfaces.find(s => s.id === was.surfaces[0])!.id, next = designJob(job, j => one(j, j === job ? notes : []), j => j.surfaces.some(s => s.id === first), (name, why) => { const letter = name.split('.')[0]; old.push(`NOT IN EVERY DESIGN: ${name} could not take this size and still has the old one. ${why} Open it with choices {"open": "${letter}"}, put that right and give the same size there.`); }), space = spaceAt(next, was.surfaces[0]) as SpaceSize;
   // Corners go where a higher part of a backsplash is reached, so there the sides have other numbers.
   const pair = was.splash ? (m: ReturnType<typeof meetings>[number]) => [m.one.surface.id, m.other.surface.id].sort().join('|') : pairOf, now = new Set(meetings(next).map(pair)), apart = [...new Set(meetings(job).filter(m => !now.has(pair(m))).map(m => `${m.one.surface.name} and ${m.other.surface.name}`))];
   const changed = job.surfaces.filter((s, i) => JSON.stringify(s.outline) !== JSON.stringify(next.surfaces[i].outline)).map(s => s.id), side = new Set(changed), stay = job.things.filter((t, i) => t === next.things[i] && HANGS.has(t.kind) && job.surfaces.some(s => side.has(s.id) && s.openings.some(o => o.id === `for-${t.id}`.slice(0, 64)))).map(t => t.name);
@@ -357,5 +357,5 @@ export function resizeSpace(job: Job, id: string, want: NewSize): Resized {
     ...job.glass?.length ? ['The sheet for the glass shop follows the drawing, but sizes typed or taped on it do not: check them.'] : [],
     ...job.site.sizes.some(m => side.has(m.surface) && m.measured !== null) ? ['Sizes were measured on site for some of these surfaces. Measure those again.'] : [],
     ...job.build ? ['The build-up was made for the size before: do it again, so that tray, boards and membrane fit.'] : []);
-  return { job: next, space, notes, changed };
+  return { job: next, space, notes: [...old, ...notes], changed };
 }

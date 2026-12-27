@@ -52,13 +52,13 @@ function joinSite(a: Site, b: Site): Site {
 }
 
 /** The same change to the space made in every design that has it, not only the open one. Throws what the open one throws; another design in which it cannot be done stays as it is. */
-export function designJob(job: Job, change: (design: Job) => Job, has: (design: Job) => boolean): Job {
+export function designJob(job: Job, change: (design: Job) => Job, has: (design: Job) => boolean, /** Told of each one that stays, with the reason. */ stays: (name: string, why: string) => void = () => {}): Job {
   const next = change(job);
   if (!job.choices) return next;
   return { ...next, choices: job.choices.map(c => {
     if (c.id === job.openChoice) return c;
     const was = readJob(c.design); if (!has(was)) return c;
-    try { return { ...c, design: keep(change(was), was.site) }; } catch { return c; }
+    try { return { ...c, design: keep(change(was), was.site) }; } catch (e) { stays(`${letters(job.choices!).get(c.id)}. “${c.name.trim() || nameOfTile(was)}”`, (e as Error).message); return c; }
   }) };
 }
 

@@ -4,7 +4,8 @@ import { bounds, type Point } from './geometry.ts';
 import { newId, type Job, type Opening, type Part, type Surface, type Thing } from './job.ts';
 import { contains } from './layout.ts';
 import { toRoom } from './surface.ts';
-import { backOf, onSurface } from './things.ts';
+import { seatTops } from './seatReach.ts';
+import { backOf, newThing, onSurface } from './things.ts';
 import { formatLength, inches, tidy } from './units.ts';
 
 /** How high the wood is drawn, and how far it runs past each end of the bar: a 2 x 6 on the flat. Our own starting values. */
@@ -45,6 +46,23 @@ export function clearBars(job: Job): { job: Job; said: string[]; moved: string[]
     said.push(`${b.thing.name} moved beside ${o.name}, ${len(Math.abs(x - b.at[0]))} to the ${x > b.at[0] ? 'right' : 'left'}: over an opening nothing holds it. Its middle is now ${len(x - bounds([b.surface.outline]).x0)} from the left. Ask the user whether they want to hold on there.`);
   }
   return { job: next, said, moved };
+}
+/** A bar that was just drawn, taken to the place on the wet walls that is nearest to a seat and not behind it: whoever sits there pulls up on it. Null without a seat, or without room beside it. */
+export function barAtSeat(job: Job, id: string, walls: Surface[]): { job: Job; seat: Surface; wall: Surface; aside: number } | null {
+  const seats = seatTops(job), bar = job.things.find(t => t.id === id); if (!seats.length || !bar) return null;
+  const [w, , h] = bar.size, z = bar.at.z + h / 2, flat = (s: Surface) => bounds([s.outline.map((p): Point => { const [x, y] = toRoom(s, p); return [x, y]; })]), away = (b: ReturnType<typeof flat>, [x, y]: readonly number[]) => Math.hypot(Math.max(b.x0 - x, 0, x - b.x1), Math.max(b.y0 - y, 0, y - b.y1));
+  let best: { t: Thing; seat: Surface; wall: Surface; aside: number } | null = null;
+  for (const wall of walls) {
+    if (wall.type !== 'wall' || Math.abs(wall.place.tiltDeg - 90) > 10) continue;
+    const b = bounds([wall.outline]), t0 = { ...bar, ...newThing({ ...job, things: job.things.filter(x => x !== bar) }, 'towel-bar', wall), id: bar.id, name: bar.name, part: bar.part, size: bar.size, color: bar.color, finish: bar.finish }, mid0 = toRoom(backOf({ ...t0, at: { ...t0.at, z: bar.at.z } }), [w / 2, h / 2]), [x0, y] = onSurface(wall, mid0);
+    const others = job.things.filter(x => x !== bar && (x.kind === 'shower-valve' || x.kind === 'hand-shower' || x.kind === 'shower-head')).map(x => { const [a, c, off] = onSurface(wall, toRoom(backOf(x), [x.size[0] / 2, x.size[2] / 2])); return { a, c, off, w: x.size[0] / 2, h: x.size[2] / 2 }; }).filter(o => Math.abs(o.off) < 200);
+    for (let x = b.x0 + CLEAR + w / 2; x <= b.x1 - CLEAR - w / 2 + 0.05; x += inches(1)) {
+      const ends = [x - w / 2, x, x + w / 2]; if (!ends.every(e => contains([wall.outline], [e, y])) || crossedBy(wall, bar, x, y, CLEAR - 0.1) || others.some(o => Math.abs(o.a - x) < o.w + w / 2 + CLEAR && Math.abs(o.c - y) < o.h + h / 2 + CLEAR)) continue;
+      const at = ends.map(e => toRoom(wall, [e, y])), near = seats.map(seat => ({ seat, aside: Math.min(...at.map(p => away(flat(seat), p))) })).sort((p, q) => p.aside - q.aside)[0]; if (near.aside < CLEAR / 2 || best && near.aside >= best.aside - 0.5) continue;
+      const a = toRoom(wall, [x0, 0]), c = toRoom(wall, [x, 0]); best = { t: { ...t0, at: { x: tidy(t0.at.x + c[0] - a[0]), y: tidy(t0.at.y + c[1] - a[1]), z: tidy(z - h / 2) } }, seat: near.seat, wall, aside: near.aside };
+    }
+  }
+  return best ? { job: { ...job, things: job.things.map(t => t === bar ? best!.t : t) }, seat: best.seat, wall: best.wall, aside: best.aside } : null;
 }
 /** Whether somebody wrote down that the wood is in this wall. */
 export function blockingIn(job: Job, wall: Surface): boolean {

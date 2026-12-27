@@ -11,7 +11,7 @@ const inch = (v: number) => Math.round(v / 25.4 * 10) / 10;
 const seen = (spot: Spot, sizes: string, words: string) => {
   const d = drawnSpace(spot, sizes, words, undefined, 2), at = (id: string) => /(back|left|right)-wall$/.exec(id)?.[1];
   return { d, size: ['width', 'depth', 'height'].flatMap(k => typeof d.sizes.space[k] === 'string' ? [inch(parseFloat(d.sizes.space[k] as string))] : []).join(' '),
-    parts: [...d.surfaces.flatMap(s => s.openings.filter(() => at(s.id)).map(o => { const b = bounds([o.outline]); return `${at(s.id)} ${o.type} ${inch(b.x1 - b.x0)}x${inch(b.y1 - b.y0)}`; })), ...d.surfaces.some(s => /bench seat/.test(s.name)) ? ['bench'] : [], ...d.surfaces.some(s => /corner seat, top/.test(s.name)) ? ['seat'] : [], ...d.things.filter(t => t.kind === 'range' || t.kind === 'sink').map(t => `${t.kind} at ${inch(t.at.x)}`), ...d.things.filter(t => t.kind === 'shower-valve').map(t => t.at.x < 300 ? 'valve left' : 'valve right')].sort() };
+    parts: [...d.surfaces.flatMap(s => s.openings.filter(() => at(s.id)).map(o => { const b = bounds([o.outline]); return `${at(s.id)} ${o.type} ${inch(b.x1 - b.x0)}x${inch(b.y1 - b.y0)}`; })), ...d.surfaces.some(s => /bench seat/.test(s.name)) ? ['bench'] : [], ...spot === 'shower' && !/neo/i.test(sizes + words) ? ['left', 'right'].filter(w => !d.surfaces.some(s => at(s.id) === w)).map(w => `open ${w}`) : [], ...d.surfaces.filter(s => /bench.* seat|bench.*top/.test(s.name)).length > 1 ? ['second bench'] : [], ...d.things.some(t => t.kind === 'corner-shelf') ? ['corner shelf'] : [], ...spot === 'backsplash' ? d.surfaces.filter(s => at(s.id) !== 'back').map(s => { const b = bounds([s.outline]); return `${at(s.id)} run ${inch(b.x1 - b.x0)}`; }) : [], ...d.surfaces.some(s => /corner seat, top/.test(s.name)) ? ['seat'] : [], ...d.things.filter(t => t.kind === 'range' || t.kind === 'sink').map(t => `${t.kind} at ${inch(t.at.x)}`), ...d.things.filter(t => t.kind === 'shower-valve').map(t => t.at.x < 300 ? 'valve left' : 'valve right')].sort() };
 };
 const BRIEFS: [Spot, string, size: string, parts: string[], /** Named and not drawn. */ named?: RegExp][] = [
   ['shower', 'Old blue and white pottery, 5 x 3 ft, no pale blue seat that matches nothing. A bench along the right wall, 15 in deep, a niche.', '60 36 84', ['back niche 12x24', 'bench']],
@@ -32,21 +32,21 @@ const BRIEFS: [Spot, string, size: string, parts: string[], /** Named and not dr
   ['shower', "Remodel, demo existing fiberglass 32x60 unit, new tile shower same footprint, 2 niches 12x12 stacked, 2 inch drain, 4 inch curb, glass panel 30 inches. Kerdi board walls to 8'.", '60 32 96', ['back niche 12x12', 'back niche 12x12'], /the glass or door/],
   ['shower', 'We want the shower 72 inches long by 42 inches deep, floor to ceiling tile, 10ft ceiling, 24x48 slabs. No window. Bench on the left 14 inches deep, niche above the bench', '72 42 120', ['bench', 'left niche 12x24']],
   ['shower', 'Customer wants 5 ft wide x 32 in deep, 7 ft tile height, niche 14" x 30" vertical on the back wall, 40" off the floor. 1/8 grout joints, 3/8 thick tile.', '60 32 84', ['back niche 14x30']],
-  ['shower', "Shower for a couple, both 6 feet tall. Seven by four with two shower heads one on each end, long niche on the back wall, bench optional", '84 48 84', ['back niche 36x12'], /a bench or seat/],
+  ['shower', "Shower for a couple, both 6 feet tall. Seven by four with two shower heads one on each end, long niche on the back wall, bench optional", '84 48 84', ['back niche 36x12', 'valve left', 'valve right'], /a bench or seat/],
   ['shower', `The space is 34 1/2 inches deep, 59 3/4 wide. Ceiling height 7 foot 10. $15k budget, call 512-555-0199. Shampoo niche on the left hand wall, she's 5'2" so not too high`, '59.8 34.5 94', ['left niche 12x24']],
   ['shower', "I want to redo my shower. It's roughly five foot wide and about thirty inches front to back. Ceiling is standard eight foot. The window's on the right hand wall about two foot square. Shower head's on the left.", '60 30 96', ['right window 24x24', 'valve left']],
   ['shower', 'Second floor bath, shower 42x60, tile to 90", (2) niches 14x20 on back wall, bench 16"d x 18"h right wall, 6x36 wood look on bath floor', '60 42 90', ['back niche 14x20', 'back niche 14x20', 'bench']],
-  ['shower', '5 x 7 bathroom with a 32 x 32 corner shower. Navy tile', '32 32 84', [], /corner shower/],
+  ['shower', '5 x 7 bathroom with a 32 x 32 corner shower. Navy tile', '32 32 84', ['open right']],
   ['shower', 'Shower is 5ft by 2ft 10in with an 8ft ceiling, window in the left wall 2ft by 3ft starting 4ft from the floor', '60 34 96', ['left window 24x36']],
   ['tub', `5' tub, 3 walls to ceiling (96"), window 24"w x 36"h on back wall, 18" above tub deck, plumbing right`, '60 30 96', ['back window 24x36', 'valve right']],
   ['tub', 'Clawfoot is gone, putting in a 66 inch soaking tub, 32 wide, tile up seven feet, two niches one over the other at the foot end', '66 32 84', ['right niche 12x12', 'right niche 12x12', 'valve left']],
   ['backsplash', 'Kitchen has 10 cabinets, 8 foot ceilings, 13 feet of counter total, subway tile', '156 18', []],
-  ['shower', 'The master bath is 12 by 14 and the shower takes up one corner, 4 by 6. Glass on two sides. Tile goes to the ceiling at 9 feet.', '72 48 108', [], /the sides with glass/],
+  ['shower', 'The master bath is 12 by 14 and the shower takes up one corner, 4 by 6. Glass on two sides. Tile goes to the ceiling at 9 feet.', '72 48 108', ['open right']],
   ['shower', "Curb to back wall is 34 inches and it's 58 inches left to right. We're thinking 3 x 9 tile in a stack bond", '58 34 84', []],
   ['shower', 'long wall is 5 feet, short walls 3 feet, ceiling 8, window on short wall opposite the shower head', '60 36 96', ['right window 18x36', 'valve left']],
   ['shower', 'Our shower is five by three feet, with the ceiling at eight feet and a niche about a foot wide and two feet tall in the back wall, four feet up', '60 36 96', ['back niche 12x24']],
-  ['shower', `two person shower 7' long 3' 6" deep, benches at both ends, valve on the back wall`, '84 42 84', ['bench', 'valve right'], /a second bench/],
-  ['tub', 'tile tub surround 60x32x80 with corner shelf, small window 2x2 on the back wall', '60 32 80', ['back window 24x24'], /a shelf/],
+  ['shower', `two person shower 7' long 3' 6" deep, benches at both ends, valve on the back wall`, '84 42 84', ['bench', 'second bench', 'valve right']],
+  ['tub', 'tile tub surround 60x32x80 with corner shelf, small window 2x2 on the back wall', '60 32 80', ['back window 24x24', 'corner shelf']],
   ['tub', 'back wall 5 ft, sides 32 in and go up 6 ft from the tub, 12x24 stacked', '60 32 92', []],
   ['backsplash', '10x1.5 ft backsplash, gas range 30 inches wide in the center', '120 18', ['range at 45']],
   ['tub', 'tub/shower combo, standard 60x30 alcove, 8 foot ceiling, window over the tub 24x36, sill about 5 ft up, plumbing is on the left, one niche on the foot end', '60 30 96', ['back window 24x36', 'right niche 12x24', 'valve left']],
@@ -59,7 +59,7 @@ const BRIEFS: [Spot, string, size: string, parts: string[], /** Named and not dr
   ['backsplash', `Kitchen backsplash 10' 6" long 18" high. 30" gas range on the left, farmhouse sink on the right under a window 36 wide 40 tall. 4x12 zellige. Navy lowers, no uppers.`, '126 18', ['back window 36x14', 'range at 24', 'sink at 79.5']],
   ['backsplash', 'about 30 square feet of backsplash, counter is 11 feet, 20 inches up to the uppers, sink in the middle, 4 outlets', '132 20', ['sink at 51'], /outlets/],
   ['backsplash', 'Counter run is 96 inches, backsplash to the ceiling behind the 36 inch range, open shelves either side, marble look. We cook for 6 people.', '96 18', ['range at 30']],
-  ['backsplash', `L shaped kitchen, counter is 9 ft on one wall and 6 ft on the other, 18 inches high, stove on the long wall, island 8 feet with quartz top`, '108 18', ['range at 39'], /the island.*the other run of the counter/],
+  ['backsplash', `L shaped kitchen, counter is 9 ft on one wall and 6 ft on the other, 18 inches high, stove on the long wall, island 8 feet with quartz top`, '108 18', ['left run 72', 'range at 39'], /the island/],
   ['floor', 'Hall bath floor five by eight, 12x24 porcelain, 2 kids and a dog', '60 96', []],
   ['patio', 'Back patio about 12 by 20 with 3 steps down to the yard. House from 1998.', '144 240', [], /the steps/],
   ['fireplace', 'Fireplace wall 6 ft wide, floor to ceiling, 9 foot ceilings, firebox 36 by 30', '72 108', []],
