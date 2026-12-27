@@ -2,6 +2,35 @@
 
 What was looked at with fresh eyes, from which side, and what came of it. Newest first.
 
+## 2026-12-27, evening: a mudroom with laundry, through the MCP tools
+
+A fresh AI as a contractor's assistant, with only the tools: a mudroom 86 x 126 in on a slab, a crack, low spots, two doors, tile base, washer and dryer, then changes of mind ("turn the tile", "a floor drain by the washer", "4 inches longer"), the buying list, days, cost, and papers in Spanish. 146 calls, 13 refused, about 5 minutes. All seven messages were carried out at least in part, four of them only in part. Its own arithmetic agreed with floor area, base, grout, mortar, leveler and mat.
+
+| Found, worst first | Now |
+|---|---|
+| `resize_space` pulled the room apart: doorway and gap in the base 4 in (12 in the second time) from each other, washer and dryer parted, drain moved, nobody told | @RESIZE@ |
+| A sloped bed for the drain raised the floor by 3 1/2 in; the doors were not looked at again, and the self-leveler stayed on the list beside 48 bags for the bed | @HEIGHTS@ |
+| Heights at doors left out the mat; "3/4 high" and "low spots, 3/8 in 10 feet" could not be entered as said | see above |
+| Spanish sheet: "Base: concrete slab" read "tile baseboard: concrete slab" | "Piso debajo del azulejo" (`base-last`) |
+| The setter's papers did not say that the fall to the drain is still open | on the sheet of the floor, in both languages (`base-last`) |
+| Work plan set the base before the floor it stands on | floor, its mortar's wait, then "Set tile base" (`base-last`) |
+| Closing file: "no mortar or waterproofing of theirs" beside ALL-SET and DITRA | names what is there and says that none of the texts we read speaks of it (`base-last`) |
+| "A little darker than the tile" gave a much lighter grout | goes by the color of the tile (`grout-beside`) |
+| A real bullnose, 3 x 18, refused as base | laid as base from 2 1/2 in high on (`grout-beside`) |
+| Washer and dryer added in one call stood in each other | said at once and in `check_job` (`one-spot`) |
+
+Not mended, in TASKS.md: base that is taken out and laid again comes back without its sealant (only `check_job` says so); the crack is on no list and in no labor line; `change_look` cannot turn tile; tile counts every cut as a whole tile (51 used, 46 with offcuts).
+
+## 2026-12-27, evening: quick pictures without a gray film
+
+The quick picture showed deep glossy tile as gray, above all at the upper right. Found by taking parts away: **most of it was the shower door**, which mirrored the bright room over the whole wall. A second part was the large window in the sky that lights a room without windows. Lightness (CIE L) of the emerald back wall by day: 47 behind the glass and 34 without it; now 30 and 26, and the upper right 33 where it was 44. White tile stays as white as it was (92.5). The three walls of a shower now have nearly the same color. Changed: `view/reflect.ts` (glass seen straight on throws back 1% instead of 4.5%, less than real glass), `view/slant.ts` (half the mirror on walls where the room has no window). Test `side-walls`; picture `.autopilot/night/quick-picture-glass-before-left-after-right.jpg`. Looked at by us only. Upright joints on side walls still vanish where the wall is seen almost along itself: they are thinner than a point there, in a photograph too.
+
+## 2026-12-27, 16:42: the owner's grades of the quick first rounds
+
+**The owner graded 30 designs of `first_round`, five sheets of six: 5 to 8, mean 6.5.** Blue shower 7.0, green shower 6.8, warm tub 7.2, walnut kitchen 5.8, Victorian entry 5.8. "More or less basic design that use one type of tile on the walls." No design got a note of its own. Five 8s: green growing into white, white star and cross, cream herringbone, blue pickets, a deep blue back wall. Ribs got 6 each time in the showers, tub and kitchen, color below with white above 6 both times. AIs had graded the same five wishes shortly before (tables below): blue 6.3, green 6.0 and 6.5, tub 6.2, walnut kitchen 6.3, Victorian entry 7.3. So they were a little low on the showers and the tub and 1.5 too high on the entry floor.
+
+They stand as cases in `core/taste.ts` since then (test `taste`), 70 in all. **Do the 40 grades from before foretell these 30?** By the kind of design they miss by 0.81 on average; always saying the mean of the 40 misses by 0.74. **So the kind does not help here**: 29 of the 30 are of the same kind. By the kind of place they miss by 0.57, but there are only four places, and each sheet was graded in one go, so that may be the sheet and not the place. Work on designs is on hold; nothing was changed in `first_round`.
+
 ## 2026-12-27, 16:00 to 17:00: the first round graded blind, old against new
 
 No person has judged any of this; all grades are by AIs with the owner's scale.

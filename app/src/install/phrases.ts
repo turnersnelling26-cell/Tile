@@ -82,6 +82,7 @@ The rules named here are for the United States, and the local building departmen
 # bags for @ → # bolsas para @
 # bag for @ → # bolsa para @
 # of a bag, from the bags bought for the tile → # de una bolsa, de las bolsas compradas para el azulejo
+# of a roll, from the rolls on the other line of this product → # de un rollo, de los rollos de la otra línea de este producto
 # bags of *; # piece of *; # sheets of * → # bolsas de *; # pieza de *; # hojas de *
 # box for # litres → # caja para # litros
 # tube for # litres → # tubo para # litros
@@ -372,7 +373,10 @@ One goes in every row: # piece, # with waste. → Va una en cada hilada: # pieza
 One goes in every row: # pieces, # with waste. → Va una en cada hilada: # piezas, # con desperdicio.
 One goes in every row: # pieces, # with waste, of its corner piece *, which has a line of its own. → Va una en cada hilada: # piezas, # con desperdicio, de su pieza de esquina *, que tiene su propia línea.
 One goes in every row: # pieces, # with waste, of its corner piece *, which you put on the list yourself: compare the number. → Va una en cada hilada: # piezas, # con desperdicio, de su pieza de esquina *, que usted puso en la lista: compare el número.
-What the corners cover is not taken off the panels. → Lo que cubren las esquinas no se descuenta de los paneles.
+What the corners cover is not taken off the panels: the length of their legs is not known. → Lo que cubren las esquinas no se descuenta de los paneles: no se conoce el largo de sus lados.
+The two legs of a corner piece cover @ of its row, by the size its maker gives. → Los dos lados de una pieza de esquina cubren @ de su hilada, según la medida que da su fabricante.
+That is taken off the panels: # panels fewer. → Eso se descuenta de los paneles: # paneles menos.
+That is taken off the panels: # panel fewer. → Eso se descuenta de los paneles: # panel menos.
 They are not on this list: their item number is not known. → No están en esta lista: no se conoce su número de artículo.
 Order its maker’s corner pieces for there: they are not counted here. → Pida para esas partes las piezas de esquina de su fabricante: no están contadas aquí.
 Counted with offcuts used, as stacked stone is set: # pieces in place of #, before waste. → Contado con los recortes usados, como se coloca la piedra apilada: # piezas en lugar de #, antes del desperdicio.
@@ -521,6 +525,13 @@ Fold KERDI-BAND over the outside edges ~. → Doble KERDI-BAND sobre las esquina
 For → Para
 For # side, in pieces of @. → Para # lado, en piezas de @.
 For # sides, in pieces of @. → Para # lados, en piezas de @.
+For # sides, in rolls of @. → Para # lados, en rollos de @.
+For # side, in rolls of @. → Para # lado, en rollos de @.
+About @ is left over, with the waste of the job counted. → Sobran unos @, contando el desperdicio del trabajo.
+These rolls are for # lines of this list together: # rolls in all, before rounding up. → Estos rollos son para # líneas de esta lista juntas: # rollos en total, antes de redondear hacia arriba.
+Counted only as wide as the steps. → Se cuenta solo el ancho de los escalones.
+Nothing is counted for the other @ of that side of the floor. → No se cuenta nada para los otros @ de ese lado del piso.
+The one at the side of the floor that falls is counted, but not in the drawing. → El del lado del piso con pendiente está contado, pero no aparece en el dibujo.
 For chipping hammers with a motor, OSHA’s Table 1 asks for water at the point of impact, or a shroud with a dust collector, and indoors a respirator of at least APF 10 as well. → Para martillos demoledores con motor, la Tabla 1 de OSHA pide agua en el punto de impacto, o una cubierta con aspiradora de polvo, y bajo techo además un respirador de APF 10 por lo menos.
 Tile, mortar and cement board give off silica dust. → El azulejo, el mortero y el tablero de cemento sueltan polvo de sílice.
 For tile over @ long your limit is #%, because the bow of long tile makes edges stand out. → Para azulejo de más de @ de largo su límite es #%, porque la curvatura del azulejo largo hace que los bordes sobresalgan.
@@ -788,6 +799,8 @@ Waterproof → Impermeabilizar
 Tile benches, curbs and sills → Poner azulejo en bancos, bordillos y repisas
 Set shower floor tile → Poner azulejo en el piso de la ducha
 Set wall tile → Poner azulejo en paredes
+Set tile base → Poner el zócalo de azulejo
+Floor tile, before anyone kneels on it → Azulejo del piso, antes de arrodillarse sobre él
 Set floor tile → Poner azulejo en el piso
 Seal corners and joints → Sellar rincones y juntas
 Seal the stone → Sellar la piedra
@@ -1157,6 +1170,8 @@ not entered → sin indicar
 nothing chosen → nada elegido
 no sealant needed → no necesita sellador
 only beside the channel → solo junto al canal
+only in front of the steps → solo delante de los escalones
+@ of it → @ de él
 its collar seals along it → a lo largo de él sella su collar
 over the limit → fuera del límite
 within it → dentro del límite
@@ -2100,6 +2115,7 @@ If the wall carries load, a carpenter or engineer has to say how. → Si la pare
 *: * needs @ behind the face of the studs, more than a 2 x 4 stud has. → *: * necesita @ detrás de la cara de los montantes, más de lo que tiene un montante de 2 x 4.
 Use deeper studs, or fur the wall out. → Use montantes más anchos, o engrose la pared con listones.
 *: a stud stands where * comes, @ from the left. → *: hay un montante donde va *, a @ de la izquierda.
+~ and ~ stand in the same place, so only one of them is seen. Move one of them. → ~ y ~ están en el mismo lugar, así que solo se ve uno. Mueva uno de los dos.
 ~ stands in the way of ~: @ of the @ wide doorway. Move one of them, or its drain and pipes come out in the wrong place. → ~ estorba en ~: @ de una entrada de @ de ancho. Mueva uno de los dos, o su desagüe y sus tubos quedarán en el lugar equivocado.
 Move the stud, or the pipe. → Mueva el montante, o el tubo.
 No glass is in the drawing. → No hay vidrio en el dibujo.
@@ -2368,6 +2384,7 @@ Find both before the hole is cut: the coupling has to fit the pipe, and a joist 
 # x # in trowel, to the subfloor. → llana de # x # pulg, al contrapiso.
 Its sheet has no line for trays, so it is counted like tile over a mat → Su hoja no tiene renglón para bandejas, así que se cuenta como azulejo sobre una membrana
 No trim or sealant chosen yet for edges of *. → Todavía no se ha elegido perfil ni sellador para bordes de *.
+Nothing is drawn past these outer edges, so nothing is counted for them: *. → No hay nada dibujado más allá de estos bordes exteriores, así que no se cuenta nada para ellos: *.
 Not counted, unless added by the piece: * and tools. → No se cuentan, salvo que se agreguen por pieza: * y herramientas.
 backer rod → cordón de respaldo
 primer → imprimador

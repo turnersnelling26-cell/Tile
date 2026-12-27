@@ -19,7 +19,7 @@ export default function WatchEnd({ job, steps, how, children }: { job: Job; step
   // Only a design that alone is left on the proposal was chosen. Otherwise it is the one that is open.
   const chosen = others.length > 0 && open.shown && others.every(d => !d.shown), idea = ideaOf(steps, { note: open.note, first: !job.choices || job.choices[0].id === open.id }), asks = asksOf(steps);
   return <section className={`end${others.length ? '' : ' alone'}`} aria-label="The design">
-    <div className="said"><p className="kicker">{chosen ? 'The chosen design' : others.length ? `One of ${NUMBERS[all.length] ?? all.length} designs` : how === 'quiet' ? 'As it stands now' : 'The design'}</p>
+    <div className="said"><p className="kicker">{how === 'approved' ? 'Approved' : chosen ? 'The chosen design' : others.length ? `One of ${NUMBERS[all.length] ?? all.length} designs` : how === 'quiet' ? 'As it stands now' : 'The design'}</p>
       <h1>{others.length ? name(open) : job.name}</h1>
       {idea && <p className="idea">{idea}</p>}
       {asks.length > 0 && <p className="asks"><b>Changed because you asked for</b>{asks.join(', ')}</p>}</div>

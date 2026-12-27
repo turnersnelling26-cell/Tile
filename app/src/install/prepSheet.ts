@@ -2,7 +2,7 @@
 import { scaleFrom, scaleNote } from '../make/scale.ts';
 import { bounds } from '../core/geometry.ts';
 import type { Job, Surface } from '../core/job.ts';
-import { heightAt, JOIST_WORDS, loadWords, LEVELERS, prepLine, PREP_SOURCES, prepSteps, prepSums, WOOD_WORDS, type PrepSum } from '../core/prep.ts';
+import { heightAt, JOIST_WORDS, loadWords, LEVELERS, layerWords, prepLine, prepSources, prepSteps, prepSums, riseOf, WOOD_WORDS, type PrepSum } from '../core/prep.ts';
 import { formatArea, formatCut, formatLength } from '../core/units.ts';
 import { liveParts } from '../core/amounts.ts';
 import { plural } from '../core/words.ts';
@@ -36,9 +36,10 @@ export function prepSvg(job: Job, x: PrepSum, zoom = 1): string {
 export const prepKey = (x: PrepSum): string => x.pour ? 'The number at each mark is how deep the self-leveler gets there; sand is the highest, blue the lowest.' : x.read ? 'The number at each mark is how far it lies under the highest one, 0; the bluer, the lower.' : 'No heights yet.';
 
 export function prepFacts(job: Job, x: PrepSum): [string, string][] {
-  const u = job.units, p = x.prep, near = (mm: number) => formatCut(mm, u), rule = p.pour ? LEVELERS[p.pour.product] : null, parts = liveParts(job).filter(q => q.counts?.floor === x.surface.id);
+  const rise = riseOf(job, x.surface), u = job.units, p = x.prep, near = (mm: number) => formatCut(mm, u), rule = p.pour ? LEVELERS[p.pour.product] : null, parts = liveParts(job).filter(q => q.counts?.floor === x.surface.id);
   return [
-    ...p.base === 'wood' ? [['Joists', p.joists.span === null ? `Not measured yet. Size, spacing and free span are to be taken below the floor; until then ${JOIST_WORDS[p.joists.size]}, ${formatLength(p.joists.spacing, u)} apart is only what the form starts with.` : `${JOIST_WORDS[p.joists.size]}, ${WOOD_WORDS[p.joists.wood].toLowerCase().replace('douglas', 'Douglas').replace('southern', 'Southern').replace('not known', 'wood not known')}, ${formatLength(p.joists.spacing, u)} apart${p.joists.span ? `, free over ${formatLength(p.joists.span, u)}` : ''}${p.joists.doubled ? ', doubled' : ''}`]] as [string, string][] : [['Base', 'Concrete slab']] as [string, string][],
+    ...p.base === 'wood' ? [['Joists', p.joists.span === null ? `Not measured yet. Size, spacing and free span are to be taken below the floor; until then ${JOIST_WORDS[p.joists.size]}, ${formatLength(p.joists.spacing, u)} apart is only what the form starts with.` : `${JOIST_WORDS[p.joists.size]}, ${WOOD_WORDS[p.joists.wood].toLowerCase().replace('douglas', 'Douglas').replace('southern', 'Southern').replace('not known', 'wood not known')}, ${formatLength(p.joists.spacing, u)} apart${p.joists.span ? `, free over ${formatLength(p.joists.span, u)}` : ''}${p.joists.doubled ? ', doubled' : ''}`]] as [string, string][] : [['Floor under the tile', 'Concrete slab']] as [string, string][],
+    ...rise ? [['New floor over the bare one', `${near(rise.over)}${rise.raised ? ' where it is highest' : ''}: ${layerWords(job, rise.layers)}`]] as [string, string][] : [],
     ...x.joists ? [['They bend', `L/${Math.floor(x.joists.ratio)}, and L/${x.joists.need} is asked; stiff enough up to ${near(x.joists.reach)}`]] as [string, string][] : [],
     ['Weight', `${loadWords(x.added, u, true)} of new work${p.base === 'wood' ? `, ${loadWords(x.load, u)} in all with ${loadWords(p.dead, u)} of floor and framing and ${loadWords(p.live, u)} of people and furniture` : ''}`],
     ...x.read ? [['Heights', `${x.read} of ${plural(x.marks, 'mark')} read, ${near(x.fall)} between highest and lowest`]] as [string, string][] : [],
@@ -54,5 +55,5 @@ export function prepSection(job: Job): string {
 <table>${prepFacts(job, x).map(([a, b]) => `<tr><th>${e(a)}</th><td>${e(b)}</td></tr>`).join('')}</table>
 <h3>What was found</h3><table>${x.checks.map(c => `<tr><td>${MARK[c.state]}</td><th>${e(c.title)}</th><td>${e(c.says)}</td></tr>`).join('')}</table>
 <h3>In this order</h3><ol>${prepSteps(job, x).map(t => `<li>☐ ${e(t)}</li>`).join('')}</ol>
-<p>Checked with a straightedge after: <span class="write"></span></p><p class="soft">This is what makers’ sheets and the table of the code say, worked out from what was entered. It is not an approval of the floor: someone qualified decides about its structure.</p>${PREP_SOURCES.map(t => `<p class="soft">${e(t)}</p>`).join('')}</section>`).join('\n');
+<p>Checked with a straightedge after: <span class="write"></span></p><p class="soft">This is what makers’ sheets and the table of the code say, worked out from what was entered. It is not an approval of the floor: someone qualified decides about its structure.</p>${prepSources([x]).map(t => `<p class="soft">${e(t)}</p>`).join('')}</section>`).join('\n');
 }

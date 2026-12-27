@@ -53,7 +53,7 @@ export function ClosingView({ job, onEdit, onClose }: { job: Job; onEdit: (patch
       <label className="long">Your own warranty, in your words<Words label="Your own warranty" value={end.promise} placeholder="How long you stand behind your work, and for what" onChange={promise => setEnd({ promise })} /></label>
 
       <h2 id="closing-warranty">Makers’ warranties</h2>
-      {warranties.length === 0 && <p className="hint">No system warranty of Schluter, LATICRETE, Custom or MAPEI matches this job: it has no mortar or waterproofing of theirs, or they are not real products yet. Those four are the ones the app knows.</p>}
+      {warranties.length === 0 && <p className="hint">{made.none}</p>}
       {warranties.map(j => <div key={j.doc.id} className="warranty" role="group" aria-label={j.doc.title}><b>{j.doc.maker}</b> <span className={j.fits ? 'fits' : 'caution'}>{j.fits ? 'In the file' : 'Not in the file'}</span><p>{j.doc.title}, {j.doc.length}.</p><p className={j.fits ? 'hint' : 'caution'}>{warrantyWords(j)}</p>
         <details><summary>What it asks for</summary><ul>{[...j.doc.asks, ...j.doc.not].map(t => <li key={t}>{t}</li>)}</ul><p><b>A claim:</b> {j.doc.claim}</p></details><small><a href={j.doc.url} target="_blank" rel="noreferrer">{j.doc.version}</a>, read on {READ_ON}{j.doc.seller && ', at a seller'}</small></div>)}
       {warranties.length > 0 && <p className="hint">Only the maker decides whether its warranty applies. The text in force on the day of the purchase counts.</p>}

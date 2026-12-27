@@ -5,6 +5,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { assemble, startBuild } from '../src/core/assembly.ts';
 import { openChoice, addChoice } from '../src/core/choices.ts';
 import { readCatalog } from '../src/core/catalog.ts';
+import { GROUT_CARE, riadKind } from '../src/core/careGrout.ts';
 import { careOf, closingPoints, withLot } from '../src/core/closing.ts';
 import { readJob, SCHEMA_VERSION, siteWithout, withoutMaterial, writeJob, type Job, type Site } from '../src/core/job.ts';
 import { joinCatalog, useProduct } from '../src/core/products.ts';
@@ -79,4 +80,15 @@ test('the record keeps with its surfaces and materials, in every design, and old
   assert.ok(describeChanges(sample('hill-country-shower'), job).some(x => /water tests changed/.test(x)));
   assert.throws(() => record(job, { spare: [{ id: 's', material: 'nothing', amount: '1', note: '' }] }), FormatError); assert.throws(() => record(job, { tests: [{ ...job.site.tests![0], surface: 'nowhere' }] }), FormatError);
   const old = JSON.parse(readFileSync(new URL('./fixtures/job-v40.json', import.meta.url), 'utf8')); assert.equal(old.schemaVersion, 40); assert.deepEqual(readJob(JSON.stringify(old)), { ...old, schemaVersion: SCHEMA_VERSION });
+});
+
+test('grout and Riad’s own tile are kept clean as their makers say, each with its page', () => {
+  for (const c of GROUT_CARE) { assert.match(c.source.url, /^https:\/\//); assert.ok(c.clean.length); for (const id of c.of) assert.ok(catalog.products.some(p => p.id === id), id); }
+  const of = (grout: string) => careOf(floor('laticrete-254-platinum', grout), catalog).at(-1)!, epoxy = of('laticrete-spectralock-pro'), plain = of('laticrete-permacolor');
+  assert.match(epoxy.clean.join(' '), /neutral soap/); assert.match(epoxy.never.join(' '), /Enzymatic/); assert.match(epoxy.seal, /never needs/); assert.match(plain.seal, /does not need to be sealed.*still recommends/); assert.match(plain.never.join(' '), /Acid/);
+  // A maker whose pages could not be read is not given another one's advice.
+  assert.match(of('mapei-keracolor-u').clean.join(' '), /Ask its maker/);
+  const kinds = new Map(catalog.products.filter(p => p.maker === 'Riad Tile').map(p => [p.name, riadKind(p)])); assert.equal(kinds.get('New Wave, glazed zellige'), 'glazed'); assert.equal(kinds.get('New Wave, unglazed zellige'), 'bare'); assert.equal(kinds.get('Solid Cement, matte'), 'cement'); assert.equal(kinds.get('Formed Ceramic, gloss'), null);
+  const laid = (id: string) => careOf(put(floor('laticrete-254-platinum', 'bostik-trucolor'), id, floor('laticrete-254-platinum', 'bostik-trucolor').layers.find(l => l.type === 'field')!.material), catalog), cement = laid('riad-solid-cement-matte'), zellige = laid('riad-new-wave-glazed-zellige');
+  assert.equal(cement[0].what, 'Cement tile and terrazzo'); assert.match(cement[0].seal, /before grouting and once after/); assert.match(cement.at(-1)!.clean.join(' '), /beside them must not have/); assert.equal(zellige[0].what, 'Glazed zellige'); assert.doesNotMatch(zellige.at(-1)!.clean.join(' '), /beside them/);
 });

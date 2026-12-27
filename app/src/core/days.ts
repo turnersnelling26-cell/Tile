@@ -16,6 +16,7 @@ import { tearoutOf } from './tearout.ts';
 import { amountOf, jobTakeoff, type Purchase } from './takeoff.ts';
 import { formatArea, formatCut, SQFT_MM2 } from './units.ts';
 import { WAITS } from './waits.ts';
+import { isFoot } from './wallBase.ts';
 import { hasWet, WET_RULES, wetPlan } from './wet.ts';
 import { plural } from './words.ts';
 
@@ -30,6 +31,8 @@ export const TASK_WORDS: Record<Task, { name: string; by: 'area' | 'hours' | 'cl
 export const taskName = (task: Task, all: { has: (t: Task) => boolean }): string => task === 'prep' && all.has('demo') ? 'Prepare walls and floors' : task === 'bed' && !all.has('wet-floors') ? 'Slope the floor to its drain' : TASK_WORDS[task].name;
 /** The shower floor goes in before the curb and the bench, which stand on it; the same as in order.ts. */
 const TILE: Task[] = ['walls', 'wet-floors', 'tops', 'floors'];
+/** Base stands on the floor and is cut to it, so where base is all the tile there is on the walls, the floor comes first. */
+const tileOrder = (job: Job): Task[] => job.layers.some(isFoot) && job.surfaces.every(s => tileWork(s) !== 'walls' || job.layers.filter(l => l.surface === s.id).every(isFoot)) ? ['wet-floors', 'tops', 'floors', 'walls'] : TILE;
 export const newPlan = (usual?: Pick<Usual, 'pace' | 'calendar'>): WorkPlan => ({ start: null, weekends: false, hours: 8, times: [], ...structuredClone(usual?.pace ?? {}), ...usual?.calendar?.off.length ? { off: [...usual.calendar.off] } : {} });
 /** What of a plan is the same on every job: the hours of a day, and the speed of work that is counted. Hours for one job are not. */
 export const paceOf = (p: WorkPlan, was?: Usual['pace']): NonNullable<Usual['pace']> => { const now = p.times.filter(t => TASK_WORDS[t.task].by !== 'hours'); return { weekends: p.weekends, hours: p.hours, times: TASKS.flatMap(k => now.find(t => t.task === k) ?? was?.times.find(t => t.task === k) ?? []) }; };
@@ -65,7 +68,7 @@ export function tasksOf(job: Job): Map<Task, number | null> {
   put('wet', work.waterproofing);
   if (out.has('wet') && hasWet(wet) && wet.rule && (wet.spots.some(s => s.kind === 'drain') || wet.faces.some(f => f.face.group === 'pan'))) put('test', null);
   put('mat', work.mats);
-  for (const k of TILE) put(k, work[k as 'walls']);
+  for (const k of tileOrder(job)) put(k, work[k as 'walls']);
   // Stacked stone that is set tight takes no grout.
   put('grout', tiled - job.surfaces.filter(s => { const own = job.layers.filter(l => l.surface === s.id); return own.length > 0 && !crossed(job, s) && own.every(l => setTight(job, l)); }).reduce((n, s) => n + area(tileable(s)), 0)); put('seal', null);
   if (parts.some(p => p.role === 'sealer')) put('stone', job.surfaces.reduce((n, s) => n + stoneFace(job, s), 0));
@@ -129,13 +132,16 @@ export function planDays(job: Job, given: WorkPlan = job.plan ?? newPlan(), { br
   const unique = (ids: (string | null)[]) => [...new Set(ids)].flatMap(id => find(id) ?? []), wet = tasks.has('wet') || tasks.has('test') ? wetPlan(job) : null, grouts = unique(TILE.flatMap(t => layersOn(t).map(l => l.grout)));
 
   const curbs = tasks.has('tops') && !!workGroups(job).groups.get('curb')?.length;
+  const baseLast = tileOrder(job) !== TILE;
   let free = BEGIN;
   for (const [task, amount] of tasks) {
-    const name = task === 'tops' && !curbs ? 'Tile benches and sills' : taskName(task, tasks), { by } = TASK_WORDS[task], value = plan.times.find(t => t.task === task)?.value ?? null, hours = value === null ? null : by === 'area' ? value > 0 ? amount! / value * plan.hours : null : value; let waits: Wait[] = [];
+    const name = task === 'walls' && baseLast ? 'Set tile base' : task === 'tops' && !curbs ? 'Tile benches and sills' : taskName(task, tasks), { by } = TASK_WORDS[task], value = plan.times.find(t => t.task === task)?.value ?? null, hours = value === null ? null : by === 'area' ? value > 0 ? amount! / value * plan.hours : null : value; let waits: Wait[] = [];
     if (hours === 0) continue; // entered as nothing to do
     if (task === 'wet' && stop('bed') !== undefined) { const liquid = !!wet?.coats.length; for (const p of liveParts(job).filter(p => p.role === 'bed')) waits.push(...wait(p, liquid ? ['coverLiquid'] : ['cover'], stop('bed')!, 'The mortar bed, before it is covered', 'before the bed is covered')); }
     // The sloped bed of a room floor, before the mat or the tile goes on it.
     if (stop('bed') !== undefined && ['mat', 'floors'].includes(task) && !steps.some(s => ['mat', 'floors'].includes(s.task))) for (const p of liveParts(job).filter(p => p.role === 'floor-bed' && p.count > 0)) waits.push(...wait(p, ['cover'], stop('bed')!, 'The mortar bed, before it is covered', 'before the bed is covered'));
+    // Whoever sets the base kneels on the new floor.
+    if (task === 'walls' && baseLast && stop('floors') !== undefined) for (const m of unique(layersOn('floors').map(l => l.mortar))) waits.push(...wait(m, ['groutFloor'], stop('floors')!, 'Floor tile, before anyone kneels on it', 'before anyone kneels on the floor tile'));
     // What goes on the leveler first waits for it: board, mat, or tile.
     if (stop('level') !== undefined && ['boards', 'mat', 'floors'].includes(task) && !steps.some(s => ['boards', 'mat', 'floors'].includes(s.task))) for (const p of liveParts(job).filter(p => p.counts?.by === 'leveler' && p.count > 0)) waits.push(...wait(p, ['cover'], stop('level')!, 'The self-leveler, before anything goes on it', 'before the self-leveler is covered'));
     if (task === 'test' && wet?.rule) {

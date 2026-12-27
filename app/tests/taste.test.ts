@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import { addChoice, changeChoice, settleOn } from '../src/core/choices.ts';
 import { readJob, writeJob } from '../src/core/job.ts';
 import { withAnswer, withSaid } from '../src/core/said.ts';
-import { ALL_LEARNING, FIRST_ROUND, kindOf, likelyGrade, mayTell, nearestTaste, OWNER_TASTE, placeIn, readLearning, SECOND_ROUND, tastesOf, tasteWords, writeLearning } from '../src/core/taste.ts';
+import { ALL_LEARNING, FIRST_ROUND, kindOf, likelyGrade, mayTell, nearestTaste, OWNER_TASTE, placeIn, QUICK_ROUND, readLearning, SECOND_ROUND, tastesOf, tasteWords, writeLearning } from '../src/core/taste.ts';
 
 const sample = (name: string) => readJob(readFileSync(new URL(`../samples/${name}.json`, import.meta.url), 'utf8'));
 
@@ -25,6 +25,13 @@ test('held back one by one, the kind of a design tells its grade better than the
 test('the first round alone comes nearer to grades it never saw than the plain mean does, and still guesses them too low', () => {
   const mean = FIRST_ROUND.reduce((n, t) => n + t.grade!, 0) / FIRST_ROUND.length, miss = (guess: (t: typeof FIRST_ROUND[number]) => number) => SECOND_ROUND.reduce((n, t) => n + Math.abs(guess(t) - t.grade!), 0) / SECOND_ROUND.length;
   const kind = miss(t => likelyGrade(FIRST_ROUND, t.kind)!), flat = miss(() => mean); assert.ok(SECOND_ROUND.length === 16 && kind < flat - 0.7 && kind > 1.5, `${kind} ${flat}`);
+});
+
+test('the thirty quick designs stand as the owner graded them, and are told as a start and not as a finished design', () => {
+  const mean = (l: typeof QUICK_ROUND) => l.reduce((n, t) => n + t.grade!, 0) / l.length, at = (place: string) => mean(QUICK_ROUND.filter(t => t.place === place)).toFixed(1);
+  assert.equal(QUICK_ROUND.length, 30); assert.equal(mean(QUICK_ROUND).toFixed(1), '6.5'); assert.deepEqual(['tub', 'shower', 'kitchen', 'entry'].map(at), ['7.2', '6.9', '5.8', '5.8']);
+  assert.ok(QUICK_ROUND.filter(t => /\bribs\b|ribbed/.test(t.look)).every(t => t.grade === 6)); assert.equal(new Set(OWNER_TASTE.map(t => t.id)).size, 70);
+  assert.match(tasteWords(OWNER_TASTE, 'shower', 'blue'), /70 designs graded[\s\S]*Thirty more were quick first designs.*mean 6\.5/);
 });
 
 test('a job counts only when a client approved it, and says nothing of the client', () => {

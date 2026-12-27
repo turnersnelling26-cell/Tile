@@ -11,7 +11,9 @@ import { basePoints, bases, curbOff } from '../core/base.ts';
 import { fixtureProblems, guards, schedule } from '../core/fixtures.ts';
 import { spacingFor, undecidedEdge } from '../core/edges.ts';
 import { doorsOf, doorWords } from '../core/doorways.ts';
+import { layerWords, riseOf } from '../core/prep.ts';
 import { corners, edgeAt, endOf, freeEnds, lengthOf, outsides, sameSide, meetings, metBy, sidesOf, type Meeting, type Side } from '../core/sides.ts';
+import { flightsOf, isNosing, nosedPart } from '../core/stairs.ts';
 import { inlayOutline } from '../core/inlay.ts';
 import { area, bounds } from '../core/geometry.ts';
 import { roundOf } from '../core/round.ts';
@@ -22,7 +24,7 @@ import { overheadOf } from '../core/boards.ts';
 import { crossed, isCeiling, tileable } from '../core/surface.ts';
 import { evenness } from '../core/level.ts';
 import { perSheet, sheetCuts, sheetSize } from '../core/sheets.ts';
-import { formatArea, formatLength, formatRun, inches } from '../core/units.ts';
+import { formatCut, formatArea, formatLength, formatRun, inches } from '../core/units.ts';
 import { KIND_WORDS, madeBy, plural } from '../core/words.ts';
 import { escape as e } from '../make/cutfile.ts';
 import { miterCuts, SAME, surfaceCuts, type MiterCuts, type SurfaceCuts, type TileCut } from '../make/cutlist.ts';
@@ -44,6 +46,7 @@ import { orderSection } from './orderSheet.ts';
 import { collarSeals } from '../core/wet.ts';
 import { isHeatMat } from '../core/heat.ts';
 import { heatOf, heatSection } from './heatSheet.ts';
+import { drainNotes } from '../core/floorDrain.ts';
 import { floorDrainSection } from './floorDrainSheet.ts';
 import { prepSection } from './prepSheet.ts';
 import { stairSection } from './stairSheet.ts';
@@ -71,7 +74,7 @@ export function sheets(job: Job): Sheet[] {
     let layout: SurfaceLayout | null = null, error = '';
     if (crossed(job, surface)) error = 'An outline crosses itself, so this surface could not be laid out.';
     else try { layout = layoutSurface(job, surface.id); } catch (x) { error = (x as Error).message; }
-    const problems = [...(error ? [error] : []), ...openProblems(job, surface, layout, layout ? narrowPieces(job, layout) : []), ...materialWarnings(job, surface.id).map(w => w.text)];
+    const problems = [...(error ? [error] : []), ...openProblems(job, surface, layout, layout ? narrowPieces(job, layout) : []), ...drainNotes(job, surface, layout).wrong, ...materialWarnings(job, surface.id).map(w => w.text)];
     return [{ surface, number: i + 1, layout, problems, cuts: layout ? surfaceCuts(job, surface, layout, across) : { cuts: [], whole: new Map() } }];
   });
   if (across.size) for (const s of all) s.cuts.rest = restOf(s, all, across);
@@ -183,13 +186,17 @@ export function ridge(packFor: string | undefined, bed: number, len: (mm: number
   const left = Math.round(inches(+m[3] / +m[4]) / 2 * Math.SQRT1_2 / inches(1 / 32)) * inches(1 / 32);
   return Math.abs(left - bed) < inches(3 / 64) ? '' : `, and a ${m[1]}/${m[2]} x ${m[3]}/${m[4]} in trowel usually leaves about ${len(left)} (half its notch, held at 45 degrees; our own figure)`;
 }
+/** How high the finished floor comes over the old one, where it meets others in a doorway. */
+const overBare = (job: Job, s: Surface): [string, string][] => { const r = doorsOf(s).length ? riseOf(job, s) : null; return r ? [['New floor over the bare one', `${formatCut(r.over, job.units)}${r.raised ? ' where it is highest' : ''}: ${e(layerWords(job, r.layers))}`]] : []; };
 function behindTile(job: Job, { surface: s, layout, cuts }: Sheet, all: ReturnType<typeof meetings>): [behind: string, edges: string] {
   const bevels = layout ? miterCuts(job, s, layout, all) : [];
   const find = (id: string) => e(job.materials.find(m => m.id === id)!.name), len = (mm: number) => formatLength(mm, job.units), none = '<span class="bad">not chosen</span>', low = bounds([s.outline]);
   // The buying list counts bags for one trowel; whoever sets the tile should know which.
   const trowel = (id: string) => { const said = job.materials.find(m => m.id === id)!.packFor?.split(',')[0] ?? ''; return /trowel/i.test(said) ? `<br><span class="soft">Counted for: ${e(said)}. Lift a tile to see that its back is covered.</span>` : ''; };
   const facts = [['Tile is set on', s.substrate ? e(s.substrate) : '<span class="bad">not entered</span>'], ['Waterproofing', s.waterproofing ? find(s.waterproofing) : keptDry(job).has(s) ? `none: ${e(keptDry(job).get(s)!.name)} is waterproof by itself` : s.wet ? none : 'none'],
-    ...job.layers.filter(l => l.surface === s.id).map(l => [`Mortar, ${e(l.name)}`, l.mortar ? `${find(l.mortar)}${trowel(l.mortar)}` : none]), ['Your limit without a movement joint', len(spacingFor(job, s))]];
+    ...job.layers.filter(l => l.surface === s.id).map(l => [`Mortar, ${e(l.name)}`, l.mortar ? `${find(l.mortar)}${trowel(l.mortar)}` : none]), ['Your limit without a movement joint', len(spacingFor(job, s))], ...overBare(job, s)];
+  // A nosing on the side of a patio goes as far as its steps do, as on the buying list.
+  const wide = (id: string, x: Side): string => { const part = isNosing(job.materials.find(m => m.id === id)!) ? nosedPart(flightsOf(job, all), x) : null; return part ? `, only in front of the steps, ${len(part.reduce((n, [a, b]) => n + b - a, 0))} of it` : ''; };
   const inside = corners(job, all), out = outsides(job, all), rows = sidesOf(s).flatMap(x => {
     const own = edgeAt(x), met = metBy(x, all).filter(m => m.corner === 'inside'), there = met.map(m => ({ m, sealant: edgeAt(m.other).sealant })).find(o => o.sealant);
     const corner = inside.filter(c => sameSide(c.one, x)), turn = out.filter(c => c.square && sameSide(c.one, x)), under = turn.filter(c => endOf(c) === 'under'), miter = bevels.find(m => sameSide(m.side, x));
@@ -197,7 +204,7 @@ function behindTile(job: Job, { surface: s, layout, cuts }: Sheet, all: ReturnTy
     const long = lengthOf(x); if (long < 1) return []; // the top of a door that ends where the tile does
     if (open) return [`<tr><td>${e(x.name)}</td><td class="n">${len(long)}</td><td class="bad">${open}</td></tr>`];
     if (!own.sealant && !own.strips.length && !own.free && !own.against && !there && !corner.length && own.laps === null && !under.length) return [];
-    const what = [...(own.sealant ? [find(own.sealant)] : there ? [`${find(there.sealant!)}, with ${e(there.m.other.surface.name)}`] : []), ...own.strips.map(id => `${find(id)}${/^schluter-kerdi-band/.test(job.materials.find(m => m.id === id)?.product ?? '') && all.some(m => (sameSide(m.one, x) || sameSide(m.other, x)) && collarSeals(m)) ? ', only beside the channel: its collar seals along it' : ''}`), ...(own.free || !own.sealant && !there && own.laps !== 'miter' && turn.length ? ['no sealant needed'] : []), ...(own.against ? ['tile stops at the tile of the next surface'] : corner.some(c => edgeAt(c.other).against) ? ['tile runs behind the next surface’s'] : []),
+    const what = [...(own.sealant ? [find(own.sealant)] : there ? [`${find(there.sealant!)}, with ${e(there.m.other.surface.name)}`] : []), ...own.strips.map(id => `${find(id)}${/^schluter-kerdi-band/.test(job.materials.find(m => m.id === id)?.product ?? '') && all.some(m => (sameSide(m.one, x) || sameSide(m.other, x)) && collarSeals(m)) ? ', only beside the channel: its collar seals along it' : ''}${wide(id, x)}`), ...(own.free || !own.sealant && !there && own.laps !== 'miter' && turn.length ? ['no sealant needed'] : []), ...(own.against ? ['tile stops at the tile of the next surface'] : corner.some(c => edgeAt(c.other).against) ? ['tile runs behind the next surface’s'] : []),
       ...(own.laps === 'miter' && turn.length ? [`tile is mitered with the next surface’s: ${miter ? `bevel the back of this end by ${miter.angle.toFixed(0)}° from square, the face stays as long as the cut list says. ${miterCount(miter, cuts)}` : 'not worked out'}`] : typeof own.laps === 'number' && turn.length ? [`tile laps over the next surface’s: ${own.laps ? `a trim showing ${len(own.laps)} ends flush with its face` : 'its end is flush with that face and shows, so it needs a finished edge'}`] : under.length ? ['tile stops behind the next surface’s, which laps over it'] : [])];
     return [`<tr><td>${e(x.name)}</td><td class="n">${len(long)}</td><td>${what.join('; ')}</td></tr>`];
   });

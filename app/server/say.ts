@@ -49,7 +49,7 @@ import { SIZES, tapeFirst } from '../src/core/taped.ts';
 import { HAUL_WORDS, TEAROUT_NOTES, tearoutOf, tearoutSteps, weightWords } from '../src/core/tearout.ts';
 import { boardPlans } from '../src/install/tape.ts';
 import { GAIN_HEAD, gainRow, oldWords, tearoutLine } from '../src/install/tearoutSheet.ts';
-import { prepable, prepLine, PREP_SOURCES, prepSteps, prepSums } from '../src/core/prep.ts';
+import { prepable, prepLine, lowSpotOf, prepSources, spotBags, prepSteps, prepSums } from '../src/core/prep.ts';
 import { prepFacts } from '../src/install/prepSheet.ts';
 import { heatProblems, warmable } from '../src/core/heat.ts';
 import { heatFacts, heatNotes, heatOf, heatSteps } from '../src/install/heatSheet.ts';
@@ -60,6 +60,7 @@ import { leftOut } from '../src/install/buying.ts';
 import { repeatOf } from '../src/core/rows.ts';
 import { printsOn } from '../src/core/prints.ts';
 import { methodOf } from '../src/core/decorPlace.ts';
+import { baseGaps } from '../src/core/wallBase.ts';
 
 const boxOf = (job: Job, r: Ring) => { const b = bounds([r]), len = (n: number) => formatLength(n, job.units, false); return `${len(b.x1 - b.x0)} x ${len(b.y1 - b.y0)} ${job.units}`; };
 const at = (job: Job, r: Ring) => { const b = bounds([r]); return `${formatLength(b.x0, job.units)} from the left, ${formatLength(b.y0, job.units)} up`; };
@@ -132,12 +133,14 @@ export function warmed(job: Job): string {
     ...p.zones.map(z => `- Goes round ${z.name} (${z.kind}${z.keep ? '' : ', from the drawing'})`), ...heatProblems(job, p).map(t => `- TO SETTLE: ${t}`), 'IN THIS ORDER', ...heatSteps(job, p).map((t, i) => `${i + 1}. ${t}`)]; }), ...cold.length ? [`Not warmed: ${cold.map(s => `${s.id} (${s.name})`).join(', ')}.`] : [], ...plans.length ? heatNotes(plans) : []].join('\n');
 }
 
+/** Leveler for a low spot that was only named: a range, and not on the buying list. */
+const bagged = (job: Job, x: ReturnType<typeof prepSums>[number]): string[] => { const spot = x.checks.some(c => c.id === 'flat' && c.state === 'fix') && x.worst === null ? lowSpotOf(job, x.surface) : null, n = spot && spotBags(job, catalog(), spot, x.prep.pour?.product); return n ? [`- Leveler for that spot, if self-leveler fills it: ${n.least === n.most ? plural(n.most, 'bag') : `${n.least} to ${n.most} bags`} of ${n.name}, waste included. The fewer when it falls evenly to its deepest point, the more when its bottom is flat. Not on the buying list: that takes heights.`] : []; };
 /** The floor under the tile: what was found, what is poured, and the order of work. */
 export function footed(job: Job): string {
   const all = prepSums(job), left = prepable(job).filter(s => !all.some(x => x.surface.id === s.id)), u = job.units;
   if (!all.length && !left.length) return 'This job has no dry indoor floor to look at.';
-  return [...all.flatMap(x => [`THE FLOOR UNDER ${x.surface.id} (${x.surface.name}): ${prepLine(x)}.`, ...prepFacts(job, x).map(([a, b]) => `- ${a}: ${b}`), ...x.checks.map(c => `- ${{ fix: 'TO SETTLE', ask: 'TO LOOK AT', ok: 'FINE' }[c.state]}: ${c.title}. ${c.says}`),
-    `- Marks every ${formatLength(x.prep.step, u)}: ${x.grid.ys.length} rows, up at ${x.grid.ys.map(y => formatCut(y - x.grid.ys[0], u)).join(', ')}; ${x.grid.xs.length} in each, from the left at ${x.grid.xs.map(v => formatCut(v - x.grid.xs[0], u)).join(', ')}`, 'IN THIS ORDER', ...prepSteps(job, x).map((t, i) => `${i + 1}. ${t}`)]), ...left.length ? [`Not looked at yet: ${left.map(s => `${s.id} (${s.name})`).join(', ')}.`] : [], ...all.length ? ['This is not an approval: someone qualified decides about the structure.', ...PREP_SOURCES] : []].join('\n');
+  return [...all.flatMap(x => [`THE FLOOR UNDER ${x.surface.id} (${x.surface.name}): ${prepLine(x)}.`, ...prepFacts(job, x).map(([a, b]) => `- ${a}: ${b}`), ...x.checks.map(c => `- ${{ fix: 'TO SETTLE', ask: 'TO LOOK AT', ok: 'FINE' }[c.state]}: ${c.title}${c.title.endsWith('?') ? '' : '.'} ${c.says}`), ...bagged(job, x),
+    `- Marks every ${formatLength(x.prep.step, u)}: ${x.grid.ys.length} rows, up at ${x.grid.ys.map(y => formatCut(y - x.grid.ys[0], u)).join(', ')}; ${x.grid.xs.length} in each, from the left at ${x.grid.xs.map(v => formatCut(v - x.grid.xs[0], u)).join(', ')}`, 'IN THIS ORDER', ...prepSteps(job, x).map((t, i) => `${i + 1}. ${t}`)]), ...left.length ? [`Not looked at yet: ${left.map(s => `${s.id} (${s.name})`).join(', ')}.`] : [], ...all.length ? ['This is not an approval: someone qualified decides about the structure.', ...prepSources(all)] : []].join('\n');
 }
 
 /** Taking out the old, and which sizes of a scanned space still wait for the tape. */
@@ -332,6 +335,8 @@ export function checked(job: Job): string {
     const ids = on.map(s => s.id), pan = job.surfaces.filter(s => s.type === 'floor' && s.wet && !on.includes(s)).flatMap(s => job.layers.filter((l): l is FieldLayer => l.type === 'field' && l.surface === s.id && !l.region)).map(l => job.materials.find(m => m.id === l.material)!).find(m => m.floors === 'yes');
     lines.push(`WHAT TO DO: ${tile.name} is for walls only, and one steps or sits on ${ids.join(', ')}. ${pan && on.every(s => s.type !== 'floor') ? `Lay the tile of the shower floor there: lay_tile with {"surfaces": ${JSON.stringify(ids)}, "tile": "${pan.id}"}` : `Lay tile there that its maker allows on floors: find_products with "suits": ${on.some(s => s.wet) ? '["wet", "floors"]' : '["floors"]'}, then lay_tile with "surfaces": ${JSON.stringify(ids)}; or carry_idea, which chooses it to go with the walls`}.`);
   }
+  // Doorways and the gaps for them in the base: one call mends all of a floor.
+  for (const s of job.surfaces) { const off = baseGaps(job, s), again = off.find(x => x.again)?.again, high = again ? formatLength(again.height, job.units) : '', doors = off.filter(x => !x.again).map(x => x.wall.id); if (off.length) lines.push(`WHAT TO DO: ${doors.length ? `put the door into ${[...new Set(doors)].join(', ')} where the doorway of ${s.id} is (put_in_wall), then wall_base again` : `wall_base with ${JSON.stringify({ floor: s.id, tile: again!.tile, height: /^[\d.]/.test(high) ? high : `${again!.height} mm`, ...again!.without.length ? { without: again!.without } : {} })}: it lays the base again, open at every doorway of the floor`}.`); }
   if (bareOnes.length) lines.push(`Nothing is laid on: ${bareOnes.join(', ')}`);
   if (unsure.size) lines.push('To check', ...[...unsure].map(([x, on]) => `  ${x} (${on.length > 4 ? `${on.slice(0, 3).join(', ')} and ${on.length - 3} more` : on.join(', ')})`));
   const loose = fixtureProblems(job).filter(x => x.surface === null); wrong += loose.length;
@@ -370,7 +375,7 @@ function wholeBoxes(job: Job): string[] {
 /** The price as it stands, with what every line is worked out from. */
 export function priced(job: Job): string {
   const work = workIn(job), p = priceOf(job, work), cash = (n: number) => money(n, job.currency), { offer } = job;
-  return ['The price for the client:', ...p.lines.map(l => `- ${l.text}${l.detail ? `, ${l.detail}` : ''}: ${cash(l.amount)}`), ...offer.materials ? [`  Materials cost ${cash(p.cost)}, with ${offer.markupPercent}% added.`, ...wholeBoxes(job)] : [], ...p.tax ? [`- Tax, ${offer.taxPercent}% on ${offer.taxOn}: ${cash(p.tax)}`] : [], p.total === 0 && p.missing.length ? 'No total yet: nothing in it has a price. Give the user no amount.' : `Total: ${cash(p.total)}${p.deposit ? `, of which ${cash(p.deposit)} is due when agreed` : ''}`,
+  return ['The price for the client:', ...p.lines.map(l => `- ${l.text}${l.detail ? `, ${l.detail}` : ''}: ${cash(l.amount)}`), ...offer.materials ? [`  Materials cost ${cash(p.cost)}, with ${offer.markupPercent}% added.`, ...wholeBoxes(job)] : [], ...p.tax ? [`- Tax, ${offer.taxPercent}% on ${offer.taxOn}: ${cash(p.tax)}`] : [], p.total === 0 && p.missing.length ? 'No total yet: nothing in it has a price. Give the user no amount. If they only ask what it might cost, rough_price makes a range from the sizes and what they say tile and work cost.' : `Total: ${cash(p.total)}${p.deposit ? `, of which ${cash(p.deposit)} is due when agreed` : ''}`,
     ...p.options.map(o => `- Option, not in the total: ${o.text}${o.detail ? `, ${o.detail}` : ''}: ${cash(o.amount)}`), ...p.missing.length ? [`NOT IN THE PRICE YET: ${p.missing.join(', ')}.`, ...offer.materials && jobTakeoff(job).items.some(i => i.cost === null) ? [TYPE_PRICES] : []] : [], ...p.gaps,
     `Counted in the drawing: ${(Object.keys(work) as (keyof typeof work)[]).filter(k => work[k] > 0).map(k => { const per = usualUnit(k, job.units); return `${k} ${amountOfWork({ id: '', text: '', of: k, count: 0, per, rate: null, optional: false }, work)} ${PER_WORDS[per]}`; }).join(', ') || 'nothing'}.`].join('\n');
 }
@@ -421,7 +426,7 @@ export function closed(job: Job, c: Closing): string {
   return [missing.length ? 'STILL MISSING for the closing file:' : 'Nothing is missing for the closing file.', ...missing.map(p => `- ${p.text}. ${p.why}`), '', 'MATERIALS AND LOTS:', ...lots.map(x => `- ${x.m.id} (${x.m.name}): ${x.lot || 'no lot yet'}`),
     ...testsOf(job).map(t => `Water test, filled ${t.on}, ${plural(t.hours, 'hour')}, ${t.surface ? job.surfaces.find(s => s.id === t.surface)!.name : 'the whole shower'}: ${t.tight ? 'the level held' : 'IT LOST WATER'}${t.by ? `, by ${t.by}` : ''}`),
     ...(site.spare ?? []).map(x => `Left with the client: ${name(x.material)}, ${x.amount}${x.note ? `, ${x.note}` : ''}`), ...open.map(p => `Open on the punch list: ${p.id}, ${p.text}`), ...site.closing?.finished ? [`Finished on ${site.closing.finished}.`] : [], ...site.closing?.promise.trim() ? [`The contractor’s own warranty: ${site.closing.promise.trim()}`] : []].join('\n')
-    + (warrantied(c.warranties) || '\n\nNo system warranty of Schluter, LATICRETE, Custom or MAPEI matches: the job has no mortar or waterproofing of theirs from the catalog.') + (c.warranties.length ? `\n${c.warranties.map(j => `What ${j.doc.maker} asks for: ${j.doc.asks.join(' ')} Claim: ${j.doc.claim} ${j.doc.not.join(' ')} Read in ${j.doc.version}: ${j.doc.url}`).join('\n')}` : '');
+    + (warrantied(c.warranties) || `\n\n${c.none}`) + (c.warranties.length ? `\n${c.warranties.map(j => `What ${j.doc.maker} asks for: ${j.doc.asks.join(' ')} Claim: ${j.doc.claim} ${j.doc.not.join(' ')} Read in ${j.doc.version}: ${j.doc.url}`).join('\n')}` : '');
 }
 
 /** Where a job stands on its way to the book: steps, what to ask the user, what they would approve, and the books that are there. */
@@ -443,4 +448,18 @@ export function approvalSaid(job: Job, needs: Need[], { issues, folder }: Shelf)
       ...last ? [`Book ${last.issue.number}, version ${last.issue.version}, approved by ${last.issue.by} on ${last.issue.on}, is ready${last.current ? '' : ', but OUT OF DATE: the design changed since'}. In ${folder}, folder ${last.issue.number}:`, ...file(last.issue)] : [], ...issues.filter(i => i.state === 'ready' && i !== last?.issue).map(i => `Older: book ${i.number}, version ${i.version}, ${i.on}.`)],
     ...yes && !issues.some(i => i.agreement === yes.id) ? ['The approved design has no book yet: “make” makes it.'] : [],
   ].join('\n');
+}
+
+/** From where to where each wall of a composition reaches in x, in its own unit. */
+const wallsInX = (job: Job, r: Recipe): Map<string, [number, number]> => { let x = 0; return new Map(r.surfaces.flatMap(id => { const s = job.surfaces.find(s => s.id === id); if (!s) return []; const b = bounds([s.outline]), from = x; x += (b.x1 - b.x0) / r.unit; return [[id, [from, x]] as const]; })); };
+const round = (n: number) => String(Math.round(n * 100) / 100);
+/** Where x counts from, for whoever writes the next formula. */
+export const xRuns = (job: Job, r: Recipe): string => { const all = [...wallsInX(job, r)]; return all.length > 1 ? `x runs on from wall to wall: ${all.map(([id, [a, b]]) => `${id} ${round(a)} to ${round(b)}`).join(', ')}.` : `x 0 is the left end of ${all[0]?.[0] ?? 'the wall'}.`; };
+/** Walls of a composition that begin at another x since one of them was taken out, with what is to be done about it. */
+export function xMoved(was: Job, now: Job): string[] {
+  return (was.composed ?? []).flatMap(r => {
+    const next = now.composed?.find(x => x.surfaces.length < r.surfaces.length && x.surfaces.every(id => r.surfaces.includes(id))); if (!next) return [];
+    const a = wallsInX(was, r), b = wallsInX(now, next), moved = [...b].flatMap(([id, [to]]) => { const from = a.get(id)?.[0] ?? to; return Math.abs(from - to) > 0.01 ? [`${id} from x ${round(from)} to ${round(to)}`] : []; });
+    return moved.length ? [`x is counted from the first wall that is left (${next.surfaces[0]}): ${moved.join(', ')}. Its shapes and formulas count as before, so the picture has moved: compose with them moved by the difference, or with again: true where that does not matter.`] : [`x still counts from ${next.surfaces[0]}. compose with again: true where the picture no longer meets.`];
+  });
 }

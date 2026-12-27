@@ -56,3 +56,13 @@ test('without a window or lamps, as in the first six designs, both side walls ar
     if (name === 'white') assert.ok(back[0] > 92 && back[0] < 98.5, `white is ${back[0].toFixed(1)}`);
   }
 });
+
+test('a glass door lays no gray film over deep tile, and no window that is not there turns one side of the wall gray', async t => {
+  const page = await app(); await page.goto(`${page.url()}#shot`); await page.reload(); await page.waitForFunction(() => (window as any).shot);
+  const job = read('emerald-shower'); Object.assign(job.lighting, { daylight: 600, daylightFromDeg: -60, brightness: 1, whiteBalance: 6500, lamps: [] }); delete job.lighting.throughWindow;
+  const bare = { ...job, things: job.things!.filter(x => !x.kind.startsWith('glass')) }; assert.equal(bare.things.length, job.things!.length - 1);
+  const places: Box[] = [BACK, [340, 450, 200, 330]], of = async (j: Job, name: string) => (await seen(page, j, name, places)).map(s => lab(s.color)), [behind] = await of(job, 'side-walls-glass'), [open, upper] = await of(bare, 'side-walls-no-glass');
+  t.diagnostic(`behind glass ${behind[0].toFixed(1)}, without ${open[0].toFixed(1)}, upper right ${upper[0].toFixed(1)}`);
+  // Before: 47 behind glass against 34 without, and 44 at the upper right.
+  assert.ok(behind[0] - open[0] < 7, `${behind[0].toFixed(1)} against ${open[0].toFixed(1)}`); assert.ok(upper[0] - open[0] < 9, `${upper[0].toFixed(1)} against ${open[0].toFixed(1)}`);
+});

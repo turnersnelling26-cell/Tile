@@ -2,6 +2,7 @@
 // It opens what the AI works on by itself, goes to where something changes, lets the tile land there, and steps back. The same view plays a finished design again from its steps.
 import { useEffect, useRef, useState } from 'react';
 import { bounds } from '../core/geometry.ts';
+import { approvalNow } from '../core/issue.ts';
 import { readJob, type Job } from '../core/job.ts';
 import { photo, straightOn, wholeRoom, type Look } from '../view/camera.ts';
 import { LiveView } from '../view/live.ts';
@@ -101,6 +102,11 @@ export default function Watch({ replay, onClose }: { /** The job to play again, 
       if (turn.current === mine) { running.current = false; void follow(); }
     } catch (e) { if (turn.current === mine) { running.current = false; setProblem((e as Error).message); } }
   };
+  /** The job was saved, perhaps with the client’s yes to what is on screen: that is the end everybody waited for. Anything new after it goes on as before. */
+  const agreed = async (id: string) => {
+    const mine = turn.current, o = await openKept(id).catch(() => null); if (!o || turn.current !== mine || !now.current.live || now.current.free || running.current || !shown.current || approvalNow(o.job)?.role !== 'client') return;
+    job.current = o.job; setRoom(o.job); if (ended.current) setEnd('approved'); else await close('approved');
+  };
   const goLive = () => { turn.current++; open(); away.current = false; running.current = false; now.current.live = true; setMode({ live: true }); setElsewhere(false); setFree(false); window.history.replaceState(null, '', '#watch'); void lastStep().then(l => { if (l && Date.now() - Date.parse(l.at) < RECENT) { sign.current = Math.max(sign.current, Date.parse(l.at)); void turnTo(l.id); } else rest(); }, e => setProblem((e as Error).message)); };
   const rest = () => { open(); setBefore(null); shown.current = current.current = null; setSeen(false); setSteps([]); setRoom(null); setCaption(null); setName(''); setAt(null); };
 
@@ -133,6 +139,7 @@ export default function Watch({ replay, onClose }: { /** The job to play again, 
     const stop = watch(t => {
       if (t.type === 'doing' || t.type === 'step' || t.type === 'why') { sign.current = Date.now(); setBusy(true); setQuiet(false); }
       if (t.type === 'doing') { setDoing(t.words); tool.current = t.words; if (t.words === FINISHING && t.id === current.current) handed.current = true; return; }
+      if (t.type === 'job' && t.id === current.current) { void agreed(t.id); return; }
       if (t.type !== 'step' && t.type !== 'why' && t.type !== 'show') { if (t.type === 'removed' && t.id === current.current && now.current.live) { turn.current++; rest(); } return; }
       if (!now.current.live) { setElsewhere(true); return; }
       // The AI may try something in a job of its own: what is on screen stays until there is a room to see in the other.
@@ -161,7 +168,7 @@ export default function Watch({ replay, onClose }: { /** The job to play again, 
   const empty = !name, atWork = mode.live && busy;
   return <main className="watch" ref={page} data-seen={seen || undefined} data-end={end ?? undefined}>
     <header><Mark /><b>{name || 'Tile'}</b>
-      <span className={`state${atWork ? ' on' : ''}`} role="status">{end === 'done' && !doing ? 'Ready to look at' : mode.live ? atWork ? <><i />{doing || (quiet ? 'Thinking, or done for now' : 'Thinking about the next step')}</> : empty ? '' : 'Resting' : 'Replay'}</span>
+      <span className={`state${atWork ? ' on' : ''}`} role="status">{end === 'approved' ? 'Approved' : end === 'done' && !doing ? 'Ready to look at' : mode.live ? atWork ? <><i />{doing || (quiet ? 'Thinking, or done for now' : 'Thinking about the next step')}</> : empty ? '' : 'Resting' : 'Replay'}</span>
       {elsewhere && !mode.live && <button className="main" onClick={goLive}>The AI is at work: watch it live</button>}
       <button onClick={() => { if (document.fullscreenElement) void document.exitFullscreen(); else void page.current?.requestFullscreen?.().catch(() => {}); }}><Icon name="fit" /><span>Full screen</span></button>
       <button onClick={onClose}>Close</button></header>

@@ -60,7 +60,40 @@ export const SECOND_ROUND: readonly Taste[] = [
   owner('r15', 'tub', 'one-tile', 'green flutes with one gold line', 7, ''),
   owner('r16', 'kitchen', 'one-tile', 'small green pickets, white oak', 8, ''),
 ];
-export const OWNER_TASTE: readonly Taste[] = [...FIRST_ROUND, ...SECOND_ROUND];
+/** The owner's grades of thirty quick first designs, laid by rules in one step for five wishes, six for each. Without notes to a single one; of all together: "more or less basic design that use one type of tile on the walls". */
+export const QUICK_ROUND: readonly Taste[] = [
+  owner('q01', 'shower', 'one-tile', 'small squares in deep green', 7, ''),
+  owner('q02', 'shower', 'one-tile', 'fish scale in green', 7, ''),
+  owner('q03', 'shower', 'gradient', 'deep green growing up into warm white', 8, ''),
+  owner('q04', 'shower', 'one-tile', 'deep green below, warm white above', 6, ''),
+  owner('q05', 'shower', 'one-tile', 'ribs in deep green', 6, ''),
+  owner('q06', 'shower', 'one-tile', 'deep green herringbone', 7, ''),
+  owner('q07', 'tub', 'one-tile', 'small squares in warm white', 7, ''),
+  owner('q08', 'tub', 'one-tile', 'white star and cross', 8, ''),
+  owner('q09', 'tub', 'one-tile', 'sand on the back wall, warm white beside it', 7, ''),
+  owner('q10', 'tub', 'one-tile', 'handmade glaze in sand', 7, ''),
+  owner('q11', 'tub', 'one-tile', 'one ribbed wall in sand', 6, ''),
+  owner('q12', 'tub', 'one-tile', 'cream herringbone', 8, ''),
+  owner('q13', 'shower', 'one-tile', 'small squares in warm white', 7, ''),
+  owner('q14', 'shower', 'one-tile', 'pickets in deep blue', 8, ''),
+  owner('q15', 'shower', 'one-tile', 'deep blue on the back wall, warm white beside it', 8, ''),
+  owner('q16', 'shower', 'one-tile', 'blue below, warm white above', 6, ''),
+  owner('q17', 'shower', 'one-tile', 'ribs in deep blue', 6, ''),
+  owner('q18', 'shower', 'one-tile', 'deep blue herringbone', 7, ''),
+  owner('q19', 'kitchen', 'one-tile', 'small squares in pale green', 5, ''),
+  owner('q20', 'kitchen', 'one-tile', 'fish scale in green', 6, ''),
+  owner('q21', 'kitchen', 'one-tile', 'slim bricks in green', 6, ''),
+  owner('q22', 'kitchen', 'one-tile', 'handmade glaze in green', 6, ''),
+  owner('q23', 'kitchen', 'one-tile', 'ribs in deep green', 6, ''),
+  owner('q24', 'kitchen', 'one-tile', 'deep green herringbone', 6, ''),
+  owner('q25', 'entry', 'one-tile', 'star and cross', 5, ''),
+  owner('q26', 'entry', 'one-tile', 'hexagons with a flower', 6, ''),
+  owner('q27', 'entry', 'one-tile', 'small checks, on the diagonal', 6, ''),
+  owner('q28', 'entry', 'one-tile', 'a checkered floor', 5, ''),
+  owner('q29', 'entry', 'one-tile', 'small hexagons, as in old houses', 7, ''),
+  owner('q30', 'entry', 'one-tile', 'large hexagons', 6, ''),
+];
+export const OWNER_TASTE: readonly Taste[] = [...FIRST_ROUND, ...SECOND_ROUND, ...QUICK_ROUND];
 
 /** How the design of a job works, from its recipes; one tile without a recipe is the tile itself. */
 export function kindOf(job: Pick<Job, 'composed'>): TasteKind {
@@ -144,6 +177,7 @@ export function tasteWords(all: readonly Taste[], place: string, wish: string): 
   return [`WHAT PEOPLE SAID BEFORE: ${plural(graded.length, 'design')} graded 1 to 10 by one tile seller${told.length ? `, ${plural(told.length, 'design')} answered by ${plural(customers, 'customer')} of this folder` : ''}. Hints, no laws: few cases, one person’s taste is not everybody’s, and the client’s own words come first.`,
     ...graded.length ? [`Mean grade by kind: ${kinds.join('; ')}.`] : [], ...heard.length ? [`Customers: ${heard.join('; ')}.`] : [],
     ...all.some(t => t.id === 'r01') ? ['Sixteen of them were made after the first 24 were graded, by what those had shown (familiar patterns, one family of color, gradients in many small steps, the niche in the tile of the wall): all got 8 but one 7. That is a safe start. It does not say what makes a 9, so do not lay the same few again for every client.'] : [],
+    ...all.some(t => t.id === 'q01') ? ['Thirty more were quick first designs, laid by rules in one step: 5 to 8, mean 6.5, and in words “more or less basic design that use one type of tile on the walls”. 8 went to a fade in small tile, white star and cross round a tub, cream herringbone, blue pickets and one deep blue back wall; ribs and color below with white above got 6 each time, the kitchens and entry floors 5 to 7. They are a start to work from, not a finished design.'] : [],
     ...near.length ? ['Nearest to this wish:', ...near.map(t => `- ${t.answer ? SAID[t.answer] : `${t.grade} of 10`}, ${t.place || 'another place'}: ${t.look}.${t.note ? ` “${t.note}”` : ''}`)] : ['Nothing before is near this wish.'],
     ...steps.length ? ['What was changed from one round to the next, and what was said then (one case each, no proof that this was the reason):', ...steps] : []].join('\n');
 }

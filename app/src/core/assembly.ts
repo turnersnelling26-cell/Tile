@@ -183,6 +183,7 @@ export function assemble(start: Job, c: Catalog, build: Build): Plan {
     if (trays && build.pan === 'tray') {
       const line = choose('tray', 'Sloped shower tray', ['pan'], !S ? [['laticrete-hydro-ban-modular-pan', covers, fit]] : run ? [['schluter-kerdi-shower-lts', covers, least]] : ended ? [TS, T, TT] : [T, TT],
         `The smallest tray that covers the ${len((run ?? plan)[0])} x ${len((run ?? plan)[1])} floor. ${run ? 'It slopes one way to the drain; its height in the list is that of the high end, from which its direction was read.' : ended ? 'Its drain lies toward one end, as it is drawn here. Cut it back so that the drain stays where it is drawn.' : shower?.drain && Math.max(Math.abs(shower.drain.at[0] - shower.size[0] / 2), Math.abs(shower.drain.at[1] - shower.size[1] / 2)) > SHORT ? 'Cut it back so that its drain comes where it is drawn.' : 'Cut it back evenly, so that its drain stays in the middle of the slopes.'} ${S ? 'Its top is KERDI already.' : 'It is waterproof itself and ready to tile; the collar for the drain comes with it.'}`, run ? 'Hold its size against the slope you want before you order.' : S ? '' : 'Read in the maker’s instructions how far it may be cut.');
+      if (line && line.item.size?.[1] && line.why === 'Your choice.' && !covers(line.item) && !/neo-angle|off-center/.test(line.item.name)) warnings.push(`${itemName(line.product, line.item)}, which was chosen by hand, does not cover the floor of ${len((run ?? plan)[0])} x ${len((run ?? plan)[1])}. Choose a larger tray, or a mortar bed.`);
       if (line && line.item.size?.[1] && open(line.item)) warnings.push(`${itemName(line.product, line.item)}: with its drain under the one that is drawn it leaves ${len(open(line.item))} of the floor open. Fill that up in the slope of the tray, choose a mortar bed, or draw the drain where the tray has it.${S ? '' : ' LATICRETE also makes trays with the drain off the center, but where it lies in them was not read.'}`);
       if (line) { part(line, 1, 'Shower floor', ['pan']); readyPan = true; foot = line.item.thickness ? lengthMm(line.item.thickness) : 0; S ? under('tray-mortar', 'Mortar under the tray', ['pan'], /^1\/4 x 3\/8/, 'a 1/4 x 3/8 in trowel, which has to fill the whole back of the tray', '1/4 x 3/8 in trowel, to the subfloor. Its sheet has no line for trays, so it is counted like tile over a mat') : under('tray-mortar', 'Mortar under the tray', ['pan'], /1\/2 x 1\/2/, 'the 1/2 x 1/2 in trowel that its sheet asks for'); }
       else if (!lines.at(-1)!.skipped) { lines.pop(); warnings.push(`No ready tray in the catalog covers a floor of ${len((run ?? plan)[0])} x ${len((run ?? plan)[1])}, so a mortar bed is planned.`); }
@@ -501,12 +502,15 @@ export function assemble(start: Job, c: Catalog, build: Build): Plan {
 
 /** What the build-up would add now, because something was drawn after it was worked out: a first niche or valve, another wall. */
 export type Behind = { /** What it does, in the words of the plan, and for which kinds of surface. */ lines: { role: string; does: string; on: Group[]; part: boolean }[]; /** Its result with the choices of the job. */ job: Job };
-/** The same, and what the build-up still counts though the drawing no longer has it: the tray of a shower floor that was taken out. */
+/** The same, and what the build-up still counts though the drawing no longer has it: the tray of a shower floor that was taken out, or has another size now. */
 export type OutOfDate = Behind & { extra: { role: string; name: string; count: number; unit: string }[] };
 export function behindWords(b: Pick<Behind, 'lines'>): string {
   const words = [...new Set(b.lines.map(l => l.does.replace(/^[A-Z](?=[a-z])/, x => x.toLowerCase())))], on = [...new Set(b.lines.flatMap(l => l.on))], where = on.length <= 2 ? ` (${on.map(g => GROUP_WORDS[g].toLowerCase()).join(', ')})` : '';
   return words.join(', ') + where;
 }
+/** A tray or a curb is bought in a size, and does not grow with the drawing: whether the floor or entrance as it is drawn now takes another one. A pick of the user is in the plan as well, so it is
+ *  the same on both sides. One that was set to none by hand is left alone, and so is another number of the same size, which may be what is on hand. */
+const otherSize = (had: Part[], now: Part): boolean => /^(tray|curb)$/.test(now.role ?? '') && !now.counts && now.count > 0 && had.some(p => p.count > 0) && had.every(p => !p.counts && (p.product !== now.product || p.sku !== now.sku || p.name !== now.name));
 /** Null when the job has no build-up, or nothing is missing. Amounts of what is there follow the drawing by themselves; what was changed by hand is not held against it. */
 export function behind(job: Job, c: Catalog): Behind | null { const found = outOfDate(job, c); return found?.lines.length ? found : null; }
 /** Null when the build-up is right for the drawing: nothing is missing in it and nothing is left over. */
@@ -518,7 +522,7 @@ export function outOfDate(job: Job, c: Catalog): OutOfDate | null {
     let on: Group[] = [];
     if (l.part) {
       const now = plan.job.parts.find(p => p.id === l.id)!, had = job.parts.filter(p => p.role === l.role);
-      on = !had.length ? now.count > 0 ? l.on : [] : now.counts ? now.counts.on.filter(g => had.every(p => p.counts && !p.counts.on.includes(g))) : [];
+      on = !had.length ? now.count > 0 ? l.on : [] : otherSize(had, now) ? l.on : now.counts ? now.counts.on.filter(g => had.every(p => p.counts && !p.counts.on.includes(g))) : [];
     } else {
       const bare = plan.job.surfaces.filter(s => s.waterproofing === l.id && !was.get(s.id)?.waterproofing || s.edges.some(e => e.strips.includes(l.id) && !(was.get(s.id)?.edges.find(x => x.side === e.side && x.opening === e.opening)?.strips.length))).map(s => s.id), under = plan.job.layers.filter(x => x.mortar === l.id && !laid.get(x.id)?.mortar).map(x => x.surface);
       on = [...new Set([...bare, ...under].flatMap(id => groupOf.get(id) ?? []))];
@@ -526,7 +530,7 @@ export function outOfDate(job: Job, c: Catalog): OutOfDate | null {
     return on.length ? [{ role: l.role, does: l.does, on, part: l.part }] : [];
   });
   // Left over for sure is only what the build-up has no use for any more and what still has a number. What is counted from the drawing went to none by itself.
-  const roles = new Set(plan.lines.map(l => l.role)), extra = liveParts(job).flatMap(p => p.role && !isHalf(p) && p.count > 0 && !roles.has(p.role) ? [{ role: p.role, name: p.name, count: p.count, unit: p.unit }] : []);
+  const roles = new Set(plan.lines.map(l => l.role)), extra = liveParts(job).flatMap(p => p.role && !isHalf(p) && p.count > 0 && (!roles.has(p.role) || plan.job.parts.some(now => now.role === p.role && otherSize([p], now))) ? [{ role: p.role, name: p.name, count: p.count, unit: p.unit }] : []);
   return lines.length || extra.length ? { lines, extra, job: plan.job } : null;
 }
 

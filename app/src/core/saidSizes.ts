@@ -8,7 +8,7 @@ export type Spot = keyof typeof SPOTS;
 type Key = 'width' | 'depth' | 'height';
 /** What a design really turns on: which cuts fall where, and how large a pattern may be. The rest can wait for the tape. A tub is nearly always the same, so nothing is asked for. */
 export const NEEDED: Record<Spot, Key[]> = { shower: ['width', 'depth'], tub: [], backsplash: ['width'], floor: ['width', 'depth'], entry: ['width', 'depth'], patio: ['width', 'depth'], fireplace: ['width', 'height'], steps: ['width'] };
-const USES: Record<Spot, Key[]> = { shower: ['width', 'depth', 'height'], tub: ['width', 'depth', 'height'], backsplash: ['width', 'height'], floor: ['width', 'depth'], entry: ['width', 'depth'], patio: ['width', 'depth'], fireplace: ['width', 'height'], steps: ['width'] };
+export const USES: Record<Spot, Key[]> = { shower: ['width', 'depth', 'height'], tub: ['width', 'depth', 'height'], backsplash: ['width', 'height'], floor: ['width', 'depth'], entry: ['width', 'depth'], patio: ['width', 'depth'], fireplace: ['width', 'height'], steps: ['width'] };
 const NAME: Record<Spot, Partial<Record<Key, string>>> = { shower: { width: 'width along the back wall', depth: 'depth to the entrance', height: 'height of the tile' }, tub: { width: 'length of the tub', depth: 'width of the tub', height: 'top of the tile from the floor' }, backsplash: { width: 'length along the counter', height: 'height of the tile over the counter' }, floor: {}, entry: {}, patio: {}, fireplace: {}, steps: {} };
 /** Inches. Our own usual sizes; those of a shower, tub, backsplash, room and fireplace are what the app starts such a space with. */
 const USUAL: Record<Spot, Partial<Record<Key, [number, number]>>> = { shower: { width: [60, 1500], depth: [36, 900], height: [84, 2100] }, tub: { width: [60, 1500], depth: [30, 750], height: [84, 2100] }, backsplash: { width: [96, 2400], height: [18, 450] }, floor: { width: [120, 3000], depth: [96, 2400] }, entry: { width: [72, 1800], depth: [60, 1500] }, patio: { width: [144, 3600], depth: [120, 3000] }, fireplace: { width: [60, 1500], height: [54, 1350] }, steps: { width: [48, 1200] } };
@@ -22,7 +22,7 @@ const ANOTHER = /\b(tub|bath|shower|floor|room|wide|width|long|length|deep|depth
 const LIMITS: Record<Key, [number, number]> = { width: [300, 30000], depth: [300, 30000], height: [75, 6000] }, BATH: Record<Key, [number, number]> = { width: [600, 30000], depth: [600, 30000], height: [1200, 6000] };
 /** A tub that stands free before a wall: then the wall is measured, not the tub. */
 export const FREE_TUB = /\b(?:free ?-?standing|claw ?-?foot|stand-?alone) (?:[a-z]+ )?(?:bath)?tub\b/i;
-const limits = (spot: Spot) => spot === 'shower' || spot === 'tub' ? BATH : LIMITS;
+export const limits = (spot: Spot) => spot === 'shower' || spot === 'tub' ? BATH : LIMITS;
 
 export type SaidSizes = { units: Units; /** What add_space takes for it, in the units of `space`, every length as “1524 mm”. */ space: Record<string, unknown>; /** How it was read. */ read: string[]; /** Ours, because nobody said it. */ assumed: string[]; /** Named or meant for something else, and used for nothing. */ unused: string[]; /** Worth asking the customer, because the design turns on it. */ ask: string[] };
 
@@ -71,7 +71,7 @@ const MM: Record<string, number> = { ft: 304.8, in: 25.4, m: 1000, cm: 10, mm: 1
 const unitOf = (u?: string) => !u ? null : /^(ft|foot|feet|')/.test(u) ? 'ft' : /^(in|")/.test(u) ? 'in' : /^cm|^cent/.test(u) ? 'cm' : /^mm|^mill/.test(u) ? 'mm' : 'm';
 const UNIT = String.raw`(ft\b\.?|foot\b|feet\b|'|inch(?:es)?\b|in\b\.?(?!\s+(?:the|a|my|our)\b)|"|cm\b|centimet\w+|mm\b|millimet\w+|m\b|met(?:er|re)s?\b)`;
 
-export function readSizes(spot: Spot, sizes: string, asked?: Units, words = ''): SaidSizes {
+export function readSizes(spot: Spot, sizes: string, asked?: Units, words = '', /** Sizes that somebody who understood it gives, in mm: they win over what is read here. */ given: { width?: number; depth?: number; height?: number; count?: number; curb?: boolean } = {}): SaidSizes {
   const own = withoutElse(spot, digits(sizes)), talk = withoutElse(spot, digits(words)), text = `${own.text} ; ${talk.text}`, all: Said[] = [], unused: string[] = [...own.named, ...talk.named], read: string[] = [], assumed: string[] = [], find = new RegExp(String.raw`(\d*\.?\d+)\s*${UNIT}?(?:\s*(\d*\.?\d+)\s*(?:inch(?:es)?\b|in\b\.?|")|(?<=ft|foot|feet|')\s*(\d{1,2}(?:\.\d+)?)(?!\s*(?:${UNIT}|\d|\.\d|to\b|steps?|stairs?)))?`, 'g');
   for (const m of text.matchAll(find)) {
     let unit = unitOf(m[2]), v = Number(m[1]); const inch = m[3] ?? m[4], more = inch !== undefined && unit === 'ft';
@@ -149,14 +149,22 @@ export function readSizes(spot: Spot, sizes: string, asked?: Units, words = ''):
     else if (spot === 'backsplash' && got.width === undefined) { const high = got.height ?? (units === 'in' ? 457.2 : 450); got.width = tidy(Math.round(area / high / 25.4) * 25.4); assumed.push(`only its area was said, so it is drawn ${show(got.width)} long`); } else unused.push('the area');
   }
   if (ceiling !== null) { if (USES[spot].includes('height') && (spot === 'shower' || spot === 'tub' || spot === 'fireplace' && /\bto (?:the|our|my|a)?[^,;.]*ceiling/.test(text)) && got.height === undefined && ceiling >= 1500 && ceiling <= LIMITS.height[1]) { got.height = ceiling; assumed.push(`tile goes up to the ceiling, ${show(ceiling)}`); } else if (Math.abs((got.height ?? 0) - ceiling) > 1) unused.push(`the ceiling of ${show(ceiling)}, which is not needed here`); }
+  // What is given stands. What was read of the same size, and why, is told no more.
+  const fixed = USES[spot].filter(k => given[k] !== undefined); for (const k of fixed) got[k] = given[k];
+  if (fixed.length) {
+    const drop = (list: string[], find: RegExp) => list.splice(0, list.length, ...list.filter(x => !find.test(x)));
+    if (fixed.length === USES[spot].length) { read.length = ask.length = 0; assumed.length = 0; guessed.clear(); unused.splice(0, unused.length, ...unused.filter(x => !/too long for a tub| beside it$|^the (?:area|ceiling of)/.test(x))); }
+    if (fixed.some(k => k !== 'height')) { drop(read, /longer side/); drop(assumed, /^only its area/); drop(ask, /^length of the tub/); } if (fixed.includes('height')) drop(assumed, /^tile goes up to the ceiling|^the tub .* high$/);
+  }
+  if (given.count !== undefined) count = given.count;
   if (guessed.size) read.push(`No unit was said: ${[...guessed].join(', ')}.`);
-  const said = USES[spot].filter(k => got[k] !== undefined).map(k => `${NAME[spot][k] ?? k} ${show(got[k]!)}`); if (said.length) read.unshift(`${said.join(', ')}.`);
+  const said = USES[spot].filter(k => got[k] !== undefined && !fixed.includes(k)).map(k => `${NAME[spot][k] ?? k} ${show(got[k]!)}`); if (said.length) read.unshift(`${said.join(', ')}.`);
   const normal = /\b(normal|standard|usual|regular|typical|average)\b/i.test(sizes);
   for (const k of USES[spot]) if (got[k] === undefined) { const [i, m] = USUAL[spot][k]!; got[k] = units === 'in' ? tidy(i * 25.4) : m; assumed.push(`${NAME[spot][k] ?? k} ${show(got[k]!)}`); if (NEEDED[spot].includes(k) && !normal) ask.push(NAME[spot][k] ?? k); }
   if (spot === 'steps' && count === null) { assumed.push('3 steps'); ask.push('how many steps'); }
-  const sized = Object.fromEntries(USES[spot].map(k => [k, `${got[k]} mm`])), flat = /\b(curb ?-?less|no curb|without (?:a |any )?curb|zero[- ]?(?:threshold|entry)|walk straight in|flush entrance|no (?:lip|step|threshold|sill)|roll[- ]?in|wet ?room|(?:level|step-?free|barrier-?free) (?:entry|access|entrance|shower)?)\b/i.test(`${sizes} ${words}`);
+  const sized = Object.fromEntries(USES[spot].map(k => [k, `${got[k]} mm`])), flat = given.curb !== undefined ? !given.curb : /\b(curb ?-?less|no curb|without (?:a |any )?curb|zero[- ]?(?:threshold|entry)|walk straight in|flush entrance|no (?:lip|step|threshold|sill)|roll[- ]?in|wet ?room|(?:level|step-?free|barrier-?free) (?:entry|access|entrance|shower)?)\b/i.test(`${sizes} ${words}`);
   const space = spot === 'shower' ? { kind: 'shower', ...sized, ...flat ? { curb: null } : {} } : spot === 'floor' || spot === 'entry' ? { kind: 'room', ...sized } : spot === 'patio' ? { kind: 'room', ...sized, outdoors: true, fall: 2 } : spot === 'steps' ? { kind: 'steps', ...sized, ...count ? { count } : {}, outdoors: !/\b(indoors?|inside|basement|stairs? up|upstairs|hallway)\b/i.test(`${sizes} ${words}`) } : { kind: spot, ...sized };
-  if (spot === 'shower') { if (flat) read.push('Without a curb.'); else assumed.push(`a curb, a linear drain at the back, and tile on three walls`); }
+  if (spot === 'shower') { if (flat) { if (given.curb === undefined) read.push('Without a curb.'); else assumed.push('a linear drain at the back, and tile on three walls'); } else assumed.push(`${given.curb ? '' : 'a curb, '}a linear drain at the back, and tile on three walls`); }
   if (spot === 'tub') assumed.push('tile on three walls'); if (spot === 'patio') assumed.push('a fall of 2 percent away from the house'); if (spot === 'fireplace') assumed.push('the usual firebox in the middle and a hearth'); if (spot === 'steps') assumed.push(`rise and tread of usual steps, ${(space as { outdoors: boolean }).outdoors ? 'outdoors' : 'indoors'}`);
   return { units, space, read, assumed, unused: [...new Set(unused)], ask };
 }

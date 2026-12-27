@@ -2,6 +2,7 @@
 // without cuts; how far it falls is kept with the drain, and from it come the depth at every place, the mortar bed, how far a tile rocks, and the heights for the installer.
 // How much fall a floor needs is for the plan, the plumber or the inspector: no number is put in here that nobody said.
 import { bounds, area, type Point, type Ring } from './geometry.ts';
+import { liftedDoors } from './doorways.ts';
 import type { Job, Opening, Surface } from './job.ts';
 import type { SurfaceLayout } from './layout.ts';
 import { crossed, tileable } from './surface.ts';
@@ -45,6 +46,12 @@ export function floorBeds(job: Job): Bed[] {
     const all2 = area(faces); return { surface: s, volume: n ? sum / n * all2 : 0, area: all2, low, high: Math.max(...all.map(d => d.falls!.low + slopes.get(d)!.drop)) };
   });
 }
+/** mm: how thick the sloped bed of a floor is at a place, or at its thickest when none is named. 0 without a bed. */
+export function bedAt(job: Job, surface: string, p?: Point): number {
+  const all = floorDrains(job).filter(d => d.surface.id === surface && d.falls?.made === 'bed'); if (!all.length) return 0;
+  if (!p) return Math.max(...all.map(d => d.falls!.low + slopeOf(d, d.falls!).drop));
+  const d = nearest(all, p); return d.falls!.low + slopeOf(d, d.falls!).at(p);
+}
 export const bedVolume = (job: Job): number => floorBeds(job).reduce((t, b) => t + b.volume, 0);
 
 /** The furthest a whole tile rocks on the sloped floor (mm): how far one corner stands off the plane of the other three, halved, as a setter shares it out. Only four-sided tile. */
@@ -59,7 +66,7 @@ const floorAll = (l: SurfaceLayout): Ring[] => l.layers.flatMap(x => x.layer.typ
 /** What is open or wrong about the drains of a floor, in words. `ada`: the slope that the 2010 ADA Standards (304.2, 305.2) allow where a wheelchair turns or stands, 1:48. */
 const ADA = 100 / 48;
 export function drainNotes(job: Job, s: Surface, layout: SurfaceLayout | null): { wrong: string[]; unsure: string[] } {
-  const wrong: string[] = [], unsure: string[] = [], len = (n: number) => formatCut(n, job.units);
+  const wrong: string[] = [], unsure: string[] = liftedDoors(job, s), len = (n: number) => formatCut(n, job.units);
   for (const d of floorDrains(job)) {
     if (d.surface !== s) continue; const { drain: o, falls: f } = d;
     if (!f) { wrong.push(`${o.name}: nobody has said how the floor falls to it, so it is drawn flat and no mortar bed is counted. Ask for the fall, and whether the slab has it already.`); continue; }

@@ -12,7 +12,7 @@ import { toRoom, type Vec3 } from '../core/surface.ts';
 import { backOf, dragged, HANGS } from '../core/things.ts';
 import { aim, EYE, fromScene, toScene, type Look } from './camera.ts';
 import { standingFrom, walkTo, type Shell } from './shell.ts';
-import { calmAlong } from './slant.ts';
+import { calmAlong, NO_WINDOW } from './slant.ts';
 import { bounced, evenDay, exposure, fromFloor, roomTint, spilled } from './light.ts';
 import { buildBeside } from './beside.ts';
 import { openTowards, placement, type Built } from './scene.ts';
@@ -184,13 +184,13 @@ export class LiveView {
     const tint = roomTint(job, roomArea(job) * 1e6), tinted = <T extends { color: Color }>(l: T): T => { l.color.multiply(tint); return l; }, floor = fromFloor(job.lighting, roomArea(job)); floor.groundColor.multiply(tint);
     this.#built.scene.add(tinted(bounced(job.lighting, roomArea(job))), floor);
     if (built.scene.getObjectByName('room-ceiling/lens')) { const lamps = built.scene.children.filter((o): o is SpotLight => o instanceof SpotLight); if (lamps.length <= SPILLING) built.scene.add(...lamps.map(spilled)); }
-    const windows = this.#built.scene.userData.windows as RectAreaLight[];
+    const windows = this.#built.scene.userData.windows as RectAreaLight[], within = !!built.scene.userData.shell && !built.scene.userData.yard && !built.scene.userData.soft;
     if (windows.length) { this.#built.scene.add(...windows); this.#built.scene.environmentIntensity = BOUNCED; this.#built.scene.add(tinted(evenDay(job.lighting, EVEN))); }
-    else if (built.scene.userData.shell && !built.scene.userData.yard && !built.scene.userData.soft) { built.scene.environmentIntensity = SKY; built.scene.add(evenDay(job.lighting, AROUND)); }
+    else if (within) { built.scene.environmentIntensity = SKY; built.scene.add(evenDay(job.lighting, AROUND)); }
     const shut = windows.length > 0;
     if (!built.scene.userData.yard) layShade(built.scene, job, built.layouts); // in the sun there is a real one
     this.#mirrors.dress(built.scene); // the last room, until this one is there with all its stone
-    calmAlong(built.scene, job);
+    calmAlong(built.scene, job, within && !shut ? NO_WINDOW : 1);
     for (const o of built.scene.children) if (o.name.startsWith('thing:') && onGlass(o.name)) o.layers.set(ON_GLASS);
     this.#job = job;
     this.#arrive(built, job);

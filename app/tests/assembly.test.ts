@@ -66,7 +66,7 @@ test('every system builds the whole shower, with nothing left to choose but what
     assert.deepEqual(p.groups, ['pan', 'curb', 'wet-walls'], say);
     assert.deepEqual(jobTakeoff(p.job).gaps, [], say);
     assert.deepEqual(p.lines.filter(l => !l.product).map(l => l.role), system === 'custom' || system === 'mapei' ? ['drain'] : system === 'laticrete' && walls === 'studs' ? ['wall-screws'] : [], say);
-    for (const l of p.lines) { assert.ok(l.why && !/undefined|NaN|null/.test(l.why + l.check), `${say} ${l.role}`); assert.ok(l.on.length); if (l.product) assert.ok((buy(p, l.role) ?? 0) >= (l.role === 'seam-band' ? 0 : 1), `${say} ${l.role}`); if (l.product && l.product.wet === 'no') assert.fail(l.product.name); }
+    for (const l of p.lines) { assert.ok(l.why && !/undefined|NaN|null/.test(l.why + l.check), `${say} ${l.role}`); assert.ok(l.on.length); if (l.product) assert.ok((buy(p, l.role) ?? 0) >= (l.role === 'seam-band' || l.role === 'corner-band' && buy(p, 'seam-band')! >= 1 /* one roll holds both */ ? 0 : 1), `${say} ${l.role}`); if (l.product && l.product.wet === 'no') assert.fail(l.product.name); }
     // One role, one line, and a second run with the same choices changes nothing.
     assert.equal(new Set(p.lines.map(l => l.role)).size, p.lines.length); assert.equal(writeJob(assemble(p.job, all, startBuild(p.job)).job), writeJob(p.job), say);
   }

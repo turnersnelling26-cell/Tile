@@ -5,6 +5,7 @@ import { nicheSize, readParts, type SaidColor, type SaidNiche, type SaidParts, t
 import { usualSize } from './fitted.ts';
 import { bounds } from './geometry.ts';
 import { foldAt, halved, hang, lengthOf, onWall, otherRun, readCorner, readMore, type SaidCorner, type SaidMore } from './saidMore.ts';
+import { givenOf, givenWords, metricIn, putRight, settledBy, toldBy, type At, type Given, type AsGiven, type SpaceNow } from './saidGiven.ts';
 import { addBench, addSeat } from './seats.ts';
 import { CEILING_FALL } from './ceiling.ts';
 import { withSteam, STEAM_NOTE } from './steam.ts';
@@ -15,7 +16,7 @@ import { startedJob } from './starter.ts';
 import { newThing, PRESETS, type Preset } from './things.ts';
 import { formatLength, inches, tidy, type Units } from './units.ts';
 
-export type DrawnSpace = { surfaces: Surface[]; things: Thing[]; sizes: SaidSizes; /** Spoken of and not drawn, with the tool that adds it. */ spoken: string[]; notes: string[] };
+export type DrawnSpace = { surfaces: Surface[]; things: Thing[]; sizes: SaidSizes; /** Spoken of and not drawn, with the tool that adds it. */ spoken: string[]; notes: string[]; /** What was given by somebody who understood it, in words. */ given: string[]; /** Each part as it was read and as it was drawn, to be put right. */ now: SpaceNow };
 const PLACE = { x: 0, y: 0, z: 0, turnDeg: 0 }, NICHE = 'a niche (put_in_wall)', SEAT = 'a bench or seat (seat_or_shelf)', WINDOW = 'a window (put_in_wall)', HEAD = 'the shower head and valve (choose_fixtures)', RANGE = 'the part behind the range (add_space, “range”)';
 /** in: ours. The middle of a niche over the floor, lower where one also sits in a tub; the least and most of its edges; between two of them and to a corner. */
 const MIDDLE = { shower: 54, tub: 48 }, LOWEST = 30, HIGHEST = 76, APART = 4;
@@ -29,16 +30,16 @@ const step = (units: Units) => units === 'in' ? inches(1) : 10, whole = (mm: num
 /** `bare`: “12 x 24 in the back wall” needs no other “in”. */
 const pair = (w: number, h: number, units: Units, bare = false) => { const [a, b] = [formatLength(w, units), formatLength(h, units)], unit = / ?(?:in|mm|")$/.exec(a)?.[0]; return `${unit && b.endsWith(unit) ? a.slice(0, -unit.length) : a} x ${bare && units === 'in' && unit ? b.slice(0, -unit.length) : b}`; }, capital = (s: string) => s[0].toUpperCase() + s.slice(1);
 
-type Panes = { holes: (Hole & { wall: SaidWall })[]; read: string[]; assumed: string[]; not: string[] };
+type Panes = { holes: (Hole & { wall: SaidWall })[]; /** Which of the windows each is. */ of: SaidWindow[]; read: string[]; assumed: string[]; not: string[] };
 /** Where the windows go. Tile stops at them; how deep the wall is and what lines it, nobody said. */
 function setWindows(all: SaidWindow[], long: Record<SaidWall, number>, high: number, floor: number, units: Units, usual: SaidWall): Panes {
-  const out: Panes = { holes: [], read: [], assumed: [], not: [] }, u = usualSize('window', units);
+  const out: Panes = { holes: [], of: [], read: [], assumed: [], not: [] }, u = usualSize('window', units);
   for (const wall of ['back', 'left', 'right'] as const) {
     const here = all.filter(w => (w.wall ?? usual) === wall);
     here.forEach((w, i) => {
       const width = w.width ?? Math.min(u.width, whole(Math.min(long[wall] / 2, long[wall] / here.length - 2 * inches(BESIDE)), units)), height = w.height ?? (w.small ? u.width : u.height), slot = long[wall] / here.length, up = w.up ?? whole(Math.max(Math.min(w.high ? high : inches(LINTEL), high - inches(REST)) - height, floor + inches(6)), units), size = pair(width, height, units, true);
       if (width > slot - inches(BESIDE) || up < floor || up + height > high + 0.5) { out.not.push(`a window of ${pair(width, height, units)}${w.up === null ? '' : ` with its sill at ${formatLength(up, units)}`}, ${width > slot - inches(BESIDE) ? `too wide for the ${wall} wall` : 'which does not lie within the tile'} (put_in_wall)`); return; }
-      out.holes.push({ type: 'window', wall, across: tidy(whole(slot * (i + 0.5) - width / 2, units)), up, width, height, depth: 0 });
+      out.of.push(w); out.holes.push({ type: 'window', wall, across: tidy(whole(slot * (i + 0.5) - width / 2, units)), up, width, height, depth: 0 });
       // Two that are alike are told of once.
       const twin = here.length > 1 && here.every(x => x.width === w.width && x.height === w.height && x.up === w.up); if (twin && i) return;
       if (twin) { out.assumed.push(`${here.length} windows ${size} in the ${wall} wall, side by side, their sills ${formatLength(up, units)} over the floor`); return; }
@@ -50,10 +51,10 @@ function setWindows(all: SaidWindow[], long: Record<SaidWall, number>, high: num
   return out;
 }
 
-type Set = { niches: (Niche & { wall: SaidWall })[]; read: string[]; assumed: string[]; /** Why one is left out. */ not: string[] };
+type Set = { niches: (Niche & { wall: SaidWall })[]; /** Which of the niches each is. */ of: SaidNiche[]; read: string[]; assumed: string[]; /** Why one is left out. */ not: string[] };
 /** Where the niches go: in the middle of their wall, side by side, or one over the other where the wall is too narrow for that. `start`: how far the end of that wall is from the corner of the space. */
 function setNiches(p: SaidParts, spot: 'shower' | 'tub', long: Record<SaidWall, number>, start: Record<SaidWall, number>, high: number, floor: number, units: Units, panes: Panes['holes'], /** Walls that are not tiled. */ none: SaidWall[] = []): Set {
-  const out: Set = { niches: [], read: [], assumed: [], not: [] }, f = (n: number) => formatLength(n, units), apart = inches(APART);
+  const out: Set = { niches: [], of: [], read: [], assumed: [], not: [] }, f = (n: number) => formatLength(n, units), apart = inches(APART);
   // The widest stretch of a wall beside its windows, and whether a niche goes into it.
   const free = (wall: SaidWall): [number, number] => { let at = 0, best: [number, number] = [0, 0]; for (const x of [...panes.filter(h => h.wall === wall).sort((a, b) => a.across - b.across), { across: long[wall], width: 0 }]) { if (x.across - at > best[1] - best[0] + 1) best = [at, x.across]; at = x.across + x.width; } return best; };
   const paned = (wall: SaidWall) => panes.some(h => h.wall === wall), goes = (n: SaidNiche, wall: SaidWall) => { const [a, b] = free(wall); return b - a >= nicheSize(n, units, long[wall]).width + 2 * inches(BESIDE); };
@@ -73,8 +74,8 @@ function setNiches(p: SaidParts, spot: 'shower' | 'tub', long: Record<SaidWall, 
     let up = from(tall);
     if (!beside && up + tall > high - inches(4)) { out.not.push(`${all.length} niches in the ${wall} wall, which has no room for them (put_in_wall)`); continue; }
     all.forEach(({ n, width, height, depth }, i) => {
-      const middle = middleOf ?? (beside ? slot * (i + 1) : long[wall] / 2), asked = beside && n.up !== null && n.up >= floor + inches(2) && n.up + height <= high - inches(2), at = asked ? n.up! : beside ? from(height) : up; up = tidy(up + height + apart * 1.5);
-      out.niches.push({ wall, across: tidy(start[wall] + whole(middle - width / 2, units)), up: at, width, height, depth });
+      const middle = middleOf ?? (beside ? slot * (i + 1) : long[wall] / 2), asked = (beside || !!p.exact) && n.up !== null && n.up >= floor + inches(2) && n.up + height <= high - inches(2), at = asked ? n.up! : beside ? from(height) : up; up = tidy(up + height + apart * 1.5);
+      out.of.push(n); out.niches.push({ wall, across: tidy(start[wall] + whole(middle - width / 2, units)), up: at, width, height, depth });
       // Two that are alike are told of once.
       const same = beside && all.length > 1 && all.every(x => x.width === width && x.height === height && x.n.up === n.up); if (same && i) return;
       const sized = n.width !== null && n.height !== null && !n.ours, two = same ? all.length : 1, what = two > 1 ? `${two} niches ` : 'niche ', where = `the ${wall} wall`, stands = `${f(at)} over the floor`, it = two > 1 ? 'the niches' : p.niches.length > 1 ? `niche ${out.niches.length}` : 'the niche';
@@ -99,10 +100,10 @@ function setHead(p: SaidParts, surfaces: Surface[], units: Units, name: string, 
   return out;
 }
 
-type Kitchen = { holes: Hole[]; range: Backsplash['range']; things: Thing[]; read: string[]; assumed: string[]; not: string[] };
+type Kitchen = { holes: Hole[]; of: SaidWindow[]; range: Backsplash['range']; things: Thing[]; read: string[]; assumed: string[]; not: string[] };
 /** The cabinets, counter, range and hood of a kitchen along a backsplash that starts at its left end. */
-function setKitchen(p: SaidParts, s: Backsplash, units: Units, round: 'left' | 'right' | null = null, only = false): Kitchen {
-  const k = p.kitchen!, out: Kitchen = { holes: [], range: null, things: [], read: [], assumed: [], not: [] }, f = (n: number) => formatLength(n, units), W = s.width, ceiling = inches(96), over = inches(30), thick = inches(PRESETS.counter.size[2]);
+export function setKitchen(p: SaidParts, s: Backsplash, units: Units, round: 'left' | 'right' | null = null, only = false): Kitchen {
+  const k = p.kitchen!, out: Kitchen = { holes: [], of: [], range: null, things: [], read: [], assumed: [], not: [] }, f = (n: number) => formatLength(n, units), W = s.width, ceiling = inches(96), over = inches(30), thick = inches(PRESETS.counter.size[2]);
   // Tile to the ceiling behind the range leaves no hood that nobody spoke of.
   const high = ceiling - s.counter, tall = p.toCeiling === 'range' && k.range !== null; if (tall && k.hood === null) k.hood = false;
   const add = (preset: Preset, x: number, up: number, [w, d, h]: [number, number, number], c: SaidColor | boolean | null | undefined, metal?: SaidColor | null, y = 0) => { const { words, kind, color, finish } = PRESETS[preset], chosen = c && c !== true ? c : null; out.things.push({ id: preset, name: chosen ? `${capital(chosen.words)} ${words.toLowerCase()}` : words, kind, at: { x: tidy(x), y: tidy(-y), z: tidy(up) }, size: [tidy(w), tidy(d), tidy(h)], turnDeg: 0, color: chosen?.color ?? color, finish, ...metal ? { metal: metal.color } : {} }); };
@@ -135,7 +136,7 @@ function setKitchen(p: SaidParts, s: Backsplash, units: Units, round: 'left' | '
   p.windows.forEach((w, i) => {
     const wide = w.width ?? size(36, units), high = w.height ?? size(36, units), up = w.up ?? size(SILL, units), x = i ? null : p.sink?.window && mid !== null ? mid : place(w.at, wide) ?? place(null, wide);
     if (x === null || x - wide / 2 < 0 || x + wide / 2 > W || up >= s.height - 1) { out.not.push(`a window of ${pair(wide, high, units)}, ${up >= s.height - 1 ? 'above the tile' : 'for which there is no room beside the rest'} (put_in_wall)`); return; }
-    out.holes.push({ type: 'window', wall: 'back', across: tidy(x - wide / 2), up, width: wide, height: high, depth: 0 });
+    out.of.push(w); out.holes.push({ type: 'window', wall: 'back', across: tidy(x - wide / 2), up, width: wide, height: high, depth: 0 });
     // What is over the tile is no opening in it, so it is drawn as a pane with its frame: without it the window looks like a slit.
     const more = up + high - s.height, foot = s.counter + s.height, frame = inches(2.5); if (more > inches(3)) for (const [n, x0, z, wide1, deep, tall, color] of [['Window over the tile', x - wide / 2, foot, wide, 0.25, more, '#fafcfc'], ['Window frame, left', x - wide / 2 - frame, foot, frame, 1, more, '#f4f2ec'], ['Window frame, right', x + wide / 2, foot, frame, 1, more, '#f4f2ec'], ['Window frame, top', x - wide / 2 - frame, foot + more, wide + 2 * frame, 1, frame, '#f4f2ec']] as const) out.things.push({ id: 'window', name: n, kind: 'box', at: { x: tidy(x0), y: 0, z: tidy(z) }, size: [tidy(wide1), inches(deep), tidy(tall)], turnDeg: 0, color, finish: n === 'Window over the tile' ? 'gloss' : 'satin' });
     const sized = w.width !== null && w.height !== null, over = p.sink?.window && mid !== null ? 'over the sink' : where(x);
@@ -151,18 +152,33 @@ function setKitchen(p: SaidParts, s: Backsplash, units: Units, round: 'left' | '
   return out;
 }
 
+/** What was said of each part, after somebody put it right. */
+function nowSaid(spot: Spot, p: SaidParts, m: SaidMore, given: Given): Given {
+  const has = <T extends object>(x: T) => Object.fromEntries(Object.entries(x).filter(([, v]) => v !== null && v !== undefined)) as { [K in keyof T]?: NonNullable<T[K]> }, bath = spot === 'shower' || spot === 'tub', { width, depth, height, count, curb, drain, uppers, hood } = given;
+  return { ...has({ width, depth, height, count, curb, drain, uppers, hood }),
+    ...bath ? { niches: p.niches.map(n => has({ wall: n.wall, width: n.width, height: n.height, depth: n.depth, up: n.up })), ceiling: m.ceiling, ...p.plumbing && !p.plumbing.ours ? { wet_wall: p.plumbing.wall } : {} } : {},
+    ...bath || spot === 'backsplash' ? { windows: p.windows.map(w => has({ wall: w.wall, at: w.at, width: w.width, height: w.height, up: w.up })) } : {},
+    ...spot === 'shower' ? { bench: p.seat?.kind === 'bench' && has({ along: p.second || m.benches ? 'both' as const : p.seat.at, depth: p.seat.depth, up: p.seat.height }), corner_seat: p.seat?.kind === 'corner' && has({ corner: p.seat.at === 'back' ? null : p.seat.at, side: p.seat.depth, up: p.seat.height }), half_wall: !!m.half && has({ side: m.half.ours ? null : m.half.side, height: m.half.height, glass: m.half.glass || null }), ...p.glass || m.corner && !m.corner.ours ? { glass_side: p.glass ?? m.corner!.open } : {} } : {},
+    ...spot === 'backsplash' ? { range: !!p.kitchen?.range && has(p.kitchen.range), sink: !!p.sink && has({ at: p.sink.at, under_window: p.sink.window || null }) } : {} };
+}
+
 /** Parts that are drawn by saidMore.ts and need no word that they are left out. */
 function drawnBy(m: SaidMore, corner: SaidCorner | null, x: string): boolean {
   return !!m.corner && /^(?:a neo-angle|the sides with glass)/.test(x) || !!m.shelf && /^a shelf/.test(x) || m.foot && /^a foot rest/.test(x) || !!m.half && /^a half wall/.test(x) || m.ceiling && /^(?:a steam shower|tile on the ceiling)/.test(x) || !!corner && /^the other run/.test(x);
 }
 
 /** The space, from what was said. Throws in words when it cannot be built. A part that does not fit is left out and named; the space is drawn all the same. */
-export function drawnSpace(spot: Spot, said: string, words: string, units: Units | undefined, fall: number): DrawnSpace {
-  const turned = spot === 'backsplash' ? { said: readCorner(digits(said)), words: readCorner(digits(words)) } : null, round = turned?.said ?? turned?.words ?? null, own0 = withoutElse(spot, turned?.said?.rest ?? digits(said)), talk = withoutElse(spot, turned?.words && !turned.said ? turned.words.rest : digits(words)), plain = own0.text, metric = units ?? readSizes(spot, plain, undefined, talk.text).units, parts = readParts(spot, plain, talk.text, metric), found = readSizes(spot, parts.rest, metric, parts.restWords), sizes: SaidSizes = { ...found, unused: [...new Set([...own0.named, ...talk.named, ...found.unused])] }, u = sizes.units, all = `${said}. ${words}`;
-  const { kind: _, curb, ...given } = sizes.space as Record<string, unknown>, own = Object.fromEntries(Object.entries(given).map(([k, v]) => [k, typeof v === 'string' ? parseFloat(v) : v])), f = (n: number) => formatLength(n, u), name = SPOTS[spot];
+export function drawnSpace(spot: Spot, said: string, words: string, asked: Units | undefined, fall: number, understood: AsGiven = {}): DrawnSpace {
+  const units = asked ?? (metricIn(understood) ? 'mm' : undefined);
+  const turned = spot === 'backsplash' ? { said: readCorner(digits(said)), words: readCorner(digits(words)) } : null, round = turned?.said ?? turned?.words ?? null, own0 = withoutElse(spot, turned?.said?.rest ?? digits(said)), talk = withoutElse(spot, turned?.words && !turned.said ? turned.words.rest : digits(words)), plain = own0.text, metric = units ?? readSizes(spot, plain, undefined, talk.text).units, parts = readParts(spot, plain, talk.text, metric), given = givenOf(spot, understood, metric), found = readSizes(spot, parts.rest, metric, parts.restWords, given), sizes: SaidSizes = { ...found, unused: [...new Set([...own0.named, ...talk.named, ...found.unused])] }, u = sizes.units, all = `${said}. ${words}`;
+  const { kind: _, curb, ...measured } = sizes.space as Record<string, unknown>, own = Object.fromEntries(Object.entries(measured).map(([k, v]) => [k, typeof v === 'string' ? parseFloat(v) : v])), f = (n: number) => formatLength(n, u), name = SPOTS[spot];
   const more = readMore(spot, `${digits(said)} ; ${digits(words)}`, u, parts.plumbing?.ours === false ? parts.plumbing.wall : null); if (more.fold || more.floating) parts.open = parts.open.filter(x => x !== 'seat');
-  const spoken = spokenOf(spot, all.replace(/\b(?:no|not|without|never|(?:do not|don['’]t) (?:want|need|like))\s+(?:a |an |any |the )?(?:corner shower|neo[- ]?angle|steam|island|outlets?|half wall|glass (?:door|panel)|shower door|body (?:sprays?|jets?)|rain (?:head|shower)|foot ?rest)s?\b/gi, ' ')).filter(x => !drawnBy(more, round?.corner ?? null, x)).filter(x => x !== NICHE && x !== SEAT && x !== RANGE && x !== WINDOW || x === WINDOW && !['shower', 'tub', 'backsplash'].includes(spot)); if (parts.open.includes('window')) spoken.push(WINDOW); if (parts.open.includes('sink')) spoken.push('a kitchen sink (choose_fixtures)'); if (more.floating) spoken.push(`${SEAT}, floating${more.floating.wall ? ` along the ${more.floating.wall} wall` : ''}: the app draws benches that stand, or a corner seat that hangs`); if (more.fridge) spoken.push(`the fridge${more.fridge === true ? '' : ` at the ${more.fridge} end`}: the tile is drawn along the whole wall, also behind it (resize_space)`); if (parts.open.includes('niche')) spoken.push(NICHE); if (parts.open.includes('seat')) spoken.push(SEAT);
-  const done = (surfaces: Surface[], things: Thing[], notes: string[], read: string[] = [], assumed: string[] = []): DrawnSpace => ({ surfaces, things, notes, spoken, sizes: { ...sizes, read: [...sizes.read, ...read], assumed: [...sizes.assumed, ...assumed] } });
+  putRight(given, parts, more); sizes.unused = sizes.unused.filter(x => !settledBy(given, x));
+  const now: SpaceNow = { said: nowSaid(spot, parts, more, given), drawn: { ...Object.fromEntries(Object.entries(own).filter(([k]) => k === 'width' || k === 'depth' || k === 'height' || k === 'count')), ...spot === 'shower' ? { curb: curb !== null } : {}, niches: [], windows: [] } }, box4 = <T extends { across: number; width: number; height: number; up: number; wall?: string }>(all: T[]) => all.map(x => ({ wall: x.wall as SaidWall, width: x.width, height: x.height, up: x.up }));
+  /** The niches and windows that were drawn, in the order they were said. */
+  const stand = (niches: Set | null, windows: Panes | Kitchen | null) => { const n = niches ? box4(niches.niches) : [], w = windows ? box4(windows.holes as (Hole & { wall: SaidWall })[]) : []; now.drawn.niches = parts.niches.map(x => n[niches?.of.indexOf(x) ?? -1] ?? null); now.drawn.windows = allWindows.map(x => w[windows?.of.indexOf(x) ?? -1] ?? null); }, allWindows = [...parts.windows];
+  const spoken = spokenOf(spot, all.replace(/\b(?:no|not|without|never|(?:do not|don['’]t) (?:want|need|like))\s+(?:a |an |any |the )?(?:corner shower|neo[- ]?angle|steam|island|outlets?|half wall|glass (?:door|panel)|shower door|body (?:sprays?|jets?)|rain (?:head|shower)|foot ?rest)s?\b/gi, ' ')).filter(x => !drawnBy(more, round?.corner ?? null, x)).filter(x => x !== NICHE && x !== SEAT && x !== RANGE && x !== WINDOW || x === WINDOW && !['shower', 'tub', 'backsplash'].includes(spot)).filter(x => !settledBy(given, x)); if (parts.open.includes('window')) spoken.push(WINDOW); if (parts.open.includes('sink')) spoken.push('a kitchen sink (choose_fixtures)'); if (more.floating) spoken.push(`${SEAT}, floating${more.floating.wall ? ` along the ${more.floating.wall} wall` : ''}: the app draws benches that stand, or a corner seat that hangs`); if (more.fridge) spoken.push(`the fridge${more.fridge === true ? '' : ` at the ${more.fridge} end`}: the tile is drawn along the whole wall, also behind it (resize_space)`); if (parts.open.includes('niche')) spoken.push(NICHE); if (parts.open.includes('seat')) spoken.push(SEAT);
+  const done = (surfaces: Surface[], things: Thing[], notes: string[], read: string[] = [], assumed: string[] = []): DrawnSpace => ({ surfaces, things, notes, spoken, given: givenWords(given, u), now, sizes: { ...sizes, read: [...sizes.read, ...read].filter(x => !toldBy(given, x)), assumed: [...sizes.assumed, ...assumed] } });
   const sound = <T extends { problems: string[] }>(b: T): T => { if (b.problems.length) throw new Error(b.problems.join(' ')); return b; };
 
   /** The wall over the basin of a powder room or bath: a vanity and a mirror, and no kitchen. A height of a room is that of the wall, from the floor. */
@@ -174,11 +190,11 @@ export function drawnSpace(spot: Spot, said: string, words: string, units: Units
   if (spot === 'shower') {
     const s: Shower = { ...newShower(u, fall), ...own, name, place: PLACE }, read: string[] = [], assumed: string[] = []; s.curb = curb === null ? null : curbTurned(startedJob('new', name, u), null, s);
     // Two walls that meet in a corner of the room, and the entrance slanted across the corner of the floor.
-    const angled = /\bneo[- ]?angle\b/i.test(all); if (angled) { spoken.splice(0, spoken.length, ...spoken.filter(x => !/^a neo-angle/.test(x))); s.walls = { back: true, left: true, right: false }; s.angled = { side: angledStart(s.depth, u), front: angledStart(s.width, u) }; assumed.push('its two walls meet in the left corner, seen from the room; the slanted entrance as in usual pans'); }
+    const angled = given.glass_side === undefined && /\bneo[- ]?angle\b/i.test(all); if (angled) { spoken.splice(0, spoken.length, ...spoken.filter(x => !/^a neo-angle/.test(x))); s.walls = { back: true, left: true, right: false }; s.angled = { side: angledStart(s.depth, u), front: angledStart(s.width, u) }; assumed.push('its two walls meet in the left corner, seen from the room; the slanted entrance as in usual pans'); }
     else if (more.one) { s.walls = { back: true, left: false, right: false }; if (s.curb) s.curb = { ...s.curb, round: { left: true, right: true } }; read.push('One tiled wall.'); }
     else if (more.corner && !parts.glass) { const { open, ours } = more.corner, shut = open === 'left' ? 'right' : 'left'; parts.glass = open; s.walls = { ...s.walls, [open]: false }; if (s.curb) s.curb = { ...s.curb, round: { [open]: true } }; read.push(`Corner shower: tile on the back wall and the ${shut} wall, the front and the ${open} side open for glass.`); if (ours) assumed.push(`that it stands in the ${shut} corner, seen from the room`); }
     else if (parts.glass) { s.walls = { ...s.walls, [parts.glass]: false }; if (s.curb) s.curb = { ...s.curb, round: { [parts.glass]: true } }; read.push(`No tile on the ${parts.glass} side, which has glass or is open.`); }
-    if (more.half && parts.seat && !parts.seat.at && /\bbench (?:is |sits |goes )?(?:against|along|on|by|behind) (?:it|the (?:half|pony|knee)[- ]?wall)\b/.test(digits(all))) parts.seat.at = more.half.side;
+    if (more.half && parts.seat && !parts.seat.at && !given.bench && !given.corner_seat && /\bbench (?:is |sits |goes )?(?:against|along|on|by|behind) (?:it|the (?:half|pony|knee)[- ]?wall)\b/.test(digits(all))) parts.seat.at = more.half.side;
     const seat = parts.seat; let corner: 'left' | 'right' | null = null;
     if (seat) {
       const depth = seat.depth ?? size(BENCH.depth, u), height = seat.height ?? size(BENCH.height, u), room = (at: SaidWall) => (at === 'back' ? s.depth : s.width) - depth >= inches(STANDING), at = seat.at ?? (room('left') ? 'left' : room('back') ? 'back' : 'left');
@@ -188,17 +204,19 @@ export function drawnSpace(spot: Spot, said: string, words: string, units: Units
     if (more.half && !angled && !more.one) { if (!s.walls[more.half.side]) { spoken.push('a half wall (add_space, “block”)'); more.half = null; } } else more.half = null;
     if (more.ceiling) { s.ceiling = more.steam ? { towards: 'back', perFoot: CEILING_FALL } : { towards: null, perFoot: 0 }; read.push(more.steam ? 'Steam shower with a tiled ceiling.' : 'Tile on the ceiling too.'); if (more.steam) assumed.push(`the ceiling falls to the back wall by ${CEILING_FALL} in per foot, and the height said is that of its low side`); }
     const pan = s.width - (s.bench && s.bench.along !== 'back' ? s.bench.depth : 0); s.drain = { ...s.drain, length: pan } as Shower['drain'];
-    if (/\bdrain (?:is )?(?:in|at) the (?:middle|cent(?:er|re))\b|\b(?:cent(?:er|re)(?:ed)?|round|square|point) drain\b/i.test(all)) {
+    if (given.drain ? given.drain === 'middle' : /\bdrain (?:is )?(?:in|at) the (?:middle|cent(?:er|re))\b|\b(?:cent(?:er|re)(?:ed)?|round|square|point) drain\b/i.test(all)) {
       const b = s.bench; s.drain = { type: 'point', fromLeft: tidy(b?.along === 'left' ? b.depth + (s.width - b.depth) / 2 : b?.along === 'right' ? (s.width - b.depth) / 2 : s.width / 2), fromBack: tidy(b?.along === 'back' ? b.depth + (s.depth - b.depth) / 2 : s.depth / 2), size: u === 'in' ? inches(4.25) : 110 };
       read.push('Drain in the middle of the floor.'); sizes.assumed = sizes.assumed.map(x => x.replace(', a linear drain at the back', ''));
     }
-    const beside = /\bdrain (?:is )?(?:(?:on|at|along) the )?(left|right)\b/i.exec(all)?.[1].toLowerCase() as 'left' | 'right' | undefined;
+    const beside = given.drain ? given.drain === 'left' || given.drain === 'right' ? given.drain : undefined : /\bdrain (?:is )?(?:(?:on|at|along) the )?(left|right)\b/i.exec(all)?.[1].toLowerCase() as 'left' | 'right' | undefined;
+    if (given.drain && beside && (s.bench || angled || !s.walls[beside])) spoken.push(`a drain along the ${beside} wall${s.bench ? ', which does not go with this bench' : ', which is not there'} (edit_job)`);
     if (beside && !s.bench && !angled && s.walls[beside] && s.drain.type === 'linear') { s.drain = { ...s.drain, along: beside, length: s.depth }; read.push(`Linear drain along the ${beside} wall.`); sizes.assumed = sizes.assumed.map(x => x.replace(', a linear drain at the back', '')); }
     const out = s.curb?.width ?? 0, long = { back: s.width, left: s.depth, right: s.depth }, none = (['left', 'right'] as const).filter(w => !s.walls[w]), panes = setWindows(parts.windows.filter(w => !w.wall || s.walls[w.wall]), long, s.height, s.bench ? s.bench.height : 0, u, 'back'), set = setNiches(parts, 'shower', long, { back: 0, left: out, right: 0 }, s.height, 0, u, panes.holes, none); s.niches = set.niches; s.windows = panes.holes.map(h => ({ ...h, across: tidy(h.across + (h.wall === 'left' ? out : 0)) }));
     if (parts.windows.some(w => w.wall && !s.walls[w.wall])) spoken.push(WINDOW);
     let built = buildShower(s); if (built.problems.length && s.ceiling) { const flat = buildShower({ ...s, ceiling: null }); if (!flat.problems.length) { s.ceiling = null; built = flat; spoken.push('tile on the ceiling (add_space)'); } }
-    if (built.problems.length && (s.niches.length || s.bench || s.windows.length)) { const bare = buildShower({ ...s, niches: [], windows: [], bench: null, drain: s.drain.type === 'point' ? { ...s.drain, fromLeft: s.width / 2, fromBack: s.depth / 2 } : { ...s.drain, along: 'back', length: s.width } }); if (!bare.problems.length) { if (s.niches.length) spoken.push(NICHE); if (s.bench) spoken.push(SEAT); if (panes.holes.length) spoken.push(WINDOW); panes.read = []; panes.assumed = []; built = bare; read.length = assumed.length = 0; set.read = []; set.assumed = []; } }
+    if (built.problems.length && (s.niches.length || s.bench || s.windows.length)) { const bare = buildShower({ ...s, niches: [], windows: [], bench: null, drain: s.drain.type === 'point' ? { ...s.drain, fromLeft: s.width / 2, fromBack: s.depth / 2 } : { ...s.drain, along: 'back', length: s.width } }); if (!bare.problems.length) { if (s.niches.length) spoken.push(NICHE); if (s.bench) spoken.push(SEAT); if (panes.holes.length) spoken.push(WINDOW); panes.read = []; panes.assumed = []; panes.of = []; set.of = []; s.bench = null; built = bare; read.length = assumed.length = 0; set.read = []; set.assumed = []; } }
     sound(built); spoken.push(...set.not, ...panes.not); let { surfaces } = built;
+    stand(set, panes); Object.assign(now.drawn, { bench: s.bench ? { along: s.bench.along, depth: s.bench.depth, up: s.bench.height } : false, corner_seat: corner ? { corner } : false, glass_side: none[0] ?? false, drain: s.drain.type === 'point' ? 'middle' : s.drain.along, ceiling: !!s.ceiling, half_wall: more.half ? { side: more.half.side, height: more.half.height ?? size(42, u), glass: more.half.glass } : false });
     if (corner) {
       const leg = parts.seat!.depth ?? size(CORNER.leg, u), up = parts.seat!.height ?? size(CORNER.up, u), job: Job = { ...startedJob('new', name, u), surfaces };
       // It hangs, so that the drain along the back wall runs on under it.
@@ -216,7 +234,8 @@ export function drawnSpace(spot: Spot, said: string, words: string, units: Units
     if (more.outdoors) { surfaces = surfaces.map(x => ({ ...x, outdoors: true })); read.push('Outdoors: only tile and mortar for frost and weather come into question.'); }
     if (more.steam) { surfaces = withSteam({ ...startedJob('new', name, u), surfaces }, true).surfaces; built.notes.push(STEAM_NOTE); }
     if (none.length) sizes.assumed = sizes.assumed.map(x => x.replace('tile on three walls', none.length > 1 ? 'tile on the back wall alone' : 'tile on two walls'));
-    if (!none.length && /\b2 (?:tiled )?walls\b/.test(`${plain} ${talk.text}`)) sizes.ask = [...sizes.ask, 'which side of the shower has no tiled wall'];
+    if (given.glass_side === undefined && !none.length && /\b2 (?:tiled )?walls\b/.test(`${plain} ${talk.text}`)) sizes.ask = [...sizes.ask, 'which side of the shower has no tiled wall'];
+    now.drawn.wet_wall = head.things.length ? parts.plumbing!.wall : false; if (given.drain) sizes.assumed = sizes.assumed.map(x => x.replace(/, a linear drain at the back|^a linear drain at the back, and /, ''));
     return done(surfaces, [...head.things, ...hung.things], built.notes, [...read, ...head.read, ...hung.read, ...panes.read, ...set.read], [...assumed, ...head.assumed, ...hung.assumed, ...panes.assumed, ...set.assumed]);
   }
   if (spot === 'tub') {
@@ -227,21 +246,23 @@ export function drawnSpace(spot: Spot, said: string, words: string, units: Units
       return done(built.surfaces.map(x => ({ ...x, wet: true })), [onWall(back, 'tub', 'Freestanding tub', 'tub', ((own.width as number) - long) / 2, 0, [long, wide, inches(22)], PRESETS.tub.color, { finish: 'gloss' }, inches(5))], built.notes, ['Only the wall behind the freestanding tub, down to the floor.'], [`the tub ${f(long)} long in the middle`]);
     }
     const s = { ...newShape('tub', u) as Tub, ...own, apron: more.apron, ...more.ceiling ? { ceiling: { towards: null, perFoot: 0 } } : {} }, long = { back: s.width, left: s.depth, right: s.depth }, panes = setWindows(parts.windows, long, s.height, s.rim, u, 'back'), set = setNiches(parts, 'tub', long, { back: 0, left: 0, right: 0 }, s.height, s.rim, u, panes.holes); spoken.push(...set.not, ...panes.not);
-    let built = buildSpace({ name, place: PLACE, shape: { ...s, niches: set.niches, holes: panes.holes } }); if (built.problems.length && set.niches.length + panes.holes.length) { built = buildSpace({ name, place: PLACE, shape: s }); if (set.niches.length) spoken.push(NICHE); if (panes.holes.length) spoken.push(WINDOW); panes.read = []; panes.assumed = []; set.read = []; set.assumed = []; }
-    sound(built); const head = setHead(parts, built.surfaces, u, name, true), hung = hang(more, built.surfaces, u, 0, parts.plumbing?.wall ?? null), extra = [...more.apron ? ['Tiled apron in front of the tub.'] : [], ...more.ceiling ? ['Tile on the ceiling too.'] : []]; spoken.push(...head.not, ...hung.not); return done(built.surfaces, [...built.things ?? [], ...head.things, ...hung.things], built.notes, [...extra, ...head.read, ...panes.read, ...set.read], [...head.assumed, ...hung.assumed, ...panes.assumed, ...set.assumed]);
+    let built = buildSpace({ name, place: PLACE, shape: { ...s, niches: set.niches, holes: panes.holes } }); if (built.problems.length && set.niches.length + panes.holes.length) { built = buildSpace({ name, place: PLACE, shape: s }); if (set.niches.length) spoken.push(NICHE); if (panes.holes.length) spoken.push(WINDOW); panes.read = []; panes.assumed = []; panes.of = []; set.of = []; set.read = []; set.assumed = []; }
+    sound(built); stand(set, panes); const head = setHead(parts, built.surfaces, u, name, true), hung = hang(more, built.surfaces, u, 0, parts.plumbing?.wall ?? null), extra = [...more.apron ? ['Tiled apron in front of the tub.'] : [], ...more.ceiling ? ['Tile on the ceiling too.'] : []]; spoken.push(...head.not, ...hung.not); Object.assign(now.drawn, { wet_wall: head.things.length ? parts.plumbing!.wall : false, ceiling: more.ceiling }); return done(built.surfaces, [...built.things ?? [], ...head.things, ...hung.things], built.notes, [...extra, ...head.read, ...panes.read, ...set.read], [...head.assumed, ...hung.assumed, ...panes.assumed, ...set.assumed]);
   }
   if (spot === 'backsplash') {
     const s = { ...newShape('backsplash', u) as Backsplash, ...own }, full = parts.toCeiling === 'all' && s.height < inches(30); if (full) { s.height = inches(96) - s.counter; sizes.read = [...sizes.read, 'Tile up to the ceiling.']; sizes.assumed = [...sizes.assumed.filter(x => !/^height of/.test(x)), `the ceiling ${f(inches(96))} over the floor, so the tile is ${f(s.height)} high`]; } else if (parts.toCeiling === 'range' && !parts.kitchen?.range) spoken.push(RANGE);
     if (more.basin) return washWall(s);
-    const c = round?.corner, away = c?.sink ? { window: parts.sink?.window ? parts.windows[0] ?? null : null } : null; if (away) { parts.sink = null; if (away.window) parts.windows = parts.windows.slice(1); }
-    if (c?.range) (parts.kitchen ??= { range: null, hood: null, cabinets: null, uppers: null, counter: null, metal: null }).range ??= { at: null, width: null };
+    const c = round?.corner; if (c && given.sink === false) c.sink = false; const away = c?.sink ? { window: parts.sink?.window ? parts.windows[0] ?? null : null } : null; if (away) { parts.sink = null; if (away.window) parts.windows = parts.windows.slice(1); }
+    if (c?.range && given.range !== false) (parts.kitchen ??= { range: null, hood: null, cabinets: null, uppers: null, counter: null, metal: null }).range ??= { at: null, width: null };
     if (c) { s[c.side] = lengthOf(c.other, u); parts.away = false; sizes.read = [...sizes.read, `Round the corner: the other run ${f(s[c.side])} long, on the ${c.side}.`]; if (c.ours) sizes.assumed = [...sizes.assumed, `the other run on the ${c.side}`]; }
     if (parts.away) spoken.push('the sink in the other counter (add_space)');
     const k = parts.kitchen && setKitchen(parts, s, u, c?.side ?? null, more.only); if (k) spoken.push(...k.not);
+    stand(null, k); const part = (id: string) => k?.things.find(t => t.id === id), at = (t: Thing | undefined): { at: At; width: number } | false => !!t && { at: ((x: number): At => x < s.width * 0.4 ? 'left' : x > s.width * 0.6 ? 'right' : 'middle')(t.at.x + t.size[0] / 2), width: t.size[0] };
+    Object.assign(now.drawn, { range: at(part('range')), hood: !!part('hood'), sink: c?.sink ? {} : at(part('sink')), uppers: !!part('wall-cabinets') });
     const shape = { ...s, range: k?.range ?? null, holes: k?.holes ?? [] }; let built = sound(buildSpace({ name, place: PLACE, shape })); const things = [...k?.things ?? []], read = [...k?.read ?? []], assumed = [...k?.assumed ?? []];
     if (c) {
       const wall = built.surfaces.find(x => x.id.endsWith(`-${c.side}-wall`))!, w = away?.window, pane = w ? { width: w.width ?? size(36, u), height: w.height ?? size(36, u), up: w.up ?? size(SILL, u) } : null, run = otherRun(wall, c.side, s.counter, s.height, c.sink, pane, things.find(t => t.kind === 'base-cabinets')?.color ?? PRESETS['base-cabinets'].color, things.find(t => t.id === 'counter')?.color ?? PRESETS.counter.color);
-      if (run.hole) { const with1 = buildSpace({ name, place: PLACE, shape: { ...shape, holes: [...shape.holes, { ...run.hole, type: 'window', wall: c.side, depth: 0 }] } }); if (with1.problems.length) spoken.push('the window on the other run (put_in_wall)'); else { built = with1; assumed.push(`a window ${pair(run.hole.width, run.hole.height, u)} over the sink, its sill ${f(run.hole.up)} over the counter`); const more1 = run.hole.up + run.hole.height - s.height; if (more1 > inches(3)) things.push(onWall(wall, 'window', 'Window over the tile', 'box', run.hole.across, s.counter + s.height, [run.hole.width, inches(0.25), more1], '#fafcfc', { finish: 'gloss' })); } }
+      if (run.hole) { const with1 = buildSpace({ name, place: PLACE, shape: { ...shape, holes: [...shape.holes, { ...run.hole, type: 'window', wall: c.side, depth: 0 }] } }); if (with1.problems.length) spoken.push('the window on the other run (put_in_wall)'); else { built = with1; assumed.push(`a window ${pair(run.hole.width, run.hole.height, u)} over the sink, its sill ${f(run.hole.up)} over the counter`); now.drawn.windows[0] = { width: run.hole.width, height: run.hole.height, up: run.hole.up }; const more1 = run.hole.up + run.hole.height - s.height; if (more1 > inches(3)) things.push(onWall(wall, 'window', 'Window over the tile', 'box', run.hole.across, s.counter + s.height, [run.hole.width, inches(0.25), more1], '#fafcfc', { finish: 'gloss' })); } }
       things.push(...run.things); assumed.push(...run.assumed); spoken.push(...run.not);
     }
     if (more.shelf && !more.only) { const wide = whole(s.width * 0.75, u), back = built.surfaces[0], many = more.shelf.many; if (parts.kitchen?.hood || parts.kitchen?.range) spoken.push(`${many > 1 ? 'open shelves' : 'a floating shelf'} beside the range (add_thing)`); else { for (let i = 0; i < many; i++) things.push(onWall(back, 'floating-shelf', `${more.shelf.glass ? 'Glass' : 'Floating'} shelf`, 'box', (s.width - wide) / 2, s.counter + s.height + inches(2 + i * 12), [wide, inches(9), inches(more.shelf.glass ? 0.5 : 1.75)], more.shelf.glass ? PRESETS.glass.color : '#b98f60')); assumed.push(`${many > 1 ? `${many} floating shelves` : 'the floating shelf'} ${f(wide)} long, just over the tile`); } }

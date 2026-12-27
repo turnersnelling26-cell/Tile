@@ -1,12 +1,12 @@
 // Steps that are tiled: what the tile does to the height of each step, the nosing at the front of the treads, and tile that starts whole there.
 // A flight is found in the drawing: risers and treads that meet edge to edge, however they came into the job.
 import type { Item, Product } from './catalog.ts';
-import { cutFrom, type Edge, type FieldLayer, type Job, type Surface } from './job.ts';
+import { cutFrom, type Edge, type FieldLayer, type Job, type Material, type Surface } from './job.ts';
 import { layerAreas } from './layout.ts';
 import { lengthMm } from './catalog.ts';
 import { cutAt, repeatOf, roomBox, type Repeat } from './place.ts';
 import { itemName, useProduct, type Catalog } from './products.ts';
-import { decideCorners, edgeAt, meetings, metBy, outsides, sameSide, setLap, sidesOf, standOff, withEdge, type Meeting, type Side } from './sides.ts';
+import { decideCorners, edgeAt, LEFT_OVER, meetings, metBy, outsides, sameSide, setLap, sidesOf, standOff, withEdge, type Meeting, type Side } from './sides.ts';
 import { toRoom, type Vec3 } from './surface.ts';
 import { formatLength, inches, tidy } from './units.ts';
 
@@ -126,6 +126,19 @@ export function fitting(p: Product, thick: number): Item[] {
 export const finishesOf = (p: Product, thick: number): string[] => [...new Set(fitting(p, thick).map(finish))];
 /** Ours to start with: one its maker lists for outside and heavy traffic outdoors, and a plain one for house stairs. */
 export const usualNosing = (f: Flight): string => f.steps[0].riser.outdoors ? 'schluter-trep-e' : 'schluter-schiene-step-anodized';
+
+/** Whether a strip of the job is one of these nosings. */
+export const isNosing = (m: Material): boolean => !!m.product && (ON_TOP.test(m.product) || FACE.test(m.product));
+/** Where steps come up to the side of a wider floor, a nosing goes only as far as the steps do: from where to where along that side (mm). A side that the steps take up all along is not in the list. */
+export function nosedPart(flights: Flight[], side: Side): [number, number][] | null {
+  const runs: [number, number][] = [];
+  for (const { riser, head, tread } of flights.flatMap(f => f.steps)) {
+    if (!tread || !sameSide(tread.front, side)) continue;
+    const a = toRoom(side.surface, side.a), b = toRoom(side.surface, side.b), at = [head.a, head.b].map(p => { const q = toRoom(riser, p); return [0, 1, 2].reduce((n, k) => n + (q[k] - a[k]) * (b[k] - a[k]), 0) / side.length; });
+    runs.push([Math.max(0, Math.min(...at)), Math.min(side.length, Math.max(...at))]);
+  }
+  return runs.length && runs.reduce((n, [x, y]) => n + y - x, 0) < side.length - LEFT_OVER ? runs : null;
+}
 
 const nosed = (f: Flight) => f.steps.flatMap(s => s.tread ? [s.tread] : []);
 const onEdge = (job: Job, c: Catalog, x: Side) => edgeAt(x).strips.flatMap(id => { const m = job.materials.find(y => y.id === id), p = m?.product ? c.products.find(y => y.id === m.product) : undefined; return p?.kind === 'stair-profile' ? [{ id, m: m!, p }] : []; });

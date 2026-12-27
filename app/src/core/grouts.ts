@@ -53,6 +53,13 @@ const flat = (s: string) => ` ${s.toLowerCase().replace(/[®™©]/g, '').replac
 /** Color name without its number and pack: "#09 Natural Gray, 25 lb bag" is "natural gray". */
 const said = (i: Item) => { const m = /^#?\s*0*(\d+)?\s*(.*)$/.exec(i.name.split(', ')[0])!; return { number: m[1] ?? '', name: flat(m[2]).trim() }; };
 
+/** “a little darker than the tile”: a grout said by what it lies beside. */
+export const BESIDE_TILE = /\b(?:(a (?:little|bit|touch|shade)|slightly|somewhat|just)\s+|(much|a lot|clearly|far)\s+)?(darker|lighter|paler)\b(?:\s+than\s+(?:the\s+|its\s+|this\s+|that\s+)?(?:tiles?|field|stone|it)\b)?/i;
+/** The same words with the color they mean in place of that phrase: the tint of the tile, 8, 16 or 30 steps of lightness from it (our own steps). */
+export const besideTile = (text: string, tile: string): string => text.replace(BESIDE_TILE, (_, little, much, way) => {
+  const l = lab(tile)[0], to = Math.min(97, Math.max(8, l + (way.toLowerCase() === 'darker' ? -1 : 1) * (little ? 8 : much ? 30 : 16))), lit = (v: number) => v > 8 ? ((v + 16) / 116) ** 3 : v * 27 / 24389, more = lit(to) / Math.max(1e-4, lit(l));
+  return '#' + [1, 3, 5].map(i => { const v = parseInt(tile.slice(i, i + 2), 16) / 255, x = Math.min(1, (v > 0.04045 ? ((v + 0.055) / 1.055) ** 2.4 : v / 12.92) * more); return Math.round(255 * (x > 0.0031308 ? 1.055 * x ** (1 / 2.4) - 0.055 : 12.92 * x)).toString(16).padStart(2, '0'); }).join('');
+});
 export type GroutQuery = { text?: string; maker?: string; make?: GroutMake; /** Id of one line. */ line?: string; /** Only lines whose maker allows this joint, in mm. */ joint?: number };
 const lineOf = (p: Product) => flat(`${p.maker} ${p.name} ${groutMake(p)} ${p.kind === 'epoxy-grout' ? 'epoxy' : ''}`);
 /** A word of a line may be begun only (“flex”), but “sand” is a color and not “Sanded”. */

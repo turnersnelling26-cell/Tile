@@ -17,6 +17,7 @@ import { backOf, HANGS, onSurface } from '../core/things.ts';
 import { formatLength, inches, tidy } from '../core/units.ts';
 import { grouped } from '../core/words.ts';
 import { pairOf } from './refit.ts';
+import { doorwaysKept, isRoom, onlyBase, roomKept } from './resizeRoom.ts';
 import { OUT, planeOf, pull, tape, type Box, type BoxSide } from './tape.ts';
 
 /** mm: points this near each other are the same. */
@@ -43,9 +44,10 @@ function spin<T extends Pick<Job, 'surfaces' | 'things'>>(job: T, deg: number): 
 const sideOf = (s: Surface): Exclude<BoxSide, 'top'> | null => { const n = facesOut(s); return (['left', 'right', 'back', 'front'] as const).find(k => { const [axis, sign] = OUT[k]; return n[axis] * sign < -0.999; }) ?? null; };
 
 function sized(name: string, own: Surface[]): SpaceSize | string {
-  const walls = own.filter(s => s.type === 'wall' && upright(s)), back = walls.find(s => /\bback wall$/i.test(s.name)) ?? walls[0];
+  // The faces of a tile base are called “Mudroom base, back”. Without a back wall another one of a dry room says by its name which way the back is.
+  const walls = own.filter(s => s.type === 'wall' && upright(s)), dry = own.every(s => !s.wet), side = (s: Surface) => /\b(back|left|right|front)(?: wall)?$/i.exec(s.name)?.[1].toLowerCase(), back = walls.find(s => /\bback wall$/i.test(s.name)) ?? (dry ? walls.find(s => side(s) === 'back') ?? walls.find(side) : undefined) ?? walls[0];
   if (!back) return `${name} has no wall to measure from.`;
-  const turnDeg = back.place.turnDeg, seen = spin({ surfaces: own, things: [] }, -turnDeg).surfaces, floors = seen.filter(s => s.type === 'floor'), faced = new Map<BoxSide, number[]>();
+  const from = dry ? { left: -90, right: 90, front: 180 }[side(back) ?? ''] ?? 0 : 0, turnDeg = from ? tidy(((back.place.turnDeg + from + 180) % 360 + 360) % 360 - 180) : back.place.turnDeg, seen = spin({ surfaces: own, things: [] }, -turnDeg).surfaces, floors = seen.filter(s => s.type === 'floor'), faced = new Map<BoxSide, number[]>();
   for (const s of seen) if (s.type === 'wall' && upright(s)) { const side = sideOf(s); if (!side) return `${name} has a wall at a slant, so it has no single width and depth.`; faced.set(side, [...faced.get(side) ?? [], ring(s)[0][OUT[side][0]]]); }
   for (const [side, at] of faced) if (most(at) - least(at) > NEAR) return `${name} has more than one wall on its ${side} side, so it has no single ${side === 'left' || side === 'right' ? 'width' : 'depth'}.`;
   if (floors.some(s => s.place.tiltDeg > 0.1 && (s.outline.length > 4 || Math.abs(s.place.turnDeg / 90 - Math.round(s.place.turnDeg / 90)) > 1e-3))) return `The floor of ${name} has a slanted side, so it has no single width and depth.`;
@@ -60,7 +62,7 @@ function sized(name: string, own: Surface[]): SpaceSize | string {
 export function spaceAt(job: Job, id: string): SpaceSize | string {
   const splash = splashAt(job, id); if (splash) return splash;
   const all = grouped(job.surfaces).filter(g => g.title), g = all.find(g => g.items.some(x => x.item.id === id)) ?? all.find(g => g.title.toLowerCase() === id.toLowerCase());
-  if (g) { const own = sized(g.title, g.items.map(x => x.item)), bare = typeof own === 'string' ? unbenched(job, g.items.map(x => x.item.id)) : null, free = bare && grouped(bare.surfaces).find(x => x.title === g.title); return free ? sized(g.title, free.items.map(x => x.item)) : own; }
+  if (g) { const made = sized(g.title, g.items.map(x => x.item)), own = typeof made !== 'string' && onlyBase(job, g.items.map(x => x.item)) ? { ...made, can: made.can.filter(c => c !== 'height') } : made, bare = typeof own === 'string' ? unbenched(job, g.items.map(x => x.item.id)) : null, free = bare && grouped(bare.surfaces).find(x => x.title === g.title); return free ? sized(g.title, free.items.map(x => x.item)) : own; }
   return `“${id}” is not part of a whole space.`;
 }
 /** The job without the benches of a space, or null without any. A bench that was put in later cuts the slopes of the floor, so sizes are read and set without it. */
@@ -263,7 +265,7 @@ function pan(was: Surface[], now: Surface[], side: BoxSide, shift: Vec3): Map<st
 }
 
 /** Moves one side of the space, seen square to the axes. */
-function moved(job: Job, box: SpaceSize, side: BoxSide, by: number): Job {
+function moved(job: Job, box: SpaceSize, side: BoxSide, by: number, notes: string[]): Job {
   if (Math.abs(by) < 0.01) return job;
   const [axis, sign] = OUT[side], shift: Vec3 = [0, 0, 0], mine = new Set(box.surfaces), before = job.surfaces.filter(s => mine.has(s.id)), plane = planeOf(box, side); shift[axis] = by * sign;
   const slopes = pan(before, job.surfaces, side, shift), single = !slopes && side !== 'top' ? before.filter(s => s.type === 'floor' && s.place.tiltDeg > 0.05) : [];
@@ -294,7 +296,11 @@ function moved(job: Job, box: SpaceSize, side: BoxSide, by: number): Job {
   }) };
   // What stands farther out in the room has nothing to do with this side.
   const reach = (t: Job['things'][number]) => { const back = backOf(t); return least([0, t.size[0]].flatMap(x => [0, t.size[1]].map(y => (toRoom(back, [x, 0], y)[axis] - plane) * sign))); };
-  return { ...next, things: next.things.map((t, i) => t !== job.things[i] && reach(job.things[i]) > outer + 80 ? job.things[i] : t) };
+  next = { ...next, things: next.things.map((t, i) => t !== job.things[i] && reach(job.things[i]) > outer + 80 ? job.things[i] : t) };
+  const doors = doorwaysKept(job, next), own = doors.lost.find(x => mine.has(x.floor.id)); if (own) throw new Error(`At that size ${own.door} no longer fits on its side of ${own.floor.name}. Move or change that doorway first, or move the other side of the space.`);
+  notes.push(...doors.lost.map(x => `${x.door} no longer fits where it was on its side of ${x.floor.name}: give the doorway its place again.`));
+  if (box.curb || !isRoom(before)) return doors.job;
+  const kept = roomKept(job, doors.job, box, side, by); notes.push(...kept.notes); return kept.job;
 }
 
 /** A drawing or picture that hung in the middle of a wall hangs there again. */
@@ -315,6 +321,7 @@ export function resizeSpace(job: Job, id: string, want: NewSize): Resized {
   if (want.depthWithCurb !== undefined) { if (want.depth !== undefined) throw new Error('Give the depth inside, or the one with the curb, not both.'); if (!was.curb) throw new Error(`${was.name} has no curb in front, so give its depth inside.`); out.depth = want.depthWithCurb - was.curb; }
   for (const k of ['width', 'depth', 'height'] as const) if (out[k] !== undefined) {
     if (k === 'depth' && was.splash) throw new Error(`${was.name} has no depth: give its width along the counter and its height over it.${was.splash.others.length ? ` The wall round the corner has a width of its own: ${was.splash.others.map(o => `“${o.id}”`).join(', ')} as the space.` : ''}`);
+    if (k === 'height' && !was.can.includes(k) && onlyBase(job, job.surfaces.filter(s => was.surfaces.includes(s.id)))) throw new Error(`The walls of ${was.name} are drawn only as high as their tile base. Its height is set with wall_base.`);
     if (!was.can.includes(k)) throw new Error(k === 'height' ? `The walls of ${was.name} do not all end at one height, so it has no single height.` : `${was.name} has no ${k} that can be set.`);
     if (!(out[k]! > (was.splash && k === 'height' ? 40 : 100))) throw new Error(`A ${k} of ${len(out[k]!)} is too small. Check the number and its unit.`);
   }
@@ -322,7 +329,7 @@ export function resizeSpace(job: Job, id: string, want: NewSize): Resized {
   if (scan && want.moves) throw new Error(`${was.name} came from a video. There the right side, the front and the top move, so leave out which side does.`);
   const one = (start: Job, note: string[]): Job => {
     if (was.splash) { const now = splashAt(start, was.splash.of)!, made = resizedSplash(start, now, out, want.moves?.width ?? now.splash!.moves); note.push(...made.notes); return made.job; }
-    if (scan) return (['width', 'depth', 'height'] as const).reduce((j, k) => out[k] === undefined ? j : tape(j, scan.id, k, out[k]!), start);
+    if (scan) return (['width', 'depth', 'height'] as const).reduce((j, k) => out[k] === undefined ? j : doorwaysKept(j, tape(j, scan.id, k, out[k]!)).job, start);
     // A bench that cuts the slopes comes out and goes in again, as long as its wall now is.
     const whole = grouped(start.surfaces).find(g => g.items.some(x => x.item.id === was.surfaces[0])), benches = whole && typeof sized(whole.title, whole.items.map(x => x.item)) === 'string' ? benchesIn(start).filter(b => whole.items.some(x => x.item.id === b.wall.id)) : [], bare = benches.length ? unbenched(start, whole!.items.map(x => x.item.id)) : null;
     if (bare) {
@@ -334,11 +341,11 @@ export function resizeSpace(job: Job, id: string, want: NewSize): Resized {
     for (const [k, side] of [['width', want.moves?.width ?? 'right'], ['depth', want.moves?.depth ?? 'front'], ['height', 'top']] as const) {
       if (out[k] === undefined) continue;
       const now = spaceAt(next, was.surfaces[0]); if (typeof now === 'string') throw new Error(now);
-      next = moved(next, now, side, out[k]! - now[k]);
+      next = moved(next, now, side, out[k]! - now[k], note);
     }
     next = spin(next, own.turnDeg);
     const untouched = new Map(start.surfaces.map(s => [s.id, s])), same = (a: Surface, b: Surface) => JSON.stringify([a.outline, a.openings]) === JSON.stringify([b.outline, b.openings]) && (['x', 'y', 'z', 'turnDeg', 'tiltDeg'] as const).every(k => Math.abs(a.place[k] - b.place[k]) < 0.005);
-    next = { ...next, surfaces: next.surfaces.map(s => { const old = untouched.get(s.id)!; return same(old, s) ? old : s; }), things: next.things.map((t, i) => (['x', 'y', 'z'] as const).every(k => Math.abs(t.at[k] - start.things[i].at[k]) < 0.005) ? start.things[i] : t) };
+    next = { ...next, surfaces: next.surfaces.map(s => { const old = untouched.get(s.id)!; return same(old, s) ? old : s; }), things: next.things.map((t, i) => (['x', 'y', 'z'] as const).every(k => Math.abs(t.at[k] - start.things[i].at[k]) < 0.005) && t.size[0] === start.things[i].size[0] ? start.things[i] : t) };
     const bad = next.surfaces.flatMap(s => { const old = untouched.get(s.id)!, had = new Set(surfaceProblems(old)); return s === old ? [] : [...surfaceProblems(s).filter(p => !had.has(p)), ...crossesItself(s.outline) ? ['its outline would cross itself'] : []].map(p => `${s.name}: ${p}`); });
     if (bad.length) throw new Error(`At that size something no longer fits. ${bad.join(' ')} Move or change that first, or move the other side of the space.`);
     next = { ...next, layers: centered(start, next, note) };

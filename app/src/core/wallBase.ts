@@ -10,7 +10,9 @@ import { layerAreas } from './layout.ts';
 import { startsFor } from './outlets.ts';
 import { asMaterial, asPart, type Catalog } from './products.ts';
 import { repeatOf } from './rows.ts';
-import { decideCorners, meetings, outsides, sideWhere, type SideName } from './sides.ts';
+import { decideCorners, meetings, outsides, sidesOf, sideWhere, type SideName } from './sides.ts';
+import { toRoom } from './surface.ts';
+import { onSurface } from './things.ts';
 import { wallsRound } from './spaces.ts';
 import { newField, newOpening } from './starter.ts';
 import { formatLength, tidy } from './units.ts';
@@ -21,8 +23,11 @@ export const isFoot = (l: Job['layers'][number]): l is FootLayer => l.type === '
 /** What the parts for outside corners are known by in the job: how many is worked out each time (takeoff.ts). */
 export const BASE_CORNER = 'base-corner';
 
-/** Trim of the catalog that is set along the foot of a wall: a run, not the single piece for a corner. Its maker's own words decide. */
-export const isBaseItem = (p: Product, i: Item): boolean => p.kind === 'tile-trim' && /\bcove base\b|\bbuild up base\b/i.test(i.name) && !/corner/i.test(i.name) && !!i.size?.[1];
+/** A bullnose as high as a base usually is (our own limits), with its rounded edge along the length: set upright on the floor it is what most tiled rooms have for a base. Narrower ones finish an edge. */
+const LOW = 2.5 * 25.4, HIGH = 8 * 25.4;
+const runsAsBase = (p: Product, i: Item): boolean => { const [long, high] = (i.size ?? []).map(n => n ? lengthMm(n) : 0); return /\bbullnose\b/i.test(`${p.name} ${i.name}`) && high >= LOW && high <= HIGH && long > high * 1.5; };
+/** Trim of the catalog that is set along the foot of a wall: a run, not the single piece for a corner. Its maker's own words decide, or its shape where it is a bullnose. */
+export const isBaseItem = (p: Product, i: Item): boolean => p.kind === 'tile-trim' && (/\bcove base\b|\bbuild up base\b/i.test(i.name) || runsAsBase(p, i)) && !/corner|\b(left|right)\b/i.test(i.name) && !!i.size?.[1];
 /** The one of the same series made for outside corners in the same height. Only what its maker calls an outside corner: “BC”, left and right pieces are not explained in the source. */
 export function cornerFor(p: Product, i: Item): Item | null {
   const high = i.size?.[1] ? lengthMm(i.size[1]) : 0, kind = i.name.split(',')[0].trim().toLowerCase();
@@ -109,6 +114,30 @@ export function layBase(start: Job, w: BaseWish): BaseMade {
   // Side to side each run starts where its narrowest cut is widest. Its height is settled already.
   for (const id of layers) { const l = job.layers.find((x): x is FieldLayer => x.id === id)!, [best] = startsFor(job, l); if (best) job = { ...job, layers: job.layers.map(x => x === l ? { ...l, origin: [tidy(best.origin[0]), l.origin[1]] } : x) }; }
   return { job, layers, faces: faces.map(s => s.id), above };
+}
+
+/** mm: a doorway and the gap in the base for it may differ by this much, about 1/4 in: more shows beside the casing. Our own choice. */
+const SAME_GAP = 6;
+/** Doorways of a floor that do not lie where the base round it leaves its gap, and gaps for which the floor has no doorway. `again` lays the base as it is once more, for wall_base; null where tile goes up the
+ *  wall, because there the door has to be cut out of the wall first. */
+export function baseGaps(job: Job, floor: Surface): { text: string; wall: Surface; again: { floor: string; tile: string; height: number; without: SideName[] } | null }[] {
+  if (floor.type !== 'floor' || !job.layers.some(isFoot)) return [];
+  const feet = new Map(job.layers.filter(isFoot).map(l => [l.surface, l])), len = (n: number) => formatLength(n, job.units), doors = doorsOf(floor), out: ReturnType<typeof baseGaps> = [];
+  const walls = meetings(job).flatMap(m => { const [f, w] = m.one.surface.id === floor.id ? [m.one, m.other] : [m.other, m.one], foot = feet.get(w.surface.id); return m.corner !== 'inside' || f.surface.id !== floor.id || f.opening || w.opening || !foot || sideWhere(w) !== 'bottom' ? [] : [{ side: f, wall: w.surface, foot }]; });
+  const has = new Set(walls.map(x => sideWhere(x.side))), without = [...new Set(sidesOf(floor).flatMap(x => { const at = x.opening ? null : sideWhere(x); return at && !has.has(at) ? [at] : []; }))];
+  for (const { side: f, wall, foot } of walls) {
+    const again = job.layers.some(l => l.surface === wall.id && !isFoot(l)) ? null : { floor: floor.id, tile: foot.material, height: foot.foot, without }, b = bounds([wall.outline]), at = (d: number) => onSurface(wall, toRoom(floor, [f.a[0] + (f.b[0] - f.a[0]) * d / f.length, f.a[1] + (f.b[1] - f.a[1]) * d / f.length]))[0];
+    const gaps = wall.openings.filter(o => o.type === 'door').flatMap(o => { const g = bounds([o.outline]); return g.y0 < b.y0 + SAME_GAP ? [{ name: o.name, x0: g.x0, x1: g.x1 }] : []; });
+    const own = doors.filter(d => d.side.side === f.side).flatMap(({ door }) => { const [p, q] = [at(door.from), at(door.from + door.width)], x0 = Math.max(b.x0, Math.min(p, q)), x1 = Math.min(b.x1, Math.max(p, q)); return x1 - x0 > SAME_GAP ? [{ name: door.name, x0, x1 }] : []; });
+    const meet = (p: { x0: number; x1: number }, q: { x0: number; x1: number }) => Math.max(0, Math.min(p.x1, q.x1) - Math.max(p.x0, q.x0)), matched = new Set<(typeof gaps)[number]>(), from = (x: { x0: number }) => len(x.x0 - b.x0);
+    for (const d of own) {
+      const here = gaps.filter(g => meet(d, g) > 0), gap = here[0] ?? gaps.find(g => g.name === d.name), across = d.x1 - d.x0 - here.reduce((t, g) => t + meet(d, g), 0), open = here.reduce((t, g) => t + g.x1 - g.x0 - meet(d, g), 0); if (gap) matched.add(gap); for (const g of here) matched.add(g);
+      if (across > SAME_GAP || open > SAME_GAP) out.push({ wall, again, text: gap ? `${d.name}: the doorway in the floor and the gap in the tile base of ${wall.name} do not coincide. Seen from the room the doorway starts ${from(d)} from the left end of that wall and is ${len(d.x1 - d.x0)} wide, the gap starts ${from(gap)} from it and is ${len(gap.x1 - gap.x0)} wide${across > SAME_GAP ? `, so base runs across ${len(across)} of the doorway` : ''}. ${again ? 'Lay the base again, once the doorway is where it belongs.' : 'Put the door in the wall where the doorway is, and lay the base again.'}` : `${d.name}: the tile base of ${wall.name} runs across this doorway without a gap. ${again ? 'Lay the base again.' : 'Cut the door out of the wall there, and lay the base again.'}` });
+    }
+    // A face made for the base has gaps for doorways only. A tiled wall may have a door that the floor knows nothing of.
+    if (again) for (const g of gaps) if (!matched.has(g)) out.push({ wall, again, text: `${g.name}: the tile base of ${wall.name} has a gap ${len(g.x1 - g.x0)} wide, ${from(g)} from its left end, and the floor has no doorway there. Lay the base again, or give the floor its doorway.` });
+  }
+  return out;
 }
 
 /** Upright outside corners where base meets base: each takes one corner piece. Not those that are mitered. */

@@ -3,6 +3,7 @@ import { newId, type Job, type Picked, type Surface } from './job.ts';
 import { itemKey, pickWords, readPick, type Wishes } from './picks.ts';
 import type { Catalog } from './products.ts';
 import { drawnSpace } from './saidSpace.ts';
+import type { AsGiven, SpaceNow } from './saidGiven.ts';
 import { hearWishes, heardText } from './saidWishes.ts';
 import { SPOTS, type SaidSizes, type Spot } from './saidSizes.ts';
 import { firstLight, startedJob } from './starter.ts';
@@ -50,14 +51,14 @@ export function clashes(c: Catalog, picks: Picked[]): string[] {
 /** Places six designs at once are made for (core/firstRound.ts). */
 export const ROUND_SPOTS = ['shower', 'tub', 'backsplash'] as const;
 export type RoundSpot = (typeof ROUND_SPOTS)[number];
-export type Begun = { job: Job; sizes: SaidSizes; /** Parts that were spoken of and are not drawn. */ spoken: string[]; /** Things to know about the space. */ notes: string[]; /** The colors, metal, grout and tile that were understood, in a few words. */ heard: string; /** For the answer of start_session. */ fresh: Picked[]; dropped: Picked[] };
-/** A new job for a place, with the space drawn in the sizes that were said and usual ones for the rest, and the niches, seat or kitchen that were asked for. The form and start_session both begin here. Throws in words when it cannot be built. */
-export function beginSession(c: Catalog, { spot, sizes: said, units, name, ...ask }: SessionAsk & { spot: Spot; sizes: string; units?: Units; name?: string }): Begun {
+export type Begun = { job: Job; sizes: SaidSizes; /** Parts that were spoken of and are not drawn. */ spoken: string[]; /** Things to know about the space. */ notes: string[]; /** The colors, metal, grout and tile that were understood, in a few words. */ heard: string; /** What was given in `understood`, in words. */ given: string[]; /** Each part as it was read and as it was drawn. */ now: SpaceNow; /** For the answer of start_session. */ fresh: Picked[]; dropped: Picked[] };
+/** A new job for a place, with the space drawn in the sizes that were said and usual ones for the rest, and the niches, seat or kitchen that were asked for. `understood`: what somebody who understood the words says is there and is not; it wins over the rules. The form and start_session both begin here. Throws in words when it cannot be built. */
+export function beginSession(c: Catalog, { spot, sizes: said, units, name, understood, ...ask }: SessionAsk & { spot: Spot; sizes: string; understood?: AsGiven; units?: Units; name?: string }): Begun {
   const called = name?.trim() || SPOTS[spot], { wishes, fresh, dropped } = withWishes(c, undefined, ask), empty = startedJob(newId(called, []), called, units ?? 'in'), text = [ask.words, ...ask.likes ?? [], said].filter(Boolean).join('. '), heard = hearWishes(text);
   // “As long as it isn’t gray or beige” is kept as “no gray”, “no beige” too: the short form is what the rules that lay the designs go by.
   wishes.likes = [...wishes.likes, ...heard.no.map(n => `no ${n}`).filter(n => !new RegExp(`\\b${n}\\b`, 'i').test(text))];
-  const { surfaces, things, sizes, spoken, notes } = drawnSpace(spot, said, [ask.words, ...ask.likes ?? []].filter(Boolean).join('. '), units, empty.rules.minFall), base = sizes.units === empty.units ? empty : startedJob(empty.id, called, sizes.units);
-  return { job: { ...base, ...firstLight(base, surfaces), surfaces, things: withThings(base.things, things), wishes: { ...wishes, sizes: said, assumed: sizes.assumed } }, sizes, spoken, notes, heard: heardText(heard), fresh, dropped };
+  const { surfaces, things, sizes, spoken, notes, given, now } = drawnSpace(spot, said, [ask.words, ...ask.likes ?? []].filter(Boolean).join('. '), units, empty.rules.minFall, understood), base = sizes.units === empty.units ? empty : startedJob(empty.id, called, sizes.units);
+  return { job: { ...base, ...firstLight(base, surfaces), surfaces, things: withThings(base.things, things), wishes: { ...wishes, sizes: said, assumed: sizes.assumed } }, sizes, spoken, notes, given, now, heard: heardText(heard), fresh, dropped };
 }
 /** A pick that was open, settled by pressing one of the tiles it could be. */
 export const settled = (p: Picked, t: Picked['tiles'][number]): Picked => ({ ...p, state: 'sure', tiles: [t], note: 'Chosen on screen.' });

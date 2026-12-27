@@ -108,6 +108,11 @@ export function warranties(job: Job, catalog: Catalog): Judged[] {
   return [...Map.groupBy(all, j => j.doc.maker).values()].map(own => own.reduce((a, b) => wrong(b) < wrong(a) ? b : a)).sort((a, b) => wrong(a) - wrong(b));
 }
 
+/** Why no warranty is named, for a job in which `warranties` finds none: what is there of these makers, or that there is nothing. */
+export function whyNone(job: Job, catalog: Catalog): string {
+  const makers = [...new Set(WARRANTIES.map(w => w.maker))], own = [...new Set(madeOf(job, catalog).filter(x => makers.includes(x.maker) && x.product).map(x => x.name.split(', ')[0]))];
+  return `No system warranty of Schluter, LATICRETE, Custom or MAPEI is named, the four whose texts we read: ${own.length ? `none of those texts speaks of a floor or wall made of what is in this job from them (${and(own)}). They may offer others: ask the maker` : 'the job has no mortar or waterproofing of theirs from the catalog'}.`;
+}
 const and = (all: string[]): string => { const list = all.length > 4 ? [...all.slice(0, 3), `${all.length - 3} more`] : all; return list.length < 2 ? list.join('') : `${list.slice(0, -1).join(', ')} and ${list.at(-1)}`; };
 /** What stands in the way of one warranty, or that nothing the app can see does. */
 export function warrantyWords(j: Judged): string {

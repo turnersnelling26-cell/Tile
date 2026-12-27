@@ -23,6 +23,14 @@ export function inDoorway(job: Job): { text: string; surface: string }[] {
   }));
 }
 
+/** Two things that stand on the floor in one place: a washer and a dryer added in one go without a place of their own look like one machine. Half of the smaller one on the other is ours to call that. */
+export function onOneSpot(job: Job): { text: string; surface: string }[] {
+  const all = job.things.filter(t => STANDS.has(t.kind) && t.at.z < 600), floor = job.surfaces.find(s => s.type === 'floor')?.id; if (all.length < 2 || !floor) return [];
+  const spot = (t: Thing) => { const back = backOf(t); return poly([[0, 0], [t.size[0], 0], [t.size[0], t.size[1]], [0, t.size[1]]].map(([x, out]): Point => { const [p, q] = toRoom(back, [x, 0], out); return [p, q]; })); };
+  return all.flatMap((t, i) => all.slice(i + 1).flatMap(o => t.at.z >= o.at.z + o.size[2] - 1 || o.at.z >= t.at.z + t.size[2] - 1 /* one stacked on the other */ || area(intersect([spot(t)], [spot(o)])) < 0.5 * Math.min(t.size[0] * t.size[1], o.size[0] * o.size[1]) ? [] :
+    [{ text: `${t.name} and ${o.name} stand in the same place, so only one of them is seen. Move one of them.`, surface: floor }]));
+}
+
 /** Cabinets that stand on a tiled floor and have tile counted under them: where they stand on the drawing, and how much tile that is (mm, mm²). Whether tile goes under them is for the contractor to say. */
 export function tiledUnder(job: Job): { thing: Thing; floor: Surface; box: Box; area: number }[] {
   const all = job.things.filter(t => t.kind === 'base-cabinets'); if (!all.length) return [];

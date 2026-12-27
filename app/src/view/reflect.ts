@@ -9,8 +9,9 @@ import { intoRoom, type Shell } from './shell.ts';
 const SIZE = 512;
 /** How much of the room metal throws back: whole, brass and nickel beside white tile were as bright as a lamp. By eye. */
 const METAL = 0.62;
-/** How much a sheet of glass throws back looked at straight on, and along it. */
-const STRAIGHT = 0.045, ALONG = 0.5;
+/** How much a sheet of glass throws back looked at straight on, and along it. Real glass throws back several times as much straight on, but a shower stands before a bright room here, and that lay as a gray film over
+ *  deep tile, which is what one wants to judge. A photographer turns it away; the edges, the rails and what is seen along it still say that there is glass. By eye. */
+const STRAIGHT = 0.01, ALONG = 0.5;
 type Box = { size: Vector3; mid: Vector3 };
 
 /** The box of the room, along the axes of the scene. Null where there are no walls round the job. */

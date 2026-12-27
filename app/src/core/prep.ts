@@ -2,13 +2,13 @@
 // flat: how deep, how many bags, which primer. It shows what the makers' sheets and the code's table say. It is never an approval: a professional decides.
 import { areaMm2, lengthMm, type Item, type Product } from './catalog.ts';
 import { flatLimit } from './flat.ts';
+import { bedAt, floorBeds } from './floorDrain.ts';
 import { area, bounds, type Point, type Ring } from './geometry.ts';
 import { cutFrom, newId, type Job, type JOISTS, type Part, type Prep, type Surface, type WOODS } from './job.ts';
-import { asPart, coverageOf, listPartPrice, type Catalog } from './products.ts';
+import { asPart, coverageOf, itemName, listPartPrice, type Catalog } from './products.ts';
 import { crossed, tileable } from './surface.ts';
 import { BEHIND_WORDS, COVER_WORDS } from './tearout.ts';
-import { faceOf } from './things.ts';
-import { formatCut, formatLength, inches, SQFT_MM2 } from './units.ts';
+import { formatCut, formatLength, inches, SQFT_MM2, tidy } from './units.ts';
 import { plural, WEIGHT_SOURCE } from './words.ts';
 
 export type Reading = Prep['readings'][number];
@@ -25,6 +25,9 @@ export const PREP_SOURCES = [
   `Weights: ${WEIGHT_SOURCE}. Self-leveler is counted as heavy as mortar.`,
   'Flatness: your own limits under Setting. A bump and a dip count alike: how far the floor is from a straight line between two points up to 10 ft apart.',
 ];
+
+/** Only what speaks of the floors that are shown: a slab has no joists and no lumber. */
+export const prepSources = (all: PrepSum[]): string[] => all.some(x => x.prep.base === 'wood') ? PREP_SOURCES : all.length ? PREP_SOURCES.filter(t => /^(Weights|Flatness):/.test(t)) : [];
 
 /** Real width and depth (in). */
 const SIZE: Record<Joist, [number, number]> = { '2x6': [1.5, 5.5], '2x8': [1.5, 7.25], '2x10': [1.5, 9.25], '2x12': [1.5, 11.25] };
@@ -71,11 +74,11 @@ export function assembliesFor(f: Under): { fits: Assembly[]; with: { a: Assembly
   return { fits: could.filter(a => !lacks(a).length), with: could.flatMap(a => { const l = lacks(a); return l.length ? [{ a, more: [l.includes('plywood') ? `${formatLength(inches(a.second), 'in')} of plywood` : '', l.includes('over') ? OVER_WORDS[a.over!] : ''].filter(Boolean).join(' and ') }] : []; }) };
 }
 
-export type LevelerRule = { /** Deepest in one pour, and least over concrete and over wood (mm); null where its sheet names none. */ most: number; slab: number; wood: number | null; /** Lath on wood; whether it may go on OSB. */ lath: string; osb: boolean; /** Over a mat for tile. */ mat: number | null; primers: string[]; says: string; url: string };
+export type LevelerRule = { /** Deepest in one pour, and least over concrete and over wood (mm); null where its sheet names none. */ most: number; slab: number; wood: number | null; /** Lath on wood; whether it may go on OSB. */ lath: string; osb: boolean; /** Over a mat for tile. */ mat: number | null; primers: string[]; says: string; url: string; /** What the catalog quotes its maker as ruling out. */ notFor?: string };
 const lathSays = 'metal lath of 2.5 lb per sq yd, fastened every 6 to 8 in over the primer';
 /** Read in the makers' sheets on 2026-12-24. */
 export const LEVELERS: Record<string, LevelerRule> = {
-  'custom-levelquik-rs': { most: inches(1.5), slab: 0, wood: null, lath: lathSays, osb: true, mat: null, primers: ['custom-levelquik-primer', 'custom-mbp'], says: 'From a feather edge to 1-1/2 in at once. Tile after 4 hours.', url: RS },
+  'custom-levelquik-rs': { most: inches(1.5), slab: 0, wood: null, lath: lathSays, osb: true, mat: null, primers: ['custom-levelquik-primer', 'custom-mbp'], says: 'From a feather edge to 1-1/2 in at once. Tile after 4 hours.', url: RS, notFor: 'sloped surfaces that require drainage' },
   'custom-levelquik-es': { most: inches(1.5), slab: 0, wood: null, lath: lathSays, osb: true, mat: null, primers: ['custom-levelquik-primer', 'custom-mbp'], says: 'From a feather edge to 1-1/2 in at once. Tile after 12 hours.', url: 'https://www.custombuildingproducts.com/product-pdf?id=652' },
   'custom-levellite': { most: inches(2), slab: 0, wood: null, lath: lathSays, osb: true, mat: null, primers: ['custom-levelquik-primer', 'custom-mbp'], says: 'From a feather edge to 2 in at once.', url: 'https://www.custombuildingproducts.com/product-pdf?id=536' },
   'laticrete-nxt-level': { most: inches(3), slab: inches(0.125), wood: inches(0.5), lath: 'diamond lath', osb: false, mat: null, primers: ['laticrete-prime-n-bond'], says: '1/8 to 3 in, tapered to zero at edges; on wood at least 1/2 in, over diamond lath. Tile after 2 to 3 hours.', url: 'https://cdnmdm.laticrete.com/Datasheet/NA/140/Datasheet_NA_en_140.pdf' },
@@ -160,6 +163,41 @@ export const pourOf = (job: Job, surface: string): Pour | null => { const hit = 
 /** mm² of all floors that are leveled. */
 export const poured = (job: Job): number => prepsOf(job).reduce((t, x) => t + (pourFrom(x.surface, x.prep)?.area ?? 0), 0);
 
+// ---- How high the new floor stands over the old one ----
+/** mm: mortar combed under a mat or board, once that is pressed into it: about 1/16 in. Our own estimate; the sheets give the trowel, not this. */
+const UNDER = inches(1 / 16);
+export type Rise = { /** All that lies on the bare floor for good, from the tile down, in words and mm. */ layers: { what: string; thick: number }[]; /** Tile, mortar, mat and board: what a profile in a doorway can cover. */ cover: number; /** Sloped mortar bed or self-leveler under them. */ raised: number; /** The face of the tile over the bare floor. */ over: number };
+/** The one sum of it, for doorways, `floor_ready` and the installer's sheets: at a place, or where it is highest over the bare floor. Null while no tile is laid. A sloped bed takes the place of leveler. */
+export function riseOf(job: Job, s: Surface, at?: Point): Rise | null {
+  const fields = job.layers.filter(l => l.surface === s.id && l.type === 'field'), own = fields.length ? fields : job.layers.filter(l => l.surface === s.id); if (!own.length) return null;
+  const tiles = own.map(l => ({ bed: l.bed, thick: Math.max(...cutFrom(l).map(id => job.materials.find(m => m.id === id)!.thickness)) })), top = tiles.reduce((a, b) => b.bed + b.thick > a.bed + a.thick ? b : a);
+  const mat = job.materials.find(m => m.id === s.waterproofing), dry = s.type === 'floor' && !s.wet && !s.outdoors, board = dry ? job.parts.find(p => p.counts?.by === 'boards' && p.counts.on.includes('floors')) : undefined, thick = board && /(\d+\/\d+ in)\b/.exec(board.name)?.[1];
+  const layers = [{ what: 'tile', thick: top.thick }, { what: 'mortar', thick: top.bed }, ...mat && mat.thickness > 0 ? [{ what: MATS.test(mat.product ?? '') ? 'mat' : 'membrane', thick: mat.thickness }, ...MATS.test(mat.product ?? '') ? [{ what: 'mortar under it', thick: UNDER }] : []] : [], ...board ? [{ what: 'backer board', thick: thick ? lengthMm(thick) : inches(0.5) }, { what: 'mortar under it', thick: UNDER }] : []];
+  const cover = layers.reduce((n, l) => n + l.thick, 0), bed = bedAt(job, s.id, at), hit = bed ? undefined : prepsOf(job).find(p => p.surface.id === s.id), pour = hit && pourFrom(hit.surface, hit.prep), deep = pour ? at ? Math.max(0, pour.top - heightAt(gridOf(hit.surface, hit.prep))(...at)) : pour.deepest : 0;
+  return { layers: [...layers, ...bed ? [{ what: 'sloped mortar bed', thick: bed }] : [], ...deep > 0.4 ? [{ what: 'self-leveler', thick: deep }] : []], cover, raised: bed + deep, over: cover + bed + deep };
+}
+/** “tile 3/8 in, mortar 1/8 in, mat 1/8 in, mortar under it about 1/16 in”. */
+export const layerWords = (job: Job, layers: Rise['layers']): string => layers.map(l => `${l.what} ${l.thick === UNDER ? 'about ' : ''}${formatCut(l.thick, job.units)}`).join(', ');
+
+// ---- A low spot as somebody says it, without heights ----
+export type LowSpot = { /** mm */ deep: number; over: number; /** mm², null while nobody has said. */ area: number | null };
+const spotLine = (s: Surface) => `Low spot in ${s.name}: `;
+/** It is kept as a line in the notes of the job, where it can be read and changed. */
+export function lowSpotOf(job: Job, s: Surface): LowSpot | null {
+  const line = job.notes.split('\n').map(l => l.trim()).findLast(l => l.startsWith(spotLine(s))), m = line && /^(.+?) deep over (.+?)(?:, about ([\d.]+) (sq ft|m²))?\.?$/.exec(line.slice(spotLine(s).length)); if (!m) return null;
+  try { const deep = lengthMm(m[1]), over = lengthMm(m[2]); return deep > 0 && over > 0 ? { deep, over, area: m[3] ? Number(m[3]) * (m[4] === 'm²' ? 1e6 : SQFT_MM2) : null } : null; } catch { return null; }
+}
+export function withLowSpot(job: Job, s: Surface, spot: LowSpot | null): Job {
+  const len = (mm: number) => formatLength(mm, job.units).replace('≈ ', ''), rest = job.notes.split('\n').filter(l => !l.trim().startsWith(spotLine(s)));
+  while (rest.length && !rest.at(-1)!.trim()) rest.pop();
+  return { ...job, notes: [...rest, ...spot ? [`${spotLine(s)}${len(spot.deep)} deep over ${len(spot.over)}${spot.area ? `, about ${tidy(spot.area / (job.units === 'mm' ? 1e6 : SQFT_MM2))} ${job.units === 'mm' ? 'm²' : 'sq ft'}` : ''}`] : []].join('\n') };
+}
+/** Bags for a low spot of a known area, as a range: a third of area times depth when it falls evenly to one point, all of it when it is flat at the bottom. */
+export function spotBags(job: Job, c: Catalog, spot: LowSpot, id = 'custom-levelquik-rs'): { least: number; most: number; name: string } | null {
+  const bag = levelersOf(c).find(x => x.p.id === id); if (!bag || !spot.area) return null;
+  const all = spot.area * spot.deep * (1 + job.rules.wastePercent / 100) / bagFills(bag.p, bag.i)!; return { least: Math.ceil(all / 3 - 1e-9), most: Math.ceil(all - 1e-9), name: itemName(bag.p, bag.i) };
+}
+
 // ---- The answer ----
 export type Check = { id: string; /** ok: as the sheets ask; fix: not; ask: to be found out or judged. */ state: 'ok' | 'fix' | 'ask'; title: string; says: string };
 export type PrepSum = { prep: Prep; surface: Surface; grid: Grid; worst: Off | null; /** Highest less lowest (mm). */ fall: number; read: number; marks: number; pour: Pour | null; stone: boolean; /** What the new work weighs, and what the sum counts in all (lb per sq ft). */ added: number; load: number;
@@ -176,7 +214,8 @@ export const PSF = 0.45359237 / 0.09290304;
 function newWeight(job: Job, s: Surface, pour: Pour | null): number {
   const tile = Math.max(0, ...job.layers.filter(l => l.surface === s.id).map(l => psf(l.bed, BEHIND_WORDS.mortar.psf!) + Math.max(...cutFrom(l).map(id => { const m = job.materials.find(x => x.id === id)!; return psf(m.thickness, COVER_WORDS[m.type === 'stone' ? 'stone' : 'tile'].psf!); }))));
   const board = job.parts.some(p => p.counts?.by === 'boards' && p.counts.on.includes('floors')) ? psf(inches(0.5), BEHIND_WORDS['cement-board'].psf!) : 0;
-  return tile + board + (pour ? psf(pour.mean, BEHIND_WORDS.mortar.psf!) : 0);
+  const bed = floorBeds(job).find(b => b.surface.id === s.id), under = bed && bed.area > 0 ? bed.volume / bed.area : pour?.mean ?? 0;
+  return tile + board + (under ? psf(under, BEHIND_WORDS.mortar.psf!) : 0);
 }
 
 export function prepSum(job: Job, { prep: p, surface: s }: { prep: Prep; surface: Surface }): PrepSum {
@@ -222,8 +261,14 @@ export function prepSum(job: Job, { prep: p, surface: s }: { prep: Prep; surface
     put('bond', 'ask', 'Will mortar hold on it?', 'Put a few drops of water on it: where they stay on top, something seals it. Paint, curing compound, old glue and polish have to come off, or need a primer made for them.');
   }
   // A straight line of 10 ft with no mark between its ends says nothing of what lies between them.
+  const spot = lowSpotOf(job, s), bed = floorBeds(job).find(b => b.surface.id === s.id), said = spot && (heights.length < ENOUGH || !worst) ? spot : null;
   const wide = !pour && 2 * p.step > inches(120) + 1 && heights.length >= ENOUGH && !(worst && Math.abs(worst.off) > worst.limit + 0.01);
-  if (wide) put('flat', 'ask', 'The marks are too far apart to say', `They are ${len(p.step)} apart, and flatness is judged along 10 ft: a bump or dip between two marks does not show. Read them at most ${len(inches(60))} apart, better every ${len(inches(24))}, or go over the floor with a 10 ft straightedge.${fall > 0.8 ? ` Between the highest and the lowest mark there are ${near(fall)}.` : ''}`);
+  if (bed) put('flat', 'ok', 'The sloped mortar bed makes the face', `It lies over the whole floor, ${near(bed.low)} thick at the drain and ${near(bed.high)} at the edge. Low spots of the slab take more of it.`);
+  else if (said) {
+    const limit = flatLimit(job, s.id, said.over), over = said.deep > limit + 0.01, line = `A low spot of ${len(said.deep)} over ${len(said.over)} was named; your limit there is ${len(Math.round(limit / 25.4 * 32) / 32 * 25.4)}.`;
+    put('flat', over ? 'fix' : 'ask', over ? 'Not flat enough' : 'Flat enough there, by what was said', `${line} ${over ? `Trade articles quote ANSI A108.02 for that limit; the standard itself was not checked. Fill it with a patch or self-leveler. Mortar is not made to fill low spots. ` : ''}${said.area ? 'Heights at marks give the amount to buy.' : 'For the amount to buy, measure how long and wide the spot is, or take heights at marks.'}`);
+  }
+  else if (wide) put('flat', 'ask', 'The marks are too far apart to say', `They are ${len(p.step)} apart, and flatness is judged along 10 ft: a bump or dip between two marks does not show. Read them at most ${len(inches(60))} apart, better every ${len(inches(24))}, or go over the floor with a 10 ft straightedge.${fall > 0.8 ? ` Between the highest and the lowest mark there are ${near(fall)}.` : ''}`);
   else if (heights.length < ENOUGH || !worst) put('flat', 'ask', 'Measure how flat it is', `Set a laser or a stretched line level over the floor and write down how far it is to the floor at every mark. ${heights.length ? `${plural(heights.length, 'height')} so far; three in a row are the least.` : ''}`.trim());
   else {
     const line = `${Math.abs(worst.off) < 0.4 ? 'nothing to measure' : `${near(Math.max(Math.abs(worst.off), 0.8))} ${worst.off > 0 ? 'bump' : 'dip'}`} along ${near(worst.length)}; your limit there is ${len(Math.round(worst.limit / 25.4 * 32) / 32 * 25.4)}`, over = Math.abs(worst.off) > worst.limit + 0.01, some = heights.length < spots ? ` ${heights.length} of ${spots} marks are read.` : '';
@@ -231,9 +276,16 @@ export function prepSum(job: Job, { prep: p, surface: s }: { prep: Prep; surface
     else if (pour) put('flat', 'ok', 'Flat once the leveler is poured', `Now: ${line}.${some}`);
     else put('flat', 'fix', 'Not flat enough', `Worst: ${line}.${some} ${worst.off > 0 ? 'Grind or plane the bump down, or pour self-leveler round it.' : 'Fill it with a patch or self-leveler.'} Mortar is not made to fill low spots.`);
   }
-  if (p.pour) checks.push(...pourChecks(job, p, s, pour, len, near));
+  const rise = riseOf(job, s), think = 'Think of doors, the toilet flange, the dishwasher and the step to the next room.';
+  if (p.pour && bed) { const rule = LEVELERS[p.pour.product]; put('needless', 'fix', 'Self-leveler under a sloped mortar bed', `Both are on the buying list. The bed covers the whole floor and evens it out, so the leveler is not needed.${rule?.notFor ? ` Its catalog entry says it is not for ${rule.notFor}.` : ''} Take the leveler off, or ask its maker.`); }
+  else if (p.pour) checks.push(...pourChecks(job, p, s, pour, len, near));
+  if (rise && (bed || pour)) put('higher', 'ask', 'The floor gets higher', `${bed ? `By ${near(rise.cover + bed.high)} at the edge and ${near(rise.cover + bed.low)} at the drain` : `By ${near(rise.cover + p.pour!.least)} at its highest spot and up to ${near(rise.over)} at its lowest`}, all layers counted. ${think}`);
+  checks.sort((a, b) => rankOf(a) - rankOf(b));
   return { prep: p, surface: s, grid, worst, fall, read: heights.length, marks: spots, pour, stone, added, load, joists, checks };
 }
+/** What is to put right comes first, then what is open and decides most. */
+const FIRST = ['cracks', 'flat', 'joists', 'deck', 'moisture'];
+const rankOf = (c: Check): number => c.state === 'fix' ? 0 : c.state === 'ok' ? 9 : FIRST.includes(c.id) ? 1 + FIRST.indexOf(c.id) : 8;
 function pourChecks(job: Job, p: Prep, s: Surface, pour: Pour | null, len: (n: number) => string, near: (n: number) => string): Check[] {
   const rule = LEVELERS[p.pour!.product], out: Check[] = [], put = (id: string, state: Check['state'], title: string, says: string) => out.push({ id, state, title, says }), name = job.parts.find(x => x.counts?.by === 'leveler' && x.counts.floor === s.id)?.name ?? 'The self-leveler';
   if (!pour) { put('pour', 'ask', 'How much leveler', 'It is counted from the heights: enter at least three.'); return out; }
@@ -245,13 +297,20 @@ function pourChecks(job: Job, p: Prep, s: Surface, pour: Pour | null, len: (n: n
   if (wood && p.deck === 'osb' && !rule.osb) put('osb', 'fix', 'Not named for OSB', 'Its sheet names plywood for exterior glue, not OSB. NXT Level Plus and the Custom levelers name both.');
   if (!rule.primers.includes(p.pour!.primer)) put('primer', 'fix', 'Another primer', `Its sheet asks for a primer of its own maker.`);
   if (!out.length) put('pour', 'ok', name, rule.says);
-  put('higher', 'ask', 'The floor gets higher', `By ${near(p.pour!.least + faceOf(job, s))} at its highest spot and up to ${near(pour.deepest + faceOf(job, s))} at its lowest, with mortar and tile but without mat or board. Think of doors, the toilet flange, the dishwasher and the step to the next room.`);
   return out;
 }
 export const prepSums = (job: Job): PrepSum[] => prepsOf(job).map(x => prepSum(job, x));
+/** Floors that have self-leveler and a sloped mortar bed on the buying list. */
+export const levelerUnderBed = (job: Job): string[] => prepsOf(job).filter(x => x.prep.pour && bedAt(job, x.surface.id)).map(x => x.surface.name);
 /** What stands in the way of tile on this floor, for the list of problems. */
 export const prepProblems = (job: Job, surface: string): string[] => { const hit = prepsOf(job).find(x => x.surface.id === surface); return hit ? prepSum(job, hit).checks.filter(c => c.state === 'fix').map(c => `Floor under the tile: ${c.title.replace(/\.$/, '')}. ${c.says}`) : []; };
-export const prepLine = (s: PrepSum): string => { const bad = s.checks.filter(c => c.state === 'fix').length, open = s.checks.filter(c => c.state === 'ask').length; return bad ? `${plural(bad, 'thing')} to put right before tile` : open ? `Nothing found wrong, ${plural(open, 'point')} still to look at` : 'Nothing found that speaks against tile'; };
+const OPEN_WORDS: Record<string, (s: PrepSum) => string> = { cracks: s => s.prep.cracks === 'still' ? 'the crack in the slab' : 'whether the slab has cracks', flat: s => s.read < ENOUGH ? 'heights not taken' : 'how flat it is', joists: () => 'the joists', deck: () => 'the subfloor', moisture: () => 'moisture test not done' };
+/** What stands open is named first; only a floor without such a gap is said to have nothing wrong. */
+export const prepLine = (s: PrepSum): string => {
+  const bad = s.checks.filter(c => c.state === 'fix').length, open = s.checks.filter(c => c.state === 'ask'), main = open.filter(c => c.id in OPEN_WORDS), more = open.length - main.length;
+  const names = main.length ? `still to look at: ${main.map(c => OPEN_WORDS[c.id](s)).join('; ')}${more ? `; ${plural(more, 'more point')}` : ''}` : '';
+  return bad ? `${plural(bad, 'thing')} to put right before tile${names ? `; ${names}` : ''}` : names ? `Not ready yet; ${names}` : open.length ? `Nothing found wrong, ${plural(open.length, 'point')} still to look at` : 'Nothing found that speaks against tile';
+};
 
 // ---- What is poured ----
 /** mm³ one bag fills, by the lowest line of its coverage table. */
@@ -292,8 +351,8 @@ export function prepSteps(job: Job, s: PrepSum): string[] {
   return [
     ...s.checks.filter(c => c.state === 'fix' && ['joists', 'code', 'deck', 'mat', 'cracks', 'osb'].includes(c.id)).map(c => `Settle first: ${c.title.replace(/\.$/, '')}.`),
     wood ? 'Screw loose plywood or OSB down to the joists until nothing squeaks or gives. Sand off paint and glue, and vacuum.' : 'Take off paint, glue, curing compound and dust, and vacuum. Fill cracks that do not move.',
-    ...!rule || !s.pour ? ['Go over the floor again with a straightedge, and grind or patch what is over the limit.'] : [
-      'Close every hole, gap and pipe with foam or patch, and dam the door openings, or it runs into the room below.',
+    ...bedAt(job, s.surface.id) ? ['Make the sloped mortar bed by the page for the fall to the drain.'] : !rule || !s.pour ? ['Go over the floor again with a straightedge, and grind or patch what is over the limit.'] : [
+      wood ? 'Close every hole, gap and pipe with foam or patch, and dam the door openings, or it runs into the room below.' : 'Close every hole, gap and pipe with foam or patch, and dam the door openings, or it runs out of the room.',
       ...wood ? ['Leave a gap to walls and pipes, so that wood and leveler can move, and carry movement joints through.'] : ['Carry the joints of the slab through.'],
       `Prime with ${of('leveler-primer') ?? 'the primer its maker names'}${/levelquik-primer/.test(p.pour!.primer) ? wood ? ', undiluted' : ', thinned with 3 parts of water' : ''}. Pour only when it is dry as its sheet says.`,
       ...p.pour!.lath ? ['Fasten metal lath over the primed wood every 6 to 8 in, with fasteners that do not rust.'] : [],

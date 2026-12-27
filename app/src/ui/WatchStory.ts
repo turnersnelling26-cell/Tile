@@ -21,8 +21,8 @@ export function heardWhy(said: string): { why: string; asked?: string } {
 
 /** So long after its last sign (ms) a design is shown as finished: when the AI has handed it over, and when it has just gone quiet. An AI that thinks can be silent for a minute or two. */
 export const HANDED = 8_000, SILENT = 150_000;
-/** `done`: the AI showed the job to the user, or wrote its papers, and nothing came after. `quiet`: nothing was heard for long, which is all one can say. */
-export type End = 'done' | 'quiet' | 'film';
+/** `done`: the AI showed the job to the user, or wrote its papers, and nothing came after. `quiet`: nothing was heard for long, which is all one can say. `approved`: the client has just said yes to the design as it stands. */
+export type End = 'done' | 'quiet' | 'film' | 'approved';
 export function endOf({ handed, busy, since, laid }: { handed: boolean; /** A tool is at work now. */ busy: boolean; /** Milliseconds since the last sign of the AI. */ since: number; /** There is tile to look at. */ laid: boolean }): End | null {
   return !laid || busy ? null : handed && since >= HANDED ? 'done' : since >= SILENT ? 'quiet' : null;
 }

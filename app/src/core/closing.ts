@@ -1,11 +1,12 @@
 // The end of a job: what is still missing before it can be handed over, how the makers want each surface looked after, and what the closing file is made from.
 // Nothing here is guessed: what was not recorded is said to be missing, and care is only what a maker's page says, with its link.
+import { groutCare, RIAD_CARE, riadKind } from './careGrout.ts';
 import { methodOf, placeOfAll } from './decorPlace.ts';
 import { madePrints } from './making.ts';
 import { hasWet, wetPlan } from './wet.ts';
 import { isTile, PHOTO_STAGES, type Job, type Material, type Site } from './job.ts';
 import type { Catalog } from './products.ts';
-import { productOf, usedIn, warranties, type Judged } from './warranty.ts';
+import { productOf, usedIn, warranties, whyNone, type Judged } from './warranty.ts';
 
 export type PhotoStage = typeof PHOTO_STAGES[number];
 export const STAGE_WORDS: Record<PhotoStage, string> = { before: 'Before the work', framing: 'Framing, pipes and wires', boards: 'Backer board', waterproofing: 'Waterproofing', test: 'Water test', floor: 'Floor under the tile', setting: 'Setting tile', finished: 'Finished' };
@@ -39,13 +40,17 @@ const DALTILE = 'https://www.daltile.com/how-to/how-to-care-for-and-maintain-til
 export function careOf(job: Job, catalog: Catalog): Care[] {
   const used = usedIn(job), tile = used.filter(isTile), names = (list: Material[]) => [...new Set(list.map(m => m.name))], out: Care[] = [], put = (what: string, list: Material[], c: Omit<Care, 'what' | 'on'>) => { if (list.length) out.push({ what, on: names(list), ...c }); };
   const body = (m: Material) => productOf(catalog, m)?.body || (m.type === 'stone' ? 'stone' : m.type === 'glass' ? 'glass' : 'fired'), metal = (m: Material) => body(m) === 'metal' || isTile(m) && m.surface === 'metallic', glass = (m: Material) => !metal(m) && body(m) === 'glass', stone = (m: Material) => !metal(m) && ['stone', 'cement'].includes(body(m));
-  const fired = tile.filter(m => !metal(m) && !glass(m) && !stone(m)), polished = fired.filter(m => m.surface === 'polished');
+  const riad = (m: Material) => riadKind(productOf(catalog, m)), kinds = [...new Set(tile.flatMap(m => riad(m) ?? []))];
+  const fired = tile.filter(m => !riad(m) && !metal(m) && !glass(m) && !stone(m)), polished = fired.filter(m => m.surface === 'polished');
   put('Tile', fired, { source: PAGES.tile, clean: ['Sweep or vacuum loose dirt away before mopping.', 'Use a cleaner that is sold as safe for ceramic tile and its grout, then rinse with clean water and take the water up.', ...polished.length ? ['Polished tile shows fine scratches and stains sooner: keep dust and sand off it, and wipe spills up at once.'] : []],
     never: ['Cleaners with fluorine compounds: they damage ceramic, glass and stone.', 'Cleaners that say they need no rinsing.', ...polished.length ? ['Acid or solvents on polished porcelain.'] : []], seal: '' });
-  put('Natural stone', tile.filter(m => stone(m)), { source: PAGES.stone, clean: ['Use a neutral cleaner made for stone, mixed as its label says, and buff it dry.', 'Wipe spills up as soon as possible.'], never: ['Acid of any kind, and that includes vinegar and water: it etches many stones.', 'Bleach.'], seal: 'The page strongly recommends sealing all stone, and again every couple of years; go by the label of the sealer.' });
+  for (const k of kinds) { const { what, ...care } = RIAD_CARE[k]; put(what, tile.filter(m => riad(m) === k), care); }
+  put('Natural stone', tile.filter(m => !riad(m) && stone(m)), { source: PAGES.stone, clean: ['Use a neutral cleaner made for stone, mixed as its label says, and buff it dry.', 'Wipe spills up as soon as possible.'], never: ['Acid of any kind, and that includes vinegar and water: it etches many stones.', 'Bleach.'], seal: 'The page strongly recommends sealing all stone, and again every couple of years; go by the label of the sealer.' });
   put('Glass and metal tile', tile.filter(m => glass(m) || metal(m)), { source: PAGES.glass, clean: ['Use a cleaner without abrasives that is made for glass or tile. Try it on a small spot first.'], never: ['Scouring pads, steel wool, sandpaper or anything else that scratches.', ...tile.some(metal) ? ['Ammonia or bleach on metal.'] : []], seal: '' });
   for (const m of used.filter(m => m.type === 'grout')) {
     const p = productOf(catalog, m), fact = (label: string) => p?.facts.find(f => f.label === label)?.value ?? '', from = p?.proof.find(x => /seal/i.test(x.says)) ?? p?.proof.find(x => x.for.includes('facts')) ?? p?.proof[0], page = from && catalog.sources.get(from.source), cement = p?.id.startsWith('custom-polyblend-plus');
+    const own = groutCare(p?.id), beside = tile.some(stone) ? ['Nothing goes on the joints that the stone or cement tile beside them must not have. That is our own advice.'] : [];
+    if (own) { put(`Grout: ${m.name}`, [m], { source: own.source, clean: [...own.clean, ...beside], never: own.never, seal: own.seal ?? 'Its maker says it does not need to be sealed.' }); continue; }
     const seal = fact('Sealer'), joints = fact('Seal joints after'), wait = fact('Household cleaners after');
     put(`Grout: ${m.name}`, [m], { source: cement ? PAGES.grout : page ? { title: page.title, url: page.url } : null, clean: [cement ? 'Use a pH-neutral cleaner.' : wait ? `Keep household cleaners off it for the first ${wait}.` : 'Ask its maker how to clean it before using anything strong: the pages read do not say.'], never: [],
       seal: cement ? 'A sealer is a choice, for extra protection: its sheet names penetrating sealers.' : /^(not|never)/.test(seal) ? 'Its maker says it does not need to be sealed.' : joints ? `Seal the joints ${joints} after grouting.` : 'Whether it needs a sealer was not found: look in its data sheet, or ask its maker.' });
@@ -61,8 +66,8 @@ export function careOf(job: Job, catalog: Catalog): Care[] {
 /** The same as lines to read out, for whoever is asked “how do I keep it clean?” while the tile is still being chosen. */
 export const careLines = (care: Care[]): string[] => care.flatMap(c => [`- ${c.what}${c.on.length && !c.on.every(n => c.what.includes(n)) ? ` (${c.on.slice(0, 4).join(', ')}${c.on.length > 4 ? ` and ${c.on.length - 4} more` : ''})` : ''}: ${[...c.clean, ...c.never.map(n => `Never: ${n}`), c.seal].filter(Boolean).join(' ')} ${c.source ? `(${c.source.title}: ${c.source.url})` : '(No page of its maker was read on this.)'}`]);
 
-export type Closing = { points: Point[]; warranties: Judged[]; care: Care[] };
-export const closingOf = (job: Job, catalog: Catalog): Closing => ({ points: closingPoints(job), warranties: warranties(job, catalog), care: careOf(job, catalog) });
+export type Closing = { points: Point[]; warranties: Judged[]; /** Why no warranty is named, where none is. */ none: string; care: Care[] };
+export const closingOf = (job: Job, catalog: Catalog): Closing => ({ points: closingPoints(job), warranties: warranties(job, catalog), none: whyNone(job, catalog), care: careOf(job, catalog) });
 
 /** Water tests in the order they were done. */
 export const testsOf = (job: Job): WaterTest[] => (job.site.tests ?? []).toSorted((a, b) => a.on < b.on ? -1 : a.on > b.on ? 1 : 0);

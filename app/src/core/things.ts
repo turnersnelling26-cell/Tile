@@ -75,13 +75,34 @@ export const faceOf = (job: Job, s: Surface): number => Math.max(0, ...job.layer
 /** The lowest point of the floors of the room. */
 const groundOf = (job: Job): number => Math.min(0, ...job.surfaces.filter(x => x.type === 'floor').map(x => Math.min(...x.outline.map(p => toRoom(x, p)[2]))));
 
+const KITCHEN = new Set<Preset>(['range', 'hood', 'base-cabinets', 'wall-cabinets', 'counter']);
+/** Where a part of a kitchen goes on a wall that is drawn: range and hood at the higher part of its tile, or over and under one another; cabinets and counter in the widest stretch that is left, at the height of the counter
+ *  and over the tile. Mm along the wall and over the ground. `size`: as somebody gave it; null for the usual one, which gives way where it does not fit. */
+function inKitchen(job: Job, preset: Preset, s: Surface, size: Thing['size'] | null, ground: number): { x: number; up: number; size: Thing['size'] } {
+  const p = PRESETS[preset], usual = p.size.map(inches) as Thing['size'], b = bounds([s.outline]), foot = toRoom(s, [b.x0, b.y0])[2] - ground, over = foot > inches(20) && foot < inches(48), counter = over ? foot : inches(36), thick = inches(PRESETS.counter.size[2]);
+  // The tile over the counter, and the part of it that goes higher, behind a range.
+  const tops = s.outline.flatMap((p, i): { a: number; b: number; y: number }[] => { const q = s.outline[(i + 1) % s.outline.length]; return Math.abs(p[1] - q[1]) < 1 && p[1] > b.y0 + 1 ? [{ a: Math.min(p[0], q[0]), b: Math.max(p[0], q[0]), y: p[1] }] : []; }), raised = over ? tops.find(t => t.y > b.y1 - 1 && t.b - t.a < b.x1 - b.x0 - 1) : undefined, low = raised ? Math.max(b.y0, ...tops.filter(t => t !== raised).map(t => t.y)) : b.y1;
+  const there = job.things.flatMap(t => { if (Math.abs((t.turnDeg - s.place.turnDeg) % 360) > 1) return []; const [x, , off] = onSurface(s, [t.at.x, t.at.y, t.at.z]), [x1] = onSurface(s, toRoom(backOf(t), [t.size[0], 0])); return Math.abs(off) < 100 && x1 > b.x0 && x < b.x1 ? [{ t, x0: x, x1 }] : []; }), of = (kind: Thing['kind']) => there.find(x => x.t.kind === kind);
+  const [w0, d, h0] = size ?? usual;
+  if (preset === 'range' || preset === 'hood') {
+    const mate = preset === 'range' ? of('hood') : of('range'), mid = mate ? (mate.x0 + mate.x1) / 2 : raised ? (raised.a + raised.b) / 2 : (b.x0 + b.x1) / 2, end = raised && raised.y - b.y0 >= inches(24) && foot + raised.y - b.y0 <= inches(84) ? foot + raised.y - b.y0 : counter + inches(30);
+    return { x: mid - w0 / 2, up: preset === 'range' ? 0 : end, size: size ?? [w0, d, preset === 'range' ? counter : h0] };
+  }
+  const up = preset === 'base-cabinets' ? 0 : preset === 'counter' ? counter - thick : over && low - b.y0 <= inches(24) ? foot + low - b.y0 : inches(p.up), high = size || preset !== 'base-cabinets' || !over ? h0 : counter - thick;
+  // Beside the range and up to it, not across it, the higher tile behind it, a window, or what hangs or stands there already.
+  const from = up + 1, to = up + high - 1, taken = [...raised && (preset === 'wall-cabinets' || !of('range')) ? [[raised.a, raised.b]] : [], ...there.filter(x => x.t.kind === 'range' || x.t.kind === 'hood' || x.t.at.z - ground < to && x.t.at.z - ground + x.t.size[2] > from && ['base-cabinets', 'wall-cabinets', 'box'].includes(x.t.kind)).map(x => [x.x0, x.x1]), ...preset === 'wall-cabinets' ? s.openings.filter(o => o.type === 'window').map(o => { const w = bounds([o.outline]); return [w.x0 - inches(3), w.x1 + inches(3)]; }) : []];
+  const free = taken.reduce((all, [x, y]) => all.flatMap(([p, q]) => [[p, Math.min(q, x)], [Math.max(p, y), q]].filter(([a, z]) => z - a > inches(3))), [[b.x0, b.x1]]).sort((p, q) => q[1] - q[0] - p[1] + p[0]), [a, z] = !free.length || taken.length && size && free[0][1] - free[0][0] < w0 - 1 ? [b.x0, b.x1] : free[0], wide = !size && taken.length && free.length ? Math.min(w0, z - a) : w0;
+  return { x: a > b.x0 + 1 ? a : z < b.x1 - 1 ? z - wide : (a + z) / 2 - wide / 2, up, size: [tidy(wide), d, tidy(high)] };
+}
+
 /** A new thing in the middle of a surface: against it when it is a wall, on it otherwise. Heights are from the floor of the room. A fitting or mirror hangs
- *  on the face of the tile. */
-export function newThing(job: Job, preset: Preset, s?: Surface): Thing {
+ *  on the face of the tile, and parts of a kitchen go where they belong on their wall. `size`: where somebody gave another than the usual one. */
+export function newThing(job: Job, preset: Preset, s?: Surface, size?: Thing['size']): Thing {
   const p: { words: string; kind: Thing['kind']; size: readonly number[]; up: number; on?: number; color: string; finish: Thing['finish'] } = PRESETS[preset];
-  const [w, d, h] = p.size.map(inches), b = s && bounds([s.outline]), wall = s !== undefined && s.place.tiltDeg > 45, wide = preset === 'baseboard' && wall ? tidy(b!.x1 - b!.x0) : w;
+  const [w, d, h] = size ?? p.size.map(inches), b = s && bounds([s.outline]), wall = s !== undefined && s.place.tiltDeg > 45, wide = preset === 'baseboard' && wall ? tidy(b!.x1 - b!.x0) : w;
   const out = s && (wall ? HANGS.has(p.kind) && p.kind !== 'wall-cabinets' && p.kind !== 'hood' && p.kind !== 'mantel' : true) ? faceOf(job, s) : 0;
   const [x, y, z] = s ? toRoom(s, [(b!.x0 + b!.x1) / 2 - wide / 2, wall ? 0 : (b!.y0 + b!.y1) / 2 + d / 2], out) : [0, 0, 0], ground = wall || !s ? groundOf(job) : z;
+  if (s && wall && KITCHEN.has(preset)) { const k = inKitchen(job, preset, s, size ?? null, ground), [kx, ky] = toRoom(s, [k.x, 0]); return { id: newId(p.words, job.things.map(t => t.id)), name: p.words, kind: p.kind, at: { x: tidy(kx), y: tidy(ky), z: tidy(ground + k.up) }, size: k.size, turnDeg: s.place.turnDeg, color: p.color, finish: p.finish }; }
   return { id: newId(p.words, job.things.map(t => t.id)), name: p.words, kind: p.kind, at: { x: tidy(x), y: tidy(y), z: tidy(ground + inches(wall || !s ? p.up : p.on ?? p.up)) }, size: [wide, d, h], turnDeg: s?.place.turnDeg ?? 0, color: p.color, finish: p.finish };
 }
 

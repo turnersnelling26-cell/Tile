@@ -10,7 +10,7 @@ import { cornerGlass } from './curbs.ts';
 import { bounds, type Point } from './geometry.ts';
 import { newId, type Job, type Part, type Surface, type Thing } from './job.ts';
 import { asPart, itemName, listPartPrice, sourceLine, type Catalog } from './products.ts';
-import { inDoorway } from './inWay.ts';
+import { inDoorway, onOneSpot } from './inWay.ts';
 import { pipesToTile, pipeWords } from './pipes.ts';
 import { guardOf, asksOf, backOf, COVER, cutHole, faceOf, gapAt, holeFor, holeId, newThing, onSurface, PIPES, PRESETS, type Preset } from './things.ts';
 import { holeRing, roundOf } from './round.ts';
@@ -278,7 +278,7 @@ export function chooseFixtures(start: Job, c: Catalog, wish: Wish, stand: Stand 
   const piped = wish.holes && fresh.size ? pipesToTile(job, fresh) : null;
   if (piped) { job = piped.job; notes.push(`Moved from the usual place so that their holes leave no strip of tile that breaks: ${pipeWords(job, piped.moved)}. ${piped.now ? `${piped.now} narrow pieces beside them stay. ` : ''}Give the plumber the new places; if the pipes are in the wall already, put the fittings where those are.`); }
   // Glass that this tool drew for a door goes with the door. A pane or door that somebody drew without a product stays.
-  const noDoor = wish.without.includes('shower-door') ? job.things.filter(t => t.part && drawsAs(t, 'shower-door', job) && start.parts.some(p => p.id === t.part && p.fixture?.slot === 'shower-door')) : [];
+  const noDoor = wish.without.includes('shower-door') ? job.things.filter(t => drawsAs(t, 'shower-door', job) && (start.parts.some(p => p.id === t.part) ? start.parts.some(p => p.id === t.part && p.fixture?.slot === 'shower-door') : /* its product went off the list before */ t.name === SLOTS['shower-door'].does)) : [];
   if (noDoor.length) { job = { ...job, things: job.things.filter(t => !noDoor.includes(t)) }; notes.push(`Taken out of the drawing with the glass that is left out: ${noDoor.map(t => t.name.toLowerCase()).join(', ')}. Glass made to measure is drawn by shower_glass.`); }
   // Pictures of what is not in the job any more lose their product, and keep their place.
   job = { ...job, things: job.things.map(t => { if (!t.part || job.parts.some(p => p.id === t.part)) return t; const { part: _, ...rest } = t; return rest; }) };
@@ -343,7 +343,7 @@ function centred(t: Thing, size: Thing['size']): Thing {
 export type FixtureProblem = { text: string; /** The surface it belongs to, when it has one. */ surface: string | null };
 /** What does not go together among the fixtures of a job, in words for the user. */
 export function fixtureProblems(job: Job): FixtureProblem[] {
-  const mine = job.parts.filter(p => p.fixture && p.count > 0), len = (n: number) => formatLength(n, job.units), about8 = (n: number) => len(rough(n, job.units)), out: FixtureProblem[] = inDoorway(job);
+  const mine = job.parts.filter(p => p.fixture && p.count > 0), len = (n: number) => formatLength(n, job.units), about8 = (n: number) => len(rough(n, job.units)), out: FixtureProblem[] = [...inDoorway(job), ...onOneSpot(job)];
   if (!mine.length) return out;
   out.push(...barProblems(job));
   for (const p of mine) {

@@ -8,14 +8,18 @@ import type { Job } from '../core/job.ts';
 const ALONG = 0.3, FACING = 0.75;
 /** How much of the mirror is left along a wall, and how much lighter its own color gets for the tile it would have mirrored. By eye and by measure, beside realistic pictures of the same showers. */
 const LEFT = 0.15, BESIDE = 0.22;
+/** How much of the mirror is left on a wall looked at squarely in a room without a window: what it shows then is a window that is not there, which turned a third of a deep green wall gray. By eye. */
+export const NO_WINDOW = 0.5;
+/** And how much lighter the color of the tile gets for it, on every wall alike, so that white stays as white as it was. */
+const INSTEAD = 0.07;
 /** A face duller than this mirrors nothing to speak of. */
 const DULL = 0.4;
 /** What a renderer that works with nodes takes from a material, if it is there. */
 type Noded = MeshPhysicalMaterial & { clearcoatNode?: unknown; specularIntensityNode?: unknown; colorNode?: unknown };
 
 /** Lets upright tile keep its mirror toward the camera, and along the wall show its own color instead of the sky. Floors stay as they are: they do mirror the room. */
-export function calmAlong(scene: Object3D, job: Pick<Job, 'surfaces'>): void {
-  const walls = new Set(job.surfaces.filter(s => s.type !== 'floor').map(s => s.id)), facing = smoothstep(ALONG, FACING, normalViewGeometry.dot(positionViewDirection).abs()), share = float(LEFT).add(facing.mul(1 - LEFT)), lit = facing.oneMinus().mul(BESIDE).add(1);
+export function calmAlong(scene: Object3D, job: Pick<Job, 'surfaces'>, mirror = 1): void {
+  const walls = new Set(job.surfaces.filter(s => s.type !== 'floor').map(s => s.id)), facing = smoothstep(ALONG, FACING, normalViewGeometry.dot(positionViewDirection).abs()), share = float(LEFT).add(facing.mul(1 - LEFT)).mul(mirror), lit = mirror < 1 ? float(1 + INSTEAD) : facing.oneMinus().mul(BESIDE).add(1);
   for (const o of scene.children) if (o instanceof Mesh) {
     const [surface, , what] = o.name.split('/'), look = o.material as Noded;
     if (what !== 'tile' || !walls.has(surface) || !look.isMeshPhysicalMaterial || look.metalness > 0.5) continue;
