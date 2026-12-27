@@ -14,18 +14,20 @@ import { follow, pairOf } from './refit.ts';
 
 export type BoxSide = 'left' | 'right' | 'back' | 'front' | 'top';
 /** Which way out is, along the axes of the room. The depth runs from the back wall towards the viewer, which is down the y axis. */
-const OUT = { left: [0, -1], right: [0, 1], back: [1, 1], front: [1, -1], top: [2, 1] } as const;
+export const OUT = { left: [0, -1], right: [0, 1], back: [1, 1], front: [1, -1], top: [2, 1] } as const;
 /** mm: corners this near a side belong to it. */
 const NEAR = 2;
 /** mm: a thing this near a side stands or hangs against it, off the face of the tile. */
 const AGAINST = 80;
 
 const find = (job: Job, id: string): FromScan => { const scan = job.scans?.find(s => s.id === id); if (!scan) throw new Error(`There is no scanned space “${id}”.`); return scan; };
-const planeOf = (s: FromScan, side: BoxSide): number => ({ left: s.at.x, right: s.at.x + s.width, back: s.at.y, front: s.at.y - s.depth, top: s.at.z + s.height })[side];
+/** Where a space stands and how large it is; `at` is its corner at the left end of the back wall, on the floor. */
+export type Box = Pick<FromScan, 'at' | 'width' | 'depth' | 'height' | 'surfaces'>;
+export const planeOf = (s: Box, side: BoxSide): number => ({ left: s.at.x, right: s.at.x + s.width, back: s.at.y, front: s.at.y - s.depth, top: s.at.z + s.height })[side];
 const OPPOSITE = { left: 'right', right: 'left', back: 'front', front: 'back', top: null } as const;
 
 /** Moves one side of a scanned space out by this much (mm; in when below 0), and with it what stands or hangs there. The scan's own record is left to the caller. */
-function pull(job: Job, scan: FromScan, side: BoxSide, by: number): Job {
+export function pull(job: Job, scan: Box, side: BoxSide, by: number): Job {
   if (Math.abs(by) < 0.01) return job;
   const [axis, sign] = OUT[side], plane = planeOf(scan, side), shift: Vec3 = [0, 0, 0]; shift[axis] = by * sign;
   const beyond = (p: Vec3) => (p[axis] - plane) * sign >= -NEAR, room = (s: Surface) => [s.outline, ...s.openings.map(o => o.outline)].map(r => r.map(p => toRoom(s, p)));

@@ -19,7 +19,7 @@ risks itself: assumed sizes, the arch needs a shop and a test piece, three piece
 
 | Fault | State |
 |---|---|
-| A shower that is drawn cannot be made shallower, wider or higher through MCP; only a scanned one can (`renovation`, `tape`). The AI removed all 19 surfaces and built the shower again, went back with `undo`, then worked out the corners and places of ten surfaces by itself and typed them in with `edit_job`. The sizes came out right (31 1/2 in inside, 36 in with the curb), but nothing in the app made sure of it, and it did not tell the user | open |
+| A shower that is drawn cannot be made shallower, wider or higher through MCP; only a scanned one can (`renovation`, `tape`). The AI removed all 19 surfaces and built the shower again, went back with `undo`, then worked out the corners and places of ten surfaces by itself and typed them in with `edit_job`. The sizes came out right (31 1/2 in inside, 36 in with the curb), but nothing in the app made sure of it, and it did not tell the user | mended the same evening: `resize_space`, one call. On the shower of this trial it gives the corners the AI had worked out, and `check_job` finds nothing new (`resize`, `resize-mcp`, `resize-ui`). The trial itself was not run again |
 | The sides of a surface that can take trim can only be learned from an error: it asked for side 99 twice, and for a thing called "none", to be told what there is | open |
 | `look` with `compare` refuses a bare wall, so a tile had to be laid before tiles could be compared (twice) | open |
 | `stone_art` does not take a tile or stone of the job in a new drawing: it has to be drawn in stand-in stones and changed in a second call, and the drawing was made anew three times | open |

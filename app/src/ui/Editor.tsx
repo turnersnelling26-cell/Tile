@@ -58,6 +58,7 @@ import { EstimateView } from './EstimateView.tsx';
 import { ResultView } from './ResultView.tsx';
 import { InstallView } from './InstallView.tsx';
 import { Fold, layerSays, surfaceSays, useFolds } from './Fold.tsx';
+import { SpaceSize } from './SpaceSize.tsx';
 import { SurfaceLine, SurfaceList, SurfacesHead } from './SurfaceList.tsx';
 import { usePhone } from './narrow.tsx';
 import { DrawingEditor } from './DrawingEditor.tsx';
@@ -443,6 +444,7 @@ export function Editor({ opened, onClose, onApprove }: { opened: Opened; onClose
         <button aria-pressed={drawing} onClick={() => { setDrawing(!drawing); setTab('drawing'); setTracing(null); }}>Draw outline</button></>} />
       <SurfaceList job={job} seen={seen} chosen={surface} wrong={wrong.length} onChoose={choose} />
       {surface && !drawing && FIELDS.includes(tab) && <>
+        <SpaceSize job={job} surface={surface} onEdit={(patch, words) => { edit(patch); setMessage(words); }} />
         <h2>Details</h2>
         <Row label="Name"><TextInput label="Surface name" value={surface.name} onChange={name => setSurface({ name })} /></Row>
         <Row label="Kind"><Choice label="Surface kind" value={surface.type} options={SURFACES} onChange={type => setSurface({ type, place: { ...surface.place, tiltDeg: type === 'floor' || type === 'countertop' ? 0 : 90 } })} /></Row>
