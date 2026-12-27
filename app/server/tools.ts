@@ -118,6 +118,7 @@ import { findGrouts, groutMake, isGroutLine, groutLineFor, matchingSealants, sea
 import { cutWords, FEELS, fewWords, ideaLines, nearTo, PLACES, placesOf, suggest, MADE_OF, nearPicture, takeIdea, tileCost, TONES, withTile, type Feel, type Idea, type Like, type MadeOf, type Place, type Tone } from '../src/core/suggest.ts';
 import { isStandIn, layingOf } from '../src/core/sheeted.ts';
 import { steamLine, withSteam } from '../src/core/steam.ts';
+import { compose, ComposeError, type Composition } from '../src/core/compose.ts';
 import { coverageChoices, enoughFor, findProducts, itemName, KIND_NAMES, listPrices, materialType, nearest, SHELVES, sourcesOf, takePrices, useProduct, type Found, type Priced } from '../src/core/products.ts';
 import type { Item, Kind, Product } from '../src/core/catalog.ts';
 import { alikeLayers, groutFor, groutLook, GROUT_LOOKS, joining, wear, type GroutLook, type Worn, shortName } from '../src/core/wear.ts';
@@ -1273,6 +1274,25 @@ export function makeTools({ client, eyes, open }: { client: Client; eyes: Eyes; 
     }, async a => {
       const { more, job } = await change(a.job, was => { const { job, ...more } = changeLook(was, a as Look); return { job, more }; });
       return { text: [`Changed on ${plural(more.layers.length, 'surface')}:`, ...more.layers.map(id => laidLine(job, id)), ...more.said, ...raisedLaid(job, more.layers)].join('\n') };
+    }),
+
+    tool('compose', 'Compose a whole wall from real tile', `The way to a design worth stopping for: gives every tile that is laid its own color, by where it lies, so that a whole wall, a shower round its corners or a floor becomes one picture made of tile one can buy. Shades from dark to light, a glow behind a tub, drifts, waves, hills, a sun, rays, stripes that swell, a carpet with a border. Nothing is cut or painted.
+First lay_tile on all the surfaces: one tile in the shape and pattern of the design (cubes, diamond, picket, fish-scale, lantern, star-cross, chevron, herringbone, triangle, hexagon, grid …). Then compose with 3 to 8 colors of the same series and size, then look, and compose again until it is right: each call replaces the last one on these surfaces.
+Places are counted in inches (mm in a metric job) from the lower left: x across all walls in a row, y up. Formulas know x, y, w and h (the whole width and height), wall (0 for the first), lean (which way a tile points, 0 to 179 degrees: herringbone, chevron and cubes differ by it), r (chance, 0 to 1, of each tile), pi, + - * / % ^, comparisons, && ||, a ? b : c, and sin cos abs sqrt floor round exp sign atan2 pow min max mod clamp(v,0,1) mix(a,b,t) smooth(from,to,v), noise(x/8,y/8,seed), cloud(x/20,y/20,seed) (0 to 1), dist(x0,y0). With a shape: above(line) how far over it, to(line) distance, along(line) 0 to 1, inside(area).
+What makes it good: one idea that covers the whole surface; few colors from one family and at most one that stands out; dark and light far enough apart to read from across the room; one calm part; a grout that lets the shapes show or vanish on purpose.`, {
+      job: jobId, surfaces: z.array(z.string()).min(1).describe('The walls from left to right as one sees them, such as left, back, right wall of a shower; or one floor'), with: z.array(z.string()).optional().describe('Surfaces that take the color the picture has where they lie: the inside of a niche, a curb'),
+      tiles: z.record(z.string().regex(/^[A-Za-z]\w*$/), z.union([z.string(), PRODUCT])).describe('Short names for the colors: id of a tile of the job, or a product with its item'),
+      shapes: z.record(z.string().regex(/^[A-Za-z]\w*$/), z.union([z.strictObject({ line: z.array(z.tuple([z.number(), z.number()])).min(2).max(200) }), z.strictObject({ area: z.array(z.tuple([z.number(), z.number()])).min(3).max(200) })])).optional().describe('Lines and closed areas through these points [x, y], rounded into smooth curves'),
+      paint: z.array(z.strictObject({ tiles: z.array(z.string()).min(1).describe('Short names, from tone 0 to tone 1'), tone: z.string().optional().describe('Formula, 0 to 1: which of the tiles. 0 when left out'), where: z.string().optional().describe('Formula: only where it is more than 0. Between 0 and 1 it is the chance of each tile, so an edge drifts apart. Everywhere when left out'), spread: z.number().min(0).max(6).optional().describe('How far neighboring colors mingle: 0 clean steps, 1 even (usual), 2 and more lively'), seed: z.number().int().optional() })).min(1).max(40).describe('Later steps lie over earlier ones'),
+    }, async a => {
+      const { more, job } = await change(a.job, was => {
+        let job = was; const named: Record<string, string> = {};
+        for (const [k, t] of Object.entries(a.tiles)) { if (typeof t === 'string') { named[k] = t; continue; } const { p, i } = chosen(t.product, t.item); if (!materialType(p, i)) throw new ToolError(undrawn(p)); const made = useProduct(job, catalog(), p, i); if (made.part) throw new ToolError(`${p.name} is not a tile.`); job = made.job; named[k] = made.id; }
+        const paint = a.paint.map(p => ({ ...p, tiles: p.tiles.map(k => named[k] ?? k) }));
+        try { const { job: next, ...more } = compose(job, { surfaces: a.surfaces, along: a.with, shapes: a.shapes as Composition['shapes'], paint, unit: was.units === 'in' ? inches(1) : 1 }); return { job: next, more }; } catch (e) { if (e instanceof ComposeError) throw new ToolError(e.message); throw e; }
+      });
+      const all = more.tiles.reduce((n, t) => n + t.count, 0);
+      return { text: [`Composed over ${formatLength(more.size[0], job.units)} x ${formatLength(more.size[1], job.units)}, ${all} tiles:`, ...more.tiles.map(t => { const m = job.materials.find(m => m.id === t.id)!; return `- ${m.name} (${m.id}) ${m.color}: ${t.count}, ${Math.round(100 * t.count / all)}%`; }), ...more.said, 'Look at it now, from as far away as one will stand, and be hard on it.'].join('\n') };
     }),
 
     tool('move_tile', 'Move the tile', 'Moves field tile that is laid already, as a setter does before starting: balanced from the middle, a whole tile at one end, or the cut you want at an edge. Answers with the cuts that then remain at every edge. Good practice is no cut under half a tile, equal cuts at both ends of a wall that is seen whole, and whole tile where the eye goes first. Use it after set_behind_and_edges, which can change the cuts.', {

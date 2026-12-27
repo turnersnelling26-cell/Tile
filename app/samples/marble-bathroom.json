@@ -1473,14 +1473,14 @@
       "size": [609.6, 304.8],
       "point": 0,
       "thickness": 9.525,
-      "color": "#f1f0ec",
+      "color": "#f5f2ea",
       "finish": "gloss",
       "variation": 4.8999999999999995,
       "veins": {
         "amount": 95,
         "clouds": 39,
         "spacing": 290,
-        "color": "#8a8883"
+        "color": "#8e8a81"
       },
       "relief": {
         "height": 0,
@@ -1567,14 +1567,14 @@
       "size": [609.6, 609.6],
       "point": 0,
       "thickness": 9.525,
-      "color": "#232326",
+      "color": "#25251e",
       "finish": "matte",
       "variation": 4.8999999999999995,
       "veins": {
         "amount": 95,
         "clouds": 11,
         "spacing": 170,
-        "color": "#a0a0a2"
+        "color": "#a2a29d"
       },
       "relief": {
         "height": 0,
@@ -1615,14 +1615,14 @@
       "size": [609.6, 609.6],
       "point": 0,
       "thickness": 9.525,
-      "color": "#f1f0ec",
+      "color": "#f5f2ea",
       "finish": "matte",
       "variation": 4.8999999999999995,
       "veins": {
         "amount": 95,
         "clouds": 39,
         "spacing": 290,
-        "color": "#8a8883"
+        "color": "#8e8a81"
       },
       "relief": {
         "height": 0,
@@ -2787,7 +2787,7 @@
   "lighting": {
     "daylight": 230,
     "daylightFromDeg": -60,
-    "brightness": 1.01,
+    "brightness": 1,
     "whiteBalance": 4900,
     "lamps": [
       {

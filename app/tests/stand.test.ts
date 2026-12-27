@@ -80,7 +80,7 @@ test('tile of the room behind a tub gives way, and what was settled along the fl
 });
 
 test('a color word finds tile whose name does not say it', () => {
-  const c = joinCatalog([readCatalog(JSON.parse(readFileSync(new URL('../src/catalog/daltile.json', import.meta.url), 'utf8')))]), pink = findProducts(c, { text: 'pink 4 x 12', shelf: 'tile' });
-  assert.ok(pink.some(f => f.items.some(i => i.name.startsWith('Blush')))); assert.ok(pink.every(f => f.items.every(i => i.color)));
+  const c = joinCatalog([readCatalog(JSON.parse(readFileSync(new URL('../src/catalog/daltile.json', import.meta.url), 'utf8')))]), pink = findProducts(c, { text: 'pink', shelf: 'tile' });
+  assert.ok(pink.some(f => f.items.some(i => i.name.startsWith('Charming Peach')))); assert.ok(pink.every(f => f.items.every(i => i.color)));
   assert.match(findProducts(c, { text: 'blue 3 x 6', shelf: 'tile' })[0].items[0].name + findProducts(c, { text: 'blue 3 x 6', shelf: 'tile' })[0].product.name, /blue/i, 'names that say it come first');
 });

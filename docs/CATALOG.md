@@ -12,7 +12,7 @@ goes with, and where every one of those was read. The app shows it under Materia
 - **Every proof** names its source, the page, a few words copied from it, and which facts it stands for. Each source has its address and
   the day it was read. `by` says whether a maker or a seller published it.
 - **No prices.** They go out of date and differ by shop. The contractor enters their own.
-- **No photos.** Pictures of products belong to their makers. The app draws its own from the kind, size and color; for tile from the words of its page alone (see “How tile is drawn”).
+- **No photos.** Pictures of products belong to their makers. The app draws its own from the kind, size and color; for tile from the words of its page and one average color (see “How tile is drawn”). The one exception to never reading a picture, allowed by the owner on 2026-12-26: `tools/read-colors.ts` counts the average color of each tile and drops the picture. Pattern, veins and texture are never taken from one.
 - **Some sites refuse automated reading**, for example schluter.com. That is respected: the data then comes from documents that sellers publish.
   Schluter's come mostly from its US price list of April 2023, so numbers may have changed since. Check them when ordering.
 - **It never vouches for itself.** A product from the catalog stays "not yet compared with the real product" until a person ticks that.
@@ -116,7 +116,7 @@ pages that are there, `--tell` names what was left out. Read on 2026-12-24: 564 
 - **Not on the pages**: what is in a box, DCOF, and full numbers of trim (they are the color code with the shape number). The 29 items that were read from sales sheets have their boxes and stay in `tile.json`.
 - Porcelain is what takes up 0.5% water or less by the page's own figure; other fired tile is ceramic. Natural stone is known by its usage chart, which does not speak of showers, so neither does the catalog.
 - "For wet walls" of a ceramic or porcelain wall tile rests on Daltile's page about choosing wall tile, not on the page of the tile.
-- **No pictures are asked for or looked at**, and no color is taken from one (rule of the owner). A color comes from its name, see below.
+- **No pictures are kept or shown.** One average color for each tile color is read from them, see “Colors” below.
 - **Left out**: slabs, vinyl, the natural stone shelf, shower wall panels (Marvellaire, Luxora), colors the site lists without any size, and the few whose page does not say what they are made of.
 
 **Marazzi** has the same pages (`MARAZZI` in `daltile.ts` holds what differs). Read on 2026-12-25, all 314 pages: 169 products with 726 items, all of them with a color code and size instead of an item number. Colors without a size there are discontinued.
@@ -142,8 +142,11 @@ Natural stone is read too, and "for wet walls" rests on Daltile's page, which sp
 `core/looks.ts` gives every tile a look made from words: the kind of tile the page names (16 kinds: veined marble, layered travertine, wood grain, woven cloth, troweled concrete, slate, brick, hand-made glaze and so on), the name of its color,
 the finish, the shade variation (V1 to V4) and design words such as fluted, wave or woven. Every place a tile is chosen shows which word led to what, and says that it is our own likeness, to be checked on a real sample.
 
-- **Colors are our judgment of the word.** "Dove Grey" is a gray leaned by dove; "Calacatta Gold" is white with gold veins. About 80% of the 3,300 tiles have a name that says a color. The others ("Zion", "Las Vegas") get a middle tone and say
-  **no color: a stand-in**; the catalog gives them no color, so no color filter finds them.
+- **Colors** come from the maker's own picture where one was read: one average for each color of a series, 1,713 of 1,903 at Daltile, Marazzi and MSI (`core/tileColors.ts`, read on 2026-12-26). Names mislead more than expected: half of the named colors were off by 12 or more (CIE76), "Reef" is a mossy green,
+  "Turchese" a pale sage, most "gold" marbles are white. `node tools/read-colors.ts <maker>` reads what is missing, politely and only from pages already read; `--write` puts it into the app. It takes a picture named by the color code, never a room or project, leaves out paper, gleam and joints, and keeps the number only.
+  Photos differ from fired tile by light and camera, so a real sample still decides. Where a picture holds very light and very dark parts at once (glare, or colors side by side; spread 35 or more) the name goes first if it says a color, except for marble.
+- **Without a picture the word decides**, by our own judgment: "Dove Grey" is a gray leaned by dove; "Calacatta Gold" is white with gold veins. The few with neither (35 colors, such as "Luxe") get a middle tone and say **no color: a stand-in**; the catalog gives them no color, so no color filter finds them.
+  Colors that the monthly update finds have only their name until the tool is run again.
 - V1 to V4 are words too: 1.5, 4, 8 and 14% lighter or darker from piece to piece is our own reading. So are the sizes of ribs, waves and chips.
 - **Stacked stone** is drawn with ledges of uneven depth, also where its maker calls it a wave, and each stone of a panel in its own shade, without patches that run across them, and with about a fifth of the strength of the color its name says: "Sierra Blue" is a blue-gray rock and no blue glaze. Our own judgment.
 - **Printed and molded patterns of a maker are not imitated.** Names such as "deco" or "honeycomb" are drawn without the pattern, and say so.

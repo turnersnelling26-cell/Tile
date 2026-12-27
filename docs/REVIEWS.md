@@ -2,6 +2,22 @@
 
 What was looked at with fresh eyes, from which side, and what came of it. Newest first.
 
+## 2026-12-26: how good can a design from real tile get
+
+The owner's question, with five websites as the measure. Five installations by the session itself, with `compose` and catalog tile only, in one to three rounds each. Judged by its own maker from realistic pictures; the owner has not judged them. Records: `.autopilot/trials/2026-12-26-ceiling/`.
+
+| Installation | Tile | Own judgment |
+|---|---|---|
+| Shower, petrol to chalk round three walls | Marazzi Zellige Neo 3 x 12, upright, half offset | good from the second round; the first was blocky because the rows lined up. Its 65 in opening is wider than the ready door that was picked |
+| Kitchen, a dark glow behind the range | Daltile Color Wheel Retro cubes 2 x 3 | the strongest; near the best example of the owner's links |
+| Fireplace, soot fading to bone | Daltile Color Wheel Linear 2 x 8, matte | dramatic in the third round; two louder ideas before it failed |
+| Shower, sea into pale sky | Daltile Miramo fans | pretty and safe; the first was a postcard beach |
+| Entry floor, terracotta to white in a dark frame | Marazzi Moroccan Concrete hexagon | fair; the tile is large for a picture |
+
+What holds it back: 292 of 1,433 tiles cannot be drawn in their arrangement (Marazzi's stars and crosses among them), and patterned tile is drawn without its pattern.
+
+**Correction the same evening.** The colors above came from names and were partly wrong: Daltile's Reef and Horizon are deep greens, Galaxy a clear blue, Marazzi's Turchese a pale sage. After the average colors were read from the makers' pictures, four were designed again (`true-colors.jpg`). The kitchen and the fireplace held up; both showers became greener and more muted, and the ones shown first cannot be built from that tile.
+
 ## 2026-12-26, evening: a courtyard shower from plain words, in real Claude Code
 
 The first time the tools were used inside Claude itself: Claude Code 2.1.357 with Opus 5.6, only Tile's tools, a designer's written wishes (60 x 36 x 96 in, "an old Mediterranean courtyard in the early morning", one thing

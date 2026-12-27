@@ -870,14 +870,14 @@
       "size": [609.6, 609.6],
       "point": 0,
       "thickness": 7.9375,
-      "color": "#e6e3dc",
+      "color": "#d0c8b8",
       "finish": "matte",
       "variation": 8,
       "veins": {
         "amount": 0,
         "clouds": 0,
         "spacing": 60,
-        "color": "#bfbcb5"
+        "color": "#aaa293"
       },
       "relief": {
         "height": 0,
@@ -1000,14 +1000,14 @@
     },
     {
       "id": "laticrete-254-platinum-2",
-      "name": "254 Platinum, White, 50 lb bag",
+      "name": "254 Platinum, Grey, 50 lb bag",
       "maker": "LATICRETE",
       "type": "mortar",
       "shape": "none",
       "size": [0, 0],
       "point": 0,
       "thickness": 0,
-      "color": "#efeeea",
+      "color": "#8f8f8b",
       "finish": "matte",
       "variation": 0,
       "veins": {
@@ -28633,7 +28633,7 @@
   "lighting": {
     "daylight": 230,
     "daylightFromDeg": -60,
-    "brightness": 0.79,
+    "brightness": 0.86,
     "whiteBalance": 4900,
     "lamps": [],
     "throughWindow": true

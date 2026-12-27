@@ -75,7 +75,7 @@ test('tile is narrowed down by maker, look and finish, as on a showroom wall', a
   // One series of the maker, as on its rack in the showroom.
   await page.getByLabel('Series').selectOption('Color Wheel Classic'); const one = await page.locator('.picks-list li:not(:has([aria-pressed=true])) small').allTextContents(); assert.ok(one.length > 2 && one.every(t => /Color Wheel Classic/.test(t)), one.join());
   await page.getByLabel('Tile maker').selectOption(''); assert.equal(await page.getByLabel('Series').count(), 0);
-  // A tile whose name says no color says so, and no color finds it.
-  await page.getByLabel('Finish').selectOption(''); await page.getByLabel('Search tile').fill('daltile divinium zion'); await page.getByText('Nothing here fits').waitFor(); assert.equal(await page.getByText('Its name says no color').count(), 0);
-  await page.getByLabel('Color', { exact: true }).getByRole('button', { name: 'White' }).click(); await page.getByText(/Its name says no color: a stand-in/).first().waitFor();
+  // A tile whose color is not known says so, and no color finds it.
+  await page.getByLabel('Finish').selectOption(''); await page.getByLabel('Search tile').fill('daltile famed luxe'); await page.getByText('Nothing here fits').waitFor(); assert.equal(await page.getByText('Its color is not known').count(), 0);
+  await page.getByLabel('Color', { exact: true }).getByRole('button', { name: 'White' }).click(); await page.getByText(/Its color is not known: a stand-in/).first().waitFor();
 });

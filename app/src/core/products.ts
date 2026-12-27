@@ -19,7 +19,7 @@ export type OwnPrice = { amount: number; per: 'sqft' | 'm2' | 'piece' | 'sheet' 
 export type Catalog = { products: Product[]; sources: Map<string, Source>; /** What the user pays, by `ownKey`, with the list and day it is from. Only on this PC. */ own?: Map<string, OwnPrice & { from: string }> };
 /** Finds the price of an item again: by maker and item number, or by name where it has none. */
 export const ownKey = (p: Pick<Product, 'maker' | 'id'>, i: Pick<Item, 'sku' | 'name'>): string => i.sku ? `${tight(p.maker)}/${tight(i.sku)}` : `${p.id}/${i.name}`;
-/** Tile gets the color its name says (looks.ts), whatever a file holds: never one taken from a maker's picture. Null where the name says none. */
+/** Tile gets the color of looks.ts, whatever a file holds: the average of its maker's picture, else what its name says. Null where neither is known. */
 const inWords = (p: Product): Product => p.kind === 'tile' || p.kind === 'mosaic' ? { ...p, items: p.items.map(i => { const look = tileLookOf(p, i)!; return { ...i, color: look.told ? look.color : null }; }) } : p;
 /** Tiles the user keeps in their library with another color or pattern than the words gave: every size of that color is drawn their way from then on. Jobs keep what they have. */
 export function withLooks(c: Catalog, mine: Material[]): Catalog {

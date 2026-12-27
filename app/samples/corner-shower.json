@@ -1688,14 +1688,14 @@
       "size": [914.4, 457.2],
       "point": 0,
       "thickness": 7.9375,
-      "color": "#e6e3dc",
+      "color": "#d0c8b8",
       "finish": "matte",
       "variation": 8,
       "veins": {
         "amount": 0,
         "clouds": 0,
         "spacing": 60,
-        "color": "#bfbcb5"
+        "color": "#aaa293"
       },
       "relief": {
         "height": 0,
@@ -2131,14 +2131,14 @@
       "size": [609.6, 609.6],
       "point": 0,
       "thickness": 7.9375,
-      "color": "#e6e3dc",
+      "color": "#d0c8b8",
       "finish": "matte",
       "variation": 8,
       "veins": {
         "amount": 0,
         "clouds": 0,
         "spacing": 60,
-        "color": "#bfbcb5"
+        "color": "#aaa293"
       },
       "relief": {
         "height": 0,
@@ -2306,15 +2306,15 @@
       "product": "schluter-ditra"
     },
     {
-      "id": "schluter-seta50w",
-      "name": "ALL-SET, White, 50 lb",
+      "id": "schluter-seta50g",
+      "name": "ALL-SET, Grey, 50 lb",
       "maker": "Schluter",
       "type": "mortar",
       "shape": "none",
       "size": [0, 0],
       "point": 0,
       "thickness": 0,
-      "color": "#efefeb",
+      "color": "#9a9a97",
       "finish": "matte",
       "variation": 0,
       "veins": {
@@ -2347,12 +2347,12 @@
         "litres": null
       },
       "price": null,
-      "sku": "SETA50W",
+      "sku": "SETA50G",
       "product": "schluter-all-set",
       "packFor": "1/2 x 1/2 in trowel, tile over DITRA or DITRA-HEAT"
     },
     {
-      "id": "schluter-seta50w-2",
+      "id": "schluter-seta50w",
       "name": "ALL-SET, White, 50 lb",
       "maker": "Schluter",
       "type": "mortar",
@@ -2396,6 +2396,52 @@
       "sku": "SETA50W",
       "product": "schluter-all-set",
       "packFor": "1/4 x 1/4 in trowel, tile over KERDI or KERDI-BOARD"
+    },
+    {
+      "id": "schluter-seta50w-2",
+      "name": "ALL-SET, White, 50 lb",
+      "maker": "Schluter",
+      "type": "mortar",
+      "shape": "none",
+      "size": [0, 0],
+      "point": 0,
+      "thickness": 0,
+      "color": "#efefeb",
+      "finish": "matte",
+      "variation": 0,
+      "veins": {
+        "amount": 0,
+        "clouds": 0,
+        "spacing": 60,
+        "color": "#8a8d90"
+      },
+      "relief": {
+        "height": 0,
+        "spacing": 40
+      },
+      "wetAreas": "yes",
+      "floors": "yes",
+      "exterior": "yes",
+      "dcof": null,
+      "spread": {
+        "size": null,
+        "bow": null
+      },
+      "sheet": null,
+      "clay": null,
+      "grain": "any",
+      "verified": false,
+      "source": "Schluter Illustrated Price List USA (2023-04-01), page 176, https://cdn.shopify.com/s/files/1/0418/4267/1782/files/Schluter_Price_List_USA.pdf, read 2026-12-24",
+      "pack": {
+        "kind": "bag",
+        "pieces": null,
+        "area": 3716121.6,
+        "litres": null
+      },
+      "price": null,
+      "sku": "SETA50W",
+      "product": "schluter-all-set",
+      "packFor": "1/2 x 1/2 in trowel, tile over KERDI or KERDI-BOARD"
     },
     {
       "id": "custom-building-products-ccsc381",
@@ -2497,7 +2543,7 @@
       "region": null,
       "material": "msi-nlivstypea1836-n",
       "grout": "grout-white",
-      "mortar": "schluter-seta50w",
+      "mortar": "schluter-seta50g",
       "bed": 3.175,
       "pattern": {
         "type": "running-bond",
@@ -2521,7 +2567,7 @@
       "region": null,
       "material": "msi-nlivstypea1836-n",
       "grout": "grout-white",
-      "mortar": "schluter-seta50w",
+      "mortar": "schluter-seta50g",
       "bed": 3.175,
       "pattern": {
         "type": "running-bond",
@@ -2545,7 +2591,7 @@
       "region": null,
       "material": "msi-nlivstypea1836-n",
       "grout": "grout-white",
-      "mortar": "schluter-seta50w",
+      "mortar": "schluter-seta50g",
       "bed": 3.175,
       "pattern": {
         "type": "running-bond",
@@ -2569,7 +2615,7 @@
       "region": null,
       "material": "msi-nlivstypea1836-n",
       "grout": "grout-white",
-      "mortar": "schluter-seta50w",
+      "mortar": "schluter-seta50g",
       "bed": 3.175,
       "pattern": {
         "type": "running-bond",
@@ -2593,7 +2639,7 @@
       "region": null,
       "material": "msi-nlivstypea1836-n",
       "grout": "grout-white",
-      "mortar": "schluter-seta50w",
+      "mortar": "schluter-seta50g",
       "bed": 3.175,
       "pattern": {
         "type": "running-bond",
@@ -2617,7 +2663,7 @@
       "region": null,
       "material": "msi-nlivstypea1836-n",
       "grout": "grout-white",
-      "mortar": "schluter-seta50w",
+      "mortar": "schluter-seta50g",
       "bed": 3.175,
       "pattern": {
         "type": "running-bond",
@@ -4569,7 +4615,7 @@
         }
       ],
       "grout": "grout-grey",
-      "mortar": "schluter-seta50w-2",
+      "mortar": "schluter-seta50w",
       "bed": 3.175,
       "joint": 1.5875,
       "minWidth": 6.35,
@@ -6538,7 +6584,7 @@
         }
       ],
       "grout": "grout-grey",
-      "mortar": "schluter-seta50w-2",
+      "mortar": "schluter-seta50w",
       "bed": 3.175,
       "joint": 1.5875,
       "minWidth": 6.35,
@@ -8748,7 +8794,7 @@
         }
       ],
       "grout": "grout-grey",
-      "mortar": "schluter-seta50w-2",
+      "mortar": "schluter-seta50w",
       "bed": 3.175,
       "joint": 1.5875,
       "minWidth": 6.35,
@@ -10914,7 +10960,7 @@
         }
       ],
       "grout": "grout-grey",
-      "mortar": "schluter-seta50w-2",
+      "mortar": "schluter-seta50w",
       "bed": 3.175,
       "joint": 1.5875,
       "minWidth": 6.35,
@@ -11973,7 +12019,7 @@
         }
       ],
       "grout": "grout-grey",
-      "mortar": "schluter-seta50w-2",
+      "mortar": "schluter-seta50w",
       "bed": 3.175,
       "joint": 1.5875,
       "minWidth": 6.35,
@@ -11989,7 +12035,7 @@
       "region": null,
       "material": "stone-taupe",
       "grout": "grout-grey",
-      "mortar": "schluter-seta50w",
+      "mortar": "schluter-seta50w-2",
       "bed": 3.175,
       "pattern": {
         "type": "running-bond",
@@ -12013,7 +12059,7 @@
       "region": null,
       "material": "stone-taupe",
       "grout": "grout-grey",
-      "mortar": "schluter-seta50w",
+      "mortar": "schluter-seta50w-2",
       "bed": 3.175,
       "pattern": {
         "type": "running-bond",
@@ -12037,7 +12083,7 @@
       "region": null,
       "material": "stone-taupe",
       "grout": "grout-grey",
-      "mortar": "schluter-seta50w",
+      "mortar": "schluter-seta50w-2",
       "bed": 3.175,
       "pattern": {
         "type": "running-bond",
@@ -12061,7 +12107,7 @@
       "region": null,
       "material": "stone-taupe",
       "grout": "grout-grey",
-      "mortar": "schluter-seta50w",
+      "mortar": "schluter-seta50w-2",
       "bed": 3.175,
       "pattern": {
         "type": "running-bond",
@@ -12085,7 +12131,7 @@
       "region": null,
       "material": "stone-taupe",
       "grout": "grout-grey",
-      "mortar": "schluter-seta50w",
+      "mortar": "schluter-seta50w-2",
       "bed": 3.175,
       "pattern": {
         "type": "running-bond",
@@ -12109,7 +12155,7 @@
       "region": null,
       "material": "stone-taupe",
       "grout": "grout-grey",
-      "mortar": "schluter-seta50w",
+      "mortar": "schluter-seta50w-2",
       "bed": 3.175,
       "pattern": {
         "type": "running-bond",
@@ -12133,7 +12179,7 @@
       "region": null,
       "material": "msi-nlivstypea2424",
       "grout": "grout-grey",
-      "mortar": "schluter-seta50w",
+      "mortar": "schluter-seta50g",
       "bed": 3.175,
       "pattern": {
         "type": "running-bond",
@@ -12720,7 +12766,7 @@
   "lighting": {
     "daylight": 230,
     "daylightFromDeg": -60,
-    "brightness": 0.75,
+    "brightness": 0.9,
     "whiteBalance": 4900,
     "lamps": [
       {

@@ -17,17 +17,17 @@ test('wood runs along the boards in the drawing, and a corrected look is used th
   const face = page.locator('svg.drawing .faces'); await face.waitFor({ state: 'attached' });
   assert.ok(await face.locator('pattern').count() >= 5); assert.ok((await face.locator('pattern').evaluateAll(all => all.map(p => p.getAttribute('patternTransform')!))).every(t => t.startsWith('rotate(0)') || t.startsWith('rotate(-0)')));
   await shot(page, 'looks-wood');
-  // A name without a color says so on the card.
-  await page.getByLabel('Search tile').fill('Divinium Zion'); await card(page, 'Zion').getByText(/Its name says no color/).waitFor();
+  // A tile whose color is not known says so on the card.
+  await page.getByLabel('Search tile').fill('Famed Luxe 12 x 24'); await card(page, 'Luxe').getByText(/Its color is not known/).waitFor();
 
   await page.keyboard.press('Escape'); await page.getByRole('navigation').getByRole('button', { name: 'Materials', exact: true }).click(); await button(page, 'Find real products').click();
-  await page.getByRole('searchbox').first().fill('Divinium Zion'); await page.locator('.cards button').first().click(); const about = page.getByRole('complementary', { name: 'Product' });
-  await about.getByText(/no color: a middle tone stands in/).waitFor(); await about.getByText(/not from the maker’s picture/).waitFor(); await shot(page, 'looks-words');
+  await page.getByRole('searchbox').first().fill('Famed Luxe 12 x 24'); await page.locator('.cards button').first().click(); const about = page.getByRole('complementary', { name: 'Product' });
+  await about.getByText(/no color: a middle tone stands in/).waitFor(); await about.getByText(/not the maker’s picture/).waitFor(); await shot(page, 'looks-words');
   await about.getByRole('button', { name: 'Add to this job' }).click(); await page.getByLabel('Color', { exact: true }).waitFor();
   await page.getByLabel('Color', { exact: true }).fill('#5a6b52'); await page.getByLabel('Kind of markings').selectOption('layers'); await button(page, 'Save to library').click(); await page.getByText('Saved to your library.').waitFor();
-  await save(page); const m = readJob(await stored(page)).materials.find(m => m.name.includes('Zion'))!; assert.deepEqual([m.color, m.marks], ['#5a6b52', 'layers']); assert.notEqual(m.veins.color, '#8a8d90');
+  await save(page); const m = readJob(await stored(page)).materials.find(m => m.name.includes('Luxe'))!; assert.deepEqual([m.color, m.marks], ['#5a6b52', 'layers']); assert.notEqual(m.veins.color, '#8a8d90');
 
-  await button(page, 'Find real products').click(); await page.getByRole('searchbox').first().fill('Divinium Zion'); await page.locator('.cards button').first().click();
+  await button(page, 'Find real products').click(); await page.getByRole('searchbox').first().fill('Famed Luxe 12 x 24'); await page.locator('.cards button').first().click();
   await about.getByText('the color and pattern you set for it').waitFor();
 });
 

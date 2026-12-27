@@ -1404,14 +1404,14 @@
       "size": [50.8, 50.8],
       "point": 0,
       "thickness": 6.35,
-      "color": "#f3f2ef",
+      "color": "#f4efea",
       "finish": "matte",
       "variation": 2,
       "veins": {
         "amount": 0,
         "clouds": 0,
         "spacing": 60,
-        "color": "#cbcac8"
+        "color": "#ccc8c3"
       },
       "relief": {
         "height": 0,
@@ -1450,14 +1450,14 @@
       "size": [50.8, 50.8],
       "point": 0,
       "thickness": 6.35,
-      "color": "#b7a98f",
+      "color": "#cec6b5",
       "finish": "matte",
       "variation": 2,
       "veins": {
         "amount": 0,
         "clouds": 0,
         "spacing": 60,
-        "color": "#91846b"
+        "color": "#a8a090"
       },
       "relief": {
         "height": 0,
@@ -2694,7 +2694,7 @@
   "lighting": {
     "daylight": 45,
     "daylightFromDeg": -60,
-    "brightness": 1.03,
+    "brightness": 1.04,
     "whiteBalance": 3150,
     "lamps": [
       {

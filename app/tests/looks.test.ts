@@ -48,7 +48,7 @@ test('kind, shade variation and relief follow the words of the page', () => {
   // Carrara drifts in gray with fine veins close together, Calacatta has a few bold ones on clean ground.
   const carrara = look('Marble Attache Lavish', 'Diamond Carrara').veins, calacatta = look('Marble Attache', 'Calacatta').veins; assert.ok(carrara.clouds > 1.4 * calacatta.clouds && calacatta.amount > 1.2 * carrara.amount && calacatta.spacing > 2 * carrara.spacing);
   const fluted = tiles.find(x => x.p.kind === 'tile' && /, fluted/.test(x.p.name))!; assert.equal(tileLookOf(fluted.p, fluted.i)!.bumps, 'flutes');
-  assert.equal(look('Divinium', 'Zion').told, false);
+  assert.equal(look('Famed', 'Luxe').told, false);
 });
 
 const KINDS = Object.keys(TILE_KINDS) as TileKind[], made = (kind: TileKind, color = '#b5a690'): Faced => ({ id: 'x', color, size: [600, 300], finish: 'matte', ...faceOf(kind, color, null, 'matte', 600, 5) });
@@ -93,10 +93,10 @@ test('a product comes into a job with its look, and the job file keeps it', () =
 });
 
 test('a look the user put right in their library counts for every size of that color, and for no other', () => {
-  const { p, i } = find('Divinium', 'Zion'), was = asMaterial(catalog, p, i, 'zion'), right = { ...was, ...recolored(was, '#5a6b52') };
+  const { p, i } = find('Famed', 'Luxe'), was = asMaterial(catalog, p, i, 'zion'), right = { ...was, ...recolored(was, '#5a6b52') };
   try {
-    const c = withLooks(catalog, [right]), all = c.products.filter(x => x.name.startsWith('Divinium')).flatMap(x => x.items.map(i => ({ x, i })));
-    const zion = all.filter(a => a.i.name.startsWith('Zion')), other = all.filter(a => a.i.name.startsWith('Nova')); assert.ok(zion.length > 1 && other.length);
+    const c = withLooks(catalog, [right]), all = c.products.filter(x => x.name.startsWith('Famed')).flatMap(x => x.items.map(i => ({ x, i })));
+    const zion = all.filter(a => a.i.name.startsWith('Luxe')), other = all.filter(a => a.i.name.startsWith('Iconic')); assert.ok(zion.length > 1 && other.length);
     assert.ok(zion.every(a => a.i.color === '#5a6b52' && tileLookOf(a.x, a.i)!.from[0].words === 'your library')); assert.ok(other.every(a => a.i.color === null));
     assert.equal(asMaterial(c, p, i, 'again').color, '#5a6b52');
     // Its veins moved with it: as much darker than the ground as before.

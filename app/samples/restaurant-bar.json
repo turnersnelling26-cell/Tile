@@ -144,7 +144,7 @@
         {
           "opening": null,
           "side": 0,
-          "sealant": "custom-building-products-ccsc60",
+          "sealant": "custom-building-products-ccsc370",
           "strips": [],
           "free": false,
           "against": false,
@@ -153,7 +153,7 @@
         {
           "opening": null,
           "side": 1,
-          "sealant": "custom-building-products-ccsc60",
+          "sealant": "custom-building-products-ccsc370",
           "strips": [],
           "free": false,
           "against": false,
@@ -162,7 +162,7 @@
         {
           "opening": null,
           "side": 2,
-          "sealant": "custom-building-products-ccsc60",
+          "sealant": "custom-building-products-ccsc370",
           "strips": [],
           "free": false,
           "against": false,
@@ -171,7 +171,7 @@
         {
           "opening": null,
           "side": 3,
-          "sealant": "custom-building-products-ccsc60",
+          "sealant": "custom-building-products-ccsc370",
           "strips": [],
           "free": false,
           "against": false,
@@ -672,14 +672,14 @@
       "size": [304.8, 76.2],
       "point": 0,
       "thickness": 7.9375,
-      "color": "#3f5a45",
+      "color": "#2c4336",
       "finish": "gloss",
       "variation": 5,
       "veins": {
         "amount": 0,
         "clouds": 36,
         "spacing": 60,
-        "color": "#5c7e63"
+        "color": "#486554"
       },
       "relief": {
         "height": 0.9,
@@ -711,15 +711,15 @@
       "product": "marazzi-zellige-neo-handcrafted-glossy"
     },
     {
-      "id": "custom-building-products-pg37017t",
-      "name": "Prism Ultimate Performance Grout, #370 Dove Gray",
+      "id": "custom-building-products-pg6017t",
+      "name": "Prism Ultimate Performance Grout, #60 Charcoal",
       "maker": "Custom Building Products",
       "type": "grout",
       "shape": "none",
       "size": [0, 0],
       "point": 0,
       "thickness": 0,
-      "color": "#625c59",
+      "color": "#47403b",
       "finish": "matte",
       "variation": 0,
       "veins": {
@@ -752,7 +752,7 @@
         "litres": 6.3
       },
       "price": null,
-      "sku": "PG37017T",
+      "sku": "PG6017T",
       "product": "custom-prism",
       "joints": [1.5875, 12.7]
     },
@@ -765,14 +765,14 @@
       "size": [152.4, 152.4],
       "point": 0,
       "thickness": 7.9375,
-      "color": "#26272a",
+      "color": "#595853",
       "finish": "matte",
       "variation": 4,
       "veins": {
         "amount": 24,
         "clouds": 40,
         "spacing": 116.8,
-        "color": "#424447"
+        "color": "#797873"
       },
       "relief": {
         "height": 0,
@@ -806,15 +806,15 @@
       "showerFloor": "yes"
     },
     {
-      "id": "bostik-30851014",
-      "name": "EzPoxy EzClean, #H139 Char Black, sand/colorant for one 14 lb kit",
-      "maker": "Bostik",
+      "id": "mapei-5ub504704",
+      "name": "Kerapoxy CQ, #5047 Charcoal, 1 gal kit",
+      "maker": "MAPEI",
       "type": "grout",
       "shape": "none",
       "size": [0, 0],
       "point": 0,
       "thickness": 0,
-      "color": "#252b28",
+      "color": "#625f5a",
       "finish": "matte",
       "variation": 0,
       "veins": {
@@ -839,17 +839,17 @@
       "clay": null,
       "grain": "any",
       "verified": false,
-      "source": "Tile and Stone Installation Products catalog, page 14, https://www.bostik.com/files/live/sites/shared_bostik/files/documents-brochures/united-states/Brochures/c-c/bostik-tile-stone-installation-products-catalog.pdf, read 2026-12-24. One box fills 3.4 litres of joint, worked out from its coverage table",
+      "source": "Kerapoxy CQ, FloorBox product pages, one per color and pack, https://floorbox.us/products/kerapoxy-cq-epoxy-grout-kit-5220-eggshell-white-1-gal/4226d743-d0e8-11ee-ada1-f6968cef729a, read 2026-12-24",
       "pack": {
-        "kind": "box",
+        "kind": "pail",
         "pieces": null,
         "area": null,
-        "litres": 3.4
+        "litres": 3.79
       },
       "price": null,
-      "sku": "30851014",
-      "product": "bostik-ezpoxy-ezclean",
-      "joints": [1.5875, 12.7]
+      "sku": "5UB504704",
+      "product": "mapei-kerapoxy-cq",
+      "joints": [1.5875, 9.525]
     },
     {
       "id": "schluter-ditra-5m",
@@ -989,51 +989,6 @@
       "packFor": "1/4 x 1/4 in trowel, tile over DITRA or DITRA-HEAT"
     },
     {
-      "id": "custom-building-products-ccsc370",
-      "name": "Commercial 100% Silicone Sealant, #370 Dove Gray",
-      "maker": "Custom Building Products",
-      "type": "sealant",
-      "shape": "none",
-      "size": [0, 0],
-      "point": 0,
-      "thickness": 0,
-      "color": "#625c59",
-      "finish": "matte",
-      "variation": 0,
-      "veins": {
-        "amount": 0,
-        "clouds": 0,
-        "spacing": 60,
-        "color": "#8a8d90"
-      },
-      "relief": {
-        "height": 0,
-        "spacing": 40
-      },
-      "wetAreas": "yes",
-      "floors": "unknown",
-      "exterior": "yes",
-      "dcof": null,
-      "spread": {
-        "size": null,
-        "bow": null
-      },
-      "sheet": null,
-      "clay": null,
-      "grain": "any",
-      "verified": false,
-      "source": "Commercial 100% Silicone Sealant, TDS-100 (May 29, 2026), page 2, https://www.custombuildingproducts.com/product-pdf?id=2028, read 2026-12-24",
-      "pack": {
-        "kind": "tube",
-        "pieces": null,
-        "area": null,
-        "litres": 0.3
-      },
-      "price": null,
-      "sku": "CCSC370",
-      "product": "custom-silicone"
-    },
-    {
       "id": "custom-building-products-ccsc60",
       "name": "Commercial 100% Silicone Sealant, #60 Charcoal",
       "maker": "Custom Building Products",
@@ -1077,6 +1032,51 @@
       "price": null,
       "sku": "CCSC60",
       "product": "custom-silicone"
+    },
+    {
+      "id": "custom-building-products-ccsc370",
+      "name": "Commercial 100% Silicone Sealant, #370 Dove Gray",
+      "maker": "Custom Building Products",
+      "type": "sealant",
+      "shape": "none",
+      "size": [0, 0],
+      "point": 0,
+      "thickness": 0,
+      "color": "#625c59",
+      "finish": "matte",
+      "variation": 0,
+      "veins": {
+        "amount": 0,
+        "clouds": 0,
+        "spacing": 60,
+        "color": "#8a8d90"
+      },
+      "relief": {
+        "height": 0,
+        "spacing": 40
+      },
+      "wetAreas": "yes",
+      "floors": "unknown",
+      "exterior": "yes",
+      "dcof": null,
+      "spread": {
+        "size": null,
+        "bow": null
+      },
+      "sheet": null,
+      "clay": null,
+      "grain": "any",
+      "verified": false,
+      "source": "Commercial 100% Silicone Sealant, TDS-100 (May 29, 2026), page 2, https://www.custombuildingproducts.com/product-pdf?id=2028, read 2026-12-24",
+      "pack": {
+        "kind": "tube",
+        "pieces": null,
+        "area": null,
+        "litres": 0.3
+      },
+      "price": null,
+      "sku": "CCSC370",
+      "product": "custom-silicone"
     }
   ],
   "layers": [
@@ -1087,7 +1087,7 @@
       "surface": "bar-back-wall",
       "region": null,
       "material": "marazzi-zl03-3-x-12-handcrafted",
-      "grout": "custom-building-products-pg37017t",
+      "grout": "custom-building-products-pg6017t",
       "mortar": "schluter-seta50g",
       "bed": 3.175,
       "pattern": {
@@ -1110,7 +1110,7 @@
       "surface": "bar-front",
       "region": null,
       "material": "marazzi-zl03-3-x-12-handcrafted",
-      "grout": "custom-building-products-pg37017t",
+      "grout": "custom-building-products-pg6017t",
       "mortar": "schluter-seta50g",
       "bed": 3.175,
       "pattern": {
@@ -1133,7 +1133,7 @@
       "surface": "bar-floor",
       "region": null,
       "material": "daltile-vl70-6-x-6",
-      "grout": "bostik-30851014",
+      "grout": "mapei-5ub504704",
       "mortar": "schluter-seta50g-2",
       "bed": 3.175,
       "pattern": {

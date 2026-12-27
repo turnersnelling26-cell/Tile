@@ -49,8 +49,8 @@ function doubts(m: Material, on: Surface[]): { note: string; bad: boolean } {
   return no.length ? { note: `Not for ${no.join(', ')}`, bad: true } : { note: unsaid.length ? `Not stated for ${unsaid.join(', ')}` : '', bad: false };
 }
 
-/** A tile whose name says no color is drawn in a middle tone, and has to say so. */
-const colorless = (i: Item, d: { note: string; bad: boolean }, p: Product) => { const more = [!i.color && 'Its name says no color: a stand-in', tileLookOf(p, i)?.standIn && 'Its own pattern is not drawn'].filter(Boolean); return more.length ? { ...d, note: [d.note, ...more].filter(Boolean).join('. ') } : d; };
+/** A tile whose color is not known is drawn in a middle tone, and has to say so. */
+const colorless = (i: Item, d: { note: string; bad: boolean }, p: Product) => { const more = [!i.color && 'Its color is not known: a stand-in', tileLookOf(p, i)?.standIn && 'Its own pattern is not drawn'].filter(Boolean); return more.length ? { ...d, note: [d.note, ...more].filter(Boolean).join('. ') } : d; };
 
 export function PickTray({ job, surface, layer, what, onWhat, onTry, onUse }: {
   job: Job; surface: Surface; /** The field tile that is changed, or null where there is none yet. */ layer: FieldLayer | null; what: Picking; onWhat: (what: Picking | null) => void;
@@ -184,7 +184,7 @@ export function PickTray({ job, surface, layer, what, onWhat, onTry, onUse }: {
           <TilePicture m={o.m} job={job} layer={inPattern(o.m)} />, o.title, o.sub, o.note, o.bad))}</ul>
         {!offered.length && <p className="empty">{problem ? `The catalog could not be read. ${problem}` : catalog ? 'Nothing here fits. Take away a filter, or add your own tile under Materials.' : 'Loading the catalog'}</p>}
         {offered.length > shown && <button onClick={() => setShown(shown + PAGE)}>Show more ({offered.length - shown})</button>}
-        <p className="hint">Real products with their item numbers, after the tile of this job. Colors and patterns are our own likeness, made from words: check a real sample. Sheets in a maker’s own arrangement are not drawn; they are under Materials, to be counted by the sheet.</p></>}
+        <p className="hint">Real products with their item numbers, after the tile of this job. Colors and patterns are our own likeness: check a real sample. Sheets in a maker’s own arrangement are not drawn; they are under Materials, to be counted by the sheet.</p></>}
       {kind === 'pattern' && [['With this tile', patterns.filter(p => !p.needs)], ['Needs tile of another size or shape. What the job does not have is made as a stand-in, to replace with a real one', patterns.filter(p => p.needs)]].map(([title, list]) => (list as typeof patterns).length > 0 && <div key={title as string}><h3>{title as string}</h3>
         <ul>{(list as typeof patterns).map(p => card(p.type, p.type, p.type === layer!.pattern.type, () => wearPattern(p.type), patternName(p.type), <LaidPicture job={p.job} layer={p.layer} />, p.name, ''))}</ul></div>)}
       {kind === 'grout' && GROUT_LOOKS.map(([look, title]) => { const list = groutOffers.filter(o => groutLook(tile!.color, o.m.color) === look), room = Math.max(shown - PAGE + GROUT_PAGE, GROUT_PAGE); return list.length > 0 && <div key={look}><h3>{title}{wide ? ` (${list.length})` : ''}</h3><ul className="small">{(wide ? list.slice(0, room) : list).map(o =>
