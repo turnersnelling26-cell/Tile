@@ -8,9 +8,9 @@ A fresh AI as a contractor's assistant, with only the tools: a mudroom 86 x 126 
 
 | Found, worst first | Now |
 |---|---|
-| `resize_space` pulled the room apart: doorway and gap in the base 4 in (12 in the second time) from each other, washer and dryer parted, drain moved, nobody told | @RESIZE@ |
-| A sloped bed for the drain raised the floor by 3 1/2 in; the doors were not looked at again, and the self-leveler stayed on the list beside 48 bags for the bed | @HEIGHTS@ |
-| Heights at doors left out the mat; "3/4 high" and "low spots, 3/8 in 10 feet" could not be entered as said | see above |
+| `resize_space` pulled the room apart: doorway and gap in the base 4 in (12 in the second time) from each other, washer and dryer parted, drain moved, nobody told | everything keeps its distance from the wall that stays, the gap in the base goes with its doorway, a row of machines goes together; what cannot be decided is named, and `check_job` finds a doorway beside its gap (`resize-room`) |
+| A sloped bed for the drain raised the floor by 3 1/2 in; the doors were not looked at again, and the self-leveler stayed on the list beside 48 bags for the bed | heights at doors follow by themselves through the tools, a strip that no longer fits is taken out and named, leveler under a sloped bed is a problem (`floor-heights`). In the app itself doors do not follow |
+| Heights at doors left out the mat; "3/4 high" and "low spots, 3/8 in 10 feet" could not be entered as said | mat and its mortar count (11/16 in here); `over_slab` and `low_spot` take the words as said (`floor-heights`) |
 | Spanish sheet: "Base: concrete slab" read "tile baseboard: concrete slab" | "Piso debajo del azulejo" (`base-last`) |
 | The setter's papers did not say that the fall to the drain is still open | on the sheet of the floor, in both languages (`base-last`) |
 | Work plan set the base before the floor it stands on | floor, its mortar's wait, then "Set tile base" (`base-last`) |
@@ -685,7 +685,7 @@ By an AI that had only the tools: 20 x 16 ft of concrete, 2 % fall, a seat wall 
 | `suggest_designs` offered shower designs for a patio with a capped wall, and 12 in tile on a 14 in tread with strips under 1 in | mended; such tile only ranks lower |
 | "Outdoor paver" found nothing or mosaics for indoors | mended: "outdoor" means what the maker says. None of the 14 Daltile 2 cm pavers in the catalog has a slip number; the answer says so |
 | No stone cap or coping rated for outdoors in the catalog | open |
-| The open outer edges of the patio are not listed as needing trim; the top nosing of side steps is counted but not drawn; nothing is said about frost | open |
+| The open outer edges of the patio are not listed as needing trim; the top nosing of side steps is counted but not drawn; nothing is said about frost | open edges are now named as not counted, and the nosing is counted only as wide as the steps (2026-12-27, `counts-14`); at a falling side it is still not drawn; frost open |
 
 The brief itself did not fit: an 18 ft wall and 6 ft steps cannot share a front of 20 ft. It was built with the steps at the side, and with steps in front and a shorter wall.
 

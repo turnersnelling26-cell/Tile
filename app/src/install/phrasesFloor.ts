@@ -94,4 +94,14 @@ Now: @ dip along @; your limit there is @. → Ahora: @ de hundimiento en @; su 
 Now: @ bump along @; your limit there is @. → Ahora: @ de bulto en @; su límite ahí es @.
 Worst: @ dip along @; your limit there is @. → Lo peor: @ de hundimiento en @; su límite ahí es @.
 Worst: @ bump along @; your limit there is @. → Lo peor: @ de bulto en @; su límite ahí es @.
+*: the doorway in the floor and the gap in the tile base of * do not coincide. → *: el vano de la puerta en el piso y el hueco en el zócalo de * no coinciden.
+Seen from the room the doorway starts @ from the left end of that wall and is @ wide, the gap starts @ from it and is @ wide. → Visto desde el cuarto, el vano empieza a @ del extremo izquierdo de esa pared y mide @ de ancho; el hueco empieza a @ y mide @ de ancho.
+Seen from the room the doorway starts @ from the left end of that wall and is @ wide, the gap starts @ from it and is @ wide, so base runs across @ of the doorway. → Visto desde el cuarto, el vano empieza a @ del extremo izquierdo de esa pared y mide @ de ancho; el hueco empieza a @ y mide @ de ancho, así que el zócalo cruza @ del vano.
+Lay the base again, once the doorway is where it belongs. → Vuelva a poner el zócalo cuando el vano esté en su lugar.
+Put the door in the wall where the doorway is, and lay the base again. → Ponga la puerta en la pared donde está el vano y vuelva a poner el zócalo.
+*: the tile base of * runs across this doorway without a gap. → *: el zócalo de * cruza este vano sin dejar hueco.
+Lay the base again. → Vuelva a poner el zócalo.
+Cut the door out of the wall there, and lay the base again. → Recorte ahí la puerta en la pared y vuelva a poner el zócalo.
+*: the tile base of * has a gap @ wide, @ from its left end, and the floor has no doorway there. → *: el zócalo de * tiene un hueco de @ de ancho, a @ de su extremo izquierdo, y el piso no tiene vano ahí.
+Lay the base again, or give the floor its doorway. → Vuelva a poner el zócalo o ponga el vano en el piso.
 `;

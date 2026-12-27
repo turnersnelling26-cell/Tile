@@ -33,8 +33,8 @@ What they loved and refused is remembered for the next customer, on this PC. **W
 ## Without an AI
 1. On the start page press **Six designs for a customer**. Choose the place (shower, tub, backsplash, floor, entry, patio, fireplace or steps) and type the sizes in one line, such as “5 by 3 feet, 8 foot ceiling”.
 2. Type what they want in their own words, and tile they picked, one on each line, as they remember it. Beside it stands what was understood: sizes read and assumed, tile found, not in the catalogs, or a few it could be. Press the right one.
-3. **Lay six designs** takes some seconds. You see the first one while the others are laid; then the page for the customer opens, with **Love it**, **Maybe** and **Not for us**.
-4. Something read wrong? **What we draw** lists each size and part: change it, remove it or add one before you lay the six.
+3. Something read wrong? **What we draw** lists each size and part: change it, remove it or add one.
+4. **Lay six designs** takes some seconds. You see the first one while the others are laid; then the page for the customer opens, with **Love it**, **Maybe** and **Not for us**.
 5. **More like these**, then **Lay it now**, makes the second round from what was loved: one thing is different in each design, and a few words such as “darker” or “calmer” steer it. An AI can do more with longer wishes.
 
 ## Then change your mind

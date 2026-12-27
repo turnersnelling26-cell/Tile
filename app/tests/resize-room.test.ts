@@ -15,6 +15,7 @@ import { backOf, cutHole, newThing } from '../src/core/things.ts';
 import { inches } from '../src/core/units.ts';
 import { baseGaps, isFoot, layBase } from '../src/core/wallBase.ts';
 import { resizeSpace, spaceAt, type NewSize, type SpaceSize } from '../src/install/resize.ts';
+import { translator } from '../src/install/spanish.ts';
 import { checked } from '../server/say.ts';
 
 const near = (a: number, b: number, what = '', off = 0.1) => assert.ok(Math.abs(a - b) <= off, `${what}: ${a / 25.4} in is not ${b / 25.4} in`);
@@ -103,4 +104,17 @@ test('check_job says when doorway and gap do not coincide, and the call that men
   const none: Job = { ...job, surfaces: job.surfaces.map(s => s === floor ? { ...s, edges: s.edges.map(({ doors: _, ...e }) => e) } : s) }; assert.equal(baseGaps(none, floorOf(none)).length, 2); assert.match(baseGaps(none, floorOf(none))[0].text, /the floor has no doorway there/);
   // A side without base is left without when it is laid again.
   const tile = off.materials.find(m => m.id === call.tile)!, some = layBase(off, { floor: floor.id, tile, high: inches(3), without: ['back'] }).job, worse: Job = { ...some, surfaces: some.surfaces.map(s => s.type === 'floor' ? shift(s) : s) }; assert.match(checked(worse), /wall_base with \{[^}]*"without":\["back"\]\}/); assert.equal(sidesOf(floor).length > 3, true);
+});
+
+test('the installer reads all of it in Spanish', () => {
+  const job = mudroom(), off = (o: Surface['openings'][number]) => o.type === 'door', all: string[] = [];
+  const cases: Job[] = [
+    // The gap has moved, the gap is gone, and the floor has lost its doorways.
+    { ...job, surfaces: job.surfaces.map(s => s.type !== 'wall' ? s : { ...s, openings: s.openings.map(o => off(o) ? { ...o, outline: o.outline.map(([x, y]): Point => [x + 100, y]) } : o) }) },
+    { ...job, surfaces: job.surfaces.map(s => s.type !== 'wall' ? s : { ...s, openings: s.openings.filter(o => !off(o)) }) },
+    { ...job, surfaces: job.surfaces.map(s => s.type !== 'floor' ? s : { ...s, edges: s.edges.map(e => ({ ...e, doors: [] })) }) }];
+  for (const j of [...cases, { ...cases[0], layers: [...job.layers, ...job.surfaces.filter(s => s.type === 'wall').map(s => newField(`more-${s.id}`, 'Tile', s.id))] }, { ...cases[1], layers: [...job.layers, ...job.surfaces.filter(s => s.type === 'wall').map(s => newField(`more-${s.id}`, 'Tile', s.id))] }]) {
+    const texts = j.surfaces.flatMap(s => baseGaps(j, s)).map(x => x.text), t = translator(j); assert.ok(texts.length > 0); all.push(...texts.map(t)); assert.deepEqual([...t.left], []);
+  }
+  for (const words of [/no coinciden/, /cruza este vano sin dejar hueco/, /el piso no tiene vano ahí/, /Ponga la puerta en la pared/, /Recorte ahí la puerta/]) assert.match(all.join('\n'), words);
 });
