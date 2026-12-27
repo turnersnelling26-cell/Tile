@@ -9,10 +9,10 @@ test('a patio falls towards the garden and is seen beside a house, in the sun', 
   page.setDefaultTimeout(10000);
   await shot(page, 'yard-start'); await page.getByLabel('Job name').fill('Patio'); await button('Create job').click(); await button('Add another space').click();
   await page.getByLabel('Space kind').selectOption('room'); await type(page, 'Width', '16 ft'); await type(page, 'Depth', '12 ft');
-  assert.equal(await page.getByLabel('Falls to the front').count(), 0); await page.getByLabel('Outdoors').check(); assert.equal(await page.getByLabel('Falls to the front').inputValue(), '2%');
+  assert.equal(await page.getByLabel('Slopes to the front').count(), 0); await page.getByLabel('Outdoors').check(); assert.equal(await page.getByLabel('Slopes to the front').inputValue(), '2%');
   await page.waitForTimeout(700); await shot(page, 'yard-form');
   // A tiled wall and a fall do not go together yet, so the fall goes when a wall comes.
-  await page.getByLabel('Back wall').check(); assert.equal(await page.getByLabel('Falls to the front').count(), 0); await page.getByLabel('Back wall').uncheck(); await type(page, 'Falls to the front', '1.5');
+  await page.getByLabel('Back wall').check(); assert.equal(await page.getByLabel('Slopes to the front').count(), 0); await page.getByLabel('Back wall').uncheck(); await type(page, 'Slopes to the front', '1.5');
   await button('Add 1 surface').click(); await save(page);
   const job = readJob(await stored(page)), [floor] = job.surfaces; assert.ok(floor.outdoors); assert.ok(Math.abs(Math.tan(floor.place.tiltDeg * Math.PI / 180) - 0.015) < 1e-6); assert.equal(job.lighting.daylight, 900, 'in the sun');
   await page.getByRole('navigation').getByRole('button', { name: '3D view', exact: true }).click(); await page.waitForFunction(() => Number(document.querySelector('canvas')?.dataset.drawn ?? 0) > 0); await page.waitForTimeout(1200); await shot(page, 'yard');

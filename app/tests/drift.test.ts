@@ -10,6 +10,8 @@ import { readJob, writeJob } from '../src/core/job.ts';
 import { cover } from '../src/core/lay.ts';
 import { layoutSurface } from '../src/core/layout.ts';
 import { outlineOf } from '../src/core/outline.ts';
+import { packageHtml } from '../src/install/package.ts';
+import { speak } from '../src/install/spanish.ts';
 import { newSurface, startedJob } from '../src/core/starter.ts';
 import { takeoff } from '../src/core/takeoff.ts';
 import { inches } from '../src/core/units.ts';
@@ -59,4 +61,9 @@ test('a composed wall keeps its colors when it ends freely, also those of tiles 
 });
 test('what cannot be is said', () => {
   assert.throws(() => run(wall(...HEX), { where: 'above(hill)' }), ComposeError); assert.throws(() => run(wall(...HEX), { where: '0' }), /leaves no tile at all/); assert.throws(() => run(wall(...HEX), { into: { tile: 'nothing' } }), /no tile “nothing”/); assert.throws(() => drift(wall(...HEX), { surfaces: ['roof'], unit: 1, where: '1' }), /no surface “roof”/);
+});
+test('the installer sets the figure first and cuts the second tile round it, in both languages', () => {
+  const job = run(wall(...HEX), { where: 'smooth(46, 20, x)', into: { tile: 'subway', pattern: 'running-bond' } }).job, html = packageHtml(job, 'today'); assert.deepEqual(job.layers.map(l => l.name), ['Second tile', 'Field tile']);
+  const first = html.indexOf('Field tile: snap the red lines'), then = html.indexOf('Field tile: set all of it first. Second tile: hold each tile'), last = html.indexOf('Second tile: snap the red lines'); assert.ok(first > 0 && then > first && last > then, `${first} ${then} ${last}`);
+  const es = speak(html, job, 'es'); assert.match(es.html, /póngalo todo primero/); assert.match(es.html, /esquinas interiores, con amoladora/); assert.doesNotMatch(packageHtml(wall(...HEX), 'today'), /set all of it first/);
 });

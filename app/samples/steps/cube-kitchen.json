@@ -2,7 +2,7 @@
  [
   "create_job",
   {
-   "name": "Sample: glow kitchen",
+   "name": "Sample: cube kitchen",
    "units": "in"
   }
  ],
@@ -29,7 +29,10 @@
     "item": "Galaxy, 2 x 3 mosaic"
    },
    "pattern": "cubes",
-   "grout": "grout-grey"
+   "grout": {
+    "product": "custom-prism",
+    "item": "#115 Platinum"
+   }
   }
  ],
  [
@@ -46,48 +49,105 @@
     "kitchen-back-wall"
    ],
    "tiles": {
-    "white": {
+    "dark": {
      "product": "daltile-color-wheel-retro-glossy-3d-cube-mosaic-2-x-3",
-     "item": "Arctic White, 2 x 3 mosaic"
-    },
-    "spa": {
-     "product": "daltile-color-wheel-retro-glossy-3d-cube-mosaic-2-x-3",
-     "item": "Spa, 2 x 3 mosaic"
+     "item": "Galaxy, 2 x 3 mosaic"
     },
     "water": {
      "product": "daltile-color-wheel-retro-glossy-3d-cube-mosaic-2-x-3",
      "item": "Waterfall, 2 x 3 mosaic"
     },
-    "dark": {
+    "spa": {
      "product": "daltile-color-wheel-retro-glossy-3d-cube-mosaic-2-x-3",
-     "item": "Galaxy, 2 x 3 mosaic"
+     "item": "Spa, 2 x 3 mosaic"
+    },
+    "white": {
+     "product": "daltile-color-wheel-retro-glossy-3d-cube-mosaic-2-x-3",
+     "item": "Arctic White, 2 x 3 mosaic"
     }
    },
    "paint": [
     {
      "tiles": [
+      "dark",
+      "water",
+      "spa",
       "white"
-     ]
-    },
-    {
-     "tiles": [
-      "spa"
      ],
-     "where": "lean > 100 && sqrt((x - w / 2)^2 + ((y - 10) * 1.2)^2) < 72 || lean > 45 && lean < 100 && sqrt((x - w / 2)^2 + ((y - 10) * 1.2)^2) < 60"
-    },
-    {
-     "tiles": [
-      "water"
-     ],
-     "where": "lean > 100 && sqrt((x - w / 2)^2 + ((y - 10) * 1.2)^2) < 60 || lean > 45 && lean < 100 && sqrt((x - w / 2)^2 + ((y - 10) * 1.2)^2) < 43"
-    },
-    {
-     "tiles": [
-      "dark"
-     ],
-     "where": "lean > 100 && r < smooth(50, 28, sqrt((x - w / 2)^2 + ((y - 10) * 1.2)^2))"
+     "tone": "min(1, (lean < 30) * 0.7 + (lean > 90) * 0.35 + smooth(-40, -6, -to(edge)))",
+     "spread": 0
     }
-   ]
+   ],
+   "shapes": {
+    "edge": {
+     "line": [
+      [
+       90.4,
+       65
+      ],
+      [
+       86.4,
+       49
+      ],
+      [
+       92.4,
+       35
+      ],
+      [
+       108.4,
+       25
+      ],
+      [
+       138.4,
+       19
+      ]
+     ]
+    }
+   }
+  }
+ ],
+ [
+  "drift_tile",
+  {
+   "surfaces": [
+    "kitchen-back-wall"
+   ],
+   "where": "above(edge) < 0",
+   "into": {
+    "tile": {
+     "product": "daltile-color-wheel-linear-glossy",
+     "item": "Arctic White, 2 x 8"
+    },
+    "pattern": "running-bond",
+    "grout": "custom-building-products-pg11517t",
+    "turned": 90
+   },
+   "shapes": {
+    "edge": {
+     "line": [
+      [
+       90.4,
+       65
+      ],
+      [
+       86.4,
+       49
+      ],
+      [
+       92.4,
+       35
+      ],
+      [
+       108.4,
+       25
+      ],
+      [
+       138.4,
+       19
+      ]
+     ]
+    }
+   }
   }
  ],
  [
@@ -104,23 +164,29 @@
     {
      "at": "",
      "set": {
-      "notes": "Sample job, made only with the MCP tools: samples/steps/glow-kitchen.json. Sizes are made up. The wall is laid of one tile, a rhombus. Behind the range every cube has a dark side, a middle side and a light top; further out the sides turn white one after the other, until the wall is flat. The wall runs from corner to corner, 133 in, so that the cubes end in even cuts. The tile behind the hood is counted. Colors are averages of the maker's pictures: order samples. Check every product with its maker before ordering."
+      "notes": "Sample job, made only with the MCP tools: samples/steps/cube-kitchen.json. Sizes are made up. Behind the range every cube has a dark side, a middle side and a light top. Along one sweeping line the sides turn white one after the other, and past it the white cubes end along their own outlines and the same white goes on as plain upright tile, in the same grout. The setter lays the cubes first and cuts the upright tile round them. The two tiles are not equally thick, so one is bedded thicker. The tile behind the hood is counted. Colors are averages of the maker's pictures: order samples. Check every product with its maker before ordering."
+     }
+    },
+    {
+     "at": "layers/kitchen-back-wall-tile",
+     "set": {
+      "bed": "3/16 in"
      }
     },
     {
      "at": "things",
      "add": {
-      "preset": "base-cabinets",
       "surface": "kitchen-back-wall",
+      "preset": "base-cabinets",
       "name": "Base cabinets, left",
       "at": {
        "x": "0 in",
        "y": "0 in",
        "z": "0 in"
       },
-      "color": "#efe9dc",
+      "color": "#33505f",
       "size": [
-       "48.5 in",
+       "18 in",
        "24 in",
        "34.5 in"
       ]
@@ -129,17 +195,17 @@
     {
      "at": "things",
      "add": {
-      "preset": "base-cabinets",
       "surface": "kitchen-back-wall",
+      "preset": "base-cabinets",
       "name": "Base cabinets, right",
       "at": {
-       "x": "84.5 in",
+       "x": "54 in",
        "y": "0 in",
        "z": "0 in"
       },
-      "color": "#efe9dc",
+      "color": "#33505f",
       "size": [
-       "48.5 in",
+       "79 in",
        "24 in",
        "34.5 in"
       ]
@@ -148,17 +214,17 @@
     {
      "at": "things",
      "add": {
-      "preset": "counter",
       "surface": "kitchen-back-wall",
+      "preset": "counter",
       "name": "Countertop, left",
       "at": {
        "x": "0 in",
        "y": "0 in",
        "z": "34.5 in"
       },
-      "color": "#d9d3c6",
+      "color": "#e4dfd3",
       "size": [
-       "48.5 in",
+       "18 in",
        "25.5 in",
        "1.5 in"
       ]
@@ -167,17 +233,17 @@
     {
      "at": "things",
      "add": {
-      "preset": "counter",
       "surface": "kitchen-back-wall",
+      "preset": "counter",
       "name": "Countertop, right",
       "at": {
-       "x": "84.5 in",
+       "x": "54 in",
        "y": "0 in",
        "z": "34.5 in"
       },
-      "color": "#d9d3c6",
+      "color": "#e4dfd3",
       "size": [
-       "48.5 in",
+       "79 in",
        "25.5 in",
        "1.5 in"
       ]
@@ -186,11 +252,11 @@
     {
      "at": "things",
      "add": {
-      "preset": "range",
       "surface": "kitchen-back-wall",
+      "preset": "range",
       "name": "Range",
       "at": {
-       "x": "48.5 in",
+       "x": "18 in",
        "y": "0 in",
        "z": "0 in"
       },
@@ -204,17 +270,17 @@
     {
      "at": "things",
      "add": {
-      "preset": "box",
       "surface": "kitchen-back-wall",
+      "preset": "box",
       "name": "Plaster hood",
       "at": {
-       "x": "46.5 in",
+       "x": "17 in",
        "y": "0 in",
        "z": "73 in"
       },
-      "color": "#efe9dc",
+      "color": "#f1ede3",
       "size": [
-       "40 in",
+       "38 in",
        "19 in",
        "23 in"
       ]
@@ -223,17 +289,17 @@
     {
      "at": "things",
      "add": {
-      "preset": "mantel",
       "surface": "kitchen-back-wall",
+      "preset": "mantel",
       "name": "Oak lip of the hood",
       "at": {
-       "x": "45.5 in",
+       "x": "16 in",
        "y": "0 in",
        "z": "69 in"
       },
       "color": "#a9794c",
       "size": [
-       "42 in",
+       "40 in",
        "20 in",
        "4 in"
       ]
@@ -259,17 +325,17 @@
     {
      "at": "views",
      "add": {
-      "id": "range-from-the-left",
-      "name": "Range, from the left",
+      "id": "from-the-front",
+      "name": "From the front",
       "from": {
-       "x": "38 in",
+       "x": "74 in",
        "y": "-134 in",
        "z": "60 in"
       },
       "to": {
-       "x": "66 in",
+       "x": "68 in",
        "y": "0 in",
-       "z": "55 in"
+       "z": "56 in"
       },
       "fovDeg": 54
      }
@@ -284,8 +350,18 @@
  [
   "look",
   {
+   "what": "drawing",
+   "surface": "kitchen-back-wall"
+  }
+ ],
+ [
+  "look",
+  {
    "what": "picture",
-   "view": "range-from-the-left"
+   "view": "from-the-front",
+   "width": 1500,
+   "height": 1000,
+   "light": "day"
   }
  ],
  [

@@ -711,15 +711,15 @@
       "product": "marazzi-zellige-neo-handcrafted-glossy"
     },
     {
-      "id": "custom-building-products-pg6017t",
-      "name": "Prism Ultimate Performance Grout, #60 Charcoal",
+      "id": "custom-building-products-pbhpg65125",
+      "name": "Polyblend HP High Performance Fine Aggregate Grout, #651 Imperial Pine, 25 lb bag",
       "maker": "Custom Building Products",
       "type": "grout",
       "shape": "none",
       "size": [0, 0],
       "point": 0,
       "thickness": 0,
-      "color": "#47403b",
+      "color": "#2f4b40",
       "finish": "matte",
       "variation": 0,
       "veins": {
@@ -744,17 +744,16 @@
       "clay": null,
       "grain": "any",
       "verified": false,
-      "source": "Prism Ultimate Performance Grout, TDS-128 (January 9, 2026), page 2, https://www.custombuildingproducts.com/wp-content/uploads/Prism%C2%AE-Ultimate-Performance-Grout-1-9-26-1.pdf, read 2026-12-24. One box fills 6.3 litres of joint, worked out from its coverage table",
+      "source": "Polyblend HP High Performance Fine Aggregate Grout (August 14, 2026), page 4, https://www.custombuildingproducts.com/wp-content/uploads/Polyblend-HP-High-Performance-Fine-Aggregate-Grout-8-14-26.pdf, read 2026-12-24. One bag fills 6.3 litres of joint, worked out from its coverage table",
       "pack": {
-        "kind": "box",
+        "kind": "bag",
         "pieces": null,
         "area": null,
         "litres": 6.3
       },
       "price": null,
-      "sku": "PG6017T",
-      "product": "custom-prism",
-      "joints": [1.5875, 12.7]
+      "sku": "PBHPG65125",
+      "product": "custom-polyblend-hp"
     },
     {
       "id": "daltile-vl70-6-x-6",
@@ -1087,7 +1086,7 @@
       "surface": "bar-back-wall",
       "region": null,
       "material": "marazzi-zl03-3-x-12-handcrafted",
-      "grout": "custom-building-products-pg6017t",
+      "grout": "custom-building-products-pbhpg65125",
       "mortar": "schluter-seta50g",
       "bed": 3.175,
       "pattern": {
@@ -1110,7 +1109,7 @@
       "surface": "bar-front",
       "region": null,
       "material": "marazzi-zl03-3-x-12-handcrafted",
-      "grout": "custom-building-products-pg6017t",
+      "grout": "custom-building-products-pbhpg65125",
       "mortar": "schluter-seta50g",
       "bed": 3.175,
       "pattern": {

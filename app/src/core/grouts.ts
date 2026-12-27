@@ -13,6 +13,10 @@ const look = (hex: string): Look => { const [l, a, b] = lab(hex); return { l, c:
 const hue = (from: number, to: number, least = 8) => ({ c, h }: Look) => c >= least && (from <= to ? h >= from && h < to : h >= from || h < to);
 /** Where the maker's own name says one of these, that settles it: a “Natural Gray” is not offered as a brown, however it measures. */
 const PLAIN = ['white', 'black', 'gray', 'brown', 'red', 'orange', 'yellow', 'green', 'blue', 'purple'];
+/** Names of browns that do not say so. "Espresso" is no charcoal and "Dark Walnut" no dark gray, though a screen shows them close. */
+const BROWNS = ['espresso', 'walnut', 'mocha', 'java', 'chocolate', 'coffee', 'truffle', 'chestnut', 'tobacco', 'saddle', 'sable', 'butter'];
+/** Whether the maker's name says another color than this word. */
+const saysOther = (named: string[], w: string): boolean => w === 'charcoal' ? named.some(n => BROWNS.includes(n) || PLAIN.includes(n) && n !== 'gray' && n !== 'black') : PLAIN.includes(w) && named.some(n => PLAIN.includes(n) || w !== 'brown' && BROWNS.includes(n));
 /** What people call a color, in terms of how light, how strong and which way it leans. The borders are our own. A maker's name for a color counts as well ("Bone", "Pewter"). */
 const LOOKS: Record<string, (x: Look) => boolean> = {
   white: x => x.l > 86 && x.c < 11, black: x => x.l < 30 && x.c < 10, gray: x => x.l >= 28 && x.l <= 88 && x.c < 11,
@@ -21,16 +25,17 @@ const LOOKS: Record<string, (x: Look) => boolean> = {
   light: x => x.l > 74, medium: x => x.l > 48 && x.l <= 74, dark: x => x.l <= 48, warm: x => hue(20, 112, 2.5)(x), cool: x => x.c < 2.5 || hue(112, 330, 0)(x), neutral: x => x.c < 4,
 };
 const SAME: Record<string, string> = { grey: 'gray', greys: 'gray', grays: 'gray', whites: 'white', ivory: 'cream', taupe: 'warm gray', pale: 'light', deep: 'dark', cozy: 'warm', cosy: 'warm', earthy: 'warm', fresh: 'cool', cold: 'cool', muted: 'neutral', quiet: 'neutral', calm: 'neutral', bright: 'light', colour: '', color: '', grout: '', grouts: '', tile: '', joint: '', a: '', in: '', the: '', for: '', and: '', with: '',
+  mid: 'medium', middle: 'medium', midtone: 'medium', offwhite: 'off-white',
   premixed: 'ready-mixed', 'pre-mixed': 'ready-mixed', 'ready-to-use': 'ready-mixed', 'ready': 'ready-mixed', mixed: 'ready-mixed', cementitious: 'cement', 'non-sanded': 'unsanded', nonsanded: 'unsanded' };
 /** Colors people ask for that makers of grout have no name for, as they are usually meant. Our own values; the real grouts nearest to one are its answer. */
 const MEANT: Record<string, string> = {
   sage: '#9fae96', olive: '#7d7a55', moss: '#76805f', eucalyptus: '#93a59a', mint: '#c9dccd', seafoam: '#bcd3c6', aqua: '#a3c4c1', teal: '#4f7d80', turquoise: '#6fb0ae', navy: '#2f4263', indigo: '#3d4a6b', denim: '#5d7389', sky: '#a9c2d6',
   terracotta: '#a2644a', rust: '#96553a', clay: '#a87860', blush: '#dcbfb1', pink: '#dcb0a8', rose: '#cf9f95', peach: '#e6c3a4', coral: '#d08a72', burgundy: '#6e3a3c', plum: '#66475a', lavender: '#b9b0c2', lilac: '#c3b8cb',
-  sand: '#c9b08f', sandy: '#c9b08f', putty: '#c6b295', greige: '#b9ada0', mushroom: '#b7a795', stone: '#aaa195', concrete: '#9c9a95', graphite: '#45474a', slate: '#6f7a80', ink: '#2c3038', oat: '#d6cab4', honey: '#c8a063', ochre: '#bd8d46', mustard: '#bf9a45', caramel: '#a9794f',
+  'off-white': '#ece6da', linen: '#e3d9c8', sand: '#c9b08f', sandy: '#c9b08f', putty: '#c6b295', greige: '#b9ada0', mushroom: '#b7a795', stone: '#aaa195', concrete: '#9c9a95', graphite: '#45474a', slate: '#6f7a80', ink: '#2c3038', oat: '#d6cab4', honey: '#c8a063', ochre: '#bd8d46', mustard: '#bf9a45', caramel: '#a9794f',
 };
 /** Words for a tone, which name no color by themselves. */
 const TONE = new Set(['light', 'medium', 'dark', 'warm', 'cool', 'neutral']);
-const wordsOf = (text = ''): string[] => text.toLowerCase().replace(/terra[ -]cotta/g, 'terracotta').split(/[\s,;/]+/).flatMap(w => (SAME[w] ?? w).split(' ')).filter(Boolean);
+const wordsOf = (text = ''): string[] => text.toLowerCase().replace(/terra[ -]cotta/g, 'terracotta').replace(/\boff[ -]white\b/g, 'off-white').replace(/\bmid(dle|[ -]?tone|[ -]?range)?[ -](?=[a-z])/g, 'medium ').replace(/\b(light|medium|dark|warm|cool)-(?=[a-z])/g, '$1 ').split(/[\s,;/]+/).flatMap(w => (SAME[w] ?? w).split(' ')).filter(Boolean);
 
 /** Cement powder, ready-mixed or epoxy: the first thing that is decided, because it decides price and work. */
 export type GroutMake = 'cement' | 'ready-mixed' | 'epoxy';
@@ -58,7 +63,7 @@ export function findGrouts(c: Catalog, q: GroutQuery): Grout[] {
     return p.items.flatMap((i): Grout[] => {
       const { number, name } = said(i), key = i.name.split(', ')[0], own = `${flat(i.name)}${number} ${(i.sku ?? '').toLowerCase()} `;
       if (!i.color || seen.has(key)) return [];
-      const x = look(i.color), named = name.split(' '), called = (w: string) => named.includes(w) || !(PLAIN.includes(w) && PLAIN.some(p => named.includes(p))) && LOOKS[w](x);
+      const x = look(i.color), named = name.split(' '), called = (w: string) => named.includes(w) || !saysOther(named, w) && LOOKS[w](x);
       const fits = words.every(w => { const n = w.replace(/^#0*/, ''); return LOOKS[w] ? called(w) && !(mild && TONE.has(w) && (x.c > 16 || !light && x.l < 55)) : own.includes(` ${n}`) || line.includes(` ${w}`); });
       if (!fits) return [];
       seen.add(key); return [{ p, i: i as Grout['i'] }];
@@ -67,6 +72,14 @@ export function findGrouts(c: Catalog, q: GroutQuery): Grout[] {
   const found = all(words), asked = words.filter(w => Object.hasOwn(MEANT, w)); if (found.length || !asked.length) return found;
   const want = MEANT[asked[0]], rest = all(words.filter(w => !asked.includes(w))).map(x => ({ x, off: colorGap(want, x.i.color) })), least = Math.min(...rest.map(r => r.off));
   return rest.filter(r => r.off < least + 3).sort((a, b) => a.off - b.off).map(r => ({ ...r.x, near: asked[0] }));
+}
+/** Those that come nearest to what the words mean, where they name a white, gray, charcoal or black: a middle gray is neither greenish nor nearly white, whatever stands beside it. All of them for other words.
+ *  The lightness meant by each word is our own. */
+export function truest<T extends Grout>(text: string, from: T[]): T[] {
+  const words = wordsOf(text), has = (w: string) => words.includes(w); if (!['white', 'gray', 'charcoal', 'black'].some(has) || !from.length) return from;
+  const l0 = has('charcoal') ? has('light') ? 40 : has('dark') ? 27 : 32 : has('black') ? 18 : has('white') ? 95 : has('light') ? 79 : has('medium') ? 61 : has('dark') ? 42 : null, tinted = has('warm') || has('cool');
+  const all = from.map(x => { const { l, c } = look(x.i.color); return { x, off: (l0 === null ? 0 : Math.abs(l - l0)) + (tinted ? Math.max(0, c - 8) : 1.5 * c) - (has('charcoal') && said(x.i).name.split(' ').includes('charcoal') ? 8 : 0) }; }), least = Math.min(...all.map(a => a.off));
+  return all.filter(a => a.off <= least + 6).sort((a, b) => a.off - b.off).map(a => a.x);
 }
 /** Those of these colors that go with a tile by their tint, for when nobody named a color: as warm or cool as the tile, or a quiet gray. By the difference in lightness alone, orange would do beside white. */
 export function tintedLike<T extends { color: string | null }>(tile: string, from: T[]): T[] {

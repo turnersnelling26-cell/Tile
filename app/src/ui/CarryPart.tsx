@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { Job } from '../core/job.ts';
 import { svgUrl } from '../core/prints.ts';
 import { CARRIES, restOf, type Carry } from '../core/roomIdea.ts';
+import { FAMILIES, FAMILY_COLORS } from '../core/fixtures.ts';
 import { useCatalog } from './catalog.ts';
 import { Icon } from './icons.tsx';
 import type { Answer, Ask, Way } from './CarryPartWorker.ts';
@@ -33,13 +34,15 @@ export function CarryPart({ job, surfaces, focus, onTake, onClose }: { job: Job;
   }, [base, catalog, key]);
   const box = useRef<HTMLElement>(null); useEffect(() => { if (focus) box.current?.focus({ preventScroll: true }); }, []);
   const ready = made.of === base ? made : null, all = WAYS.flatMap(k => ready?.ways[k] ?? []), rest = restOf(base, surfaces), over = rest.filter(s => base.layers.some(l => l.type === 'field' && l.surface === s.id)), notes = [...new Set(all.flatMap(w => w.notes))], shared = notes.filter(x => all.length === WAYS.length && all.every(w => w.notes.includes(x)));
-  const take = (w: Way) => { taking.current = w.way; onTake(kin(base, w.job), `${CARRIES[w.way][0]} is laid: ${w.lays.map(([at]) => at.toLowerCase()).join(', ').replace(/, (?!.*( and |, ))/, ' and ')}. Undo takes it back in one step.`); };
+  const metal = all[0]?.metal; // it goes with the wall, so it is the same for all three
+  const take = (w: Way) => { taking.current = w.way; onTake(kin(base, w.job), `${CARRIES[w.way][0]} is laid: ${w.lays.map(([at]) => at.toLowerCase()).join(', ').replace(/, (?!.*( and |, ))/, ' and ')}.${w.metal.said.length ? ` ${w.metal.said.join(' ')}` : ''} Undo takes it back in one step.`); };
   return <section ref={box} tabIndex={-1} className="carry" aria-label="The rest of the room">
     <header><h2>The rest of the room</h2><p>{way ? 'Laid. Press another to see it instead.' : `Real tile to go with this wall. Press one to lay it.${over.length ? ' It takes the place of the tile that lies there now.' : ''}`}</p><button className="bare" aria-label="Close the rest of the room" title="Close" onClick={onClose}>×</button></header>
     {(problem || ready?.failed) && <p className="problem" role="alert">{problem ? `The catalog could not be read. ${problem}` : ready!.failed}</p>}
     <ul>{WAYS.map(k => { const w = ready?.ways[k], [name, says] = CARRIES[k]; return <li key={k}><button aria-pressed={way === k} disabled={!w || !w.lays.length} onClick={() => { if (way !== k) take(w!); }}>
       <span className="carry-face">{w && <img src={svgUrl(w.svg)} alt="" />}</span>
-      <span className="carry-words"><b>{way === k && <Icon name="good" />}{name}</b><span>{says}</span>{w?.lays.filter(([at]) => /floor/i.test(at)).map(([at, tile]) => <small key={at}>{at}: {tile}</small>)}{w?.notes.filter(x => !shared.includes(x)).map(x => <small key={x} className="carry-note"><Icon name="warn" />{x}</small>)}</span></button></li>; })}</ul>
+      <span className="carry-words"><b>{way === k && <Icon name="good" />}{name}</b><span>{says}</span>{w?.lays.filter(([at]) => /floor/i.test(at)).map(([at, tile]) => <small key={at}>{at}: {tile}</small>)}{w && w.lays.length > 0 && <small className="carry-metal"><i style={{ background: FAMILY_COLORS[w.metal.family] }} />Metal: {FAMILIES[w.metal.family].toLowerCase()}</small>}{w?.notes.filter(x => !shared.includes(x)).map(x => <small key={x} className="carry-note"><Icon name="warn" />{x}</small>)}</span></button></li>; })}</ul>
+    {metal && all.some(w => w.lays.length) && <p className="carry-note"><span>{FAMILIES[metal.family]} {/^as /.test(metal.why) ? 'it is,' : 'goes with it:'} {metal.why}. {metal.said.length ? `With any of the three: ${metal.said.map(x => x.replace(/\.$/, '')).join('; ')}.` : ''}</span></p>}
     {shared.length > 0 && <p className="carry-note">{shared.map(x => <span key={x}><Icon name="warn" />{x}</span>)}</p>}
   </section>;
 }

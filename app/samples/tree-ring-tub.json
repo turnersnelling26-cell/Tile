@@ -21902,10 +21902,10 @@
       }
     },
     {
-      "id": "american-standard-1392202",
-      "name": "Princeton Pro above floor rough bathtub, 60 x 30 in, Left drain, white",
+      "id": "american-standard-1393202",
+      "name": "Princeton Pro above floor rough bathtub, 60 x 30 in, Right drain, white",
       "maker": "American Standard",
-      "sku": "1392202",
+      "sku": "1393202",
       "product": "american-standard-princeton-pro-60x30",
       "count": 1,
       "unit": "piece",
@@ -21915,7 +21915,7 @@
       "verified": false,
       "fixture": {
         "slot": "tub",
-        "finish": "Left drain, white",
+        "finish": "Right drain, white",
         "hole": null,
         "plate": null,
         "depth": null,
@@ -22161,7 +22161,7 @@
       "turnDeg": 0,
       "color": "#f6f6f3",
       "finish": "gloss",
-      "part": "american-standard-1392202"
+      "part": "american-standard-1393202"
     },
     {
       "id": "shower-valve",

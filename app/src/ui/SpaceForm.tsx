@@ -78,7 +78,7 @@ export function SpaceForm({ job, kind: start = 'backsplash', onBuild, onPreview,
         onChange={c => put({ ...s, notch: c === 'none' ? null : { width: u(36, 900), depth: u(24, 600), ...s.notch, corner: c } })} /></Row>
       {s.notch && ((c: NonNullable<typeof s.notch>) => <>{size('Its width', c.width, width => put({ ...s, notch: { ...c, width } }), 'Left out width')}{size('Its depth', c.depth, depth => put({ ...s, notch: { ...c, depth } }), 'Left out depth')}</>)(s.notch)}
       {tick('Outdoors', s.outdoors, outdoors => { const { fall: _, ...rest } = s; put({ ...rest, outdoors, ...outdoors && !Object.values(s.walls).some(Boolean) ? { fall: PATIO_FALL } : {} }); })}
-      {s.outdoors && !Object.values(s.walls).some(Boolean) && <Row label="Falls to the front"><NumberInput label="Falls to the front" unit="%" min={0} max={20} value={s.fall ?? 0} onChange={fall => put({ ...s, fall })} /></Row>}
+      {s.outdoors && !Object.values(s.walls).some(Boolean) && <Row label="Slopes to the front"><NumberInput label="Slopes to the front" unit="%" min={0} max={20} value={s.fall ?? 0} onChange={fall => put({ ...s, fall })} /></Row>}
       {(!s.outdoors || Object.values(s.walls).some(Boolean)) && holes(s.holes, WALLS.filter(([w]) => s.walls[w]), 'Above the floor', list => put({ ...s, holes: list }), WALLS)}
       {s.holes.some(h => h.type === 'door') && <p className="hint">What lies past each door, and the strip that goes there, are asked under Setting once the floor is tiled.</p>}
     </>}

@@ -80,19 +80,19 @@
      "tiles": [
       "gold"
      ],
-     "where": "abs(y - h * 0.5 - 13 * sin(1.75 * pi * x / w + 0.6) - -3 * (2.6 + 4.2 * (0.5 - 0.5 * cos(2 * pi * x / w + 0.5)))) < 0.41 * sqrt(1 + (13 * 1.75 * pi / w * cos(1.75 * pi * x / w + 0.6) + -3 * 4.2 * pi / w * sin(2 * pi * x / w + 0.5))^2)"
+     "where": "abs(y - h * 0.5 - 13 * sin(1.75 * pi * x / w + 0.6) - -3.75 * (2.6 + 4.2 * (0.5 - 0.5 * cos(2 * pi * x / w + 0.5)))) < 1.25 * sqrt(1 + (13 * 1.75 * pi / w * cos(1.75 * pi * x / w + 0.6) + -3.75 * 4.2 * pi / w * sin(2 * pi * x / w + 0.5))^2)"
     },
     {
      "tiles": [
       "gold"
      ],
-     "where": "abs(y - h * 0.5 - 13 * sin(1.75 * pi * x / w + 0.6) - -2 * (2.6 + 4.2 * (0.5 - 0.5 * cos(2 * pi * x / w + 0.5)))) < 0.41 * sqrt(1 + (13 * 1.75 * pi / w * cos(1.75 * pi * x / w + 0.6) + -2 * 4.2 * pi / w * sin(2 * pi * x / w + 0.5))^2)"
+     "where": "abs(y - h * 0.5 - 13 * sin(1.75 * pi * x / w + 0.6) - -2.3 * (2.6 + 4.2 * (0.5 - 0.5 * cos(2 * pi * x / w + 0.5)))) < 0.82 * sqrt(1 + (13 * 1.75 * pi / w * cos(1.75 * pi * x / w + 0.6) + -2.3 * 4.2 * pi / w * sin(2 * pi * x / w + 0.5))^2)"
     },
     {
      "tiles": [
       "gold"
      ],
-     "where": "abs(y - h * 0.5 - 13 * sin(1.75 * pi * x / w + 0.6) - -1 * (2.6 + 4.2 * (0.5 - 0.5 * cos(2 * pi * x / w + 0.5)))) < 0.41 * sqrt(1 + (13 * 1.75 * pi / w * cos(1.75 * pi * x / w + 0.6) + -1 * 4.2 * pi / w * sin(2 * pi * x / w + 0.5))^2)"
+     "where": "abs(y - h * 0.5 - 13 * sin(1.75 * pi * x / w + 0.6) - -1.1 * (2.6 + 4.2 * (0.5 - 0.5 * cos(2 * pi * x / w + 0.5)))) < 0.41 * sqrt(1 + (13 * 1.75 * pi / w * cos(1.75 * pi * x / w + 0.6) + -1.1 * 4.2 * pi / w * sin(2 * pi * x / w + 0.5))^2)"
     },
     {
      "tiles": [
@@ -146,7 +146,7 @@
     {
      "at": "",
      "set": {
-      "notes": "Sample job, made only with the MCP tools: samples/steps/golden-string-bar.json. Sizes are made up. Seven strings swing in gold pennies on black, from wall to wall, closer together where they turn. The lines are set tile by tile from the tile map. Bottles stand at the ends. Colors are averages of the maker's pictures: order samples. Check every product with its maker before ordering."
+      "notes": "Sample job, made only with the MCP tools: samples/steps/golden-string-bar.json. Sizes are made up. Seven strings swing in gold pennies on black, from wall to wall, closer together at the ends, and thicker toward the lowest, like the strings of an instrument. The lines are set tile by tile from the tile map. Bottles stand at the ends. Colors are averages of the maker's pictures: order samples. Check every product with its maker before ordering."
      }
     },
     {

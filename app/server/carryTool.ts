@@ -2,8 +2,7 @@
 import { z } from 'zod';
 import type { Job } from '../src/core/job.ts';
 import type { Catalog } from '../src/core/products.ts';
-import { familyOf } from '../src/core/fixtures.ts';
-import { CARRIES, carriedWords, carry, leadOf, metalFor, type Carry, type Place } from '../src/core/roomIdea.ts';
+import { CARRIES, carriedWords, carry, leadOf, metalOf, type Carry, type Place } from '../src/core/roomIdea.ts';
 import { shortName } from '../src/core/wear.ts';
 import { compared } from './compare.ts';
 import type { Eyes } from './eyes.ts';
@@ -17,9 +16,9 @@ export const carryShape = {
   leave: z.array(z.enum(PLACES)).optional().describe('Places that stay as they are. pan: shower floor; floor: of the room, and a hearth; small: niche, curb, bench; walls: the other tiled walls'),
 };
 export type CarryAsk = { [K in keyof typeof carryShape]?: z.infer<(typeof carryShape)[K]> };
-export const CARRY_SAYS = `One idea for the whole room: takes the wall that speaks (composed, or just laid) and gives the shower floor, floor, niche, curb, bench and other tiled walls tile from the catalog that goes with it, by its real colors and by what its maker allows there. Three ways: ${WAYS.map(k => `${k} (${CARRIES[k][1]})`).join(' ')} The picture runs on into the niche; curb and bench take the color at its foot. It also names the metal that goes with the wall. Use it right after compose or lay_tile on the wall, look at the three, and take one; then change a single place with lay_tile where your eye says so. Replaces the field tile that lies in those places; anything with an inlay, mosaic or border stays. Undo takes it back in one step.`;
+export const CARRY_SAYS = `One idea for the whole room: takes the wall that speaks (composed, or just laid) and gives the shower floor, floor, niche, curb, bench and other tiled walls tile from the catalog that goes with it, by its real colors and by what its maker allows there. Three ways: ${WAYS.map(k => `${k} (${CARRIES[k][1]})`).join(' ')} The picture runs on into the niche; curb and bench take the color at its foot. It also names the metal that goes with the wall, and taking a way gives the metal edge trim and drain grate already in the job that finish where their maker sells the same thing in it. Use it right after compose or lay_tile on the wall, look at the three, and take one; then change a single place with lay_tile where your eye says so. Replaces the field tile that lies in those places; anything with an inlay, mosaic or border stays. Undo takes it back in one step.`;
 
-const metal = (job: Job, lead: ReturnType<typeof leadOf>) => { const chosen = [...new Set(job.parts.flatMap(p => p.fixture ? familyOf(p.fixture.finish) ?? [] : []))].filter(f => f !== 'white'), { family, why } = chosen.length === 1 ? { family: chosen[0], why: 'as the fittings already chosen for this job' } : metalFor(lead), wet = job.surfaces.some(s => s.wet); return `Metal that goes with it: ${family}, ${why}.${wet ? ` choose_fixtures with "finish": "${family}"; edge trim and grate in the same.` : ''}`; };
+const metal = (job: Job, lead: ReturnType<typeof leadOf>) => { const { family, why } = metalOf(job, lead), wet = job.surfaces.some(s => s.wet); return `Metal that goes with it: ${family}, ${why}.${wet ? ` choose_fixtures with "finish": "${family}"; edge trim that comes later in the same.` : ''}`; };
 const seen = (lead: ReturnType<typeof leadOf>) => `The wall, dark to light: ${lead.tones.map(t => `${shortName(t.material)} ${t.material.color} ${Math.round(t.share * 100)}%`).join('; ')}. At its foot it is ${lead.foot}.`;
 
 export function takeCarried(job: Job, c: Catalog, a: CarryAsk & { take: Carry }): { job: Job; text: string } {

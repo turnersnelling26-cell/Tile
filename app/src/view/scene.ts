@@ -8,9 +8,9 @@ import { bounds, crossesItself, intersect, offset, poly, rect, subtract, union, 
 import { layoutSurface, type Piece, type SurfaceLayout } from '../core/layout.ts';
 import { SURFACES, surfaceOf, type Build } from '../core/finishes.ts';
 import { coverColor } from '../core/fixtures.ts';
-import { madePanes } from '../core/glassOrder.ts';
-import { endTrim, meetings, miters, reachOf, regionOf, trimsOf, type Outside } from '../core/sides.ts';
-import { crossed, tileable, toRoom, type Vec3 } from '../core/surface.ts';
+import { madeGlass, madePanes, undrawn } from '../core/glassOrder.ts';
+import { beside, edgeAt, endTrim, meetings, miters, reachOf, regionOf, sidesOf, trimsOf, type Outside } from '../core/sides.ts';
+import { crossed, movementArea, tileable, toRoom, type Vec3 } from '../core/surface.ts';
 import { toScene, type Look } from './camera.ts';
 import { daylight, fixtures, openSky, paneLight, windowGlow, type OpenSky } from './light.ts';
 import { BASE, besideFeet, CASING, doorless, doorRing, intoRoom, lookOf, outdoors, shellOf, wallId, type RoomBox, type Shell } from './shell.ts';
@@ -20,7 +20,8 @@ import { bodyUnder, footOf, type Foot } from './cut.ts';
 import { motifOn } from '../core/motifs.ts';
 import { facePart, onSlab } from '../core/panels.ts';
 import { breathOf, COARSE, fineOf, grain, hash, isGlaze, lightCast, partOf, randoms, toneOf, type Faced, type Skin, type Slab } from './slab.ts';
-import { byHand, calm, clearFront, dress, edgeLook, glazedLook, groutLook, handRim, handTip, isBrick, metalLook, rimOf, roughOf, wandering } from './finish.ts';
+import { bareMetal, byHand, calm, clearFront, dress, edgeLook, firedClay, glazedLook, groutLook, handRim, handTip, isBrick, metalLook, rimOf, roughOf, sealantLook, sheetMetal, wandering } from './finish.ts';
+import { groundOf, pressedBy, pressedSolids } from './pressed.ts';
 import { edgeBelow, shapedSolids } from './shaped.ts';
 import { paintedOn, printedLook } from './printed.ts';
 import { rises, solids, type Solid } from './solid.ts';
@@ -97,6 +98,14 @@ function holdBack(g: BufferGeometry, most: number, exact: boolean): boolean {
   if (!exact) return false;
   for (let i = 0; i < all.length; i++) all[i] = Math.min(all[i], most);
   color!.needsUpdate = true; return true;
+}
+/** The gaps of a surface in the color of what fills them: each movement joint, and each side with its own sealant. The rest has the color `other`. */
+function sealed(job: Job, s: Surface, joint: number, gap: Poly[], other: string): Solid[] {
+  const out: Solid[] = [], tint = (color: string) => new Color(color).toArray() as Solid['color'], fill = (id: string | null | undefined, strip: Poly[]) => { const m = id ? job.materials.find(m => m.id === id) : undefined; if (!m || !gap.length) return; const own = intersect(gap, strip); if (own.length) { gap = subtract(gap, strip); out.push(...own.map(shape => ({ shape, color: tint(m.color) }))); } };
+  for (const j of s.movementJoints) fill(j.profile ?? j.sealant, movementArea({ ...s, movementJoints: [j] }));
+  // Where tile stops against that of the next surface, the gap lies as far in as that is thick.
+  for (const side of sidesOf(s)) { const e = edgeAt(side); fill(e.sealant, [beside(side, -2, joint + (e.against ? 40 : 1))]); }
+  return [...out, ...gap.map(shape => ({ shape, color: tint(other) }))];
 }
 /** What the camera sees where the job ends. */
 /** How far below the ceiling a light hangs at least (mm). */
@@ -237,8 +246,17 @@ const PLATE = 0.06;
 export function buildScene(job: Job, surroundings = true, slabPixels = COARSE): Built {
   for (const steps = sceneSteps(job, surroundings, slabPixels);;) { const { done, value } = steps.next(); if (done) return value; }
 }
+/** What each kind of ordered glass is drawn as. */
+const GLASS_OF: Record<string, Job['things'][number]['kind']> = { fixed: 'glass', door: 'glass-door', slider: 'glass-slider' };
+/** The job as it is seen: a ready door of the catalog goes where glass of another kind was ordered from a shop since, with all its sizes. What somebody drew by hand stays. */
+function asOrdered(job: Job): Job {
+  if (!job.glass?.length || !job.things.some(t => t.part && Object.values(GLASS_OF).includes(t.kind))) return job;
+  const gone = new Set(madeGlass(job).filter(o => o.typed?.use && o.use && GLASS_OF[o.use] && o.there.length && o.there.every(t => t.part && t.kind !== GLASS_OF[o.use!]) && !undrawn({ ...o, there: [] })).flatMap(o => o.there));
+  return gone.size ? { ...job, things: job.things.filter(t => !gone.has(t)) } : job;
+}
 /** The same bit by bit, so that a screen can go on between the steps. With `later` nothing is painted that takes long: stand-ins are put on, and what they stand in for is asked for. */
 export function* sceneSteps(job: Job, surroundings: boolean, slabPixels: number, later?: Later): Generator<undefined, Built, undefined> {
+  job = asOrdered(job);
   // One picture on the graphics card for each skin, however many tiles wear it.
   const skins = new Map<Uint8Array, DataTexture>(), texture = (s: Skin, isColor: boolean): DataTexture => { let t = skins.get(s.data); if (!t) skins.set(s.data, t = skinTexture(s, isColor)); return t; };
   const scene = new Scene(), layouts = new Map<string, SurfaceLayout>(), failed: string[] = [], textures: DataTexture[] = [];
@@ -292,17 +310,18 @@ export function* sceneSteps(job: Job, surroundings: boolean, slabPixels: number,
       const find = (id: string) => job.materials.find(x => x.id === id)!, grout = find(layer.grout), all = cutFrom(layer).map(find);
       let sunk = 0; const seen: Poly[] = [];
       for (const m of all) {
-        const own = pieces.filter(p => p.material === m), hand = layer.type === 'field' && !m.motif && byHand(m), ground = m.motif ? { ...m, color: m.motif.colors[0] } : m, { build, slab, look, ease, under: deepest, waits } = dress(ground, slabPixels, textures, texture, later?.had, hand);
-        const cut = tileSolids(layer, ground, own, slab, build, !!around.flat, hand), deep = layer.type === 'field' && isShaped(m), under = own.length < CLEAR ? deepest : 0, top = layer.bed + m.thickness, round = Math.min(ease, m.thickness / 4), id = `${s.id}/${layer.id}/tile${layer.type === 'field' && m.id === layer.material ? '' : `/${m.id}`}`;
+        const own = pieces.filter(p => p.material === m), hand = layer.type === 'field' && !m.motif && byHand(m), up = print ? 0 : pressedBy(m) /* a pattern that stands out: the face lies that much lower */, ground = m.motif ? { ...m, color: m.motif.colors[0] } : up ? groundOf(m) : firedClay(m), { build, slab, look, ease, under: deepest, waits } = dress(ground, slabPixels, textures, texture, later?.had, hand);
+        const cut = tileSolids(layer, ground, own, slab, build, !!around.flat, hand), deep = layer.type === 'field' && isShaped(m), under = own.length < CLEAR ? deepest : 0, top = layer.bed + m.thickness - up, round = Math.min(ease, m.thickness / 4), id = `${s.id}/${layer.id}/tile${layer.type === 'field' && m.id === layer.material ? '' : `/${m.id}`}`;
         // On a floor of small mosaic a wandering side is less than a pixel, and there are thousands.
-        const uneven = build.name === SURFACES.handmade.name || isBrick(m);
-        if ((hand || uneven) && !deep && layer.type === 'field' && (hand || own.length < WANDER)) cut.forEach((c, i) => { c.shape = wandering(c.shape, own[i].whole, own[i].tile, hand || !isBrick(m) ? undefined : 1.3, hand || isBrick(m), own.length < WANDER); });
+        const uneven = build.name === SURFACES.handmade.name || isBrick(ground);
+        if ((hand || uneven) && !deep && layer.type === 'field' && (hand || own.length < WANDER)) cut.forEach((c, i) => { c.shape = wandering(c.shape, own[i].whole, own[i].tile, hand || !isBrick(ground) ? undefined : 1.3, hand || isBrick(ground), own.length < WANDER); });
         const tiles = deep ? shapedSolids(m, cut.map((c, i) => ({ ...c, whole: own[i].whole, seed: own[i].tile })), layer.bed, top, leaning(layer.edgeJoint)) : solids(cut, layer.bed, top - under, under ? 0.3 : round, leaning(layer.edgeJoint));
         put(id, tiles, look, at);
         if (waits && later && own.length) later.need(waits.m, slabPixels, slab => { waits.wear(slab); return !slab.color || holdBack(tiles, 1 / slab.color.lightest, !build.rim); });
         if (under) { sunk = Math.max(sunk, under); seen.push(...own.map(p => p.shape)); }
         if (under) put(`${id}-front`, solids(cut.map(({ shape, tip }) => ({ shape, tip })), top - under + 0.02, top, round, leaning(layer.edgeJoint)), clearFront(), at);
-        if (m.motif && !deep) {
+        if (up) { const face = look.clone(); face.vertexColors = true; if (m.motif) face.map = null; put(`${id}/raised`, pressedSolids(m, own.map((p, i) => ({ ...p, color: cut[i].color, slab: cut[i].slab })), top, round, leaning(layer.edgeJoint)), face, at); yield; }
+        else if (m.motif && !deep) {
           // The colors of a pattern on the face, as thin as a glaze and clear of the eased edge: each is a flat plate a hair above the ground.
           const plates = own.flatMap((p, i): Solid[] => { const inner = offset([p.shape], -Math.max(0.05, round)), t = 1 + m.variation / 100 * toneOf(layer.id, p.tile), tone = isGlaze(ground) ? lightCast(ground, p.tile) : [t, t, t]; return (motifOn(m, { ...p, shape: inner.length === 1 ? inner[0] : p.shape, cut: true }) ?? []).map(({ color, shape }) => ({ shape, color: new Color(color).toArray().map((v, i) => Math.min(1, v * tone[i])) as Solid['color'], tip: cut[i].tip, ...cut[i].slab ? { slab: cut[i].slab } : {} })); });
           const face = look.clone(); face.map = null; face.vertexColors = true; face.color.set('#ffffff'); face.polygonOffset = true; face.polygonOffsetFactor = -1; face.polygonOffsetUnits = -1;
@@ -317,7 +336,7 @@ export function* sceneSteps(job: Job, surroundings: boolean, slabPixels: number,
           yield;
         }
       }
-      const bed = layer.bed, level = bed + Math.max(0.1, Math.min(...all.map(m => m.thickness - (layer.type === 'field' ? edgeBelow(m) : 0))) - Math.max(layer.groutRecess, FLUSH));
+      const bed = layer.bed, level = bed + Math.max(0.1, Math.min(...all.map(m => m.thickness - (layer.type === 'field' ? edgeBelow(m) + (print ? 0 : pressedBy(m)) : 0))) - Math.max(layer.groutRecess, FLUSH));
       const joint = 'joint' in layer ? layer.joint : 2, filler = () => groutLook(grout, joint, textures, texture), laid = (shapes: Poly[]): Solid[] => shapes.map(shape => ({ shape, slab: { along: [1, 0], at: ([x, y]: Point): Point => [x / 1000, y / 1000] } }));
       // Grout is drawn under the tile as well, except where one sees into the tile: there it stands only in the joints.
       const net = sunk ? subtract(filled, seen) : filled; if (sunk) put(`${s.id}/${layer.id}/bed`, solids(laid(filled), bed, Math.max(bed + 0.1, level - sunk - 0.5), 0, leaning(layer.edgeJoint)), filler(), at);
@@ -327,7 +346,7 @@ export function* sceneSteps(job: Job, surroundings: boolean, slabPixels: number,
       const rise = Math.min(joint * 0.1, Math.max(layer.groutRecess, FLUSH) - 0.05), beside = layer.type === 'field' && joint >= 1 && every.length < WANDER ? every.map(p => p.shape) : [];
       if (beside.length) { const areas = filled.map(p => ({ p, b: bounds([p.outer]) })); put(`${s.id}/${layer.id}/hollow`, rises(beside, level + 0.01, level + 0.01 + rise, joint * 0.42, q => areas.some(({ p, b }) => q[0] > b.x0 && q[0] < b.x1 && q[1] > b.y0 && q[1] < b.y1 && within(q, p)), leaning(layer.edgeJoint)), filler(), at); }
       yield;
-      // The gap at the edges takes sealant, drawn in the grout's color.
+      // The gap at the edges and the movement joints take sealant, or a profile. Where none is chosen yet they have the grout's color.
       const region = regionOf(job, layer), own = region ? intersect(base, region) : base;
       // Where tile laps over the next, the gap before its trim lies past the bare edge.
       const reach = layer.type === 'field' && s.edges.some(e => e.laps !== null) ? union([...own, ...reachOf(job, layer, met, 0)]) : own;
@@ -336,7 +355,7 @@ export function* sceneSteps(job: Job, surroundings: boolean, slabPixels: number,
       const above = layout!.layers.slice(layout!.layers.findIndex(l => l.layer === layer) + 1).flatMap(l => l.grouted);
       // Grown by a hair first, so no sliver is left along the edge of the grout.
       const gap = subtract(subtract(reach, offset(filled, 0.005)), [...offset(above, 0.005), ...offset(grouted, 0.005), ...ends]);
-      put(`${s.id}/${layer.id}/edge`, solids(flat(gap), bed, level, 0, leaning(0)), plain(grout.color, 0.38), at);
+      put(`${s.id}/${layer.id}/edge`, solids(sealed(job, s, layer.edgeJoint, gap, grout.color), bed, level, 0, leaning(0)), sealantLook(null), at);
       if (bed) put(`${s.id}/${layer.id}/mortar`, solids(flat([...filled, ...gap]), 0, bed, 0, leaning(0)), plain(shell && s.type === 'wall' ? around.paint : MORTAR, 0.95), at); // where wall tile ends, its side is caulked and painted: in the shade, bare mortar was a black line
       grouted.push(...filled);
     }
@@ -412,7 +431,7 @@ export function* sceneSteps(job: Job, surroundings: boolean, slabPixels: number,
     const at = placement(backOf(t));
     for (const { name, geometry, metal, chrome, dark, mirror, clear, wood, tint, rough, glazed, upright, edge } of partsOf(t, t.kind === 'base-cabinets' || t.kind === 'box' ? sinksIn(t, job.things) : [])) put(`thing:${t.id}/${name}`, geometry, metal ? metalLook(t.metal ?? '#8d9092', 0.3)
       : chrome ? metalLook(t.color, t.finish === 'gloss' ? 0.08 : roughOf(t.finish)) : glazed && (tint || t.finish === 'gloss') ? glazedLook(tint ?? t.color) : edge ? edgeLook(t.color) : mirror ? new MeshPhysicalMaterial({ name: 'mirror', color: '#eef1f1', roughness: 0.01, metalness: 1 }) : dark ? plain('#0d0e10', 0.08)
-      : clear ? new MeshPhysicalMaterial({ name: 'pane', color: '#ffffff', roughness: 0.01, metalness: 1, opacity: 0.045, transparent: true }) : wood ? wooden(geometry, t.color, roughOf(t.finish), upright) : plain(tint ?? t.color, rough ?? roughOf(t.finish)), at);
+      : clear ? new MeshPhysicalMaterial({ name: 'pane', color: '#ffffff', roughness: 0.01, metalness: 1, opacity: 0.045, transparent: true }) : wood ? wooden(geometry, t.color, roughOf(t.finish), upright) : !tint && (t.kind === 'hood' || t.kind === 'range') && bareMetal(t.color, t.finish) ? sheetMetal(t.color) : plain(tint ?? t.color, rough ?? roughOf(t.finish)), at);
   }
 
   const open = yard ? openSky(job.lighting, over) : null, sky = open?.around ?? daylight(job.lighting);

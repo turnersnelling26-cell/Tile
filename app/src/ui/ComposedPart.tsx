@@ -26,6 +26,8 @@ export function ComposedPart({ job, layer, composing, elsewhere = false, resting
 export function PictureLine({ job, looked, kept, back, onOpen }: { job: Job; /** The surface that is open. */ looked: string | null; /** It was kept a moment ago. */ kept: boolean; /** The composer was opened here and is closed again: the keyboard goes on from the button. */ back: boolean; onOpen: (layer: FieldLayer) => void }) {
   const button = useRef<HTMLButtonElement>(null), field = (id: string) => job.layers.find((l): l is FieldLayer => l.type === 'field' && l.surface === id && !l.region) ?? job.layers.find((l): l is FieldLayer => l.type === 'field' && l.surface === id);
   useEffect(() => { if (back && document.activeElement === document.body) button.current?.focus({ preventScroll: true }); }, []);
-  const recipe = job.composed?.findLast(r => looked && r.surfaces.includes(looked)) ?? job.composed?.at(-1), layer = recipe && [looked, ...recipe.surfaces].filter(id => !!id && recipe.surfaces.includes(id)).map(id => field(id!)).find(l => !!l); if (!layer) return null;
-  return <div className="picture-line"><p role="status" data-kept={kept ? '' : undefined}>{kept ? 'Kept' : recipe.surfaces.length > 1 ? `One picture over ${recipe.surfaces.length} surfaces` : 'One picture'}</p><button ref={button} onClick={() => onOpen(layer)}>Change the picture</button></div>;
+  const recipe = job.composed?.findLast(r => looked && covers(r).includes(looked)) ?? job.composed?.at(-1), layer = recipe && [looked, ...recipe.surfaces].filter(id => !!id && covers(recipe).includes(id)).map(id => field(id!)).find(l => !!l); if (!layer) return null;
+  // Counted as in the panel: every surface the picture runs over, also the inside of a niche.
+  const over = new Set((job.composed ?? []).filter(r => covers(r).includes(layer.surface)).flatMap(covers)).size;
+  return <div className="picture-line"><p role="status" data-kept={kept ? '' : undefined}>{kept ? 'Kept' : over > 1 ? `One picture over ${over} surfaces` : 'One picture'}</p><button ref={button} onClick={() => onOpen(layer)}>Change the picture</button></div>;
 }

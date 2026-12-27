@@ -23,7 +23,7 @@ test('drift_tile makes a free edge, fills it with another tile, does it again, a
   const free = await good('drift_tile', { job: 'wall', surfaces: [wall], where: 'above(edge) < 0', shapes: { edge: { line: [[0, 14], [36, 18], [72, 12]] } } }); assert.match(free, /the wall is bare there/); assert.match(free, /glazed or finished sides/); assert.match(free, /caulk/);
   const [one] = await layers(); assert.ok(one.kept!.omit.length > 50); assert.match(await good('read_job', { job: 'wall' }), /ends along its own tiles where “above\(edge\) < 0”/); assert.match(await good('buying_list', { job: 'wall' }), /Its edge shows along/);
   await good('undo', { job: 'wall' }); assert.deepEqual(await layers(), whole, 'one step of Undo');
-  const into = await good('drift_tile', { job: 'wall', surfaces: [wall], where: 'smooth(50, 25, x)', into: { tile: 'white-gloss-3x6' } }); assert.match(into, /pieces? of it cut round the outlines/); assert.match(into, /proud of/, 'the hexagon is thinner than the subway tile');
+  const into = await good('drift_tile', { job: 'wall', surfaces: [wall], where: 'smooth(50, 25, x)', into: { tile: 'white-gloss-3x6' } }); assert.match(into, /pieces? of it cut round the outlines/); assert.match(into, /so it is bedded .* thick for level faces/, 'the hexagon is thinner than the subway tile'); assert.doesNotMatch(into, /proud of/);
   const two = await layers(); assert.equal(two.length, 2); assert.equal(two[0].material, 'white-gloss-3x6'); await good('drift_tile', { job: 'wall', again: true }); assert.deepEqual((await layers())[1].kept, two[1].kept);
   await good('lay_tile', { job: 'wall', surfaces: [wall], tile: 'white-gloss-3x6' }); assert.equal((await layers()).length, 1, 'tile laid anew takes the place of both');
 });

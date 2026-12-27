@@ -75,9 +75,9 @@
      "product": "marazzi-constellaire-matte-star-handcrafted",
      "item": "Aries, 8 x 8"
     },
-    "white": {
-     "product": "marazzi-constellaire-matte-star-handcrafted",
-     "item": "Halo, 8 x 8"
+    "ochre": {
+     "product": "marazzi-constellaire-matte-cross-handcrafted",
+     "item": "Halo, 6 x 6"
     }
    },
    "paint": [
@@ -93,9 +93,9 @@
     },
     {
      "tiles": [
-      "white"
+      "ochre"
      ],
-     "where": "mod(round((x - w / 2) / 8.18) + round((y - h / 2) / 8.18), 4) == 0 && mod(round((x - w / 2) / 8.18) - round((y - h / 2) / 8.18), 4) == 0"
+     "where": "abs(max(abs((x - w / 2) / 8.18) - 2.5, abs((y - h / 2) / 8.18) - 3.5)) < 0.3"
     },
     {
      "tiles": [
@@ -138,7 +138,7 @@
     {
      "at": "",
      "set": {
-      "notes": "Sample job, made only with the MCP tools: samples/steps/star-entry.json. Sizes are made up. A carpet of clay stars between dark crosses, with an ochre star here and there and a dark border at the walls, where boots land. 86 x 102 in, so that the pattern ends alike on all four sides. Colors are averages of the maker's pictures: order samples. Check every product with its maker before ordering."
+      "notes": "Sample job, made only with the MCP tools: samples/steps/star-entry.json. Sizes are made up. A carpet of clay stars between dark crosses. A line of ochre crosses frames it two stars in, the same on all four sides, and a dark border lies at the walls, where boots land. 86 x 102 in, so that the pattern ends alike on all four sides. Colors are averages of the maker's pictures: order samples. Check every product with its maker before ordering."
      }
     },
     {

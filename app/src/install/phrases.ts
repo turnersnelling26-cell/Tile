@@ -478,6 +478,8 @@ Lay it by the sizes of the cuts. → Colóquelo según las medidas de los cortes
 Keep the joint between sheets the same as inside them. → Deje entre las hojas la misma junta que tienen por dentro.
 It is in the lowest row of whole tiles; the cut tiles below that row can follow. → Está en la hilada más baja de azulejos enteros; los cortados de abajo pueden ir después.
 *: rows of * move by #%. → *: las hiladas de * se corren #%.
+*: set all of it first. → *: póngalo todo primero.
+*: hold each tile that meets it in its place, mark the outline one joint away, and cut it with a wet saw, inside corners with a grinder. → *: presente en su sitio cada azulejo que lo toca, marque el contorno a una junta de distancia y córtelo con sierra de agua; las esquinas interiores, con amoladora.
 *: snap the red lines: *; *. → *: marque con el tiralíneas las líneas rojas: *; *.
 the level one from *, to * → la de nivel desde *, hasta *
 the upright one from *, to * → la vertical desde *, hasta *

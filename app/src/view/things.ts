@@ -212,6 +212,8 @@ function joined(fronts: Box[], deep: number, d: number): Part[] {
 const EDGE = 2.5;
 /** mm: a glass door is seldom wider than this in one piece. For pictures only. */
 const WIDEST = 950;
+/** mm: two sliding panes close an opening up to about this wide. Past it one door slides between fixed panes, no wider than a person can push. For pictures only: the glass shop decides. */
+const TWO_SLIDE = 1900, SLIDES = 900;
 /** In the thing's own directions: across, up, and out from the wall behind it. `sinks`: where sinks hang in base cabinets, or in a countertop. */
 export function partsOf({ kind, size: [w, d, h], end = 0, at }: Pick<Thing, 'kind' | 'size' | 'end'> & Partial<Pick<Thing, 'at'>>, sinks: SinkIn[] = []): Part[] {
   // Plain plates: the pattern a maker cuts into them is left out.
@@ -259,19 +261,25 @@ export function partsOf({ kind, size: [w, d, h], end = 0, at }: Pick<Thing, 'kin
     return [{ ...block('pane', [poly(pane)], 0, d * 0.7, 0), mirror: true }, block('rim', [{ outer: rect(0, 0, w, h), holes: [[...pane].reverse()] }], 0, d, 1)];
   }
   if (kind === 'glass-slider') {
-    // Two panes that pass each other under a rail, each with a pull.
+    // Two panes that pass each other under a rail, each with a pull; in a wide opening one that slides between fixed glass.
     const rail = Math.min(26, h / 10), lap = Math.min(40, w / 10), sheet = Math.min(8, d / 4), out: Part[] = [block('rail', [poly(rect(0, h - rail, w, rail))], 0, d, Math.min(3, d / 4), true), block('guide', [poly(rect(0, 0, w, Math.min(14, h / 20)))], 0, d, Math.min(2, d / 4), true)];
-    for (const [k, x, wide, low] of [['front', 0, w / 2 + lap, d * 0.72], ['back', w / 2 - lap, w / 2 + lap, d * 0.12]] as const) {
-      const rim = Math.min(EDGE, wide / 4, h / 4), foot = Math.min(16, h / 18), tall = h - foot - rail * 0.4, pane = rect(x + rim, foot + rim, wide - 2 * rim, tall - 2 * rim), at = k === 'front' ? x + 70 : x + wide - 70, long = Math.min(260, h / 5);
-      out.push({ ...block(`pane-${k}`, [poly(pane)], low + sheet * 0.3, low + sheet * 0.7, 0), clear: true }, { ...block(`rim-${k}`, [{ outer: rect(x, foot, wide, tall), holes: [[...pane].reverse()] }], low, low + sheet, 0), edge: true }, block(`handles-pull-${k}`, [poly(rect(at - 9, h * 0.5 - long / 2, 18, long))], k === 'front' ? d + 8 : -26, k === 'front' ? d + 26 : -8, 4, true),
-        ...[x + wide * 0.2, x + wide * 0.8].map((q, i) => block(`handles-roller-${k}-${i}`, [poly(rect(q - 22, h - rail - 22, 44, 44))], low - 3, low + sheet + 3, 6, true)));
-    }
+    const pane = (k: string, x: number, wide: number, low: number, pulls: number[], moves: boolean) => {
+      const rim = Math.min(EDGE, wide / 4, h / 4), foot = Math.min(16, h / 18), tall = h - foot - rail * 0.4, pane = rect(x + rim, foot + rim, wide - 2 * rim, tall - 2 * rim), long = Math.min(260, h / 5), front = low > d / 2;
+      out.push({ ...block(`pane-${k}`, [poly(pane)], low + sheet * 0.3, low + sheet * 0.7, 0), clear: true }, { ...block(`rim-${k}`, [{ outer: rect(x, foot, wide, tall), holes: [[...pane].reverse()] }], low, low + sheet, 0), edge: true }, ...pulls.map((at, i) => block(`handles-pull-${k}${i ? `-${i}` : ''}`, [poly(rect(at - 9, h * 0.5 - long / 2, 18, long))], front ? d + 8 : -26, front ? d + 26 : -8, 4, true)),
+        ...moves ? [x + wide * 0.2, x + wide * 0.8].map((q, i) => block(`handles-roller-${k}-${i}`, [poly(rect(q - 22, h - rail - 22, 44, 44))], low - 3, low + sheet + 3, 6, true)) : []);
+    };
+    if (w > TWO_SLIDE) {
+      // The door hangs in front and laps both neighbors; fixed glass takes the rest, in panes of a like width.
+      const door = Math.min(SLIDES, w / 3 + 2 * lap), side = (w - door) / 2 + lap, each = Math.ceil(side / (WIDEST * 1.4)), wide = side / each;
+      for (let i = 0; i < each; i++) { pane(`fixed-left-${i}`, i * wide, wide - (i < each - 1 ? 3 : 0), d * 0.12, [], false); pane(`fixed-right-${i}`, w - side + i * wide, wide - (i < each - 1 ? 3 : 0), d * 0.12, [], false); }
+      pane('front', (w - door) / 2, door, d * 0.72, [(w - door) / 2 + 70], true);
+    } else { pane('front', 0, w / 2 + lap, d * 0.72, [70], true); pane('back', w / 2 - lap, w / 2 + lap, d * 0.12, [w - 70], true); }
     return out;
   }
   if (kind === 'glass-door' && w > WIDEST) {
-    // Wider than a door is made: a fixed panel at the left, and the door hung on it.
-    const door = Math.min(WIDEST * 0.8, w / 2);
-    return [...partsOf({ kind: 'glass', size: [w - door - 3, d, h] }).map(p => ({ ...p, name: `panel-${p.name}` })), ...partsOf({ kind, size: [door, d, h] }).map(p => ({ ...p, geometry: p.geometry.translate((w - door) / 1000, 0, 0) }))];
+    // Wider than a door is made: a fixed panel at the left, and the door hung on it. Where that panel would be wide too, one at each side.
+    const door = Math.min(WIDEST * 0.8, w / 2), rest = w - door - 3, both = rest > WIDEST * 1.4, left = both ? (rest - 3) / 2 : rest, at = (parts: Part[], x: number, name = ''): Part[] => parts.map(p => ({ ...p, name: name + p.name, geometry: x ? p.geometry.translate(x / 1000, 0, 0) : p.geometry }));
+    return [...at(partsOf({ kind: 'glass', size: [left, d, h] }), 0, 'panel-'), ...at(partsOf({ kind, size: [door, d, h] }), left + 3), ...both ? at(partsOf({ kind: 'glass', size: [left, d, h] }), w - left, 'panel-right-') : []];
   }
   if (kind === 'glass' || kind === 'glass-door') {
     // Its edges are what one sees of clear glass, so they are drawn solid.

@@ -9,6 +9,7 @@ import { cover, type Cover } from './lay.ts';
 import { cutToArea, layerAreas, layoutSurface, type Piece } from './layout.ts';
 import { chance } from './patterns.ts';
 import { toRoom } from './surface.ts';
+import { formatLength } from './units.ts';
 
 export type Drift = {
   /** Walls that stand side by side, from left to right as one sees them. */ surfaces: string[];
@@ -17,6 +18,8 @@ export type Drift = {
 };
 export type Drifted = { job: Job; layers: { surface: string; id: string; kept: number; left: number; /** Whole tiles taken away or put back so that the tile behind is not cut into slivers. */ moved: number; behind: string | null; /** Pieces of the tile behind that are cut round it, and those among them still narrow. */ round: number; narrow: number }[]; said: string[] };
 
+/** Up to this difference (mm, 1/8 in) a thinner tile is leveled with mortar by itself; more is reported, and the setter decides. Our own choice. */
+const MOST_BED = 3.2;
 const isField = (l: { type: string }): l is FieldLayer => l.type === 'field';
 /** The layer that is meant on a wall: the one that ends along its tiles already, or else the tile that covers it. */
 export const driftOn = (job: Job, surface: string): FieldLayer | undefined => { const own = job.layers.filter((l): l is FieldLayer => isField(l) && l.surface === surface); return own.findLast(l => l.kept) ?? own.findLast(l => !l.region) ?? own.at(-1); };
@@ -54,8 +57,8 @@ export function drift(job: Job, d: Drift): Drifted {
     let next: Job = { ...alone, layers: alone.layers.map(x => x.id === l.id ? keep(whole, d, seed, all, s.outline) : x) };
     if (all.every(g => g.stays)) { out.job = d.into ? next : { ...next, layers: next.layers.map(x => x.id === l.id ? whole : x) }; out.layers.push({ surface: s.id, id: l.id, kept: pieces.length, left: 0, moved: 0, behind: null, round: 0, narrow: 0 }); out.said.push(`${s.name}: every tile stays, so nothing ends freely there.`); return; }
     if (d.into) {
-      const { tile: id, ...how } = d.into, m = next.materials.find(m => m.id === id); if (!m) throw new ComposeError(`There is no tile “${id}” in this job.`);
-      try { next = cover(next, s, m, { mortar: l.mortar ?? undefined, joint: l.joint, grout: l.grout, ...how, under: true }).job; } catch (e) { throw new ComposeError((e as Error).message); }
+      const { tile: id, grout = l.grout, ...how } = d.into, m = next.materials.find(m => m.id === id); if (!m) throw new ComposeError(`There is no tile “${id}” in this job.`);
+      try { next = cover(next, s, m, { mortar: l.mortar ?? undefined, joint: l.joint, ...how, grout, under: true }).job; next = { ...next, layers: next.layers.map(x => x.surface === s.id && x.id !== l.id && x.name === 'Field tile' && x.type === 'field' && x.material === id ? { ...x, name: 'Second tile' } : x) }; } catch (e) { throw new ComposeError((e as Error).message); }
     }
     let behind = next.layers.slice(0, next.layers.findIndex(x => x.id === l.id)).findLast((x): x is FieldLayer => isField(x) && x.surface === s.id && !x.region) ?? null, moved = 0, round = 0, narrow = 0;
     if (behind) {
@@ -63,6 +66,10 @@ export function drift(job: Job, d: Drift): Drifted {
       for (const other of seeds.slice(1)) { if (!best.cost) break; draw(other); if (!all.some(g => g.stays)) continue; const tried = calmer(next, behind, whole, all, !!d.into); if (tried.cost < best.cost) { best = tried; seed = other; stays = all.map(g => g.stays); } }
       all.forEach((g, i) => { g.stays = stays[i]; }); moved = best.moved; round = best.round; narrow = best.narrow; const was = behind; behind = { ...behind, origin: best.origin };
       next = { ...next, layers: next.layers.map(x => x.id === was.id ? behind! : x.id === l.id ? keep(whole, d, seed, all, s.outline) : x) };
+    }
+    if (d.into && behind) { // the thinner tile is bedded that much thicker, as a setter does, so that both faces are level
+      const thick = (x: FieldLayer) => next.materials.find(m => m.id === x.material)!.thickness, front = next.layers.find((x): x is FieldLayer => x.id === l.id && isField(x))!, step = thick(behind) + behind.bed - thick(front) - front.bed, low = step > 0 ? front : behind, by = Math.abs(step);
+      if (by > 0.01 && by <= MOST_BED) { const bed = Math.round((low.bed + by) * 1e4) / 1e4; next = { ...next, layers: next.layers.map(x => x.id === low.id ? { ...low, bed } : x) }; out.said.push(`${s.name}: ${next.materials.find(m => m.id === low.material)!.name} is ${formatLength(by, job.units)} lower, so it is bedded ${formatLength(bed, job.units)} thick for level faces.`); }
     }
     out.job = next; out.layers.push({ surface: s.id, id: l.id, kept: all.reduce((n, g) => n + (g.stays ? g.pieces.length : 0), 0), left: all.reduce((n, g) => n + (g.stays ? 0 : g.pieces.length), 0), moved, behind: behind?.id ?? null, round, narrow });
   });
@@ -92,9 +99,9 @@ function calmer(job: Job, behind: FieldLayer, front: FieldLayer, all: Group[], f
   const index = new Map<string, number[]>(), cells = (b: Box) => { const out: string[] = []; for (let x = Math.floor(b.x0 / size); x <= Math.floor(b.x1 / size); x++) for (let y = Math.floor(b.y0 / size); y <= Math.floor(b.y1 / size); y++) out.push(`${x},${y}`); return out; };
   box.forEach((b, i) => { for (const k of cells(b)) { const own = index.get(k); if (own) own.push(i); else index.set(k, [i]); } });
   const by = (b: Box) => [...new Set(cells(b).flatMap(k => index.get(k) ?? []))].filter(i => meet(b, box[i]));
-  type Tile = { piece: Piece; near: number[] }; const tilesAt = (origin: Point): Tile[] => cutToArea({ ...behind, origin }, m, room, false, job).pieces.map(piece => ({ piece, near: by(bounds([piece.shape.outer])) })).filter(t => t.near.length);
+  type Tile = { piece: Piece; near: number[]; /** What was found already, by which of the outlines near it stay: single tiles are tried again and again. */ known: Map<string, number> }; const tilesAt = (origin: Point): Tile[] => cutToArea({ ...behind, origin }, m, room, false, job).pieces.map(piece => ({ piece, near: by(bounds([piece.shape.outer])), known: new Map() })).filter(t => t.near.length);
   const cut = (t: Tile): Poly[] => { const on = t.near.filter(i => all[i].stays).flatMap(i => grown[i]); return on.length ? subtract([t.piece.shape], on).filter(p => area([p]) > 1) : []; };
-  const badOf = (t: Tile): number => cut(t).reduce((n, shape) => n + badness(job, behind, m, t.piece, shape), 0);
+  const badOf = (t: Tile): number => { const key = t.near.map(i => +all[i].stays).join(''), had = t.known.get(key); if (had !== undefined) return had; const n = cut(t).reduce((n, shape) => n + badness(job, behind, m, t.piece, shape), 0); t.known.set(key, n); return n; };
   const start = behind.origin, step = [m.size[0] + behind.joint, m.size[1] + behind.joint], sum = (tiles: Tile[]) => tiles.reduce((n, t) => n + badOf(t), 0), firsts = [{ origin: start, tiles: tilesAt(start), ends: 0 }];
   // Another start may leave narrow strips at the ends of the wall, which count as well, beyond those there are anyway.
   const ends = (origin: Point) => cutToArea({ ...behind, origin }, m, room, false, job).pieces.filter(p => p.cut && tooNarrow(job, behind, p)).length;

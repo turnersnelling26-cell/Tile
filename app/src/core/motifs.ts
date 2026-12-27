@@ -94,10 +94,13 @@ export function cellsOf(kind: string, shape: 'rectangle' | 'hexagon', w: number,
 }
 const touches = (a: Poly[], b: Poly): boolean => { const p = bounds(a.map(x => x.outer)), q = bounds([b.outer]); return p.x0 < q.x1 && p.x1 > q.x0 && p.y0 < q.y1 && p.y1 > q.y0; };
 
+/** Patterns begin the outline of a hexagon at its lower right corner, 30 degrees under the level: from there to its frame. Taken from the first corner and not from the nearest of six, so that a tile in a layer
+ *  that is itself turned still faces its neighbors as it did before. */
+export const HEX_FROM = 60;
 /** Where the frame of a tile lies: its middle, and how far it is turned (degrees). A long tile has its frame along its long side, whichever way it is laid. */
 function frame(whole: Ring, hex: boolean): { mid: Point; deg: number; w: number; h: number } {
   const n = whole.length, mid: Point = [whole.reduce((t, p) => t + p[0], 0) / n, whole.reduce((t, p) => t + p[1], 0) / n];
-  if (hex) { const deg = Math.atan2(whole[0][1] - mid[1], whole[0][0] - mid[0]) / D, w = 2 * Math.hypot(whole[0][0] - mid[0], whole[0][1] - mid[1]), base = ((deg % 60) + 60) % 60; return { mid, deg: base > 59.99 ? 0 : base, w, h: w * Math.sqrt(3) / 2 }; }
+  if (hex) { const deg = Math.atan2(whole[0][1] - mid[1], whole[0][0] - mid[0]) / D, w = 2 * Math.hypot(whole[0][0] - mid[0], whole[0][1] - mid[1]), at = (deg + HEX_FROM + 360) % 360; return { mid, deg: at > 359.99 ? 0 : at, w, h: w * Math.sqrt(3) / 2 }; }
   const run = (a: Point, b: Point) => Math.hypot(b[0] - a[0], b[1] - a[1]), a = run(whole[0], whole[1]), b = run(whole[1], whole[2]), long = b > a + 0.5, [p, q] = long ? [whole[1], whole[2]] : [whole[0], whole[1]]; let deg = Math.atan2(q[1] - p[1], q[0] - p[0]) / D;
   if (long || a > b + 0.5) deg = deg > 90.01 ? deg - 180 : deg <= -89.99 ? deg + 180 : deg;
   return { mid, deg, w: Math.max(a, b), h: Math.min(a, b) };
@@ -110,10 +113,14 @@ export function motifOn(m: Pick<Material, 'shape' | 'motif'>, p: { whole: Ring; 
   const { mid, deg, w, h } = frame(p.whole, m.shape === 'hexagon'), all = deg + (p.turn ?? 0), put = (r: Ring): Ring => r.map(q => { const [x, y] = rotate(q, all); return [x + mid[0], y + mid[1]]; }), colors = m.motif.colors;
   return cellsOf(m.motif.kind, m.shape === 'hexagon' ? 'hexagon' : 'rectangle', w, h).cells.flatMap(({ c, shape }) => { const laid = { outer: put(shape.outer), holes: shape.holes.map(put) }, color = colorAt(colors, c); return (p.cut ?? true ? intersect([laid], [p.shape]) : [laid]).map(shape => ({ color, shape })); });
 }
+/** Of the six ways a hexagon may be begun from, the first from the level up. */
+const least = (deg: number): number => { const a = deg % 60; return a > 59.99 ? 0 : a; };
+/** The outline of a hexagon on a page, begun from the corner that makes its pattern lie as `toUpright` brings it. */
+export function begun(card: Ring): Ring { const n = Math.round((frame(card, true).deg - least(frame(card, true).deg)) / 60); return card.map((_, i) => card[(i + 6 - n) % 6]); }
 /** How far (degrees) a tile that was turned to lie on a page, `card`, still has to be turned so that its pattern lies there as the tile lies unturned. Null for tile without a motif. */
 export function toUpright(m: Pick<Material, 'shape' | 'motif'>, p: { whole: Ring; shape: Poly; turn?: number }, card: Ring): number | null {
   if (!motifOn(m, { ...p, cut: false })) return null;
-  const way = (r: Ring) => Math.atan2(r[1][1] - r[0][1], r[1][0] - r[0][0]) / D, hex = m.shape === 'hexagon', lies = frame(p.whole, hex).deg + (p.turn ?? 0) + way(card) - way(p.whole), by = (((hex ? frame(card, true).deg : 0) - lies) % 360 + 360) % 360;
+  const way = (r: Ring) => Math.atan2(r[1][1] - r[0][1], r[1][0] - r[0][0]) / D, hex = m.shape === 'hexagon', lies = frame(p.whole, hex).deg + (p.turn ?? 0) + way(card) - way(p.whole), by = (((hex ? least(frame(card, true).deg) : 0) - lies) % 360 + 360) % 360;
   return Math.round(by * 1000) / 1000 % 360;
 }
 const same = new Map<string, number[]>();
@@ -181,10 +188,49 @@ const WORDS: [RegExp, MotifKind][] = [
 const LOOSE: MotifKind[] = ['star', 'petals', 'flower', 'lattice', 'cross', 'kaleidoscope', 'ogee', 'diamond'];
 export const kindNamed = (text: string): { kind: MotifKind; words: string } | null => { for (const [r, kind] of WORDS) { const m = r.exec(text.toLowerCase()); if (m) return { kind, words: m[0] }; } return null; };
 export const kindFor = (name: string): MotifKind => { let h = 7; for (const ch of name.toLowerCase()) h = h * 31 + ch.charCodeAt(0) >>> 0; return LOOSE[h % LOOSE.length]; };
+/** Which named arrangement (WAYS of compose.ts) to try first with which pattern, and what it then makes: judged by eye from tools/turn-sheet.ts, best first. What is not here came out as fragments:
+ *  “circles” of half moons on squares, for one, makes no circle. Tile that is missing looks best as the pattern lays it. */
+type Form = 'square' | 'hexagon' | 'long';
+export const SUITS: Record<Form, Partial<Record<MotifKind, [way: string, makes: string][]>>> = {
+  square: {
+    half: [['diamonds', 'a net of diamonds'], ['scales', 'rows of peaks'], ['zigzag', 'level zigzag bands'], ['diagonal', 'bold slanted bands'], ['pinwheel', 'small sails']],
+    quarter: [['scales', 'rows of hills'], ['circles', 'full circles'], ['waves', 'scalloped bands'], ['diagonal', 'winding ribbons'], ['bubbles', 'circles that climb']],
+    arcs: [['waves', 'ribbons that swing across the wall'], ['scales', 'ringed hills like Japanese waves'], ['diagonal', 'ribbons on the slant']],
+    'half-moon': [['alternate', 'full circles like a checkerboard'], ['rows', 'full circles in rows with bare rows between'], ['columns', 'half moons up and down']],
+    crescent: [['rows', 'moons up in one row and down in the next'], ['random', 'moons in every phase']],
+    stripes: [['weave', 'a basketweave'], ['random', 'a loose patchwork']],
+    slant: [['diamonds', 'nested diamonds'], ['zigzag', 'fine chevrons']],
+    leaf: [['weave', 'rings of leaves'], ['zigzag', 'garlands'], ['one-way', 'leaves in the wind']],
+    triangles: [['rows', 'rows of small diamonds'], ['columns', 'peaks up and down']],
+    cube: [['pinwheel', 'eight-pointed stars'], ['diagonal', 'folded bands on the slant']],
+  },
+  hexagon: {
+    half: [['circles', 'large triangles'], ['flowers', 'large hexagon rings'], ['rows', 'upright stripes']],
+    quarter: [['rows', 'twisted ribbons'], ['circles', 'full circles in wide ground'], ['alternate', 'short waves']],
+    arcs: [['rows', 'ringed ribbons'], ['circles', 'ringed circles in wide ground']],
+    'half-moon': [['alternate', 'pods on the slant'], ['rows', 'a rope across']],
+    crescent: [['rows', 'moons up in one row and down in the next'], ['random', 'moons in every phase']],
+    stripes: [['circles', 'a woven net of threes'], ['flowers', 'a basketweave in six directions']],
+    slant: [['circles', 'nested triangles and stars']],
+    leaf: [['circles', 'leaves that meet as flowers'], ['flowers', 'large rings of leaves'], ['one-way', 'chains of upright leaves']],
+    cube: [['circles', 'large cubes in three colors'], ['rows', 'folded ribbons over stripes']],
+  },
+  long: {
+    half: [['alternate', 'long slanted bands'], ['columns', 'sails, tip to tip'], ['rows', 'slanted checks']],
+    quarter: [['alternate', 'winding ribbons'], ['rows', 'quarter moons like a checkerboard']],
+    arcs: [['alternate', 'small rainbows on the slant']],
+    'half-moon': [['rows', 'full circles in straight rows'], ['alternate', 'full circles, every other column half way up'], ['columns', 'half moons up and down']],
+    crescent: [['rows', 'moons up in one row and down in the next']],
+    triangles: [['rows', 'rows of small diamonds']],
+    cube: [['alternate', 'folded bands on the slant'], ['rows', 'folded bands across']],
+  },
+};
+export const formOf = (m: Pick<Material, 'shape' | 'size'>): Form => m.shape === 'hexagon' ? 'hexagon' : turnsOf(m).length === 4 ? 'square' : 'long';
+export const suitsOf = (m: Pick<Material, 'shape' | 'size' | 'motif'>): [way: string, makes: string][] => (m.motif && isMotif(m.motif.kind) && SUITS[formOf(m)][m.motif.kind]) || [];
 /** How it can be turned, for a list or an answer. */
 export function motifWords(m: Pick<Material, 'shape' | 'size' | 'motif'>): string {
-  if (!m.motif || !isMotif(m.motif.kind)) return ''; const k = kinds[m.motif.kind], ways = Math.min(k.ways(m.shape === 'hexagon'), turnsOf(m).length);
-  return `${k.name} in ${m.motif.colors.join(', ')}; ${ways === 1 ? 'looks the same however it is turned' : `${ways} ways to lie: turned from tile to tile it makes ${k.joins}`}`;
+  if (!m.motif || !isMotif(m.motif.kind)) return ''; const all = turnsOf(m), ways = all.length / turnsAlike(m, all).length, k = kinds[m.motif.kind], suits = suitsOf(m);
+  return `${k.name} in ${m.motif.colors.join(', ')}; ${ways === 1 ? 'looks the same however it is turned' : `${ways} ways to lie. ${suits.length ? `${m.shape === 'hexagon' ? 'With' : 'Laid in straight rows, with'} “turn” of compose: ${suits.map(([w, says]) => `${w} (${says})`).join(', ')}` : 'Best as the pattern lays it'}`}`;
 }
 
 /** Whether one sees on the face of a tile which way it lies. Where some tile of a wall shows it, the plain tile beside it is neither turned nor given an arrow. */

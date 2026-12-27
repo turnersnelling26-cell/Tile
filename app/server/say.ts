@@ -15,7 +15,7 @@ import { bounds, type Ring } from '../src/core/geometry.ts';
 import { jointNotes, wallTileUnderfoot, narrowPieces } from '../src/core/checks.ts';
 import { BUILD_SETTLES, findings, tryLayout } from '../src/core/findings.ts';
 import { isCap, NO_COLOR } from '../src/core/caps.ts';
-import { glassOpenings, readyDoor, undrawn } from '../src/core/glassOrder.ts';
+import { glassOpenings, readyDoor, undrawn, type GlassOpening } from '../src/core/glassOrder.ts';
 import { GLASS_FIRST, GLASS_LAST, glassRows, HOW_WORDS, RIM_ASK, WOOD_NOTE, woodWords } from '../src/install/glassSheet.ts';
 import { FAMILIES, fixtureProblems, schedule, SLOTS, type FixturePlan } from '../src/core/fixtures.ts';
 import { designs, openName, sizesApart, traits } from '../src/core/choices.ts';
@@ -32,7 +32,7 @@ import { raisedNotes, raisedOn, raisedSaid, setTight } from '../src/core/raised.
 import { cutFrom, isShaped, isTile, type FieldLayer, type Job, type Layer, type Material, type Order, type Part, type Recipe } from '../src/core/job.ts';
 import { stripWords, twoStrips } from '../src/core/lay.ts';
 import { cutsLine, edgeCuts } from '../src/core/place.ts';
-import { middle, placeOf, stepsWords } from '../src/core/compose.ts';
+import { COUNTED, middle, placeOf, stepsWords } from '../src/core/compose.ts';
 import { layoutSurface } from '../src/core/layout.ts';
 import { amountOfWork, PER_WORDS, priceOf, usualUnit, workIn } from '../src/core/price.ts';
 import { tiledUnder } from '../src/core/inWay.ts';
@@ -92,11 +92,15 @@ export function waterproofed(job: Job): string {
     ...p.runs.length ? ['CORNERS, EDGES AND SEAMS', ...runRows(p).map(r => `- ${r.label}: ${r.count > 1 ? `${r.count} x ` : ''}${runWords(r, job.units)}, ${r.where}, ${formatRun(r.length, job.units)}`)] : [], 'IN THIS ORDER', ...wetSteps(job, p).map((t, i) => `${i + 1}. ${t}`), ...p.rule?.source ? [`${p.rule.height} Read in: ${p.rule.source}.`] : [], ...WET_NOTES].join('\n');
 }
 
+/** Which kind of drawn glass each kind of ordered glass is. */
+const GLASS_OF: Record<string, string> = { fixed: 'glass', door: 'glass-door', slider: 'glass-slider' };
+/** Whether the ordered glass is seen in place of a ready door of another kind that is still in the job: the rule is that of `asOrdered` in view/scene.ts. */
+const insteadOf = (o: GlassOpening) => !!o.typed?.use && !!o.use && !!GLASS_OF[o.use] && o.there.length > 0 && o.there.every(t => t.part && t.kind !== GLASS_OF[o.use!]) && !undrawn({ ...o, there: [] });
 /** Glass made to measure: every opening with each size and where it comes from, and what is still to be asked. */
 export function glassed(job: Job): string {
   const all = glassOpenings(job), ready = readyDoor(job); if (typeof all === 'string') return all;
   return [`GLASS MADE TO MEASURE, seen from the room, outside the ${all.every(o => o.tub) ? 'tub' : all.some(o => o.tub) ? 'shower or tub' : 'shower'}. ${GLASS_FIRST}`, ...ready ? [`A ready door is on the buying list: ${ready.name}. ${all.some(o => o.wanted) ? 'Leave it out with choose_fixtures (leave_out: ["shower-door"]) if the glass shop makes the door.' : 'So no glass is asked for, and there is no sheet for it.'}`] : [],
-    ...all.flatMap(o => [`${o.id} (${o.name})${o.use === 'none' ? ': no glass here' : o.wanted ? '' : ': no glass asked for yet; say what “stands” there'}`, ...o.use === 'none' ? [] : [...glassRows(job, o).map(r => `- ${r.what}: ${r.size || 'NOT KNOWN'}${r.size && r.how ? ` (${HOW_WORDS[r.how]})` : ''}`), ...o.points.map(t => `- TO SETTLE: ${t}`), ...o.wanted ? [...woodWords(job, o).map(t => `- WOOD: ${t}`), `- IN 3D AND PICTURES: ${o.there.length ? `${o.there.map(t => t.name).join(' and ')} (${o.there.map(t => t.id).join(', ')}), a thing of its own, is what is seen there` : undrawn(o) ? `NOT DRAWN, because this is not decided: ${undrawn(o)}` : 'drawn there, in these sizes'}`] : []]]),
+    ...all.flatMap(o => [`${o.id} (${o.name})${o.use === 'none' ? ': no glass here' : o.wanted ? '' : ': no glass asked for yet; say what “stands” there'}`, ...o.use === 'none' ? [] : [...glassRows(job, o).map(r => `- ${r.what}: ${r.size || 'NOT KNOWN'}${r.size && r.how ? ` (${HOW_WORDS[r.how]})` : ''}`), ...o.points.map(t => `- TO SETTLE: ${t}`), ...o.wanted ? [...woodWords(job, o).map(t => `- WOOD: ${t}`), `- IN 3D AND PICTURES: ${insteadOf(o) ? `drawn there, in these sizes, in place of ${o.there.map(t => t.name).join(' and ')} (${o.there.map(t => t.id).join(', ')}), which is of another kind and is still in the job` : o.there.length ? `${o.there.map(t => t.name).join(' and ')} (${o.there.map(t => t.id).join(', ')}), a thing of its own, is what is seen there` : undrawn(o) ? `NOT DRAWN, because this is not decided: ${undrawn(o)}` : 'drawn there, in these sizes'}`] : []]]),
     ...all.some(o => o.wanted) ? [WOOD_NOTE(job), `${GLASS_LAST}${all.some(o => o.wanted && o.tub) ? ` ${RIM_ASK}` : ''} The sheet for the shop is “glass-order” in what save_package writes, and is in the installer’s papers.`] : []].join('\n');
 }
 /** Floor warming: each warmed floor with its cable, where things are, and the order of work. */
@@ -213,7 +217,9 @@ export function compared(job: Job): string {
       ...traits(d.job).map(t => `    ${t.what}: ${t.is}`), ...own.map(l => `    Only in this one: ${l.text}, ${cash(l.amount)}`), ...d.note ? [`    For the client: ${d.note}`] : [], ...apart.length ? [`    Drawn in another size than ${open.letter}: ${apart.join(', ')}. If that is not meant, use same_sizes.`] : []].join('\n'); }).join('\n');
 }
 
-const recipeLine = (r: Recipe): string => `- over ${r.surfaces.join(', ')}${r.along?.length ? ` with ${r.along.join(', ')}` : ''}, in ${r.unit === 1 ? 'mm' : 'inches'}: ${JSON.stringify({ ...r.tiles ? { tiles: r.tiles } : {}, ...r.shapes ? { shapes: Object.keys(r.shapes) } : {}, ...r.paint.length ? { paint: r.paint } : {}, ...r.turn ? { turn: r.turn } : {} })}`;
+/** The recipe without the notes it keeps for itself among its shapes: where col and row were counted from (compose.ts). */
+export const recipeShown = (r: Recipe): Recipe => { const { shapes, ...rest } = r, own = Object.entries(shapes ?? {}).filter(([k]) => !COUNTED.test(k)); return own.length ? { ...rest, shapes: Object.fromEntries(own) as Recipe['shapes'] } : rest; };
+export const recipeLine = (r: Recipe): string => { const shapes = Object.keys(recipeShown(r).shapes ?? {}); return `- over ${r.surfaces.join(', ')}${r.along?.length ? ` with ${r.along.join(', ')}` : ''}, in ${r.unit === 1 ? 'mm' : 'inches'}: ${JSON.stringify({ ...r.tiles ? { tiles: r.tiles } : {}, ...shapes.length ? { shapes } : {}, ...r.paint.length ? { paint: r.paint } : {}, ...r.turn ? { turn: r.turn } : {} })}`; };
 export function summary(job: Job): string {
   const used = new Set(job.layers.flatMap(l => [...cutFrom(l), l.grout, l.mortar])), lines = [
     `${job.name} (id ${job.id})${job.client ? `, for ${job.client}` : ''}. Units: ${job.units}. ${plural(job.surfaces.length, 'surface')}.`, ...job.choices ? [`One of ${job.choices.length} designs to choose from. Open is ${openName(job)!.letter}. “${openName(job)!.name}”, and this is that one. See the tool choices.`] : [], ...job.notes ? [`Notes: ${job.notes}`] : [], '', 'SURFACES'];

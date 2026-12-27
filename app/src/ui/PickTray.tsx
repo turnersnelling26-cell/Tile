@@ -13,7 +13,7 @@ import { newField } from '../core/starter.ts';
 import { faceWords, shapeFor } from '../core/tileShape.ts';
 import { formatCut, formatLength } from '../core/units.ts';
 import { money, perWords } from '../core/words.ts';
-import { alikeLayers, colorGap, FAMILIES, familyOf, GROUT_LOOKS, groutLook, shortName, usualPattern, wear, wearFirst, wornNow, type ColorFamily, type Worn } from '../core/wear.ts';
+import { alikeLayers, colorGap, FAMILIES, familyOf, GROUT_LOOKS, groutLook, lab, shortName, usualPattern, wear, wearFirst, wornNow, type ColorFamily, type Worn } from '../core/wear.ts';
 import { useCatalog } from './catalog.ts';
 import { Choice } from './fields.tsx';
 import { Icon } from './icons.tsx';
@@ -51,7 +51,7 @@ function doubts(m: Material, on: Surface[]): { note: string; bad: boolean } {
 
 const patternNote = (l: ReturnType<typeof tileLookOf>) => l?.standIn && (l.motif ? 'The pattern is ours, of the same kind' : 'Its own pattern is not drawn');
 /** A tile whose color is not known is drawn in a middle tone, and has to say so. */
-const colorless = (i: Item, d: { note: string; bad: boolean }, p: Product) => { const more = [!i.color && 'Its color is not known: a stand-in', patternNote(tileLookOf(p, i))].filter(Boolean); return more.length ? { ...d, note: [d.note, ...more].filter(Boolean).join('. ') } : d; };
+const colorless = (i: Item, d: { note: string; bad: boolean }, p: Product) => { const more = [!i.color && 'Its color is not known: the one shown is a guess', patternNote(tileLookOf(p, i))].filter(Boolean); return more.length ? { ...d, note: [d.note, ...more].filter(Boolean).join('. ') } : d; };
 
 export function PickTray({ job, surface, layer, what, onWhat, onTry, onUse }: {
   job: Job; surface: Surface; /** The field tile that is changed, or null where there is none yet. */ layer: FieldLayer | null; what: Picking; onWhat: (what: Picking | null) => void;
@@ -75,7 +75,7 @@ export function PickTray({ job, surface, layer, what, onWhat, onTry, onUse }: {
     try {
       const made = make(), n = new Set(made.job.layers.filter(l => made.layers.includes(l.id)).map(l => l.surface)).size, first = made.job.layers.find((l): l is FieldLayer => l.id === made.layers[0] && l.type === 'field')!;
       setWrong('');
-      onUse(made.job, `${name} on ${n === 1 ? job.surfaces.find(s => s.id === first.surface)!.name : `${n} surfaces`}${made.pattern ? `, now in ${patternName(made.pattern).toLowerCase()}` : ''}.${made.also ? ` ${made.also}.` : ''}${made.added.some(isStandIn) ? ` Made as stand-ins, to replace with real tile: ${made.added.filter(isStandIn).map(m => m.name).join(', ')}.` : ''}`);
+      onUse(made.job, `${name} on ${n === 1 ? job.surfaces.find(s => s.id === first.surface)!.name : `${n} surfaces`}${made.pattern ? `, now in ${patternName(made.pattern).toLowerCase()}` : ''}.${made.also ? ` ${made.also}.` : ''}${made.added.some(isStandIn) ? ` Made up here, to replace with real tile: ${made.added.filter(isStandIn).map(m => m.name).join(', ')}.` : ''}`);
     } catch (e) { onTry(null); setWrong((e as Error).message); }
   };
   useEffect(() => () => rest(), []);
@@ -148,7 +148,7 @@ export function PickTray({ job, surface, layer, what, onWhat, onTry, onUse }: {
   const sides = (): Side[] => lined.flatMap((x): Side[] => {
     const key = keyOf(x), base = { key, now: key === laidNow };
     try {
-      if (typeof x === 'string') { const made = wear(job, [layer!.id], x === layer!.pattern.type ? {} : { pattern: x as FieldLayer['pattern']['type'] }, false), l = made.job.layers.find(l => l.id === layer!.id) as FieldLayer; return [{ ...base, title: patternName(x), sub: shortName(made.job.materials.find(m => m.id === l.material)!), note: made.added.length ? 'Needs tile of another size, made as a stand-in' : '', bad: false, facts: [['Joint', jointWords(l, made.job)]], job: made.job, layer: l, worn: () => wearPattern(x).job }]; }
+      if (typeof x === 'string') { const made = wear(job, [layer!.id], x === layer!.pattern.type ? {} : { pattern: x as FieldLayer['pattern']['type'] }, false), l = made.job.layers.find(l => l.id === layer!.id) as FieldLayer; return [{ ...base, title: patternName(x), sub: shortName(made.job.materials.find(m => m.id === l.material)!), note: made.added.length ? 'Needs tile of another size, made up for now' : '', bad: false, facts: [['Joint', jointWords(l, made.job)]], job: made.job, layer: l, worn: () => wearPattern(x).job }]; }
       const t = taken(x), about = { title: x.title, sub: x.sub, note: x.note, bad: x.bad };
       if (kind === 'grout') return [{ ...base, ...about, facts: [['Joint', formatCut(layer!.joint, units)], ['Price', priced(t.m)]], job: t.job, layer: { ...layer!, grout: t.m.id }, worn: () => wearGrout(x).job }];
       const shown = pictured(t.job, t.m, inPattern(t.m)); return [{ ...base, ...about, facts: [['Size', x.from && calledSize(x.from.i) || faceWords(t.m, n => formatLength(n, units))], ['Finish', long(t.m.finish)], ['Price', priced(t.m)], ['Laid', laidName(shown.layer.pattern)], ['Grout', jointWords(shown.layer, shown.job)]], ...shown, worn: () => wearTile(x).job }];
@@ -192,7 +192,7 @@ export function PickTray({ job, surface, layer, what, onWhat, onTry, onUse }: {
         {!offered.length && <p className="empty">{problem ? `The catalog could not be read. ${problem}` : catalog ? 'Nothing here fits. Take away a filter, or add your own tile under Materials.' : 'Loading the catalog'}</p>}
         {offered.length > shown && <button onClick={() => setShown(shown + PAGE)}>Show more ({offered.length - shown})</button>}
         <p className="hint">Real products with their item numbers, after the tile of this job. Colors and patterns are our own likeness: check a real sample. Sheets in a maker’s own arrangement are not drawn; they are under Materials, to be counted by the sheet.</p></>}
-      {kind === 'pattern' && [['With this tile', patterns.filter(p => !p.needs)], ['Needs tile of another size or shape. What the job does not have is made as a stand-in, to replace with a real one', patterns.filter(p => p.needs)]].map(([title, list]) => (list as typeof patterns).length > 0 && <div key={title as string}><h3>{title as string}</h3>
+      {kind === 'pattern' && [['With this tile', patterns.filter(p => !p.needs)], ['Needs tile of another size or shape. What the job does not have is made up for now, to replace with a real one', patterns.filter(p => p.needs)]].map(([title, list]) => (list as typeof patterns).length > 0 && <div key={title as string}><h3>{title as string}</h3>
         <ul>{(list as typeof patterns).map(p => card(p.type, p.type, p.type === layer!.pattern.type, () => wearPattern(p.type), patternName(p.type), <LaidPicture job={p.job} layer={p.layer} />, p.name, ''))}</ul></div>)}
       {kind === 'grout' && GROUT_LOOKS.map(([look, title]) => { const list = groutOffers.filter(o => groutLook(tile!.color, o.m.color) === look), room = Math.max(shown - PAGE + GROUT_PAGE, GROUT_PAGE); return list.length > 0 && <div key={look}><h3>{title}{wide ? ` (${list.length})` : ''}</h3><ul className="small">{(wide ? list.slice(0, room) : list).map(o =>
         card(o, o.key, o.m.id === layer!.grout, () => wearGrout(o), o.title, pieces ? <Laid {...pieces} grout={o.m.color} /> : <span className="laid" />, o.title, o.sub, o.note, o.bad))}</ul>
@@ -217,10 +217,16 @@ function TilePicture({ m, job, layer }: { m: Material; job: Job; layer: FieldLay
   return <LaidPicture job={steady.job} layer={steady.layer} />;
 }
 
+/** Every tile of a layer, from dark to light: a composed wall has many. */
+function tilesOf(job: Job, l: FieldLayer): Material[] {
+  const ids = new Set([l.material, ...l.swaps.map(s => s.material), ...!l.mix ? [] : l.mix.type === 'scatter' ? l.mix.shares.map(s => s.material) : [l.mix.material, ...l.mix.type === 'flowers' && l.mix.middle ? [l.mix.middle] : []]]);
+  return job.materials.filter(m => ids.has(m.id)).sort((a, b) => lab(a.color)[0] - lab(b.color)[0]);
+}
 /** What a surface wears now, with a button for each part of it. */
 export function Wearing({ job, layer, picking, onPick }: { job: Job; layer: FieldLayer | null; picking: Picking | null; onPick: (what: Picking | null) => void }) {
+  const tiles = useMemo(() => layer ? tilesOf(job, layer) : [], [job.materials, layer]), colors = [...new Set(tiles.map(m => m.color))], many = colors.length > 1;
   if (!layer) return <button className="main" aria-pressed={picking === 'tile'} onClick={() => onPick(picking ? null : 'tile')}>Choose tile</button>;
   const tile = job.materials.find(m => m.id === layer.material)!, grout = job.materials.find(m => m.id === layer.grout)!;
-  const part = (k: Picking, name: string, says: string, dot?: string) => <button key={k} aria-label={`Choose ${name.toLowerCase()} from pictures`} title={says} aria-pressed={picking === k} onClick={() => onPick(picking === k ? null : k)}>{dot && <i style={{ background: dot }} />}<span><small>{name}</small>{says}</span><Icon name="up" /></button>;
-  return <>{part('tile', 'Tile', shortName(tile), tile.color)}{part('pattern', 'Pattern', laidName(layer.pattern))}{part('grout', 'Grout', grout.product ? grout.name.split(', ').find(x => x.startsWith('#')) ?? grout.name : grout.name, grout.color)}</>;
+  const part = (k: Picking, name: string, says: string, dot?: string) => <button key={k} aria-label={`Choose ${name.toLowerCase()} from pictures`} title={k === 'tile' && many ? tiles.map(shortName).join('; ') : says} aria-pressed={picking === k} onClick={() => onPick(picking === k ? null : k)}>{k === 'tile' && many ? <i style={{ width: Math.min(56, colors.length * 11), background: `linear-gradient(90deg, ${colors.map((c, n) => `${c} ${n * 100 / colors.length}% ${(n + 1) * 100 / colors.length}%`).join(', ')})` }} /> : dot && <i style={{ background: dot }} />}<span><small>{name}</small>{says}</span><Icon name="up" /></button>;
+  return <>{part('tile', 'Tile', many ? `${shortName(tile).split(', ')[0]}, ${colors.length} colors` : shortName(tile), tile.color)}{part('pattern', 'Pattern', laidName(layer.pattern))}{part('grout', 'Grout', grout.product ? grout.name.split(', ').find(x => x.startsWith('#')) ?? grout.name : grout.name, grout.color)}</>;
 }

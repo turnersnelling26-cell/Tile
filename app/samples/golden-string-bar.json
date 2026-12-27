@@ -4,7 +4,7 @@
   "id": "sample-whisky-bar",
   "name": "Sample: whisky bar",
   "client": "",
-  "notes": "Sample job, made only with the MCP tools: samples/steps/golden-string-bar.json. Sizes are made up. Seven strings swing in gold pennies on black, from wall to wall, closer together where they turn. The lines are set tile by tile from the tile map. Bottles stand at the ends. Colors are averages of the maker's pictures: order samples. Check every product with its maker before ordering.",
+  "notes": "Sample job, made only with the MCP tools: samples/steps/golden-string-bar.json. Sizes are made up. Seven strings swing in gold pennies on black, from wall to wall, closer together at the ends, and thicker toward the lowest, like the strings of an instrument. The lines are set tile by tile from the tile map. Bottles stand at the ends. Colors are averages of the maker's pictures: order samples. Check every product with its maker before ordering.",
   "units": "in",
   "currency": "$",
   "rules": {
@@ -679,343 +679,1303 @@
       "soldAs": null,
       "swaps": [
         {
-          "tile": "13:88",
+          "tile": "6:89",
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "13:89",
+          "tile": "6:90",
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "13:90",
+          "tile": "6:91",
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "13:91",
+          "tile": "6:92",
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "13:92",
+          "tile": "6:93",
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "13:93",
+          "tile": "6:94",
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "13:94",
+          "tile": "6:95",
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "13:95",
+          "tile": "6:96",
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "13:96",
+          "tile": "6:97",
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "13:97",
+          "tile": "7:83",
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "13:98",
+          "tile": "7:84",
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "13:99",
+          "tile": "7:85",
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "13:100",
+          "tile": "7:86",
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "13:101",
+          "tile": "7:87",
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "13:102",
+          "tile": "7:88",
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "13:103",
+          "tile": "7:89",
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "13:104",
+          "tile": "7:90",
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "13:105",
+          "tile": "7:91",
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "13:106",
+          "tile": "7:92",
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "14:84",
+          "tile": "7:93",
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "14:85",
+          "tile": "7:94",
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "14:86",
+          "tile": "7:95",
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "14:87",
+          "tile": "7:96",
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "14:88",
+          "tile": "7:97",
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "14:107",
+          "tile": "7:98",
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "14:108",
+          "tile": "7:99",
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "14:109",
+          "tile": "7:100",
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "14:110",
+          "tile": "7:101",
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "15:80",
+          "tile": "7:102",
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "15:81",
+          "tile": "7:103",
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "15:82",
+          "tile": "8:80",
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "15:83",
+          "tile": "8:81",
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "15:111",
+          "tile": "8:82",
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "15:112",
+          "tile": "8:83",
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "15:113",
+          "tile": "8:84",
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "16:78",
+          "tile": "8:85",
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "16:79",
+          "tile": "8:86",
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "16:80",
+          "tile": "8:87",
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "16:114",
+          "tile": "8:88",
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "16:115",
+          "tile": "8:89",
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "16:116",
+          "tile": "8:90",
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "16:117",
+          "tile": "8:91",
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "17:75",
+          "tile": "8:92",
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "17:76",
+          "tile": "8:93",
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "17:77",
+          "tile": "8:94",
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "17:117",
+          "tile": "8:95",
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "17:118",
+          "tile": "8:96",
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "17:119",
+          "tile": "8:97",
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "18:74",
+          "tile": "8:98",
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "18:75",
+          "tile": "8:99",
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "18:120",
+          "tile": "8:100",
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "18:121",
+          "tile": "8:101",
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "18:122",
+          "tile": "8:102",
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "19:71",
+          "tile": "8:103",
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "19:72",
+          "tile": "8:104",
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "19:73",
+          "tile": "8:105",
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "19:95",
+          "tile": "8:106",
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "19:96",
+          "tile": "8:107",
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "19:97",
+          "tile": "9:76",
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "19:98",
+          "tile": "9:77",
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "19:99",
+          "tile": "9:78",
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "19:100",
+          "tile": "9:79",
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "19:101",
+          "tile": "9:80",
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "19:102",
+          "tile": "9:81",
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "19:103",
+          "tile": "9:82",
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "19:104",
+          "tile": "9:83",
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "19:105",
+          "tile": "9:84",
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "19:106",
+          "tile": "9:85",
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "19:107",
+          "tile": "9:86",
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "19:108",
+          "tile": "9:87",
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "19:109",
+          "tile": "9:88",
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "19:122",
+          "tile": "9:89",
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "19:123",
+          "tile": "9:90",
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "20:70",
+          "tile": "9:91",
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "20:71",
+          "tile": "9:92",
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "20:91",
+          "tile": "9:93",
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "20:92",
+          "tile": "9:94",
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "20:93",
+          "tile": "9:95",
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "20:94",
+          "tile": "9:96",
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "20:95",
+          "tile": "9:97",
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "20:110",
+          "tile": "9:98",
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "20:111",
+          "tile": "9:99",
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "20:112",
+          "tile": "9:100",
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "20:113",
+          "tile": "9:101",
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "20:114",
+          "tile": "9:102",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "9:103",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "9:104",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "9:105",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "9:106",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "9:107",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "9:108",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "9:109",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "9:110",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "10:74",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "10:75",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "10:76",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "10:77",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "10:78",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "10:79",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "10:80",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "10:81",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "10:82",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "10:83",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "10:84",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "10:103",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "10:104",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "10:105",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "10:106",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "10:107",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "10:108",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "10:109",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "10:110",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "10:111",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "10:112",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "10:113",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "11:72",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "11:73",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "11:74",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "11:75",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "11:76",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "11:77",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "11:78",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "11:79",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "11:80",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "11:106",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "11:107",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "11:108",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "11:109",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "11:110",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "11:111",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "11:112",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "11:113",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "11:114",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "11:115",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "12:70",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "12:71",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "12:72",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "12:73",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "12:74",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "12:75",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "12:76",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "12:77",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "12:110",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "12:111",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "12:112",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "12:113",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "12:114",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "12:115",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "12:116",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "12:117",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "12:118",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "13:68",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "13:69",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "13:70",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "13:71",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "13:72",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "13:73",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "13:74",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "13:112",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "13:113",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "13:114",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "13:115",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "13:116",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "13:117",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "13:118",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "13:119",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "13:120",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "14:66",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "14:67",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "14:68",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "14:69",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "14:70",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "14:71",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "14:72",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "14:115",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "14:116",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "14:117",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "14:118",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "14:119",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "14:120",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "14:121",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "14:122",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "15:64",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "15:65",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "15:66",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "15:67",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "15:68",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "15:69",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "15:70",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "15:117",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "15:118",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "15:119",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "15:120",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "15:121",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "15:122",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "15:123",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "15:124",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "16:63",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "16:64",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "16:65",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "16:66",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "16:67",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "16:68",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "16:120",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "16:121",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "16:122",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "16:123",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "16:124",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "16:125",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "16:126",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "17:61",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "17:62",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "17:63",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "17:64",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "17:65",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "17:66",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "17:91",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "17:92",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "17:93",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "17:94",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "17:95",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "17:96",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "17:97",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "17:98",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "17:99",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "17:100",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "17:101",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "17:102",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "17:103",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "17:104",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "17:105",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "17:106",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "17:107",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "17:108",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "17:109",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "17:110",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "17:122",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "17:123",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "17:124",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "17:125",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "17:126",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "17:127",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "17:128",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "18:60",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "18:61",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "18:62",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "18:63",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "18:64",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "18:65",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "18:88",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "18:89",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "18:90",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "18:91",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "18:92",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "18:93",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "18:94",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "18:95",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "18:96",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "18:97",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "18:98",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "18:99",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "18:100",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "18:101",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "18:102",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "18:103",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "18:104",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "18:105",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "18:106",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "18:107",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "18:108",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "18:109",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "18:110",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "18:111",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "18:112",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "18:113",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "18:114",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "18:115",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "18:124",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "18:125",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "18:126",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "18:127",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "18:128",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "18:129",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "18:130",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "19:58",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "19:59",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "19:60",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "19:61",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "19:62",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "19:63",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "19:84",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "19:85",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "19:86",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "19:87",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "19:88",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "19:89",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "19:90",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "19:91",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "19:110",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "19:111",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "19:112",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "19:113",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "19:114",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "19:115",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "19:116",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "19:117",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "19:126",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "19:127",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "19:128",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "19:129",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "19:130",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "19:131",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "19:132",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "20:57",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "20:58",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "20:59",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "20:60",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "20:61",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "20:62",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "20:82",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "20:83",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "20:84",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "20:85",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "20:86",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "20:87",
           "material": "daltile-1012-penny-rounds"
         },
         {
@@ -1023,47 +1983,103 @@
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "20:125",
+          "tile": "20:116",
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "20:126",
+          "tile": "20:117",
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "21:68",
+          "tile": "20:118",
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "21:69",
+          "tile": "20:119",
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "21:87",
+          "tile": "20:120",
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "21:88",
+          "tile": "20:121",
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "21:89",
+          "tile": "20:128",
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "21:90",
+          "tile": "20:129",
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "21:115",
+          "tile": "20:130",
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "21:116",
+          "tile": "20:131",
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "21:117",
+          "tile": "20:132",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "20:133",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "20:134",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "21:55",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "21:56",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "21:57",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "21:58",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "21:59",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "21:60",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "21:79",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "21:80",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "21:81",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "21:82",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "21:83",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "21:84",
           "material": "daltile-1012-penny-rounds"
         },
         {
@@ -1071,47 +2087,95 @@
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "21:126",
+          "tile": "21:119",
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "21:127",
+          "tile": "21:120",
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "21:128",
+          "tile": "21:121",
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "22:66",
+          "tile": "21:122",
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "22:67",
+          "tile": "21:123",
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "22:84",
+          "tile": "21:129",
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "22:85",
+          "tile": "21:130",
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "22:86",
+          "tile": "21:131",
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "22:87",
+          "tile": "21:132",
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "22:119",
+          "tile": "21:133",
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "22:120",
+          "tile": "21:134",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "21:135",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "22:54",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "22:55",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "22:56",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "22:57",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "22:58",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "22:59",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "22:77",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "22:78",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "22:79",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "22:80",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "22:81",
           "material": "daltile-1012-penny-rounds"
         },
         {
@@ -1119,35 +2183,95 @@
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "22:129",
+          "tile": "22:122",
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "22:130",
+          "tile": "22:123",
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "23:64",
+          "tile": "22:124",
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "23:65",
+          "tile": "22:125",
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "23:81",
+          "tile": "22:126",
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "23:82",
+          "tile": "22:132",
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "23:83",
+          "tile": "22:133",
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "23:122",
+          "tile": "22:134",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "22:135",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "22:136",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "22:137",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "22:138",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "23:52",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "23:53",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "23:54",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "23:55",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "23:56",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "23:57",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "23:74",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "23:75",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "23:76",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "23:77",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "23:78",
           "material": "daltile-1012-penny-rounds"
         },
         {
@@ -1159,39 +2283,139 @@
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "23:130",
+          "tile": "23:125",
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "23:131",
+          "tile": "23:126",
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "23:132",
+          "tile": "23:127",
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "24:63",
+          "tile": "23:128",
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "24:64",
+          "tile": "23:133",
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "24:79",
+          "tile": "23:134",
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "24:80",
+          "tile": "23:135",
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "24:81",
+          "tile": "23:136",
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "24:125",
+          "tile": "23:137",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "23:138",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "23:139",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "24:51",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "24:52",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "24:53",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "24:54",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "24:55",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "24:56",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "24:73",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "24:74",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "24:75",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "24:76",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "24:77",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "24:102",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "24:103",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "24:104",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "24:105",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "24:106",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "24:107",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "24:108",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "24:109",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "24:110",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "24:111",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "24:112",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "24:113",
           "material": "daltile-1012-penny-rounds"
         },
         {
@@ -1203,27 +2427,95 @@
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "24:133",
+          "tile": "24:128",
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "24:134",
+          "tile": "24:129",
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "25:61",
+          "tile": "24:130",
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "25:62",
+          "tile": "24:136",
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "25:77",
+          "tile": "24:137",
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "25:78",
+          "tile": "24:138",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "24:139",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "24:140",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "24:141",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "24:142",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "25:49",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "25:50",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "25:51",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "25:52",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "25:53",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "25:54",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "25:71",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "25:72",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "25:73",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "25:74",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "25:96",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "25:97",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "25:98",
           "material": "daltile-1012-penny-rounds"
         },
         {
@@ -1236,50 +2528,6 @@
         },
         {
           "tile": "25:101",
-          "material": "daltile-1012-penny-rounds"
-        },
-        {
-          "tile": "25:102",
-          "material": "daltile-1012-penny-rounds"
-        },
-        {
-          "tile": "25:103",
-          "material": "daltile-1012-penny-rounds"
-        },
-        {
-          "tile": "25:104",
-          "material": "daltile-1012-penny-rounds"
-        },
-        {
-          "tile": "25:105",
-          "material": "daltile-1012-penny-rounds"
-        },
-        {
-          "tile": "25:106",
-          "material": "daltile-1012-penny-rounds"
-        },
-        {
-          "tile": "25:107",
-          "material": "daltile-1012-penny-rounds"
-        },
-        {
-          "tile": "25:108",
-          "material": "daltile-1012-penny-rounds"
-        },
-        {
-          "tile": "25:109",
-          "material": "daltile-1012-penny-rounds"
-        },
-        {
-          "tile": "25:110",
-          "material": "daltile-1012-penny-rounds"
-        },
-        {
-          "tile": "25:111",
-          "material": "daltile-1012-penny-rounds"
-        },
-        {
-          "tile": "25:112",
           "material": "daltile-1012-penny-rounds"
         },
         {
@@ -1299,7 +2547,11 @@
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "25:127",
+          "tile": "25:117",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "25:118",
           "material": "daltile-1012-penny-rounds"
         },
         {
@@ -1307,35 +2559,99 @@
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "25:134",
+          "tile": "25:129",
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "25:135",
+          "tile": "25:130",
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "25:136",
+          "tile": "25:131",
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "26:60",
+          "tile": "25:132",
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "26:61",
+          "tile": "25:137",
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "26:75",
+          "tile": "25:138",
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "26:76",
+          "tile": "25:139",
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "26:77",
+          "tile": "25:140",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "25:141",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "25:142",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "25:143",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "26:48",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "26:49",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "26:50",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "26:51",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "26:52",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "26:53",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "26:69",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "26:70",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "26:71",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "26:72",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "26:73",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "26:93",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "26:94",
           "material": "daltile-1012-penny-rounds"
         },
         {
@@ -1344,26 +2660,6 @@
         },
         {
           "tile": "26:96",
-          "material": "daltile-1012-penny-rounds"
-        },
-        {
-          "tile": "26:97",
-          "material": "daltile-1012-penny-rounds"
-        },
-        {
-          "tile": "26:98",
-          "material": "daltile-1012-penny-rounds"
-        },
-        {
-          "tile": "26:99",
-          "material": "daltile-1012-penny-rounds"
-        },
-        {
-          "tile": "26:117",
-          "material": "daltile-1012-penny-rounds"
-        },
-        {
-          "tile": "26:118",
           "material": "daltile-1012-penny-rounds"
         },
         {
@@ -1379,7 +2675,7 @@
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "26:130",
+          "tile": "26:122",
           "material": "daltile-1012-penny-rounds"
         },
         {
@@ -1387,27 +2683,95 @@
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "26:137",
+          "tile": "26:132",
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "26:138",
+          "tile": "26:133",
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "27:58",
+          "tile": "26:134",
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "27:59",
+          "tile": "26:135",
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "27:73",
+          "tile": "26:140",
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "27:74",
+          "tile": "26:141",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "26:142",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "26:143",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "26:144",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "26:145",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "26:146",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "27:46",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "27:47",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "27:48",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "27:49",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "27:50",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "27:51",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "27:67",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "27:68",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "27:69",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "27:70",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "27:89",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "27:90",
           "material": "daltile-1012-penny-rounds"
         },
         {
@@ -1419,22 +2783,6 @@
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "27:93",
-          "material": "daltile-1012-penny-rounds"
-        },
-        {
-          "tile": "27:94",
-          "material": "daltile-1012-penny-rounds"
-        },
-        {
-          "tile": "27:121",
-          "material": "daltile-1012-penny-rounds"
-        },
-        {
-          "tile": "27:122",
-          "material": "daltile-1012-penny-rounds"
-        },
-        {
           "tile": "27:123",
           "material": "daltile-1012-penny-rounds"
         },
@@ -1443,7 +2791,7 @@
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "27:131",
+          "tile": "27:125",
           "material": "daltile-1012-penny-rounds"
         },
         {
@@ -1455,51 +2803,99 @@
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "27:138",
+          "tile": "27:134",
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "27:139",
+          "tile": "27:135",
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "27:140",
+          "tile": "27:136",
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "28:57",
+          "tile": "27:141",
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "28:58",
+          "tile": "27:142",
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "28:71",
+          "tile": "27:143",
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "28:72",
+          "tile": "27:144",
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "28:73",
+          "tile": "27:145",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "27:146",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "27:147",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "27:148",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "28:45",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "28:46",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "28:47",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "28:48",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "28:49",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "28:50",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "28:66",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "28:67",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "28:68",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "28:69",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "28:87",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "28:88",
           "material": "daltile-1012-penny-rounds"
         },
         {
           "tile": "28:89",
-          "material": "daltile-1012-penny-rounds"
-        },
-        {
-          "tile": "28:90",
-          "material": "daltile-1012-penny-rounds"
-        },
-        {
-          "tile": "28:91",
-          "material": "daltile-1012-penny-rounds"
-        },
-        {
-          "tile": "28:125",
           "material": "daltile-1012-penny-rounds"
         },
         {
@@ -1511,7 +2907,7 @@
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "28:134",
+          "tile": "28:128",
           "material": "daltile-1012-penny-rounds"
         },
         {
@@ -1519,43 +2915,103 @@
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "28:141",
+          "tile": "28:136",
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "28:142",
+          "tile": "28:137",
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "29:55",
+          "tile": "28:138",
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "29:56",
+          "tile": "28:139",
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "29:69",
+          "tile": "28:144",
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "29:70",
+          "tile": "28:145",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "28:146",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "28:147",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "28:148",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "28:149",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "28:150",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "28:151",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "29:43",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "29:44",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "29:45",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "29:46",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "29:47",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "29:48",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "29:64",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "29:65",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "29:66",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "29:67",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "29:84",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "29:85",
           "material": "daltile-1012-penny-rounds"
         },
         {
           "tile": "29:86",
-          "material": "daltile-1012-penny-rounds"
-        },
-        {
-          "tile": "29:87",
-          "material": "daltile-1012-penny-rounds"
-        },
-        {
-          "tile": "29:88",
-          "material": "daltile-1012-penny-rounds"
-        },
-        {
-          "tile": "29:127",
           "material": "daltile-1012-penny-rounds"
         },
         {
@@ -1567,7 +3023,7 @@
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "29:135",
+          "tile": "29:130",
           "material": "daltile-1012-penny-rounds"
         },
         {
@@ -1579,43 +3035,87 @@
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "29:142",
+          "tile": "29:138",
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "29:143",
+          "tile": "29:139",
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "29:144",
+          "tile": "29:140",
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "30:54",
+          "tile": "29:145",
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "30:55",
+          "tile": "29:146",
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "30:68",
+          "tile": "29:147",
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "30:69",
+          "tile": "29:148",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "29:149",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "29:150",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "30:42",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "30:43",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "30:44",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "30:45",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "30:46",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "30:47",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "30:62",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "30:63",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "30:64",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "30:65",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "30:83",
           "material": "daltile-1012-penny-rounds"
         },
         {
           "tile": "30:84",
-          "material": "daltile-1012-penny-rounds"
-        },
-        {
-          "tile": "30:85",
-          "material": "daltile-1012-penny-rounds"
-        },
-        {
-          "tile": "30:86",
           "material": "daltile-1012-penny-rounds"
         },
         {
@@ -1679,10 +3179,6 @@
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "30:130",
-          "material": "daltile-1012-penny-rounds"
-        },
-        {
           "tile": "30:131",
           "material": "daltile-1012-penny-rounds"
         },
@@ -1691,7 +3187,7 @@
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "30:138",
+          "tile": "30:133",
           "material": "daltile-1012-penny-rounds"
         },
         {
@@ -1699,35 +3195,83 @@
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "30:145",
+          "tile": "30:140",
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "30:146",
+          "tile": "30:141",
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "31:52",
+          "tile": "30:142",
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "31:53",
+          "tile": "30:143",
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "31:66",
+          "tile": "30:148",
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "31:67",
+          "tile": "30:149",
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "31:82",
+          "tile": "30:150",
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "31:83",
+          "tile": "30:151",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "31:40",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "31:41",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "31:42",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "31:43",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "31:44",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "31:45",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "31:60",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "31:61",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "31:62",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "31:63",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "31:80",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "31:81",
           "material": "daltile-1012-penny-rounds"
         },
         {
@@ -1771,10 +3315,6 @@
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "31:132",
-          "material": "daltile-1012-penny-rounds"
-        },
-        {
           "tile": "31:133",
           "material": "daltile-1012-penny-rounds"
         },
@@ -1783,7 +3323,7 @@
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "31:139",
+          "tile": "31:135",
           "material": "daltile-1012-penny-rounds"
         },
         {
@@ -1795,43 +3335,67 @@
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "31:146",
+          "tile": "31:142",
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "31:147",
+          "tile": "31:143",
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "31:148",
+          "tile": "31:144",
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "32:51",
+          "tile": "31:150",
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "32:52",
+          "tile": "32:39",
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "32:65",
+          "tile": "32:40",
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "32:66",
+          "tile": "32:41",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "32:42",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "32:43",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "32:44",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "32:59",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "32:60",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "32:61",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "32:62",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "32:79",
           "material": "daltile-1012-penny-rounds"
         },
         {
           "tile": "32:80",
-          "material": "daltile-1012-penny-rounds"
-        },
-        {
-          "tile": "32:81",
-          "material": "daltile-1012-penny-rounds"
-        },
-        {
-          "tile": "32:82",
           "material": "daltile-1012-penny-rounds"
         },
         {
@@ -1863,15 +3427,11 @@
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "32:135",
-          "material": "daltile-1012-penny-rounds"
-        },
-        {
           "tile": "32:136",
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "32:142",
+          "tile": "32:137",
           "material": "daltile-1012-penny-rounds"
         },
         {
@@ -1879,35 +3439,63 @@
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "32:149",
+          "tile": "32:144",
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "32:150",
+          "tile": "32:145",
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "32:151",
+          "tile": "32:146",
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "33:49",
+          "tile": "33:37",
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "33:62",
+          "tile": "33:38",
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "33:63",
+          "tile": "33:39",
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "33:78",
+          "tile": "33:40",
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "33:79",
+          "tile": "33:41",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "33:42",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "33:57",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "33:58",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "33:59",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "33:60",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "33:76",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "33:77",
           "material": "daltile-1012-penny-rounds"
         },
         {
@@ -1947,7 +3535,7 @@
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "33:143",
+          "tile": "33:139",
           "material": "daltile-1012-penny-rounds"
         },
         {
@@ -1959,27 +3547,63 @@
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "34:48",
+          "tile": "33:146",
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "34:61",
+          "tile": "33:147",
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "34:62",
+          "tile": "33:148",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "34:36",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "34:37",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "34:38",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "34:39",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "34:40",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "34:41",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "34:56",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "34:57",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "34:58",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "34:59",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "34:75",
           "material": "daltile-1012-penny-rounds"
         },
         {
           "tile": "34:76",
-          "material": "daltile-1012-penny-rounds"
-        },
-        {
-          "tile": "34:77",
-          "material": "daltile-1012-penny-rounds"
-        },
-        {
-          "tile": "34:78",
           "material": "daltile-1012-penny-rounds"
         },
         {
@@ -2003,15 +3627,11 @@
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "34:139",
-          "material": "daltile-1012-penny-rounds"
-        },
-        {
           "tile": "34:140",
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "34:146",
+          "tile": "34:141",
           "material": "daltile-1012-penny-rounds"
         },
         {
@@ -2019,27 +3639,63 @@
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "35:45",
+          "tile": "34:148",
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "35:46",
+          "tile": "34:149",
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "35:59",
+          "tile": "34:150",
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "35:60",
+          "tile": "35:34",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "35:35",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "35:36",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "35:37",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "35:38",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "35:39",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "35:54",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "35:55",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "35:56",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "35:57",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "35:73",
           "material": "daltile-1012-penny-rounds"
         },
         {
           "tile": "35:74",
-          "material": "daltile-1012-penny-rounds"
-        },
-        {
-          "tile": "35:75",
           "material": "daltile-1012-penny-rounds"
         },
         {
@@ -2143,10 +3799,6 @@
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "35:147",
-          "material": "daltile-1012-penny-rounds"
-        },
-        {
           "tile": "35:148",
           "material": "daltile-1012-penny-rounds"
         },
@@ -2155,27 +3807,55 @@
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "36:44",
+          "tile": "35:150",
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "36:45",
+          "tile": "36:33",
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "36:58",
+          "tile": "36:34",
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "36:59",
+          "tile": "36:35",
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "36:73",
+          "tile": "36:36",
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "36:74",
+          "tile": "36:37",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "36:38",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "36:53",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "36:54",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "36:55",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "36:56",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "36:71",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "36:72",
           "material": "daltile-1012-penny-rounds"
         },
         {
@@ -2235,15 +3915,11 @@
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "36:143",
-          "material": "daltile-1012-penny-rounds"
-        },
-        {
           "tile": "36:144",
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "36:150",
+          "tile": "36:145",
           "material": "daltile-1012-penny-rounds"
         },
         {
@@ -2251,27 +3927,55 @@
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "37:42",
+          "tile": "37:30",
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "37:43",
+          "tile": "37:31",
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "37:56",
+          "tile": "37:32",
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "37:57",
+          "tile": "37:33",
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "37:71",
+          "tile": "37:34",
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "37:72",
+          "tile": "37:35",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "37:36",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "37:51",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "37:52",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "37:53",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "37:54",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "37:69",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "37:70",
           "material": "daltile-1012-penny-rounds"
         },
         {
@@ -2323,39 +4027,63 @@
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "37:144",
-          "material": "daltile-1012-penny-rounds"
-        },
-        {
           "tile": "37:145",
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "38:41",
+          "tile": "37:146",
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "38:42",
+          "tile": "38:29",
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "38:55",
+          "tile": "38:30",
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "38:56",
+          "tile": "38:31",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "38:32",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "38:33",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "38:34",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "38:35",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "38:50",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "38:51",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "38:52",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "38:53",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "38:68",
           "material": "daltile-1012-penny-rounds"
         },
         {
           "tile": "38:69",
-          "material": "daltile-1012-penny-rounds"
-        },
-        {
-          "tile": "38:70",
-          "material": "daltile-1012-penny-rounds"
-        },
-        {
-          "tile": "38:71",
           "material": "daltile-1012-penny-rounds"
         },
         {
@@ -2411,27 +4139,55 @@
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "39:39",
+          "tile": "39:26",
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "39:40",
+          "tile": "39:27",
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "39:53",
+          "tile": "39:28",
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "39:54",
+          "tile": "39:29",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "39:30",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "39:31",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "39:32",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "39:47",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "39:48",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "39:49",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "39:50",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "39:66",
           "material": "daltile-1012-penny-rounds"
         },
         {
           "tile": "39:67",
-          "material": "daltile-1012-penny-rounds"
-        },
-        {
-          "tile": "39:68",
           "material": "daltile-1012-penny-rounds"
         },
         {
@@ -2527,35 +4283,67 @@
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "39:148",
-          "material": "daltile-1012-penny-rounds"
-        },
-        {
           "tile": "39:149",
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "40:38",
+          "tile": "39:150",
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "40:39",
+          "tile": "40:24",
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "40:52",
+          "tile": "40:25",
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "40:53",
+          "tile": "40:26",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "40:27",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "40:28",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "40:29",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "40:30",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "40:31",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "40:46",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "40:47",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "40:48",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "40:49",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "40:65",
           "material": "daltile-1012-penny-rounds"
         },
         {
           "tile": "40:66",
-          "material": "daltile-1012-penny-rounds"
-        },
-        {
-          "tile": "40:67",
           "material": "daltile-1012-penny-rounds"
         },
         {
@@ -2627,35 +4415,67 @@
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "40:150",
-          "material": "daltile-1012-penny-rounds"
-        },
-        {
           "tile": "40:151",
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "41:35",
+          "tile": "41:0",
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "41:36",
+          "tile": "41:21",
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "41:49",
+          "tile": "41:22",
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "41:50",
+          "tile": "41:23",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "41:24",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "41:25",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "41:26",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "41:27",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "41:28",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "41:44",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "41:45",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "41:46",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "41:47",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "41:63",
           "material": "daltile-1012-penny-rounds"
         },
         {
           "tile": "41:64",
-          "material": "daltile-1012-penny-rounds"
-        },
-        {
-          "tile": "41:65",
           "material": "daltile-1012-penny-rounds"
         },
         {
@@ -2727,27 +4547,91 @@
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "42:34",
+          "tile": "42:0",
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "42:35",
+          "tile": "42:1",
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "42:48",
+          "tile": "42:2",
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "42:49",
+          "tile": "42:3",
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "42:63",
+          "tile": "42:4",
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "42:64",
+          "tile": "42:17",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "42:18",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "42:19",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "42:20",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "42:21",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "42:22",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "42:23",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "42:24",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "42:25",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "42:26",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "42:27",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "42:43",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "42:44",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "42:45",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "42:46",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "42:61",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "42:62",
           "material": "daltile-1012-penny-rounds"
         },
         {
@@ -2807,27 +4691,131 @@
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "43:31",
+          "tile": "43:0",
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "43:32",
+          "tile": "43:1",
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "43:46",
+          "tile": "43:2",
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "43:47",
+          "tile": "43:3",
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "43:61",
+          "tile": "43:4",
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "43:62",
+          "tile": "43:5",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "43:6",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "43:7",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "43:8",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "43:9",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "43:10",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "43:11",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "43:12",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "43:13",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "43:14",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "43:15",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "43:16",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "43:17",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "43:18",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "43:19",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "43:20",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "43:21",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "43:22",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "43:23",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "43:24",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "43:40",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "43:41",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "43:42",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "43:43",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "43:44",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "43:59",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "43:60",
           "material": "daltile-1012-penny-rounds"
         },
         {
@@ -2923,31 +4911,115 @@
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "44:29",
+          "tile": "44:0",
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "44:30",
+          "tile": "44:1",
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "44:31",
+          "tile": "44:2",
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "44:45",
+          "tile": "44:3",
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "44:46",
+          "tile": "44:4",
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "44:60",
+          "tile": "44:5",
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "44:61",
+          "tile": "44:6",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "44:7",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "44:8",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "44:9",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "44:10",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "44:11",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "44:12",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "44:13",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "44:14",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "44:15",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "44:16",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "44:17",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "44:18",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "44:19",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "44:20",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "44:21",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "44:39",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "44:40",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "44:41",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "44:42",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "44:58",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "44:59",
           "material": "daltile-1012-penny-rounds"
         },
         {
@@ -3035,35 +5107,91 @@
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "45:0",
+          "tile": "45:3",
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "45:26",
+          "tile": "45:4",
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "45:27",
+          "tile": "45:5",
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "45:28",
+          "tile": "45:6",
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "45:42",
+          "tile": "45:7",
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "45:43",
+          "tile": "45:8",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "45:9",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "45:10",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "45:11",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "45:12",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "45:13",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "45:14",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "45:15",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "45:16",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "45:17",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "45:36",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "45:37",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "45:38",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "45:39",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "45:40",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "45:56",
           "material": "daltile-1012-penny-rounds"
         },
         {
           "tile": "45:57",
-          "material": "daltile-1012-penny-rounds"
-        },
-        {
-          "tile": "45:58",
           "material": "daltile-1012-penny-rounds"
         },
         {
@@ -3135,51 +5263,35 @@
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "46:1",
+          "tile": "46:34",
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "46:2",
+          "tile": "46:35",
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "46:3",
+          "tile": "46:36",
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "46:4",
+          "tile": "46:37",
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "46:23",
+          "tile": "46:38",
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "46:24",
+          "tile": "46:39",
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "46:25",
-          "material": "daltile-1012-penny-rounds"
-        },
-        {
-          "tile": "46:26",
-          "material": "daltile-1012-penny-rounds"
-        },
-        {
-          "tile": "46:41",
-          "material": "daltile-1012-penny-rounds"
-        },
-        {
-          "tile": "46:42",
+          "tile": "46:55",
           "material": "daltile-1012-penny-rounds"
         },
         {
           "tile": "46:56",
-          "material": "daltile-1012-penny-rounds"
-        },
-        {
-          "tile": "46:57",
           "material": "daltile-1012-penny-rounds"
         },
         {
@@ -3251,75 +5363,39 @@
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "47:4",
+          "tile": "47:31",
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "47:5",
+          "tile": "47:32",
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "47:6",
+          "tile": "47:33",
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "47:7",
+          "tile": "47:34",
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "47:8",
+          "tile": "47:35",
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "47:9",
+          "tile": "47:36",
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "47:16",
+          "tile": "47:52",
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "47:17",
-          "material": "daltile-1012-penny-rounds"
-        },
-        {
-          "tile": "47:18",
-          "material": "daltile-1012-penny-rounds"
-        },
-        {
-          "tile": "47:19",
-          "material": "daltile-1012-penny-rounds"
-        },
-        {
-          "tile": "47:20",
-          "material": "daltile-1012-penny-rounds"
-        },
-        {
-          "tile": "47:21",
-          "material": "daltile-1012-penny-rounds"
-        },
-        {
-          "tile": "47:22",
-          "material": "daltile-1012-penny-rounds"
-        },
-        {
-          "tile": "47:38",
-          "material": "daltile-1012-penny-rounds"
-        },
-        {
-          "tile": "47:39",
-          "material": "daltile-1012-penny-rounds"
-        },
-        {
-          "tile": "47:40",
+          "tile": "47:53",
           "material": "daltile-1012-penny-rounds"
         },
         {
           "tile": "47:54",
-          "material": "daltile-1012-penny-rounds"
-        },
-        {
-          "tile": "47:55",
           "material": "daltile-1012-penny-rounds"
         },
         {
@@ -3383,55 +5459,51 @@
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "48:10",
+          "tile": "48:0",
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "48:11",
+          "tile": "48:1",
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "48:12",
+          "tile": "48:2",
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "48:13",
+          "tile": "48:3",
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "48:14",
+          "tile": "48:29",
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "48:15",
+          "tile": "48:30",
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "48:16",
+          "tile": "48:31",
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "48:17",
+          "tile": "48:32",
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "48:36",
+          "tile": "48:33",
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "48:37",
+          "tile": "48:34",
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "48:38",
+          "tile": "48:51",
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "48:53",
-          "material": "daltile-1012-penny-rounds"
-        },
-        {
-          "tile": "48:54",
+          "tile": "48:52",
           "material": "daltile-1012-penny-rounds"
         },
         {
@@ -3487,27 +5559,63 @@
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "49:33",
+          "tile": "49:1",
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "49:34",
+          "tile": "49:2",
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "49:35",
+          "tile": "49:3",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "49:4",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "49:5",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "49:6",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "49:25",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "49:26",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "49:27",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "49:28",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "49:29",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "49:30",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "49:31",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "49:49",
           "material": "daltile-1012-penny-rounds"
         },
         {
           "tile": "49:50",
-          "material": "daltile-1012-penny-rounds"
-        },
-        {
-          "tile": "49:51",
-          "material": "daltile-1012-penny-rounds"
-        },
-        {
-          "tile": "49:52",
           "material": "daltile-1012-penny-rounds"
         },
         {
@@ -3555,35 +5663,107 @@
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "50:1",
-          "material": "daltile-1012-penny-rounds"
-        },
-        {
-          "tile": "50:2",
-          "material": "daltile-1012-penny-rounds"
-        },
-        {
           "tile": "50:3",
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "50:31",
+          "tile": "50:4",
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "50:32",
+          "tile": "50:5",
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "50:33",
+          "tile": "50:6",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "50:7",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "50:8",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "50:9",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "50:10",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "50:11",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "50:12",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "50:13",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "50:18",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "50:19",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "50:20",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "50:21",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "50:22",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "50:23",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "50:24",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "50:25",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "50:26",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "50:27",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "50:28",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "50:29",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "50:47",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "50:48",
           "material": "daltile-1012-penny-rounds"
         },
         {
           "tile": "50:49",
-          "material": "daltile-1012-penny-rounds"
-        },
-        {
-          "tile": "50:50",
           "material": "daltile-1012-penny-rounds"
         },
         {
@@ -3631,14 +5811,6 @@
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "51:4",
-          "material": "daltile-1012-penny-rounds"
-        },
-        {
-          "tile": "51:5",
-          "material": "daltile-1012-penny-rounds"
-        },
-        {
           "tile": "51:6",
           "material": "daltile-1012-penny-rounds"
         },
@@ -3647,31 +5819,83 @@
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "51:27",
+          "tile": "51:8",
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "51:28",
+          "tile": "51:9",
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "51:29",
+          "tile": "51:10",
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "51:30",
+          "tile": "51:11",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "51:12",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "51:13",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "51:14",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "51:15",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "51:16",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "51:17",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "51:18",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "51:19",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "51:20",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "51:21",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "51:22",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "51:23",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "51:24",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "51:25",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "51:45",
           "material": "daltile-1012-penny-rounds"
         },
         {
           "tile": "51:46",
-          "material": "daltile-1012-penny-rounds"
-        },
-        {
-          "tile": "51:47",
-          "material": "daltile-1012-penny-rounds"
-        },
-        {
-          "tile": "51:48",
           "material": "daltile-1012-penny-rounds"
         },
         {
@@ -3719,19 +5943,7 @@
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "52:8",
-          "material": "daltile-1012-penny-rounds"
-        },
-        {
-          "tile": "52:9",
-          "material": "daltile-1012-penny-rounds"
-        },
-        {
-          "tile": "52:10",
-          "material": "daltile-1012-penny-rounds"
-        },
-        {
-          "tile": "52:11",
+          "tile": "52:0",
           "material": "daltile-1012-penny-rounds"
         },
         {
@@ -3743,39 +5955,39 @@
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "52:21",
+          "tile": "52:14",
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "52:22",
+          "tile": "52:15",
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "52:23",
+          "tile": "52:16",
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "52:24",
+          "tile": "52:17",
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "52:25",
+          "tile": "52:18",
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "52:26",
+          "tile": "52:19",
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "52:27",
+          "tile": "52:43",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "52:44",
           "material": "daltile-1012-penny-rounds"
         },
         {
           "tile": "52:45",
-          "material": "daltile-1012-penny-rounds"
-        },
-        {
-          "tile": "52:46",
           "material": "daltile-1012-penny-rounds"
         },
         {
@@ -3827,47 +6039,15 @@
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "53:13",
+          "tile": "53:40",
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "53:14",
-          "material": "daltile-1012-penny-rounds"
-        },
-        {
-          "tile": "53:15",
-          "material": "daltile-1012-penny-rounds"
-        },
-        {
-          "tile": "53:16",
-          "material": "daltile-1012-penny-rounds"
-        },
-        {
-          "tile": "53:17",
-          "material": "daltile-1012-penny-rounds"
-        },
-        {
-          "tile": "53:18",
-          "material": "daltile-1012-penny-rounds"
-        },
-        {
-          "tile": "53:19",
-          "material": "daltile-1012-penny-rounds"
-        },
-        {
-          "tile": "53:20",
+          "tile": "53:41",
           "material": "daltile-1012-penny-rounds"
         },
         {
           "tile": "53:42",
-          "material": "daltile-1012-penny-rounds"
-        },
-        {
-          "tile": "53:43",
-          "material": "daltile-1012-penny-rounds"
-        },
-        {
-          "tile": "53:44",
           "material": "daltile-1012-penny-rounds"
         },
         {
@@ -3907,23 +6087,27 @@
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "54:2",
-          "material": "daltile-1012-penny-rounds"
-        },
-        {
           "tile": "54:3",
           "material": "daltile-1012-penny-rounds"
         },
         {
+          "tile": "54:4",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "54:5",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "54:38",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "54:39",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
           "tile": "54:40",
-          "material": "daltile-1012-penny-rounds"
-        },
-        {
-          "tile": "54:41",
-          "material": "daltile-1012-penny-rounds"
-        },
-        {
-          "tile": "54:42",
           "material": "daltile-1012-penny-rounds"
         },
         {
@@ -3967,10 +6151,6 @@
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "55:4",
-          "material": "daltile-1012-penny-rounds"
-        },
-        {
           "tile": "55:5",
           "material": "daltile-1012-penny-rounds"
         },
@@ -3979,15 +6159,19 @@
           "material": "daltile-1012-penny-rounds"
         },
         {
+          "tile": "55:7",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "55:35",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "55:36",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
           "tile": "55:37",
-          "material": "daltile-1012-penny-rounds"
-        },
-        {
-          "tile": "55:38",
-          "material": "daltile-1012-penny-rounds"
-        },
-        {
-          "tile": "55:39",
           "material": "daltile-1012-penny-rounds"
         },
         {
@@ -4027,10 +6211,6 @@
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "56:7",
-          "material": "daltile-1012-penny-rounds"
-        },
-        {
           "tile": "56:8",
           "material": "daltile-1012-penny-rounds"
         },
@@ -4039,19 +6219,27 @@
           "material": "daltile-1012-penny-rounds"
         },
         {
+          "tile": "56:10",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "56:11",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "56:31",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "56:32",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "56:33",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
           "tile": "56:34",
-          "material": "daltile-1012-penny-rounds"
-        },
-        {
-          "tile": "56:35",
-          "material": "daltile-1012-penny-rounds"
-        },
-        {
-          "tile": "56:36",
-          "material": "daltile-1012-penny-rounds"
-        },
-        {
-          "tile": "56:37",
           "material": "daltile-1012-penny-rounds"
         },
         {
@@ -4091,10 +6279,6 @@
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "57:10",
-          "material": "daltile-1012-penny-rounds"
-        },
-        {
           "tile": "57:11",
           "material": "daltile-1012-penny-rounds"
         },
@@ -4111,23 +6295,55 @@
           "material": "daltile-1012-penny-rounds"
         },
         {
+          "tile": "57:15",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "57:16",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "57:17",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "57:18",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "57:19",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "57:23",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "57:24",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "57:25",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "57:26",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "57:27",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
+          "tile": "57:28",
+          "material": "daltile-1012-penny-rounds"
+        },
+        {
           "tile": "57:29",
           "material": "daltile-1012-penny-rounds"
         },
         {
           "tile": "57:30",
-          "material": "daltile-1012-penny-rounds"
-        },
-        {
-          "tile": "57:31",
-          "material": "daltile-1012-penny-rounds"
-        },
-        {
-          "tile": "57:32",
-          "material": "daltile-1012-penny-rounds"
-        },
-        {
-          "tile": "57:33",
           "material": "daltile-1012-penny-rounds"
         },
         {
@@ -4171,22 +6387,6 @@
           "material": "daltile-1012-penny-rounds"
         },
         {
-          "tile": "58:15",
-          "material": "daltile-1012-penny-rounds"
-        },
-        {
-          "tile": "58:16",
-          "material": "daltile-1012-penny-rounds"
-        },
-        {
-          "tile": "58:17",
-          "material": "daltile-1012-penny-rounds"
-        },
-        {
-          "tile": "58:18",
-          "material": "daltile-1012-penny-rounds"
-        },
-        {
           "tile": "58:19",
           "material": "daltile-1012-penny-rounds"
         },
@@ -4208,26 +6408,6 @@
         },
         {
           "tile": "58:24",
-          "material": "daltile-1012-penny-rounds"
-        },
-        {
-          "tile": "58:25",
-          "material": "daltile-1012-penny-rounds"
-        },
-        {
-          "tile": "58:26",
-          "material": "daltile-1012-penny-rounds"
-        },
-        {
-          "tile": "58:27",
-          "material": "daltile-1012-penny-rounds"
-        },
-        {
-          "tile": "58:28",
-          "material": "daltile-1012-penny-rounds"
-        },
-        {
-          "tile": "58:29",
           "material": "daltile-1012-penny-rounds"
         },
         {
@@ -5815,19 +7995,19 @@
           "tiles": [
             "gold"
           ],
-          "where": "abs(y - h * 0.5 - 13 * sin(1.75 * pi * x / w + 0.6) - -3 * (2.6 + 4.2 * (0.5 - 0.5 * cos(2 * pi * x / w + 0.5)))) < 0.41 * sqrt(1 + (13 * 1.75 * pi / w * cos(1.75 * pi * x / w + 0.6) + -3 * 4.2 * pi / w * sin(2 * pi * x / w + 0.5))^2)"
+          "where": "abs(y - h * 0.5 - 13 * sin(1.75 * pi * x / w + 0.6) - -3.75 * (2.6 + 4.2 * (0.5 - 0.5 * cos(2 * pi * x / w + 0.5)))) < 1.25 * sqrt(1 + (13 * 1.75 * pi / w * cos(1.75 * pi * x / w + 0.6) + -3.75 * 4.2 * pi / w * sin(2 * pi * x / w + 0.5))^2)"
         },
         {
           "tiles": [
             "gold"
           ],
-          "where": "abs(y - h * 0.5 - 13 * sin(1.75 * pi * x / w + 0.6) - -2 * (2.6 + 4.2 * (0.5 - 0.5 * cos(2 * pi * x / w + 0.5)))) < 0.41 * sqrt(1 + (13 * 1.75 * pi / w * cos(1.75 * pi * x / w + 0.6) + -2 * 4.2 * pi / w * sin(2 * pi * x / w + 0.5))^2)"
+          "where": "abs(y - h * 0.5 - 13 * sin(1.75 * pi * x / w + 0.6) - -2.3 * (2.6 + 4.2 * (0.5 - 0.5 * cos(2 * pi * x / w + 0.5)))) < 0.82 * sqrt(1 + (13 * 1.75 * pi / w * cos(1.75 * pi * x / w + 0.6) + -2.3 * 4.2 * pi / w * sin(2 * pi * x / w + 0.5))^2)"
         },
         {
           "tiles": [
             "gold"
           ],
-          "where": "abs(y - h * 0.5 - 13 * sin(1.75 * pi * x / w + 0.6) - -1 * (2.6 + 4.2 * (0.5 - 0.5 * cos(2 * pi * x / w + 0.5)))) < 0.41 * sqrt(1 + (13 * 1.75 * pi / w * cos(1.75 * pi * x / w + 0.6) + -1 * 4.2 * pi / w * sin(2 * pi * x / w + 0.5))^2)"
+          "where": "abs(y - h * 0.5 - 13 * sin(1.75 * pi * x / w + 0.6) - -1.1 * (2.6 + 4.2 * (0.5 - 0.5 * cos(2 * pi * x / w + 0.5)))) < 0.41 * sqrt(1 + (13 * 1.75 * pi / w * cos(1.75 * pi * x / w + 0.6) + -1.1 * 4.2 * pi / w * sin(2 * pi * x / w + 0.5))^2)"
         },
         {
           "tiles": [

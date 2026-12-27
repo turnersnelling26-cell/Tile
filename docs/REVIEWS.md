@@ -2,6 +2,38 @@
 
 What was looked at with fresh eyes, from which side, and what came of it. Newest first.
 
+## 2026-12-27, early morning: a cube kitchen, a bar with bass strings, an entry with a frame, and two more wishes
+
+All designers and critics were fresh AIs; the critics saw pictures only, in different orders. No person has judged any of it. 10 is what a leading tile studio would publish. Pictures are in `.autopilot/night/`.
+
+**Three rooms of the start page, new against old**
+
+| Room | Old | New | Chosen |
+|---|---|---|---|
+| Kitchen: glow behind the range, now cubes that turn white along one sweep and go on as upright tile | 6.5 / 6 / 7 | 8 / 7.5 / 8 | the new one, three times, clearly |
+| Whisky bar: seven equal strings, now from fine to bold | 6 / 6 / 6.5 | 7 / 7 / 7.5 | the new one, three times, clearly |
+| Entry of stars: scattered pale stars, now an ochre frame | 5.5 / 6 | 7 / 7 | the new one, twice, clearly |
+
+- An earlier kitchen of the same idea, with strays and a crooked edge, split the critics (7 against 6, 5.5 against 7.5). One deliberate sweep without strays, and the second tile laid upright, settled it.
+- After the grades the kitchen got one light grout for both tiles, because all three found the change from cube to plain tile abrupt, and the frame of the entry was set at the same distance from all walls. **These last versions are not graded.** The blue cabinets may have helped the new kitchen; one critic said that it wins on tile alone.
+
+**Three ideas for two new wishes** (about 550 calls, 16 refused; the designers gave themselves 6 to 7.5), three critics, beauty:
+
+| Wish | Design | Critics | Would pay |
+|---|---|---|---|
+| Bath of kids and guests, cheerful, not tiring in five years, no primary colors | Gingham in green on all three walls | 6.5 / 7 / 7.5 | all three, two with a change |
+| | Scallops in coral with a hem | 7 / 7 / 6.5 | all three, with a change |
+| | Dots in one line | 7.5 / 5.5 / 6 | all three, two with a change |
+| Chimney wall: his desert, her Scandinavia, no restaurant, no grey stone | Clay brick, direction turned over the opening | 6 / 6.5 / 6.5 | two, with a paler clay |
+| | Ribbed sand with clay bands | 5 / 4.5 / 5.5 | one, with a change |
+| | White and clay parted by one dune line | 7.5 / 5.5 / 7 | all three, with a change |
+
+The ideas for the bath were called different by all three, those for the chimney only partly: two of the three were warm blocks. **Second round of the gingham** (check up to just over the niche, a white row, one solid row, white above): 7 / 7 / 7, answers the wish 8.5 / 8.5 / 8.5, all three would pay with one change: a quieter floor (two) or a plain niche (one). Both were then made, and three other critics gave it 7 / 7 / 7 and 8 / 8.5 / 8 (beauty and wish): the floor was praised, but the plain niche now reads as a hole (wanted: a green frame or a green back). All three would pay, again with one change.
+
+**Second round of the chimney wall**, by another designer who had read the critique: pale tile that lies flat beside the fire and stands upright over it, exactly as wide as the opening, clay only in the firebox and a long low hearth. 7 / 7 / 7, answers the wish 8.5 / 7.5 / 8.5, chosen clearly by all three over the dune line (which the same three gave 6 / 4.5 / 5.5). All three would pay with one change, each about the clay or a livelier glaze. Its weakness for all: safe.
+
+What the critics said most: edges and changes from one tile to the next let a design down more than its colors; a pattern that covers everything needs a place to rest; lines of one weight look plotted.
+
 ## 2026-12-27, end of the night: a second round for three places, three ideas for two more wishes, lamp light in glaze, and seven first sentences
 
 All designers and critics were fresh AIs with only the MCP tools and the guide. No person has judged any of it. 10 is what a leading tile studio would publish. Pictures are in `.autopilot/night/`.

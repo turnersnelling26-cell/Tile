@@ -82,5 +82,5 @@ test('tile is narrowed down by maker, look and finish, as on a showroom wall', a
   await page.getByLabel('Tile maker').selectOption(''); assert.equal(await page.getByLabel('Series').count(), 0);
   // A tile whose color is not known says so, and no color finds it.
   await page.getByLabel('Finish').selectOption(''); await page.getByLabel('Search tile').fill('daltile famed luxe'); await page.getByText('Nothing here fits').waitFor(); assert.equal(await page.getByText('Its color is not known').count(), 0);
-  await page.getByLabel('Color', { exact: true }).getByRole('button', { name: 'White' }).click(); await page.getByText(/Its color is not known: a stand-in/).first().waitFor();
+  await page.getByLabel('Color', { exact: true }).getByRole('button', { name: 'White' }).click(); await page.getByText(/Its color is not known: the one shown is a guess/).first().waitFor();
 });

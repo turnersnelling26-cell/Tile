@@ -1,11 +1,12 @@
 // What to buy, counted from the real pieces.
 import { keptDry, liveParts, packsUsed, workGroups } from './amounts.ts';
 import { sealantAt, profilesThrough, sealantThrough, stripsNeeded, undecidedEdge } from './edges.ts';
+import { edgesInView } from './freeEdge.ts';
 import { spacingGaps } from './spacing.ts';
 import { bareDoors, doorsOf } from './doorways.ts';
 import { wetPlan } from './wet.ts';
 import { showing } from './courses.ts';
-import { endRuns, freeEnds, edgeAt, meetings, miters, outsides, sidesOf, sideWhere, stretchesOf } from './sides.ts';
+import { edgeAt, endRuns, freeEnds, meetings, miters, outsides, sidesOf, sideWhere, stretchesOf } from './sides.ts';
 import { cutFrom, inlayOf, isTile, newId, type Job, type Layer, type Material, type Part, type Surface } from './job.ts';
 import { area, ringArea } from './geometry.ts';
 import { layoutSurface, type Piece, type SurfaceLayout } from './layout.ts';
@@ -334,7 +335,7 @@ export function jobTakeoff(job: Job): JobTakeoff {
   const ends = new Map<string, number>();
   for (const c of outsides(job)) if (c.square && edgeAt(c.one).laps === 0 && edgeAt(c.other).laps === null) for (const x of showing(job, c.one, c.from, c.length)) if (x.layer.type === 'field') ends.set(x.layer.material, (ends.get(x.layer.material) ?? 0) + x.length);
   const stops = new Map<string, number>();
-  for (const l of job.layers) if (l.type === 'field' && !l.trim) for (const run of endRuns(freeEnds(job, l))) stops.set(l.material, (stops.get(l.material) ?? 0) + run);
+  for (const [s, layout] of layouts) for (const [m, n] of edgesInView(job, s, layout)) stops.set(m.id, (stops.get(m.id) ?? 0) + n);
   const beveled = new Map<string, number>();
   for (const s of job.surfaces) for (const c of miters(job, s)) for (const x of showing(job, c.one, c.from, c.length)) if (x.layer.type === 'field') beveled.set(x.layer.material, (beveled.get(x.layer.material) ?? 0) + x.length);
   const miterNotes = (m: Material): string[] => { const n = beveled.get(m.id); return n && n > 1 ? [`It is mitered along ${formatRun(n, job.units)} of its edge. That suits only tile that is the same all through, and thin edges chip: allow spares.`] : []; };

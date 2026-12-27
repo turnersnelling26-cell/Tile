@@ -2,10 +2,12 @@
 // middle and which its lightest decides what lies under foot, what the niche, curb and other walls wear, the grout, and which metal goes with it. Three ways, each for the whole room,
 // because one place chosen by itself is how rooms fall apart. Only tile the source allows in the place, in its color as read from its maker (tileColors.ts). The rules are our own judgment.
 import { FAR as COLOR_FAR, CHIPS, PLAIN_CHIPS, WIDE_FLOOR, candidates, placesOf, suits, type Cand } from './suggest.ts';
-import { tileSeries, useProduct, type Catalog } from './products.ts';
+import type { Item, Product } from './catalog.ts';
+import { itemName, listPartPrice, tileSeries, useProduct, type Catalog } from './products.ts';
 import { groutLineFor, sealantToMatch } from './grouts.ts';
+import { MAT_LEAST } from './checks.ts';
 import { driftedFrom, middle, recipeFor, recompose, covers } from './compose.ts';
-import type { Family } from './fixtures.ts';
+import { FAMILIES, familyOf, type Family } from './fixtures.ts';
 import { bounds } from './geometry.ts';
 import type { FieldLayer, Job, Material, Surface } from './job.ts';
 import { cover } from './lay.ts';
@@ -44,7 +46,7 @@ export function leadOf(job: Job, named?: string[]): Lead {
   const upright = (ids: string[]) => ids.some(id => job.surfaces.some(s => s.id === id && s.type !== 'floor')), laid = job.surfaces.filter(s => s.type === 'wall' && !SMALL.test(s.id) && plainField(job, s.id)).sort((a, b) => large(b) - large(a));
   const kept = (job.composed ?? []).findLast(r => upright(r.surfaces)) ?? job.composed?.at(-1), surfaces = named ?? kept?.surfaces ?? (laid.length ? laid.filter(s => plainField(job, s.id)!.material === plainField(job, laid[0].id)!.material) : job.surfaces.filter(s => s.type === 'floor' && !s.wet && plainField(job, s.id)).sort((a, b) => large(b) - large(a)).slice(0, 1)).map(s => s.id);
   if (!surfaces.length) throw new CarryError('Nothing is tiled yet that the rest could follow. Lay the wall or floor that speaks first, with lay_tile and compose, then carry it through the room.');
-  const bare = surfaces.filter(id => !plainField(job, on(id).id)); if (bare.length) throw new CarryError(`No field tile is laid on ${bare.join(', ')}.`);
+  const bare = surfaces.filter(id => !plainField(job, on(id).id)); if (bare.length) throw new CarryError(`No tile is laid on ${bare.join(', ')}.`);
   const seen = surfaces.flatMap(id => { const s = on(id); return layoutSurface(job, id).layers.filter(x => x.layer.type === 'field').flatMap(x => x.pieces.map(p => ({ m: p.material, n: p.area, up: toRoom(s, middle(p.whole))[2] }))); });
   const low = Math.min(...seen.map(x => x.up)), high = Math.max(...seen.map(x => x.up)), all = seen.reduce((n, x) => n + x.n, 0), share = new Map<Material, number>(); for (const x of seen) share.set(x.m, (share.get(x.m) ?? 0) + x.n / all);
   const tones = [...share].map(([material, share]) => ({ material, share })).sort((a, b) => lab(a.material.color)[0] - lab(b.material.color)[0]), of = (list: typeof seen) => mean(list.map(x => ({ color: x.m.color, n: x.n })));
@@ -67,9 +69,46 @@ export function metalFor(lead: Lead): { family: Family; why: string } {
   return l < 62 ? { family: 'brass', why: 'warm against deep green or blue' } : { family: 'nickel', why: 'cool and soft beside a pale, cool wall' };
 }
 
+/** The metal of this room: that of the fittings already chosen for it, or the one that goes with the wall. */
+export function metalOf(job: Job, lead: Lead): { family: Family; why: string } {
+  const chosen = [...new Set(job.parts.flatMap(p => p.fixture ? familyOf(p.fixture.finish) ?? [] : []))].filter(f => f !== 'white');
+  return chosen.length === 1 ? { family: chosen[0], why: 'as the fittings already chosen for this job' } : metalFor(lead);
+}
+/** Which metal a finish looks like. Plated brass looks like chrome; `plain` is bare aluminum, and null is a color or no metal at all. */
+const metalLook = (finish: string): Family | 'plain' | null => { const f = /chrome/i.test(finish) ? 'chrome' : familyOf(finish); return f === 'white' ? null : f ?? (/alumin/i.test(finish) ? 'plain' : null); };
+const OWN_WORD: Record<Family, RegExp> = { chrome: /chrome/i, nickel: /nickel|stainless/i, brass: /brass|(?<!rose )gold/i, bronze: /bronze/i, black: /black/i, white: /white/i }, SURFACE = /brushed|satin|polished|matte|bright/i;
+/** The same thing in another metal, as its maker sells it: same product and same size. Null where it is not sold so. */
+function inFinish(p: Product, now: Item, family: Family): Item | null {
+  const parts = (i: Item) => i.name.split(', '), rest = (i: Item) => { const all = parts(i), at = all.findIndex(x => metalLook(x) !== null); return [...all.filter((_, k) => k !== at), i.size, i.thickness].join('|').toLowerCase(); };
+  const finish = (i: Item) => parts(i).find(x => metalLook(x) !== null) ?? '', like = SURFACE.exec(finish(now))?.[0].toLowerCase(), good = (i: Item) => (OWN_WORD[family].test(finish(i)) ? 2 : 0) + (like && finish(i).toLowerCase().includes(like) ? 1 : 0);
+  return p.items.filter(i => metalLook(finish(i)) === family && rest(i) === rest(now)).sort((a, b) => good(b) - good(a))[0] ?? null;
+}
+const METAL_KINDS: Product['kind'][] = ['edge-profile', 'transition-profile', 'cove-profile', 'stair-profile'];
+/** Gives the metal trim and the drain grate that are in the job this finish, where their maker sells the very same thing in it. Nothing is added, and trim in a color stays. */
+export function inMetal(start: Job, c: Catalog, family: Family): { job: Job; said: string[] } {
+  let job = start; const said = new Map<string, string>(), used = new Set(start.surfaces.flatMap(s => s.edges.flatMap(e => e.strips)).concat(start.layers.flatMap(l => l.type === 'field' && l.trim ? [l.trim.strip] : []))), metal = FAMILIES[family].toLowerCase();
+  const of = (x: { product?: string; sku?: string; name: string }) => { const p = c.products.find(p => p.id === x.product), i = p?.items.find(i => (i.sku ?? '') === (x.sku ?? '') && itemName(p, i) === x.name), look = i ? metalLook(i.name.split(', ').find(n => metalLook(n) !== null) ?? '') : null; return p && i && look && look !== family ? { p, i, short: `${p.maker} ${p.name.split(',')[0]}`, finish: i.name.split(', ').find(n => metalLook(n) !== null)!, next: inFinish(p, i, family) } : null; };
+  const now = (what: string, x: NonNullable<ReturnType<typeof of>>, next: Item) => said.set(what, `${x.short}: ${next.name.split(', ').find(n => metalLook(n) !== null)!.toLowerCase()}${next.sku ? `, item ${next.sku}` : ''}.`), stays = (what: string, x: NonNullable<ReturnType<typeof of>>) => said.set(what, `${x.short} is not sold in ${metal} in this size, so it stays in ${x.finish.toLowerCase()}.`);
+  for (const m of start.materials) if (m.type === 'strip' && used.has(m.id)) {
+    const x = of(m); if (!x || !METAL_KINDS.includes(x.p.kind)) continue; if (!x.next) { stays(m.id, x); continue; }
+    try { job = useProduct(job, c, x.p, x.next, { replace: m.id }).job; now(m.id, x, x.next); } catch { stays(m.id, x); }
+  }
+  for (const part of start.parts) if (part.count > 0 && !part.fixture) {
+    const x = of(part); if (!x || x.p.kind !== 'grate' && x.p.kind !== 'profile-part') continue; const next = x.next; if (!next) { stays(part.id, x); continue; }
+    job = { ...job, parts: job.parts.map(y => y.id === part.id ? { ...y, name: itemName(x.p, next), sku: next.sku ?? '', price: listPartPrice(c, x.p, next), verified: false } : y) }; now(part.id, x, next);
+    // Worked out again, the build-up keeps it.
+    if (part.role && job.build) job = { ...job, build: { ...job.build, picks: [...job.build.picks.filter(k => k.role !== part.role), { role: part.role, product: x.p.id, item: next.sku ?? next.name }] } };
+  }
+  return { job, said: [...new Set(said.values())] };
+}
+
 export type Place = 'pan' | 'floor' | 'small' | 'walls';
-export type Carried = { way: Carry; job: Job; places: { place: Exclude<Place, 'small'> | 'niche' | 'curb'; surfaces: string[]; /** Null: the tile of the wall itself runs on. */ tile: Material | null; grout: Material | null; /** How far the color is from the one looked for (CIE 1976). */ off: number; pick: string | null }[]; notes: string[] };
+export type Carried = { way: Carry; job: Job; places: { place: Exclude<Place, 'small'> | 'niche' | 'curb'; surfaces: string[]; /** Null: the tile of the wall itself runs on. */ tile: Material | null; grout: Material | null; /** How far the color is from the one looked for (CIE 1976). */ off: number; pick: string | null }[]; /** The metal that goes with it, and what became of the trim and grate in the job. */ metal: { family: Family; why: string; said: string[] }; notes: string[] };
 const CALM: TileKind[] = ['concrete', 'limestone', 'stone', 'plain', 'slate', 'travertine', 'marble', 'speckled'], VEINED: TileKind[] = ['marble', 'travertine'], MATTE = (x: Cand) => x.m.finish !== 'gloss';
+
+/** mm²: up to here a dry floor may be small tile on sheets (60 sq ft). On a larger one that is many days on the knees, so its pieces are hexagons and squares of 6 to 12 in. Our own judgment. */
+const SMALL_ROOM = 5.6e6;
+const FINE = (x: Cand) => (PLAIN_CHIPS(x) || CHIPS(x) && x.m.shape === 'round') && !/\bpattern\b/i.test(x.i.name) /* several colors on one sheet */, MIDDLING = (x: Cand) => !x.small && (x.m.shape === 'hexagon' || x.m.shape === 'rectangle' && x.long / x.wide < 1.2) && x.wide > 5.5 && x.long < 12.6;
 
 /** The color looked for under foot in the shower, and on the floor outside it. */
 function aims(way: Carry, lead: Lead): { pan: string; floor: string } {
@@ -82,7 +121,7 @@ export function carry(start: Job, c: Catalog, way: Carry, lead: Lead = leadOf(st
   const { places } = placesOf(start), mine = new Set(lead.surfaces), rest = (list?: Surface[]) => (list ?? []).filter(s => !mine.has(s.id)), base = plainField(start, lead.surfaces[0])!, tile = start.materials.find(m => m.id === base.material)!, aim = aims(way, lead), all = candidates(c), notes: string[] = [], out: Carried['places'] = [];
   // A wall that was laid anew since it was composed is taken as it lies: its old picture must not come back over it.
   const picture = !!recipeFor(start, lead.surfaces) && !driftedFrom(start)?.surfaces.some(id => mine.has(id));
-  const leadKind = all.find(x => x.p.id === tile.product)?.kind ?? 'plain';
+  const leadKind = all.find(x => x.p.id === tile.product)?.kind ?? 'plain', leadFrom = c.products.find(p => p.id === tile.product), leadSeries = leadFrom ? `${leadFrom.maker}/${tileSeries(leadFrom)}` : '';
   const upright = [...rest(places.wet), ...rest(places.walls)], small = upright.filter(s => SMALL.test(s.id)), walls = upright.filter(s => !SMALL.test(s.id));
   let job = start; const laid: string[] = [];
   const grouted = (m: Material, joint: number): string => {
@@ -91,23 +130,23 @@ export function carry(start: Job, c: Catalog, way: Carry, lead: Lead = leadOf(st
     const near = able.filter(i => tint(i) < Math.max(6, Math.min(...able.map(tint)) + 2)), hit = line && near.length ? groutFor(m.color, 'blend', near) : null;
     if (!hit) return base.grout; const made = useProduct(job, c, line!, hit); job = made.job; return made.id;
   };
-  const look = (on: Surface[], want: string, fits: (x: Cand) => boolean, floor: boolean): { x: Cand; off: number } | null => {
-    let best: { x: Cand; off: number } | null = null, least = Infinity; const strong = chroma(want);
+  const look = (on: Surface[], want: string, fits: (x: Cand) => boolean, floor: boolean, /** Its shape should be seen: tile of the series of the wall and hexagons before squares. */ shaped = false): { x: Cand; off: number } | null => {
+    const mats = on.flatMap(s => s.waterproofing).flatMap(id => MAT_LEAST[start.materials.find(m => m.id === id)?.product ?? ''] ?? []), least = Math.max(0, ...mats) - 3 /* sold by its nominal size, as in checks.ts */; let best: { x: Cand; off: number } | null = null, lowest = Infinity; const strong = chroma(want);
     for (const x of all) {
-      if (!CALM.includes(x.kind) || !fits(x) || !MATTE(x) || !suits(start, on, x)) continue;
+      const kin = shaped && x.series === leadSeries; if (Math.min(...x.m.size) < least || !CALM.includes(x.kind) && !kin || !fits(x) || !MATTE(x) || !suits(start, on, x)) continue;
       const off = colorGap(want, x.m.color), spread = photographed(colorKey(x.p, x.i))?.spread ?? 0;
       // Restless tile competes with the wall, and a hue the wall does not have shows at once.
       const [, a, b] = lab(want), [, p, q] = lab(x.m.color),
         rest = Math.max(0, spread - 6) * 0.5 + (strong < 12 && chroma(x.m.color) > 18 ? 20 : 0) + (x.kind === 'plain' ? floor ? 2 : 0 : x.kind === 'concrete' ? 0 : 5) + (x.m.dcof === null ? 4 : 0) /* a number one can show beats none */ + (VEINED.includes(x.kind) && !VEINED.includes(leadKind) ? 9 : 0),
         // Where the floor takes the color of a strongly colored wall, the color comes before all that.
-        score = off + 0.8 * Math.hypot(a - p, b - q) + (strong > 12 ? 0.8 * Math.max(0, strong - chroma(x.m.color)) /* gray is no answer to teal */ : 0) + rest * (strong > 12 ? 0.35 : 1) - (floor ? 0 : x.m.shape === tile.shape && tile.shape !== 'rectangle' ? 7 : x.m.shape === 'hexagon' || x.m.shape === 'round' ? 5 : 0) /* bricks over small squares look like nobody chose the floor */;
-      if (score < least) { least = score; best = { x, off }; }
+        score = off + 0.8 * Math.hypot(a - p, b - q) + (strong > 12 ? 0.8 * Math.max(0, strong - chroma(x.m.color)) /* gray is no answer to teal */ : 0) + rest * (strong > 12 ? 0.35 : 1) - (floor ? 0 : x.m.shape === tile.shape && tile.shape !== 'rectangle' ? 7 : x.m.shape === 'hexagon' || x.m.shape === 'round' ? 5 : 0) /* bricks over small squares look like nobody chose the floor */ - (kin ? 12 : 0) + (shaped && Math.min(...x.m.size) < 45 ? 8 : 0) /* seen from the door, smaller pieces are one gray cloth, and mats under a floor ask for 2 in */;
+      if (score < lowest) { lowest = score; best = { x, off }; }
     }
     return best;
   };
-  const lay = (place: 'pan' | 'floor', on: Surface[], want: string, fits: (x: Cand) => boolean) => {
+  const lay = (place: 'pan' | 'floor', on: Surface[], want: string, fits: (x: Cand) => boolean, shaped = false) => {
     if (!on.length || leave.includes(place)) return;
-    const found = look(on, want, fits, place === 'floor') ; if (!found) { notes.push(`Nothing in the catalog may lie on ${on.map(s => s.name).join(', ')}, so it stays as it is.`); return; }
+    const found = look(on, want, fits, place === 'floor' && !shaped, shaped) ?? (shaped ? look(on, aim.floor, WIDE_FLOOR, true) : null); if (!found) { notes.push(`Nothing in the catalog may lie on ${on.map(s => s.name).join(', ')}, so it stays as it is.`); return; }
     if (found.off > COLOR_FAR) notes.push(`The nearest tile that may lie on ${on.map(s => s.name).join(', ')} is still far from the color looked for.`);
     const made = useProduct(job, c, found.x.p, found.x.i); job = made.job; const m = job.materials.find(m => m.id === made.id)!, joint = m.sheet?.joint ?? inches(1 / 8), grout = grouted(m, joint);
     for (const s of on) { const r = cover(job, s, m, { grout, joint }); job = r.job; laid.push(r.id); }
@@ -139,19 +178,26 @@ export function carry(start: Job, c: Catalog, way: Carry, lead: Lead = leadOf(st
     const m = plain ? (() => { const made = useProduct(job, c, plain.p, plain.i); job = made.job; return job.materials.find(m => m.id === made.id)!; })() : quiet;
     own(walls, m); out.push({ place: 'walls', surfaces: walls.map(s => s.id), tile: m, grout: null, off: 0, pick: null });
   }
-  lay('pan', rest(places.pan), aim.pan, x => CHIPS(x) && (PLAIN_CHIPS(x) || x.m.shape === 'round')); lay('floor', rest([...places.floor ?? [], ...places.hearth ?? []]), aim.floor, WIDE_FLOOR);
+  lay('pan', rest(places.pan), aim.pan, x => CHIPS(x) && (PLAIN_CHIPS(x) || x.m.shape === 'round')); 
+  // Without a shower floor there would be nothing small in the room: then two of the three ways get a floor whose shape is seen, in the color of the foot of the wall or pale. The quiet one stays plain and wide.
+  const under = rest([...places.floor ?? [], ...places.hearth ?? []]), little = under.reduce((n, s) => n + large(s), 0) <= SMALL_ROOM, seen = !places.pan?.length && !places.hearth?.length && under.length > 0 && !under.some(s => s.outdoors) && (way === 'deep' || way === 'light' && little);
+  lay('floor', under, seen ? aim.pan : aim.floor, !seen ? WIDE_FLOOR : little ? x => FINE(x) || x.series === leadSeries && x.long < 12.6 && x.wide > 0.9 : MIDDLING, seen);
   if (atFoot.length && lead.footTile.floors === 'no' && !leave.includes('small')) {
-    const under = (places.pan ?? []).map(s => plainField(job, s.id)).find(l => !!l), m = under && job.materials.find(m => m.id === under.material);
-    if (!under || !m || m.floors === 'no') notes.push(`${lead.footTile.name} is for walls only, so ${atFoot.map(s => s.name).join(', ')} stays as it is until the shower floor has tile.`);
-    else { for (const s of atFoot) { const r = cover(job, s, m, { grout: under.grout, joint: under.joint }); job = r.job; laid.push(r.id); } out.push({ place: 'curb', surfaces: atFoot.map(s => s.id), tile: m, grout: null, off: 0, pick: null }); notes.push(`${lead.footTile.name} is for walls only, so the tile of the shower floor goes over the curb.`); }
+    const pan = (places.pan ?? []).map(s => plainField(job, s.id)).find(l => !!l), m = pan && job.materials.find(m => m.id === pan.material);
+    if (!pan || !m || m.floors === 'no') notes.push(`${tileWords(lead.footTile)} is for walls only, so ${atFoot.map(s => s.name).join(', ')} stays as it is until the shower floor has tile.`);
+    else { for (const s of atFoot) { const r = cover(job, s, m, { grout: pan.grout, joint: pan.joint }); job = r.job; laid.push(r.id); } out.push({ place: 'curb', surfaces: atFoot.map(s => s.id), tile: m, grout: null, off: 0, pick: null }); notes.push(`${tileWords(lead.footTile)} is for walls only, so the tile of the shower floor goes over the curb.`); }
   }
   if (laid.length) { const keep = laid.filter(id => job.layers.some(l => l.id === id)); job = joining(job, keep); }
   const had = picture ? recipeFor(job, lead.surfaces) : null;
   if (had && inWall.length && !leave.includes('small')) job = recompose(job, { surfaces: had.surfaces, along: [...new Set([...(had.along ?? []).filter(id => !atFoot.some(s => s.id === id)), ...inWall.map(s => s.id)])] }).job;
   job = sealantToMatch(job, c, laid).job;
   if (!out.length) notes.push('Nothing else in this job is to be tiled: walls count once tile is laid on them, or add them with add_space.');
-  return { way, job, places: out, notes };
+  const metal = metalOf(start, lead), dressed = out.length ? inMetal(job, c, metal.family) : { job, said: [] };
+  return { way, job: dressed.job, places: out, metal: { ...metal, said: dressed.said }, notes };
 }
 
 export const PLACE_WORDS: Record<Carried['places'][number]['place'], string> = { pan: 'Shower floor', floor: 'Floor', niche: 'Niche', curb: 'Curb and bench', walls: 'Other walls' };
-export const carriedWords = (x: Carried): string[] => [`${CARRIES[x.way][0]} (${x.way}). ${CARRIES[x.way][1]}`, ...x.places.map(p => `  ${PLACE_WORDS[p.place]} (${p.surfaces.join(', ')}): ${p.tile ? `${p.tile.maker ? `${p.tile.maker} ` : ''}${shortName(p.tile)}${p.tile.sku ? `, item ${p.tile.sku}` : ''}, ${p.tile.color}` : 'the tile of the wall, and its picture, run on'}${p.grout ? `; grout ${shortName(p.grout)}` : ''}`), ...x.notes.map(n => `  ${n}`)];
+const SHAPES: Partial<Record<Material['shape'], string>> = { hexagon: 'hexagons', round: 'rounds' };
+/** Maker, series and color, with shape and size where the name does not say them. */
+export const tileWords = (m: Material): string => { const name = shortName(m), round = m.shape === 'round' && m.size[0] < 24, size = [...new Set(m.size.map(n => +(n / 25.4).toFixed(n < 100 ? 2 : 1)))].join(' x '); return `${m.maker ? `${m.maker} ` : ''}${name}${/\d|mosaic|hexagon|round/i.test(name) ? '' : `, ${round ? 'penny rounds' : `${size} in${SHAPES[m.shape] ? ` ${SHAPES[m.shape]}` : ''}`}`}`; };
+export const carriedWords = (x: Carried): string[] => [`${CARRIES[x.way][0]} (${x.way}). ${CARRIES[x.way][1]}`, ...x.places.map(p => `  ${PLACE_WORDS[p.place]} (${p.surfaces.join(', ')}): ${p.tile ? `${tileWords(p.tile)}${p.tile.sku ? `, item ${p.tile.sku}` : ''}, ${p.tile.color}` : 'the tile of the wall, and its picture, run on'}${p.grout ? `; grout ${shortName(p.grout)}` : ''}`), ...x.metal.said.map(n => `  ${n}`), ...x.notes.map(n => `  ${n}`)];

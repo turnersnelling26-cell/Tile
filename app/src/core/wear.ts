@@ -62,8 +62,15 @@ export const alikeLayers = (job: Job, l: FieldLayer, by: 'material' | 'grout'): 
 export type Wear = { /** A tile, of the job or new to it. */ tile?: Material; pattern?: Pattern['type']; /** The same for a grout. */ grout?: Material };
 export type Worn = { job: Job; /** What was changed. */ layers: string[]; /** Stand-ins made for sizes the pattern needs. */ added: Material[]; /** The pattern had to change, because the tile does not fit the one there was. */ pattern: Pattern['type'] | null };
 
-/** A catalog name without its middle part, short enough for a button and a buying list: "Antico, travertine-look porcelain, Ivory, 12 x 24" is "Antico, Ivory, 12 x 24". */
-export const shortName = (m: Material): string => { const parts = m.name.split(', '); return m.product && parts.length > 2 ? [parts[0], ...parts.slice(2).filter(x => !/^\d[^,]* and \d|^\d+\/\d+ in joint$/.test(x)) /* every size the series comes in, and the joint its maker counts with */].join(', ') : m.name; };
+/** A catalog name short enough for a button and a buying list: "Antico, travertine-look porcelain, Ivory, 12 x 24" is "Antico, Ivory, 12 x 24". What the maker's name says twice is said once: "Keystones, matte, hexagon mosaic, 2, Spa, 2 in mosaic" is "Keystones, hexagon mosaic, Spa, 2 in". */
+export const shortName = (m: Material): string => {
+  const parts = m.name.split(', '); if (!m.product || parts.length < 3) return m.name;
+  const last = parts.at(-1)!, low = last.toLowerCase(), size = low.replace(/ mosaic$/, ''), all = parts.slice(1, -1), words = all.slice(1);
+  // Every size or color the series comes in, the joint its maker counts with, where it may lie, and a size that stands at the end again.
+  const kept = words.filter(x => !/^\d[^,]* and \d|^\d+\/\d+ in joint$|^for .*\b(floors?|walls?)\b/i.test(x) && !(/ and /.test(x) && x.split(' and ').some(y => parts.includes(y))) && x.toLowerCase() !== 'mosaic' && ![size, size.replace(/ in$/, '')].includes(x.toLowerCase().replace(/ in$/, '')) && x.toLowerCase() !== low);
+  if (size === 'pattern' && kept.length) return [parts[0], ...kept].join(', ');
+  return [parts[0], ...kept, kept.some(x => / mosaic$/i.test(x)) ? last.replace(/ mosaic$/i, '') : last].join(', ');
+};
 /** The words of a name that say which tile it is: not the bare shape or "tile". */
 const telling = (s: string) => s.toLowerCase().match(/[a-z]{3,}|\d+ ?x ?\d+/g)?.filter(w => !['tile', 'field', 'wall', 'floor'].includes(w)) ?? [];
 /** A layer that was named after its tile gets the name of the new one; a name somebody gave it stays. */

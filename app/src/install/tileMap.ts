@@ -3,7 +3,7 @@
 import type { FieldLayer, Job, Material, Surface } from '../core/job.ts';
 import { bounds, poly, rotate, type Box, type Point } from '../core/geometry.ts';
 import { contains, type LayerPieces, type Piece } from '../core/layout.ts';
-import { hasFace, motifFills } from '../core/motifs.ts';
+import { HEX_FROM, hasFace, motifFills } from '../core/motifs.ts';
 import { sheetLines } from '../core/sheets.ts';
 import { handSheets, type HandSheet } from '../core/takeoff.ts';
 import { plural } from '../core/words.ts';
@@ -37,7 +37,7 @@ function runOf(l: FieldLayer, m: Material, find: (id: string) => Material): { de
  *  as the small drawing in the list of letters shows it. */
 function laidTop(p: Piece, l: FieldLayer): number {
   const r = p.whole, way = (a: Point, b: Point) => Math.atan2(b[1] - a[1], b[0] - a[0]) * 180 / Math.PI, run = (a: Point, b: Point) => Math.hypot(b[0] - a[0], b[1] - a[1]);
-  if (p.material.shape === 'hexagon' && r.length === 6) { const b = bounds([r]), a = ((way([(b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2], r[0]) % 60) + 60) % 60; return 90 + (a > 59.99 ? 0 : a); }
+  if (p.material.shape === 'hexagon' && r.length === 6) { const b = bounds([r]), a = (way([(b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2], r[0]) + HEX_FROM + 360) % 360; return 90 + (a > 359.99 ? 0 : a); }
   if (p.material.shape === 'rectangle' && r.length === 4) { const long = run(r[1], r[2]) > run(r[0], r[1]) + 0.5, even = !long && run(r[0], r[1]) <= run(r[1], r[2]) + 0.5, a = long ? way(r[1], r[2]) : way(r[0], r[1]); return 90 + (even ? a : a > 90.01 ? a - 180 : a <= -89.99 ? a + 180 : a); }
   return 90 + l.rotationDeg + laidTurned(p, l);
 }

@@ -6,7 +6,7 @@ import { meetings, miters, sameSide, type Side } from '../core/sides.ts';
 import { hasMap, type Job, type Layer, type Material, type Surface } from '../core/job.ts';
 import type { Across } from '../core/across.ts';
 import type { Piece, SurfaceLayout } from '../core/layout.ts';
-import { toUpright, turnsAlike } from '../core/motifs.ts';
+import { begun, toUpright, turnsAlike } from '../core/motifs.ts';
 import { roundOf, type Round } from '../core/round.ts';
 import { isDiamond } from '../core/tileShape.ts';
 
@@ -108,7 +108,7 @@ export function miterCuts(job: Job, surface: Surface, layout: SurfaceLayout, all
 function faced(p: Piece, on: ReturnType<typeof onTile>): ReturnType<typeof onTile> {
   const by = toUpright(p.material, p, on.tile); if (by === null) return on;
   const b = bounds([on.tile]), mid: Point = [b.x1 / 2, b.y1 / 2], put = (r: Ring): Ring => by ? r.map(q => rotate(q, by, mid)) : r;
-  return { tile: on.tile.length === 4 ? [[0, 0], [b.x1, 0], [b.x1, b.y1], [0, b.y1]] : put(on.tile), shape: { outer: put(on.shape.outer), holes: on.shape.holes.map(put) }, rounds: on.rounds.map(r => ({ at: put([r.at])[0], d: r.d })) };
+  return { tile: on.tile.length === 4 ? [[0, 0], [b.x1, 0], [b.x1, b.y1], [0, b.y1]] : on.tile.length === 6 ? begun(put(on.tile)) : put(on.tile), shape: { outer: put(on.shape.outer), holes: on.shape.holes.map(put) }, rounds: on.rounds.map(r => ({ at: put([r.at])[0], d: r.d })) };
 }
 
 /** Numbers the cuts of one surface, layer by layer, from the bottom row up and from left to right. `index` is its place in the job.

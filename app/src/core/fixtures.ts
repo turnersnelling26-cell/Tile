@@ -114,6 +114,14 @@ export function tileOver(job: Job, w: Work = workGroups(job)): number | null {
   const feet = (w.groups.get('wet-walls') ?? []).filter(s => s.type === 'wall' && Math.abs(s.place.tiltDeg - 90) < 10).map(s => s.place.z + bounds([s.outline]).y0), most = Math.max(...feet);
   return feet.length && most > inches(8) ? tidy(most) : null;
 }
+/** Which end of the tub the water is at, for someone who stands before it: that of the wall the valve goes on. Null where the valve is on the long wall, or nobody can tell. */
+function drainEnd(w: Work, valve: Surface | null): 'left' | 'right' | null {
+  const long = (w.groups.get('wet-walls') ?? []).filter(s => s.type === 'wall' && s !== valve && Math.abs(s.place.tiltDeg - 90) < 10).map(s => ({ s, b: bounds([s.outline]) })).sort((a, b) => (b.b.x1 - b.b.x0) - (a.b.x1 - a.b.x0))[0]; if (!valve || !long) return null;
+  const { s, b } = long, v = bounds([valve.outline]); if (v.x1 - v.x0 > b.x1 - b.x0 + 1) return null; const mid = toRoom(valve, [(v.x0 + v.x1) / 2, 0]), o = toRoom(s, [b.x0, 0]), e = toRoom(s, [b.x1, 0]), wide = b.x1 - b.x0, across = ((mid[0] - o[0]) * (e[0] - o[0]) + (mid[1] - o[1]) * (e[1] - o[1])) / wide;
+  return across < 0.2 * wide ? 'left' : across > 0.8 * wide ? 'right' : null;
+}
+/** The end a tub drains at, by the name of the item; null for one in the middle or that does not say. */
+const drainsAt = (i: Item | null): 'left' | 'right' | null => { const m = /\b(left|right)[ -](hand )?drain\b/i.exec(i?.name ?? ''); return m ? m[1].toLowerCase() as 'left' | 'right' : null; };
 /** What a tub of this height leaves wrong under tile that starts at `foot`. The lip of a tub reaches about an inch up behind the tile, so less than that is no matter. */
 export const tubGap = (height: number, foot: number): number => Math.abs(height - foot) <= inches(1) + 1 ? 0 : height - foot;
 /** The wall the valve goes on: where one is drawn already, or the narrowest wet wall without a niche or window. */
@@ -161,9 +169,10 @@ export function chooseFixtures(start: Job, c: Catalog, wish: Wish, stand: Stand 
     const like = words(wish.like), leadWords = lead ? words(lead.name) : [];
     const opening = (p: Product) => { const o = mmPair(p.fit?.opening); return slot !== 'shower-door' || !door || !o ? 1 : door.width > o[0] - 1 && door.width < o[1] + 1 ? 0 : 2; };
     const high = (p: Product) => { const h = slot === 'tub' && foot !== null ? p.fit?.body[2] : null; return h ? lengthMm(h) : null; };
+    const end = slot === 'tub' && w.groups.has('wet-walls') ? drainEnd(w, wall ??= valveWall(start, w, wish.wall)) : null, wrongEnd = (i: Item) => !!end && !!drainsAt(i) && drainsAt(i) !== end;
     const rank = (p: Product, i: Item): number[] => {
       const text = `${p.name} ${p.about}`.toLowerCase(), family = familyOf(i.name), metal = finishIn(i, wish.finish) !== undefined;
-      return [Number(p.kind === 'shower-set' && p.has!.some(x => HAS[x] !== slot && out(HAS[x]))), slot === 'shower-door' ? Number(fixed(p) !== screen) : 0, opening(p), s.own ? family === 'white' || family === null ? 0 : 1 : metal ? 0 : 1, -like.filter(x => text.includes(x)).length, wish.maker && p.maker !== wish.maker ? 1 : 0, high(p) === null ? 0 : Math.abs(tubGap(high(p)!, foot!)), lead && p.maker !== lead.maker ? 1 : 0, -leadWords.filter(x => text.includes(x)).length,
+      return [Number(p.kind === 'shower-set' && p.has!.some(x => HAS[x] !== slot && out(HAS[x]))), slot === 'shower-door' ? Number(fixed(p) !== screen) : 0, opening(p), Number(wrongEnd(i)), s.own ? family === 'white' || family === null ? 0 : 1 : metal ? 0 : 1, -like.filter(x => text.includes(x)).length, wish.maker && p.maker !== wish.maker ? 1 : 0, high(p) === null ? 0 : Math.abs(tubGap(high(p)!, foot!)), lead && p.maker !== lead.maker ? 1 : 0, -leadWords.filter(x => text.includes(x)).length,
         slot === 'valve' && tub ? Number(!p.has?.includes('tub-spout')) : 0, Number(i.sku === null)];
     };
     const ranked = all.flatMap(p => p.items.map(i => ({ p, i, r: rank(p, i) }))).sort((a, b) => { const k = a.r.findIndex((x, n) => x !== b.r[n]); return k < 0 ? 0 : a.r[k] - b.r[k]; });
@@ -182,6 +191,7 @@ export function chooseFixtures(start: Job, c: Catalog, wish: Wish, stand: Stand 
     if (slot === 'shower-door' && door && opening(p) === 2 && !fits) checks.push('No ready glass in the catalog fits: have a glass shop make it to measure.');
     if (bare) checks.push('It is on the list and not drawn: without a curb the app does not know where it stands. Draw the glass at its place, and measure the opening when the tile is on.');
     const rim = high(p) !== null && tubGap(high(p)!, foot!) ? `It is ${len(high(p)!)} high, and the tile starts ${about8(foot!)} above the floor. Take another tub, or draw the tile from the rim of this one.` : ''; if (rim) checks.push(rim);
+    if (slot === 'tub' && drainsAt(i)) { const other = p.items.find(x => drainsAt(x) === end); checks.push(!end ? `Its drain is at the ${drainsAt(i)} end as you stand before it, and the drawing does not say at which end the water comes: check it before ordering.` : wrongEnd(i) ? `WRONG END: its drain is on the ${drainsAt(i)} as you stand before the tub, and the valve is on the wall at the ${end}.${other ? ` Take ${itemName(p, other)}${other.sku ? `, item ${other.sku}` : ''}.` : ''}` : `Its drain is on the ${end} as you stand before it, under the valve. Compare it with the drain that is in the floor.`); }
     if (s.wall && f && !f.hole && f.plate && slot !== 'shower-head') checks.push('Its sheet gives no hole size, so a starting size is used.');
     const why = mine ? 'Your choice.' : [s.behind ? `${trim!.name} needs it.` : slot === 'shower-door' && opening(p) === 0 ? 'Fits the opening.' : '', !s.own && !off ? `${FAMILIES[wish.finish]}${lead && p.maker === lead.maker ? ', by the same maker as the trim' : ''}.` : '', slot === 'valve' && p.kind === 'shower-set' ? 'One box for trim and head.' : ''].filter(Boolean).join(' ') || 'The first that fits.';
     const line: FixtureLine = { ...base, product: p, item: i, finish, why, check: checks.join(' '), ...rim ? { rim } : {}, source: sourceLine(c, p, 'sku'), others };

@@ -4,7 +4,7 @@
   "id": "sample-entry-of-stars",
   "name": "Sample: entry of stars",
   "client": "",
-  "notes": "Sample job, made only with the MCP tools: samples/steps/star-entry.json. Sizes are made up. A carpet of clay stars between dark crosses, with an ochre star here and there and a dark border at the walls, where boots land. 86 x 102 in, so that the pattern ends alike on all four sides. Colors are averages of the maker's pictures: order samples. Check every product with its maker before ordering.",
+  "notes": "Sample job, made only with the MCP tools: samples/steps/star-entry.json. Sizes are made up. A carpet of clay stars between dark crosses. A line of ochre crosses frames it two stars in, the same on all four sides, and a dark border lies at the walls, where boots land. 86 x 102 in, so that the pattern ends alike on all four sides. Colors are averages of the maker's pictures: order samples. Check every product with its maker before ordering.",
   "units": "in",
   "currency": "$",
   "rules": {
@@ -756,58 +756,6 @@
       "showerFloor": "yes"
     },
     {
-      "id": "marazzi-ce61-8-x-8",
-      "name": "Constellaire, matte, star handcrafted, Halo, 8 x 8",
-      "maker": "Marazzi",
-      "type": "tile",
-      "shape": "star",
-      "size": [203.2, 203.2],
-      "point": 0,
-      "thickness": 7.9375,
-      "color": "#c29170",
-      "finish": "matte",
-      "variation": 5,
-      "veins": {
-        "amount": 0,
-        "clouds": 36,
-        "spacing": 45.5,
-        "color": "#a3663a"
-      },
-      "relief": {
-        "height": 0.9,
-        "spacing": 55
-      },
-      "wetAreas": "yes",
-      "floors": "yes",
-      "exterior": "no",
-      "dcof": null,
-      "spread": {
-        "size": null,
-        "bow": null
-      },
-      "sheet": null,
-      "clay": null,
-      "grain": "any",
-      "verified": false,
-      "source": "Marazzi Constellaire, product pages of its colors, this one first, https://www.marazziusa.com/products/cotto-look/constellaire/aries, read 2026-12-25. Its size is taken as from point to point",
-      "pack": {
-        "kind": "box",
-        "pieces": null,
-        "area": null,
-        "litres": null
-      },
-      "price": null,
-      "surface": "matte",
-      "finishWords": "matte",
-      "sku": "CE61 8 x 8",
-      "product": "marazzi-constellaire-matte-star-handcrafted",
-      "laidAs": {
-        "pattern": "star-cross",
-        "other": null
-      },
-      "showerFloor": "yes"
-    },
-    {
       "id": "schluter-ditra-5m",
       "name": "DITRA, 54 sq ft roll",
       "maker": "Schluter",
@@ -1197,7 +1145,7 @@
         },
         {
           "tile": "-4:-4",
-          "material": "marazzi-ce61-8-x-8"
+          "material": "marazzi-ce62-8-x-8"
         },
         {
           "tile": "-4:-4:cross",
@@ -1208,48 +1156,24 @@
           "material": "marazzi-ce62-8-x-8"
         },
         {
-          "tile": "-4:-3:cross",
-          "material": "marazzi-ce63-6-x-6"
-        },
-        {
           "tile": "-4:-2",
           "material": "marazzi-ce62-8-x-8"
-        },
-        {
-          "tile": "-4:-2:cross",
-          "material": "marazzi-ce63-6-x-6"
         },
         {
           "tile": "-4:-1",
           "material": "marazzi-ce62-8-x-8"
         },
         {
-          "tile": "-4:-1:cross",
-          "material": "marazzi-ce63-6-x-6"
-        },
-        {
           "tile": "-4:0",
-          "material": "marazzi-ce61-8-x-8"
-        },
-        {
-          "tile": "-4:0:cross",
-          "material": "marazzi-ce63-6-x-6"
+          "material": "marazzi-ce62-8-x-8"
         },
         {
           "tile": "-4:1",
           "material": "marazzi-ce62-8-x-8"
         },
         {
-          "tile": "-4:1:cross",
-          "material": "marazzi-ce63-6-x-6"
-        },
-        {
           "tile": "-4:2",
           "material": "marazzi-ce62-8-x-8"
-        },
-        {
-          "tile": "-4:2:cross",
-          "material": "marazzi-ce63-6-x-6"
         },
         {
           "tile": "-4:3",
@@ -1261,7 +1185,7 @@
         },
         {
           "tile": "-4:4",
-          "material": "marazzi-ce61-8-x-8"
+          "material": "marazzi-ce62-8-x-8"
         },
         {
           "tile": "-4:4:cross",
@@ -1290,10 +1214,6 @@
         {
           "tile": "-3:-3",
           "material": "marazzi-ce62-8-x-8"
-        },
-        {
-          "tile": "-3:-3:cross",
-          "material": "marazzi-ce63-6-x-6"
         },
         {
           "tile": "-3:-2",
@@ -1330,10 +1250,6 @@
         {
           "tile": "-3:2",
           "material": "marazzi-ce62-8-x-8"
-        },
-        {
-          "tile": "-3:2:cross",
-          "material": "marazzi-ce63-6-x-6"
         },
         {
           "tile": "-3:3",
@@ -1376,12 +1292,8 @@
           "material": "marazzi-ce62-8-x-8"
         },
         {
-          "tile": "-2:-3:cross",
-          "material": "marazzi-ce63-6-x-6"
-        },
-        {
           "tile": "-2:-2",
-          "material": "marazzi-ce61-8-x-8"
+          "material": "marazzi-ce62-8-x-8"
         },
         {
           "tile": "-2:-2:cross",
@@ -1413,11 +1325,7 @@
         },
         {
           "tile": "-2:2",
-          "material": "marazzi-ce61-8-x-8"
-        },
-        {
-          "tile": "-2:2:cross",
-          "material": "marazzi-ce63-6-x-6"
+          "material": "marazzi-ce62-8-x-8"
         },
         {
           "tile": "-2:3",
@@ -1460,10 +1368,6 @@
           "material": "marazzi-ce62-8-x-8"
         },
         {
-          "tile": "-1:-3:cross",
-          "material": "marazzi-ce63-6-x-6"
-        },
-        {
           "tile": "-1:-2",
           "material": "marazzi-ce62-8-x-8"
         },
@@ -1500,10 +1404,6 @@
           "material": "marazzi-ce62-8-x-8"
         },
         {
-          "tile": "-1:2:cross",
-          "material": "marazzi-ce63-6-x-6"
-        },
-        {
           "tile": "-1:3",
           "material": "marazzi-ce62-8-x-8"
         },
@@ -1533,7 +1433,7 @@
         },
         {
           "tile": "0:-4",
-          "material": "marazzi-ce61-8-x-8"
+          "material": "marazzi-ce62-8-x-8"
         },
         {
           "tile": "0:-4:cross",
@@ -1542,10 +1442,6 @@
         {
           "tile": "0:-3",
           "material": "marazzi-ce62-8-x-8"
-        },
-        {
-          "tile": "0:-3:cross",
-          "material": "marazzi-ce63-6-x-6"
         },
         {
           "tile": "0:-2",
@@ -1565,7 +1461,7 @@
         },
         {
           "tile": "0:0",
-          "material": "marazzi-ce61-8-x-8"
+          "material": "marazzi-ce62-8-x-8"
         },
         {
           "tile": "0:0:cross",
@@ -1584,10 +1480,6 @@
           "material": "marazzi-ce62-8-x-8"
         },
         {
-          "tile": "0:2:cross",
-          "material": "marazzi-ce63-6-x-6"
-        },
-        {
           "tile": "0:3",
           "material": "marazzi-ce62-8-x-8"
         },
@@ -1597,7 +1489,7 @@
         },
         {
           "tile": "0:4",
-          "material": "marazzi-ce61-8-x-8"
+          "material": "marazzi-ce62-8-x-8"
         },
         {
           "tile": "0:4:cross",
@@ -1626,10 +1518,6 @@
         {
           "tile": "1:-3",
           "material": "marazzi-ce62-8-x-8"
-        },
-        {
-          "tile": "1:-3:cross",
-          "material": "marazzi-ce63-6-x-6"
         },
         {
           "tile": "1:-2",
@@ -1666,10 +1554,6 @@
         {
           "tile": "1:2",
           "material": "marazzi-ce62-8-x-8"
-        },
-        {
-          "tile": "1:2:cross",
-          "material": "marazzi-ce63-6-x-6"
         },
         {
           "tile": "1:3",
@@ -1712,12 +1596,8 @@
           "material": "marazzi-ce62-8-x-8"
         },
         {
-          "tile": "2:-3:cross",
-          "material": "marazzi-ce63-6-x-6"
-        },
-        {
           "tile": "2:-2",
-          "material": "marazzi-ce61-8-x-8"
+          "material": "marazzi-ce62-8-x-8"
         },
         {
           "tile": "2:-2:cross",
@@ -1749,11 +1629,7 @@
         },
         {
           "tile": "2:2",
-          "material": "marazzi-ce61-8-x-8"
-        },
-        {
-          "tile": "2:2:cross",
-          "material": "marazzi-ce63-6-x-6"
+          "material": "marazzi-ce62-8-x-8"
         },
         {
           "tile": "2:3",
@@ -1796,48 +1672,24 @@
           "material": "marazzi-ce62-8-x-8"
         },
         {
-          "tile": "3:-3:cross",
-          "material": "marazzi-ce63-6-x-6"
-        },
-        {
           "tile": "3:-2",
           "material": "marazzi-ce62-8-x-8"
-        },
-        {
-          "tile": "3:-2:cross",
-          "material": "marazzi-ce63-6-x-6"
         },
         {
           "tile": "3:-1",
           "material": "marazzi-ce62-8-x-8"
         },
         {
-          "tile": "3:-1:cross",
-          "material": "marazzi-ce63-6-x-6"
-        },
-        {
           "tile": "3:0",
           "material": "marazzi-ce62-8-x-8"
-        },
-        {
-          "tile": "3:0:cross",
-          "material": "marazzi-ce63-6-x-6"
         },
         {
           "tile": "3:1",
           "material": "marazzi-ce62-8-x-8"
         },
         {
-          "tile": "3:1:cross",
-          "material": "marazzi-ce63-6-x-6"
-        },
-        {
           "tile": "3:2",
           "material": "marazzi-ce62-8-x-8"
-        },
-        {
-          "tile": "3:2:cross",
-          "material": "marazzi-ce63-6-x-6"
         },
         {
           "tile": "3:3",
@@ -1869,7 +1721,7 @@
         },
         {
           "tile": "4:-4",
-          "material": "marazzi-ce61-8-x-8"
+          "material": "marazzi-ce62-8-x-8"
         },
         {
           "tile": "4:-4:cross",
@@ -1901,7 +1753,7 @@
         },
         {
           "tile": "4:0",
-          "material": "marazzi-ce61-8-x-8"
+          "material": "marazzi-ce62-8-x-8"
         },
         {
           "tile": "4:0:cross",
@@ -1933,7 +1785,7 @@
         },
         {
           "tile": "4:4",
-          "material": "marazzi-ce61-8-x-8"
+          "material": "marazzi-ce62-8-x-8"
         },
         {
           "tile": "4:4:cross",
@@ -2198,9 +2050,9 @@
         },
         {
           "tiles": [
-            "white"
+            "ochre"
           ],
-          "where": "mod(round((x - w / 2) / 8.18) + round((y - h / 2) / 8.18), 4) == 0 && mod(round((x - w / 2) / 8.18) - round((y - h / 2) / 8.18), 4) == 0"
+          "where": "abs(max(abs((x - w / 2) / 8.18) - 2.5, abs((y - h / 2) / 8.18) - 3.5)) < 0.3"
         },
         {
           "tiles": [
@@ -2214,7 +2066,7 @@
         "dark": "marazzi-ce63-8-x-8",
         "cross": "marazzi-ce63-6-x-6",
         "clay": "marazzi-ce62-8-x-8",
-        "white": "marazzi-ce61-8-x-8"
+        "ochre": "marazzi-ce61-6-x-6"
       }
     }
   ]

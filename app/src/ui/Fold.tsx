@@ -33,4 +33,4 @@ export function layerSays(l: Layer, job: Job): string {
 }
 /** The same for a wall or floor. */
 export const surfaceSays = (s: Surface, /** % */ fall: number | null): string => { const { tiltDeg, turnDeg } = s.place, upright = s.type !== 'floor' && s.type !== 'countertop';
-  return line([plural(s.outline.length, 'corner'), Math.abs(tiltDeg - 90) < 0.05 ? 'plumb' : Math.abs(tiltDeg) < 0.05 ? 'level' : fall ? `falls ${fall.toFixed(1)}%` : `${upright ? 'tilt' : 'slope'} ${Math.round(tiltDeg * 10) / 10}°`, turn(turnDeg)]); };
+  return line([plural(s.outline.length, 'corner'), Math.abs(tiltDeg - 90) < 0.05 ? 'plumb' : Math.abs(tiltDeg) < 0.05 ? 'level' : fall ? `slopes ${fall.toFixed(1)}%` : `${upright ? 'tilt' : 'slope'} ${Math.round(tiltDeg * 10) / 10}°`, turn(turnDeg)]); };

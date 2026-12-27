@@ -1443,7 +1443,7 @@
       "product": "marazzi-zellige-neo-handcrafted-glossy"
     },
     {
-      "id": "custom-building-products-pg64517t",
+      "id": "laticrete-2553-0025-2",
       "name": "Prism Ultimate Performance Grout, #645 Steel Blue",
       "maker": "Custom Building Products",
       "type": "grout",
@@ -1538,15 +1538,15 @@
       "showerFloor": "yes"
     },
     {
-      "id": "custom-building-products-pg11517t",
-      "name": "Prism Ultimate Performance Grout, #115 Platinum",
-      "maker": "Custom Building Products",
+      "id": "laticrete-2596-0025-2",
+      "name": "PERMACOLOR Grout, #96 Steamship, 25 lb bag",
+      "maker": "LATICRETE",
       "type": "grout",
       "shape": "none",
       "size": [0, 0],
       "point": 0,
       "thickness": 0,
-      "color": "#c0bab4",
+      "color": "#bdbfbe",
       "finish": "matte",
       "variation": 0,
       "veins": {
@@ -1561,7 +1561,7 @@
       },
       "wetAreas": "yes",
       "floors": "yes",
-      "exterior": "yes",
+      "exterior": "unknown",
       "dcof": null,
       "spread": {
         "size": null,
@@ -1571,16 +1571,16 @@
       "clay": null,
       "grain": "any",
       "verified": false,
-      "source": "Prism Ultimate Performance Grout, TDS-128 (January 9, 2026), page 2, https://www.custombuildingproducts.com/wp-content/uploads/Prism%C2%AE-Ultimate-Performance-Grout-1-9-26-1.pdf, read 2026-12-24. One box fills 6.3 litres of joint, worked out from its coverage table",
+      "source": "Floor & Decor pages of LATICRETE PERMACOLOR Grout, one for each color, https://www.flooranddecor.com/tile-grout-installation-materials/laticrete-03-silk-permacolor-grout-100895366.html, read 2026-12-24. One bag fills 7.2 litres of joint, worked out from its coverage table",
       "pack": {
-        "kind": "box",
+        "kind": "bag",
         "pieces": null,
         "area": null,
-        "litres": 6.3
+        "litres": 7.2
       },
       "price": null,
-      "sku": "PG11517T",
-      "product": "custom-prism",
+      "sku": "2596-0025-2",
+      "product": "laticrete-permacolor",
       "joints": [1.5875, 12.7]
     },
     {
@@ -1913,7 +1913,7 @@
       "surface": "shower-left-wall",
       "region": null,
       "material": "marazzi-zl05-3-x-12-handcrafted",
-      "grout": "custom-building-products-pg64517t",
+      "grout": "laticrete-2553-0025-2",
       "mortar": "schluter-seta50g",
       "bed": 3.175,
       "pattern": {
@@ -1936,7 +1936,7 @@
       "surface": "shower-back-wall",
       "region": null,
       "material": "marazzi-zl05-3-x-12-handcrafted",
-      "grout": "custom-building-products-pg64517t",
+      "grout": "laticrete-2553-0025-2",
       "mortar": "schluter-seta50g",
       "bed": 3.175,
       "pattern": {
@@ -1959,7 +1959,7 @@
       "surface": "shower-right-wall",
       "region": null,
       "material": "marazzi-zl05-3-x-12-handcrafted",
-      "grout": "custom-building-products-pg64517t",
+      "grout": "laticrete-2553-0025-2",
       "mortar": "schluter-seta50g",
       "bed": 3.175,
       "pattern": {
@@ -1982,7 +1982,7 @@
       "surface": "shower-niche-back",
       "region": null,
       "material": "marazzi-zl05-3-x-12-handcrafted",
-      "grout": "custom-building-products-pg64517t",
+      "grout": "laticrete-2553-0025-2",
       "mortar": "schluter-seta50g",
       "bed": 3.175,
       "pattern": {
@@ -2005,7 +2005,7 @@
       "surface": "shower-niche-sill",
       "region": null,
       "material": "marazzi-zl05-3-x-12-handcrafted",
-      "grout": "custom-building-products-pg64517t",
+      "grout": "laticrete-2553-0025-2",
       "mortar": "schluter-seta50g",
       "bed": 3.175,
       "pattern": {
@@ -2028,7 +2028,7 @@
       "surface": "shower-niche-top",
       "region": null,
       "material": "marazzi-zl05-3-x-12-handcrafted",
-      "grout": "custom-building-products-pg64517t",
+      "grout": "laticrete-2553-0025-2",
       "mortar": "schluter-seta50g",
       "bed": 3.175,
       "pattern": {
@@ -2051,7 +2051,7 @@
       "surface": "shower-niche-left",
       "region": null,
       "material": "marazzi-zl05-3-x-12-handcrafted",
-      "grout": "custom-building-products-pg64517t",
+      "grout": "laticrete-2553-0025-2",
       "mortar": "schluter-seta50g",
       "bed": 3.175,
       "pattern": {
@@ -2074,7 +2074,7 @@
       "surface": "shower-niche-right",
       "region": null,
       "material": "marazzi-zl05-3-x-12-handcrafted",
-      "grout": "custom-building-products-pg64517t",
+      "grout": "laticrete-2553-0025-2",
       "mortar": "schluter-seta50g",
       "bed": 3.175,
       "pattern": {
@@ -2097,7 +2097,7 @@
       "surface": "shower-curb-inside",
       "region": null,
       "material": "marazzi-zl05-3-x-12-handcrafted",
-      "grout": "custom-building-products-pg64517t",
+      "grout": "laticrete-2553-0025-2",
       "mortar": "schluter-seta50g",
       "bed": 3.175,
       "pattern": {
@@ -2120,7 +2120,7 @@
       "surface": "shower-curb-outside",
       "region": null,
       "material": "marazzi-zl05-3-x-12-handcrafted",
-      "grout": "custom-building-products-pg64517t",
+      "grout": "laticrete-2553-0025-2",
       "mortar": "schluter-seta50g",
       "bed": 3.175,
       "pattern": {

@@ -134,7 +134,10 @@ function steps(job: Job, { surface, layout, cuts }: Sheet, level: LevelLine | nu
   for (const l of layout.layers) if (l.about && l.pieces.length) out.push(`${l.layer.name}: ${l.about}`);
   for (const t of runsOnFrom(job, surface)) out.push(`The rows run on from ${t.a.name} through the doorway: carry its lines on into this room, and check the red lines here against them before any tile is set.`);
   if (cuts.rest?.length || cuts.cuts.some(c => c.into)) out.push('A tile that lies across a doorway is one piece. It is cut and numbered on the sheet of the room with the larger part of it; the part on the other sheet is gray, with the same number. Gray without a number is a whole tile.');
-  for (const l of layout.layers) if (l.layer.type === 'field') {
+  // Tile that ends along its own outlines goes on before the tile that is cut round it, though that lies behind it in the drawing.
+  const figures = layout.layers.filter((l, i) => l.layer.type === 'field' && l.layer.kept && layout.layers.slice(0, i).some(x => x.layer.type === 'field')), fills = layout.layers.filter(l => l.layer.type === 'field' && !figures.includes(l));
+  for (const l of figures.length ? [...figures, ...layout.layers.filter(l => !figures.includes(l))] : layout.layers) if (l.layer.type === 'field') {
+    if (figures.length && l === fills[0]) out.push(`${figures.map(f => f.layer.name).join(', ')}: set all of it first. ${l.layer.name}: hold each tile that meets it in its place, mark the outline one joint away, and cut it with a wet saw, inside corners with a grinder.`);
     const s = setOut(surface, l);
     if (!s) continue;
     if (!s.at) { out.push(`${l.layer.name}: every tile loses its corners here, so there are no lines to snap. Lay it by the sizes of the cuts.`); continue; }

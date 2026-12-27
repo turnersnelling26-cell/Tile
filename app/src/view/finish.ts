@@ -1,5 +1,5 @@
 // Turns what a finish is made of (core/finishes.ts) into a material both renderers draw the same way: polish, a glaze as a clear layer of its own, sheen, metal, glass and grit.
-import { Color, MeshPhysicalMaterial, Vector2, type DataTexture } from 'three';
+import { Color, MeshPhysicalMaterial, SRGBColorSpace, Vector2, type DataTexture } from 'three';
 import { easeOf, isSanded, SURFACES, surfaceOf, type Build } from '../core/finishes.ts';
 import { signedArea, type Point, type Poly, type Ring } from '../core/geometry.ts';
 import { isShaped, type Material } from '../core/job.ts';
@@ -15,6 +15,8 @@ const LEANS = 0.12, SHORT = 0.9, SHARE = 0.012;
 export const byHand = (m: Material): boolean => { const s = surfaceOf(m); return s === 'handmade' || m.type === 'tile' && (s === 'matte' || s === 'satin') && !m.bumps && !m.marks && !m.veins.amount && m.relief.height >= 0.6 && m.relief.spacing >= 40; };
 /** Fired brick: dull and mottled, with a face too fine in its relief to roll. Its sides are no straighter than those of hand-made tile, some pieces come redder out of the kiln and some grayer, and fire leaves a trace of sheen (how rough). */
 export const isBrick = (m: Material): boolean => m.type === 'tile' && surfaceOf(m) === 'matte' && !m.bumps && !m.marks && !m.veins.amount && m.veins.clouds > 0 && m.relief.height >= 0.6 && m.relief.spacing < 40;
+/** Brick as jobs made before 27 Dec 2026 keep it, with a trace of veins along each piece that reads as wood grain, most of all in herringbone: drawn as it is chosen today (`faceOf` in core/looks.ts). */
+export const firedClay = (m: Material): Material => m.type === 'tile' && !m.bumps && !m.marks && m.veins.amount > 0 && m.veins.amount < 25 && m.veins.spacing === 38 && m.relief.height === 0.8 && m.relief.spacing === 14 ? { ...m, veins: { ...m.veins, amount: 0, spacing: 44 }, relief: { height: 0.8, spacing: 17 } } : m;
 const FIRED = 0.52;
 /** The way a tile made by hand leans: most a little, some a lot, so that a window shows on one and is gone on the next. Only the light sees it. */
 export function handTip(seed: number): Point { const r = randoms(seed ^ 0x2f6e2b1), way = r() * 2 * Math.PI, much = LEANS * (0.1 + 0.9 * r() ** 1.5); return [Math.cos(way) * much, Math.sin(way) * much]; }
@@ -63,12 +65,25 @@ export function metalLook(color: string, roughness: number): MeshPhysicalMateria
   const { r, g, b } = new Color(color), coated = Math.max(r, g, b) < 0.09;
   return new MeshPhysicalMaterial({ color, roughness: coated ? Math.min(roughness, 0.38) : roughness, metalness: coated ? 0 : 1 });
 }
+/** Whether a color that is given to a thing of sheet metal, such as a hood, names bare metal and not paint: the gray of steel, or the yellow to red of brass and copper. White, cream, black and strong or dark colors are paint, as is all that is matte. By eye. */
+export function bareMetal(color: string, finish: Material['finish']): boolean {
+  if (finish === 'matte' || finish === 'textured') return false;
+  const { h, s, l } = new Color(color).getHSL({ h: 0, s: 0, l: 0 }, SRGBColorSpace), deg = h * 360;
+  return s < 0.05 || s < 0.13 && (deg < 60 || deg > 190 && deg < 230) ? l > 0.45 && l < 0.84 : deg > 12 && deg < 52 && s > 0.28 && l > 0.36 && l < 0.63;
+}
+/** Such sheet metal, brushed. Brass and copper are drawn paler than the color that stands for them, and mirror more: in their full color a plain sheet of them looks like mustard paint. */
+export function sheetMetal(color: string): MeshPhysicalMaterial {
+  const c = new Color(color), { h, s, l } = c.getHSL({ h: 0, s: 0, l: 0 }, SRGBColorSpace), warm = s >= 0.13; if (warm) c.setHSL(h, s * 0.56, Math.min(0.68, l + 0.11), SRGBColorSpace);
+  return new MeshPhysicalMaterial({ color: c, roughness: warm ? 0.3 : 0.42, metalness: 1 });
+}
 /** The edge of a sheet of glass, where one looks through a hand's width of it: deeper in color than the sheet is held to be, and polished. */
 export const edgeLook = (color: string): MeshPhysicalMaterial => { const c = new Color(color); c.multiplyScalar(0.6); return new MeshPhysicalMaterial({ color: c, roughness: 0.06 }); };
 
-/** Grout with its grains, or sealant, which is smooth and has a sheen. */
+/** Sealant is smooth, but tooled and dusted by hand it hardly mirrors: any shinier, the sun turns a black joint white. */
+export const sealantLook = (color: string | null): MeshPhysicalMaterial => new MeshPhysicalMaterial({ color: color ?? '#ffffff', vertexColors: color === null, roughness: 0.8, specularIntensity: 0.5 });
+/** Grout with its grains, or sealant. */
 export function groutLook(m: Material, joint: number, textures: DataTexture[], texture: Texture): MeshPhysicalMaterial {
-  if (m.type === 'sealant') return new MeshPhysicalMaterial({ color: m.color, roughness: 0.38 });
+  if (m.type === 'sealant') return sealantLook(m.color);
   const fine = fineOf(isSanded(m, joint) ? 'sand' : 'cement'), t = texture(fine, false), look = new MeshPhysicalMaterial({ color: m.color, roughness: 0.92, normalMap: t });
   textures.push(t); look.normalScale.setScalar(fine.steepest);
   return look;

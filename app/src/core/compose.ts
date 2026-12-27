@@ -24,6 +24,7 @@ export type Composition = {
   /** Walls that stand side by side, from left to right as one sees them: the picture runs on round their corners. */ surfaces: string[];
   /** Others, such as the inside of a niche, that take the color the picture has where they lie. */ along?: string[];
   shapes?: Record<string, Shape>; /** Short names for materials, which the paint may use in place of their ids. */ tiles?: Record<string, string>; /** None: colors stay as they are. */ paint: Paint[]; /** Left out: turns stay as they are. */ turn?: Turning[]; /** mm in one of the units the formulas count in. */ unit: number;
+  /** Writes down where columns and rows are counted from, when a formula asks for them, so that a number goes on meaning the same place after the tile is moved. */ keepNumbers?: boolean;
 };
 export type Composed = { job: Job; tiles: { id: string; count: number }[]; /** How many tiles lie otherwise than the pattern lays them; null where nothing was asked about it. */ turned: number | null; size: [number, number]; /** The tile nearest to the middle of it all, in the units and names of the formulas, for figures that are alike on both sides. */ center: { x: number; y: number; col: number; row: number } | null; said: string[] };
 export class ComposeError extends Error {}
@@ -59,6 +60,7 @@ function leanOf(r: Ring): number { let far = -1, deg = 0; for (let i = 0; i < r.
 export const lean = (p: Piece): number => { if (p.material.shape !== 'rectangle') return leanOf(p.whole); const [a, b, c] = p.whole, ab = Math.hypot(b[0] - a[0], b[1] - a[1]), bc = Math.hypot(c[0] - b[0], c[1] - b[1]), [q, s] = ab >= bc ? [a, b] : [b, c]; return Math.round(((Math.atan2(s[1] - q[1], s[0] - q[0]) * 180 / Math.PI) % 180 + 180) % 180) % 180; };
 
 // ---- Turning ----
+const same = (a: string[], b: string[]) => a.length === b.length && a.every(x => b.includes(x)); // the same surfaces, in any order
 const odd = (n: number) => Math.abs(n) % 2 === 1, mod = (a: number, n: number) => ((a % n) + n) % n;
 /** The corner of a square that the second color of its motif goes to, by column and row: 0 lower left, then counterclockwise. In all of these but `scales` and `pinwheel`, tile that has one color along the
  *  two sides at that corner and another along the other two (half and half, quarter circle) meets its own color across every joint: the side changes from tile to tile along each row and each column. */
@@ -113,10 +115,10 @@ const UNEVEN = ['random-bond', 'pebble', 'four-sizes', 'courses', 'basketweave',
 export type Steps = { /** From the middle of a tile to that of the same tile one column on, and one row on (mm on the surface). */ col: Point; row: Point; /** How far every other row lies aside of that, or each row further than the last, for rows of bricks that are not moved by half. */ aside: number; every: boolean; /** Tiles of one column and row that lie otherwise, such as the two legs of a herringbone: the way they point, and how far from the first. */ legs: { lean: number; by: Point }[]; /** The way the first of them points. */ lean: number };
 const mean = (all: Point[]): Point => [0, 1].map(k => all.reduce((t, p) => t + p[k], 0) / all.length) as Point;
 /** How far apart columns and rows lie, read off the tile as it is laid. Null where there are no even steps, or too few tiles to see them. */
-export function stepsOf(job: Job, l: FieldLayer): Steps | null {
+export function stepsOf(job: Job, l: FieldLayer, pieces?: Piece[]): Steps | null {
   if (UNEVEN.includes(l.pattern.type)) return null;
   type At = { r: number; c: number; kind: string; m: Point; lean: number }; const at = new Map<string, At>(), key = (r: number, c: number, kind: string) => `${r}:${c}:${kind}`;
-  for (const p of layoutSurface(job, l.surface).layers.find(x => x.layer.id === l.id)?.pieces ?? []) { const [r, c] = placeOf(l, p.tile), kind = p.tile.split(':').slice(2).join(':'); at.set(key(r, c, kind), { r, c, kind, m: middle(p.whole), lean: lean(p) }); }
+  for (const p of pieces ?? layoutSurface(job, l.surface).layers.find(x => x.layer.id === l.id)?.pieces ?? []) { const [r, c] = placeOf(l, p.tile), kind = p.tile.split(':').slice(2).join(':'); at.set(key(r, c, kind), { r, c, kind, m: middle(p.whole), lean: lean(p) }); }
   const all = [...at.values()], by = (r: number, c: number): Point[] => all.flatMap(a => { const b = at.get(key(a.r + r, a.c + c, a.kind)); return b ? [[b.m[0] - a.m[0], b.m[1] - a.m[1]] as Point] : []; });
   const cols = by(0, 1), rows = by(1, 0), twice = by(2, 0); if (!cols.length || !rows.length) return null;
   const col = mean(cols), two = twice.length ? mean(twice) : null, one = rows[0];
@@ -133,16 +135,46 @@ export function stepsWords(job: Job, l: FieldLayer, unit: number): string | null
   const n = (v: number) => `${+(Math.abs(v) / unit).toFixed(2)}`, some = (v: number) => Math.abs(v) / unit >= 0.005, way = ([x, y]: Point) => [some(x) && `x ${x > 0 ? '+' : '-'} ${n(x)}`, some(y) && `y ${y > 0 ? '+' : '-'} ${n(y)}`].filter(Boolean).join(', ') || 'the same place';
   const row = `${way(s.row)}${s.aside ? s.every ? ` and ${n(s.aside)} aside, further with each row` : `, every other row ${n(s.aside)} aside` : ''}`, herring = /herringbone/.test(l.pattern.type), chevron = l.pattern.type === 'chevron';
   const upright = herring && Math.abs(s.col[1]) < 1 && some(s.col[0]);
-  return `Steps, middle to middle${unit === 1 ? ' in mm' : ' in inches'}: col + 1 is ${way(s.col)}, row + 1 is ${row}.${upright ? ` Upright columns are ${n(s.col[0] / 2)} wide and lean to one side and the other by turns.` : chevron ? ' Every other column leans the other way.' : ''}${s.legs.length ? ` In one col and row, ${s.legs.map(g => `the tile${g.lean === s.lean ? ' between them' : ` of lean ${g.lean}`} lies at ${way(g.by)}`).join(' and ')} from that of lean ${s.lean}.` : ''}`;
+  return `Steps, middle to middle${unit === 1 ? ' in mm' : ' in inches'}: col + 1 is ${way(s.col)}, row + 1 is ${row}.${upright ? ` Upright columns are ${n(s.col[0] / 2)} wide and lean to one side and the other by turns.` : chevron ? ' Every other column leans the other way.' : ''}${s.legs.length ? ` In one col and row, ${s.legs.map(g => `the tile${g.lean === s.lean ? ' between them' : ` of lean ${g.lean}`} lies at ${way(g.by)}`).join(' and ')} from that of lean ${s.lean}.` : ''}${runsUp(s) ? ` CAREFUL: this tile lies turned, so col counts UP and row counts ACROSS: a level band is a range of col, an upright one a range of row${job.composed?.some(r => r.surfaces.length > 1 && r.surfaces.includes(l.surface)) ? ', and each wall counts from its own start' : ''}.` : ''}`;
+}
+/** Whether columns are counted up the wall and rows across it, as on tile that is turned by 90 degrees. */
+export const runsUp = (s: Steps): boolean => Math.abs(s.col[1]) > Math.abs(s.col[0]) && Math.abs(s.row[0]) > Math.abs(s.row[1]);
+
+// ---- Where columns and rows are counted from ----
+/** The pattern numbers its tiles from where it starts, so the numbers change when the tile is moved or laid again. A recipe that sets a figure by numbers therefore keeps, among its shapes and for each layer in turn, four
+ *  points on the surface: where the pattern started, where the same tile one column and one row on lay (in the unit of the recipe), and the numbers that its first tile had. */
+export const COUNTED = /^numbers\d+_/, countedName = (surface: string, k: number) => `numbers${k}_${surface.replace(/[^A-Za-z0-9]/g, '_')}`.slice(0, 60);
+const countedOf = (shapes: Composition['shapes'] | Recipe['shapes']): Record<string, Shape> => Object.fromEntries(Object.entries(shapes ?? {}).filter(([k]) => COUNTED.test(k))) as Record<string, Shape>;
+const byNumbers = (c: Pick<Composition, 'paint' | 'turn'>): boolean => [...c.paint.flatMap(p => [p.where, p.tone]), ...(c.turn ?? []).flatMap(t => [t.where, t.turn])].some(t => t !== undefined && /\b(col|row)\b/.test(t));
+const whole = (v: number) => Math.floor(v + 0.5 + 1e-6);
+/** From the number the pattern gives a tile now, as [row, col], to the one it was given when the recipe was written. Null where the tile has another size or is turned another way since, so that the numbers count other tiles. */
+function asCounted(l: FieldLayer, s: Steps, at: Shape | undefined, unit: number): ((row: number, col: number) => [number, number]) | null {
+  const p = at && 'line' in at && at.line.length === 4 ? at.line : null; if (!p) return null;
+  const [o, c, r] = p.map(q => q.map(v => v * unit) as Point), off = (a: Point, b: Point) => Math.hypot(a[0] - b[0] - o[0], a[1] - b[1] - o[1]); if (off(c, s.col) > 2.5 || off(r, s.row) > 2.5) return null;
+  const d = [l.origin[0] - o[0], l.origin[1] - o[1]], det = s.col[0] * s.row[1] - s.col[1] * s.row[0]; if (Math.abs(det) < 1e-6) return null;
+  const across = (d[0] * s.row[1] - d[1] * s.row[0]) / det, n = whole((s.col[0] * d[1] - s.col[1] * d[0]) / det), part = s.aside / Math.hypot(...s.col), aside = (row: number) => s.every ? mod(row * part, 1) : odd(row) ? part : 0;
+  return (row, col) => [row + n + p[3][1], col + whole(across + aside(row) - aside(row + n)) + p[3][0]];
+}
+/** After tile was moved or laid again: what `compose` calls the tiles there, for an answer that names them by the pattern's own numbers. */
+export function numbersKept(job: Job, layers: string[]): string[] {
+  const said = new Set<string>();
+  for (const r of job.composed ?? []) { const all = countedOf(r.shapes); if (!Object.keys(all).length) continue;
+    for (const id of covers(r)) for (const [k, l] of job.layers.filter((l): l is FieldLayer => l.type === 'field' && l.surface === id).entries()) {
+      const at = all[countedName(id, k)], s = at && layers.includes(l.id) ? stepsOf(job, l) : null; if (!s) continue; const now = asCounted(l, s, at, r.unit);
+      if (!now) said.add(`The composition over ${r.surfaces.join(', ')} sets figures by col and row, and the tile there now has other steps: the numbers count other tiles, so write those formulas anew.`);
+      else { const [row, col] = now(0, 0); if (row || col) said.add(`The composition over ${r.surfaces.join(', ')} keeps the numbers it was written with, so its figures stay where they were: compose calls the tile that is col 0, row 0 of the pattern now col ${col}, row ${row} (${id}). Take numbers for its formulas from the answer of compose.`); }
+    } }
+  return [...said].slice(0, 3);
 }
 
 /** Where the middle lies among the columns, in words. `size` and `at` in the units of the formulas. */
 export function middleWords(job: Job, l: FieldLayer | undefined, { x, y, col, row }: NonNullable<Composed['center']>, [w, h]: [number, number], unit: number): string {
-  const n = (v: number) => +v.toFixed(2), from = (c: number) => c < 0 ? `col + ${n(-c)}` : `col - ${n(c)}`, wide = l && stepsOf(job, l)?.col, step = wide && Math.abs(wide[0]) > Math.abs(wide[1]) ? Math.abs(wide[0]) / unit : null, off = step ? (w / 2 - x) / step : 0, joint = Math.abs(Math.abs(off) - 0.5) < 0.05;
-  return `The middle is x ${n(w / 2)}, y ${n(h / 2)}; the tile nearest the middle: x ${n(x)}, y ${n(y)}, col ${col}, row ${row}. A figure that is alike on both sides counts from there: ${joint ? `in this row the middle is the joint beside col ${col}, so abs(${from(col + Math.sign(off) / 2)}), or abs(x - w / 2) in every row` : `abs(${from(col)})${Math.abs(off) > 0.05 ? `, which is ${n(Math.abs(w / 2 - x))} off the middle` : ''}`}. move_tile with “center_on” brings a tile exactly to the middle, or finds the best cuts that keep it alike on both sides (“best”).`;
+  const n = (v: number) => +v.toFixed(2), from = (c: number) => c < 0 ? `${name} + ${n(-c)}` : `${name} - ${n(c)}`, own = l && stepsOf(job, l), up = !!own && runsUp(own), [name, mid] = up ? ['row', row] as const : ['col', col] as const, wide = own && (up ? own.row : own.col), step = wide && Math.abs(wide[0]) > Math.abs(wide[1]) ? Math.abs(wide[0]) / unit : null, off = step ? (w / 2 - x) / step : 0, toRight = up && wide![0] < 0 ? -1 : 1 /* turned tile may count from right to left */, joint = Math.abs(Math.abs(off) - 0.5) < 0.05;
+  return `The middle is x ${n(w / 2)}, y ${n(h / 2)}; the tile nearest the middle: x ${n(x)}, y ${n(y)}, col ${col}, row ${row}. A figure that is alike on both sides counts from there: ${joint ? `in this row the middle is the joint beside ${name} ${mid}, so abs(${from(mid + toRight * Math.sign(off) / 2)}), or abs(x - w / 2) in every row` : `abs(${from(mid)})${Math.abs(off) > 0.05 ? `, which is ${n(Math.abs(w / 2 - x))} off the middle` : ''}`}. move_tile with “center_on” brings a tile exactly to the middle, or finds the best cuts that keep it alike on both sides (“best”).`;
 }
 
-export function compose(job: Job, c: Composition): Composed {
+export function compose(job: Job, c: Composition): Composed { const made = worked(job, c), over = overWords(job, c); return over.length ? { ...made, said: [...made.said, ...over] } : made; }
+function worked(job: Job, c: Composition): Composed {
   if (!c.paint.length && !c.turn) throw new ComposeError('Say what goes where with “paint”, or how the tiles lie with “turn”.');
   const find = (id: string) => { const m = job.materials.find(m => m.id === id); if (!m) throw new ComposeError(`There is no tile “${id}” in this job.${c.tiles && Object.values(c.tiles).includes(id) ? ` It was called “${Object.keys(c.tiles).find(k => c.tiles![k] === id)}”: give another with “tiles”.` : c.tiles && Object.keys(c.tiles).length ? ` Names given here: ${Object.keys(c.tiles).join(', ')}.` : ''}`); return m; }, surface = (id: string): Surface => { const s = job.surfaces.find(s => s.id === id); if (!s) throw new ComposeError(`There is no surface “${id}”. There is: ${job.surfaces.map(s => s.id).join(', ')}.`); return s; };
   if (!c.surfaces.length) throw new ComposeError('Name the walls, from left to right.');
@@ -156,8 +188,9 @@ export function compose(job: Job, c: Composition): Composed {
     walls.forEach((s, i) => { const o = toRoom(s, [0, 0]), ax = toRoom(s, [1, 0]).map((v, k) => v - o[k]), ay = toRoom(s, [0, 1]).map((v, k) => v - o[k]), n = toRoom(s, [0, 0], 1).map((v, k) => v - o[k]), d = p.map((v, k) => v - o[k]), dot = (a: number[]) => a.reduce((t, v, k) => t + v * d[k], 0), u = dot(ax), v = dot(ay), b = boxes[i], out1 = Math.max(0, b.x0 - u, u - b.x1) + Math.max(0, b.y0 - v, v - b.y1), far = Math.abs(dot(n)) + 3 * out1; if (far < best) { best = far; out = { at: onWall(i, [u, v]), wall: i }; } });
     return out;
   };
-  const shapes = Object.fromEntries(Object.entries(c.shapes ?? {}).map(([k, s]) => { const closed = 'area' in s, p = closed ? s.area : s.line; if (p.length < (closed ? 3 : 2)) throw new ComposeError(`The shape “${k}” needs at least ${closed ? 3 : 2} points.`); const line = smoothLine(p, closed); return [k, { closed, line: closed ? [...line, line[0]] : line }]; }));
-  const read = (t: string): Formula => { try { return readFormula(t, NAMES, Object.keys(shapes), SHAPED); } catch (e) { if (e instanceof FormulaError) throw new ComposeError(e.message); throw e; } };
+  const numbered = byNumbers(c), noted = numbered ? countedOf(c.shapes) : {}, keep = numbered && (c.keepNumbers || Object.keys(noted).length > 0), counted: Record<string, Shape> = {}; let lead: [number, number] | null = null, moved: [number, number] | null = null, others = false;
+  const shapes = Object.fromEntries(Object.entries(c.shapes ?? {}).filter(([k]) => !COUNTED.test(k)).map(([k, s]) => { const closed = 'area' in s, p = closed ? s.area : s.line; if (p.length < (closed ? 3 : 2)) throw new ComposeError(`The shape “${k}” needs at least ${closed ? 3 : 2} points.`); const line = smoothLine(p, closed); return [k, { closed, line: closed ? [...line, line[0]] : line }]; }));
+  const read = (t: string): Formula => { try { return readFormula(t, NAMES, Object.keys(shapes).filter(k => !COUNTED.test(k)), SHAPED); } catch (e) { if (e instanceof FormulaError) throw new ComposeError(e.message); throw e; } };
   const steps = c.paint.map((p, i) => { if (!p.tiles.length) throw new ComposeError('Every step of the paint needs at least one tile.'); return { where: p.where === undefined ? null : read(p.where), tone: read(p.tone ?? '0'), tiles: p.tiles.map(k => find(c.tiles && Object.hasOwn(c.tiles, k) ? c.tiles[k] : k)), spread: p.spread ?? 1, seed: p.seed ?? 7 * i + 1 }; });
   const turns = c.turn?.map((t, i) => { const way = Object.hasOwn(WAYS, t.turn.trim()) ? WAYS[t.turn.trim()] : null; if (!way && /^\s*[a-z]+(-[a-z]+)*\s*$/i.test(t.turn) && !(NAMES as readonly string[]).includes(t.turn.trim())) throw new ComposeError(`There is no arrangement “${t.turn}”. There is: ${Object.keys(WAYS).join(', ')}; or a formula such as "mod(col + row, 2)".`); return { ...t, way, name: t.turn.trim(), formula: way ? null : read(t.turn), where: t.where === undefined ? null : read(t.where), seed: t.seed ?? 11 * i + 3, fits: false }; }) ?? null;
   let turned = 0, faces = false, stiff: { layer: FieldLayer; m: Material; type: string; n: number } | null = null, first: { at: Point; step: [number, number]; type: string } | null = null;
@@ -168,14 +201,19 @@ export function compose(job: Job, c: Composition): Composed {
     const plain = { ...job, layers: job.layers.map(l => steps.length && mine.includes(l as FieldLayer) ? { ...l, swaps: [], mix: null } as FieldLayer : l) };
     // A layer that ends along its own tiles (drift.ts) is colored as if all of it lay there, so that tiles that come back have their color.
     const every = (l: FieldLayer) => layoutSurface({ ...plain, layers: plain.layers.map(x => { if (x !== l) return x; const { kept, ...more } = l; return { ...more, region: kept!.region }; }) }, id).layers.find(x => x.layer.id === l.id)!.pieces, laid = layoutSurface(plain, id).layers.map(x => x.layer.type === 'field' && x.layer.kept ? { ...x, pieces: every(x.layer) } : x);
+    let nth = 0;
     for (const l of laid) {
       if (l.layer.type !== 'field') continue; const swaps: FieldLayer['swaps'] = [], lie: NonNullable<FieldLayer['turns']> = [], seen = new Set<string>(), gone = new Set(l.layer.kept?.omit), base = find(l.layer.material), sides = besides(l.layer, base), figured = [base, ...steps.flatMap(t => t.tiles), ...l.pieces.map(p => p.material)].some(hasFace), flat0 = !l.layer.rotationDeg;
       // Columns and rows are counted on from wall to wall, from where the pattern of each starts, so that an arrangement goes on round the corner.
       const start = wall >= 0 ? onWall(wall, l.layer.origin) : cast(toRoom(s, l.layer.origin)).at, step = stepSize(l.layer.pattern, base, l.layer.joint).map(n => n + l.layer.joint) as [number, number], type = l.layer.pattern.type; if (!first && flat0) first = { at: start, step, type };
       const on = first && flat0 && first.type === type && step.every((n, k) => Math.abs(n - first!.step[k]) < 1) ? step.map((n, k) => Math.round((start[k] - first!.at[k]) / n)) : [0, 0];
+      const name = countedName(id, nth++), lattice = keep ? stepsOf(job, l.layer, l.pieces) : null, was = lattice && noted[name], then = was ? asCounted(l.layer, lattice, was, c.unit) : null, step0 = lead && !was && flat0 && first?.type === type ? lead : null;
+      const numbers = then ?? ((r: number, q: number): [number, number] => [r + on[1] + (step0?.[0] ?? 0), q + on[0] + (step0?.[1] ?? 0)]);
+      if (was && !then) others = true; if (then) { const [r, q] = then(0, 0), by: [number, number] = [r - on[1], q - on[0]]; lead ??= by; if (r - on[1] || q - on[0]) moved ??= by; }
+      if (lattice) { const [r, q] = numbers(0, 0), n = (v: number) => +(v / c.unit).toFixed(5), { origin: o } = l.layer; counted[name] = then ? was! : { line: [[n(o[0]), n(o[1])], [n(o[0] + lattice.col[0]), n(o[1] + lattice.col[1])], [n(o[0] + lattice.row[0]), n(o[1] + lattice.row[1])], [q, r]] }; }
       for (const p of l.pieces) {
         if (seen.has(p.tile)) continue; seen.add(p.tile);
-        const m = middle(p.whole), placed = (q: Point) => wall >= 0 ? { at: onWall(wall, q), wall } : cast(toRoom(s, q)), { at, wall: i } = placed(m), [x, y] = at.map(v => v / c.unit), key = `${id}/${p.tile}`, place = placeOf(l.layer, p.tile), row = place[0] + on[1], col = place[1] + on[0];
+        const m = middle(p.whole), placed = (q: Point) => wall >= 0 ? { at: onWall(wall, q), wall } : cast(toRoom(s, q)), { at, wall: i } = placed(m), [x, y] = at.map(v => v / c.unit), key = `${id}/${p.tile}`, place = placeOf(l.layer, p.tile), [row, col] = numbers(...place);
         const own = { w: w / c.unit, h: h / c.unit, wall: i, lean: lean(p), r: chance(key, 991) }, scopeAt = (x: number, y: number, col: number, row: number): Scope => ({ names: { ...own, x, y, col, row }, shaped: { above: (k: string) => above(shapes[k].line, [x, y]), to: (k: string) => near(shapes[k].line, [x, y]).far, along: (k: string) => near(shapes[k].line, [x, y]).along, inside: (k: string) => +within(shapes[k].line, [x, y]) },
           beside: n => sides.map(t => { const [a, b] = placed([m[0] + n * t.by[0], m[1] + n * t.by[1]]).at; return scopeAt(a / c.unit, b / c.unit, col + n * t.col, row + n * t.row); }) }), scope = scopeAt(x, y, col, row);
         if (p.material.id === l.layer.material) { const far = Math.hypot(x - w / c.unit / 2, y - h / c.unit / 2); if (far < off - 1e-6) { off = far; center = { x, y, col, row }; } }
@@ -190,7 +228,7 @@ export function compose(job: Job, c: Composition): Composed {
         if (!turns) continue;
         const deg = turnsOf(now); let lies = 0; if (hasFace(now)) faces = true; else if (figured) continue;
         for (const [n, t] of turns.entries()) {
-          const by = t.way ? t.way.step({ c: col, r: row, n: deg.length, key, seed: t.seed, m: now, type }) : deg.length > 1 ? t.formula!(scope) : null; if (by === null) { stiff ??= { layer: l.layer, m: now, type, n: deg.length }; continue; } t.fits = true;
+          const by = t.way ? t.way.step({ c: place[1] + on[0], r: place[0] + on[1], n: deg.length, key, seed: t.seed, m: now, type }) : deg.length > 1 ? t.formula!(scope) : null; if (by === null) { stiff ??= { layer: l.layer, m: now, type, n: deg.length }; continue; } t.fits = true;
           if (!Number.isFinite(by)) throw new ComposeError(`The turn “${t.turn}” gave no number at ${x.toFixed(1)} across, ${y.toFixed(1)} up.`);
           if (t.where) { const v = t.where(scope); if (!(v > 0) || v < 1 && chance(key, t.seed + 9000 + n) >= v) continue; }
           lies = mod(Math.round(by), deg.length);
@@ -202,25 +240,41 @@ export function compose(job: Job, c: Composition): Composed {
     }
   }
   if (!layers.size) throw new ComposeError('No field tile is laid on these walls yet. Lay it first, with the shape and pattern of the design.');
-  const lost = [...new Set(steps.flatMap(s => s.tiles))].filter(m => !used.has(m.id)); if (lost.length) said.push(`Not used anywhere: ${lost.map(m => m.name).join('; ')}. It has another size or shape than the tile laid there, or its tone never comes.`);
+  // Tile that cannot lie there at all is told apart from a tone that never comes, and first of all: whoever composes with it has to begin elsewhere.
+  const faces0 = [...new Set([...layers.values()].flatMap(l => job.layers.find((x): x is FieldLayer => x.id === l.id)!).flatMap(l => [l.material, ...l.pattern.type === 'star-cross' || 'others' in l.pattern ? (l.pattern as { others: string[] }).others : []]))].map(find), inches = (m: Material) => `${m.size.map(v => +(v / 25.4).toFixed(2)).join(' x ')} in (${m.size.map(v => +v.toFixed(1)).join(' x ')} mm)`;
+  const lost = [...new Set(steps.flatMap(s => s.tiles))].filter(m => !used.has(m.id)), alien = lost.filter(m => !faces0.some(f => sameFace(f, m)));
+  if (alien.length && faces0.length) said.unshift(`NOT LAID: ${alien.map(m => `${m.name} (${m.id}) is ${m.shape === faces0[0].shape ? '' : `${m.shape}, `}${inches(m)}`).join('; ')}. The tile that lies there, ${faces0[0].name}, is ${faces0[0].shape === alien[0].shape ? '' : `${faces0[0].shape}, `}${inches(faces0[0])}. Tiles share a pattern only when shape and real size are the same within 1 mm, whatever size their names say, so ${alien.length > 1 ? 'they were' : 'it was'} left out of the picture and the count. Take colors of the series that lies there (find_products with “tones” gives them all), or lay the whole wall anew with the other series and compose with its colors.`);
+  if (lost.length) said.push(`Not used anywhere: ${lost.map(m => m.name).join('; ')}. It has another size or shape than the tile laid there, or its tone never comes.`);
   for (const t of turns ?? []) if (!t.fits && stiff) { const { layer, m, type, n } = stiff as { layer: FieldLayer; m: Material; type: string; n: number }, can = Object.keys(WAYS).filter(k => WAYS[k].step({ c: 0, r: 0, n, key: '', seed: 0, m, type }) !== null); throw new ComposeError(`${t.way ? `“${t.name}” is for ${t.way.for}` : 'A turn needs a tile that comes onto itself when turned'}; here lies ${m.name}, ${m.shape}, in ${type} (${layer.surface}). ${n > 1 ? `With it: ${can.join(', ')}, or a formula from 0 to ${n - 1}` : 'It has only one way to lie'}. Or lay another tile or pattern with lay_tile.`); }
   if (turned && !faces) said.push('None of these tiles has a pattern on its face, so turning them shows nothing. Turning is for patterned tile (half-and-half, quarter circle, stripes) and veined stone.');
   if (turns && !turned && turns.some(t => t.way !== WAYS['one-way'])) said.push('No tile came out turned: “turn” or its “where” gives 0 everywhere.');
-  const kept = keepRecipe(job, c);
+  if (moved) said.unshift(`The tile was moved or laid again since this was composed. The numbers it was written with are kept, so figures set by col and row are where they were: the pattern by itself would now count ${[[moved[1], 'col'], [moved[0], 'row']].filter(([n]) => n).map(([n, k]) => `${Math.abs(n as number)} ${(n as number) > 0 ? 'less' : 'more'} in ${k}`).join(' and ')}. Every col and row in this answer is a kept one.`);
+  if (others) said.unshift('LOOK AT THE FIGURES: they are set by col and row, and the tile now has another size, pattern or turn than when they were written. The numbers count other tiles now, from where the pattern starts, so write these formulas anew with the steps below, or use x and y.');
+  else if (numbered && !keep && job.composed?.some(r => same(r.surfaces, c.surfaces) && !Object.keys(countedOf(r.shapes)).length)) said.push('This composition uses col and row and was made without a note of where they were counted from. If the tile was moved since, look whether its figures are still in their places; give “paint” or “turn” once more and the numbers are kept from then on.');
+  // The same walls with another list of what goes along: the later one speaks for them.
+  const past = (job.composed ?? []).filter(r => same(r.surfaces, c.surfaces)), freed = [...new Set(past.flatMap(r => r.along ?? []))].filter(id => !covers(c).includes(id) && job.surfaces.some(s => s.id === id));
+  if (freed.length) said.push(`This takes the place of what was composed over the same walls together with ${freed.join(', ')}. ${freed.length > 1 ? 'They keep' : 'It keeps'} the colors ${freed.length > 1 ? 'they have' : 'it has'} and ${freed.length > 1 ? 'are' : 'is'} no longer part of the picture; name ${freed.length > 1 ? 'them' : 'it'} in “with” to take ${freed.length > 1 ? 'them' : 'it'} along again.`);
+  const kept = keepRecipe(job, { ...c, shapes: { ...Object.fromEntries(Object.entries(c.shapes ?? {}).filter(([k]) => !COUNTED.test(k))), ...counted } });
   return { job: { ...job, layers: job.layers.map(l => layers.get(l.id) ?? l), composed: kept }, size: [w, h], center, turned: turns ? turned : null, tiles: [...count].sort((a, b) => b[1] - a[1]).map(([id, count]) => ({ id, count })), said };
 }
 
 // ---- The recipe, kept in the job ----
+/** What happens to other compositions that share surfaces with one that is composed now: the newest lies on top, and that is said. */
+function overWords(job: Job, c: Composition): string[] {
+  const mine = covers(c); return (job.composed ?? []).filter(r => !same(r.surfaces, c.surfaces)).flatMap(r => {
+    const on = covers(r).filter(id => mine.includes(id)), rest = covers(r).filter(id => !mine.includes(id)), was = r.surfaces.join(', ');
+    return !on.length ? [] : rest.length ? [`On ${on.join(', ')} this now lies over what was composed earlier over ${was}, which stays on ${rest.join(', ')}.`] : [`This replaces what was composed earlier over ${was}: that recipe is no longer kept. Undo brings it back.`];
+  });
+}
 export const covers = (r: { surfaces: string[]; along?: string[] }) => [...r.surfaces, ...r.along ?? []];
-/** The recipes with this one last. One that it covers wholly has nothing left to say, and goes. */
+/** The recipes with this one last. One that it covers wholly has nothing left to say, and goes; so does one of the same walls that took other surfaces along, or two would speak for these walls. */
 function keepRecipe(job: Job, c: Composition): Recipe[] {
   const { surfaces, along, shapes, tiles, paint, turn, unit } = c, mine = covers(c), one = { surfaces, ...along?.length ? { along } : {}, ...shapes && Object.keys(shapes).length ? { shapes } : {}, ...tiles && Object.keys(tiles).length ? { tiles } : {}, paint, ...turn ? { turn } : {}, unit };
   // Steps are written anew without what is not given, so that the job in hand is the one that is read back from its file.
-  return [...(job.composed ?? []).filter(r => !covers(r).every(id => mine.includes(id))), JSON.parse(JSON.stringify(one)) as Recipe];
+  return [...(job.composed ?? []).filter(r => !covers(r).every(id => mine.includes(id)) && !same(r.surfaces, surfaces)), JSON.parse(JSON.stringify(one)) as Recipe];
 }
-const alike = (a: string[], b: string[]) => a.length === b.length && a.every(x => b.includes(x));
 /** The kept recipe that is meant: that of these walls, or the only one there is. */
-export function recipeFor(job: Job, surfaces?: string[]): Recipe | null { const all = job.composed ?? []; return surfaces ? all.findLast(r => alike(r.surfaces, surfaces)) ?? null : all.length === 1 ? all[0] : null; }
+export function recipeFor(job: Job, surfaces?: string[]): Recipe | null { const all = job.composed ?? []; return surfaces ? all.findLast(r => same(r.surfaces, surfaces)) ?? null : all.length === 1 ? all[0] : null; }
 
 export type Again = Partial<Omit<Composition, 'unit'>>;
 /** Works a composition out again on the job as it is now. Parts that are given take the place of those of the kept recipe; the names of `tiles` are added to those it has. Without any, and without
@@ -229,19 +283,20 @@ export function recompose(job: Job, change: Again = {}): Composed {
   const all = job.composed ?? [], names = all.map(r => r.surfaces.join(', ')).join('; '); if (!all.length) throw new ComposeError('Nothing is composed in this job yet, so there is nothing to do again. Give “surfaces” with “paint” or “turn”.');
   const { surfaces, ...parts } = change, some = Object.values(parts).some(v => v !== undefined), was = recipeFor(job, surfaces);
   if (!was && (surfaces || some)) throw new ComposeError(`${surfaces ? `Nothing was composed over ${surfaces.join(', ')} together` : 'More than one composition is kept, so say which with “surfaces”'}. Composed so far: ${names}.`);
-  const from = was ? all.indexOf(was) : 0, hit = new Set(was ? covers(was) : []), said: string[] = []; let now = job, out: Composed | null = null;
-  // Those made later lie over the one that changes, where they share a surface.
+  const alone = !!was && (parts.paint !== undefined || parts.turn !== undefined), from = was ? all.indexOf(was) : 0, hit = new Set(was ? covers(was) : []), said: string[] = []; let now = job, out: Composed | null = null;
+  // Written anew, it is the newest and lies on top. Otherwise those made later lie over the one that changes, where they share a surface.
   for (const r of all.slice(from)) {
-    const own = !was || r === was; if (!own && !covers(r).some(id => hit.has(id))) continue;
-    const next = { ...r, ...Object.fromEntries(Object.entries(own ? parts : {}).filter(([, v]) => v !== undefined)), ...own && change.tiles ? { tiles: { ...(r.tiles ?? {}) as Record<string, string>, ...change.tiles } } : {} } as Composition;
+    const own = !was || r === was; if (!own && (alone || !covers(r).some(id => hit.has(id)))) continue;
+    const next = { ...r, keepNumbers: own && alone, ...Object.fromEntries(Object.entries(own ? parts : {}).filter(([, v]) => v !== undefined)), ...own && change.tiles ? { tiles: { ...(r.tiles ?? {}) as Record<string, string>, ...change.tiles } } : {}, ...own && change.shapes ? { shapes: { ...change.shapes, ...countedOf(r.shapes) } } : {} } as Composition;
     const gone = covers(next).filter(id => !job.surfaces.some(s => s.id === id)), on = r.surfaces.join(', ');
     if (gone.length) throw new ComposeError(`The composition over ${on} names ${gone.map(id => `“${id}”`).join(' and ')}, which ${gone.length > 1 ? 'are' : 'is'} no longer in the job. Compose again with the surfaces there are: ${job.surfaces.map(s => s.id).join(', ')}.`);
     for (const id of covers(next)) hit.add(id);
-    const made: Composed = (() => { try { return compose(now, next); } catch (e) { if (e instanceof ComposeError) throw new ComposeError(`The composition over ${on}: ${e.message}`); throw e; } })();
+    const made: Composed = (() => { try { return worked(now, next); } catch (e) { if (e instanceof ComposeError) throw new ComposeError(`The composition over ${on}: ${e.message}`); throw e; } })();
+    if (own && alone) said.push(...overWords(now, next)); else if (!own && some) said.push(`What was composed later over ${on} still lies on top there. To replace it, compose the walls with “paint”.`);
     now = made.job; said.push(...made.said); out = out && !own ? { ...out as Composed, job: now } : made;
   }
   // What was made again stands in the list where it stood.
-  const order = (r: Recipe) => { const i = all.findIndex(x => alike(x.surfaces, r.surfaces)); return i < 0 ? all.length : i; };
+  const over = alone && all.slice(from + 1).some(r => covers(r).some(id => hit.has(id))), order = (r: Recipe) => { if (over && same(r.surfaces, was!.surfaces)) return all.length; const i = all.findIndex(x => same(x.surfaces, r.surfaces)); return i < 0 ? all.length : i; };
   return { ...out!, job: { ...now, composed: [...now.composed ?? []].sort((a, b) => order(a) - order(b)) }, said: [...new Set(said)] };
 }
 
