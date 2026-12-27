@@ -1,12 +1,13 @@
-// What the tool start_session does beside building the space: reads what the customer picked against the catalog, keeps it in the job, and says what is sure, what is open and what was assumed.
+// What the tool start_session does beside building the space: says what of the customer's picks is sure, what is open and what was assumed. Reading and keeping them is in src/core/session.ts, which the form on the start page uses too.
 import { z } from 'zod';
-import { type Job, type Picked, type Surface } from '../src/core/job.ts';
-import { itemKey, pickWords, readPick, wishLine, type Wishes } from '../src/core/picks.ts';
+import type { Job, Picked } from '../src/core/job.ts';
+import { pickWords, wishLine } from '../src/core/picks.ts';
 import type { Catalog } from '../src/core/products.ts';
 import { SPOTS, type SaidSizes, type Spot } from '../src/core/saidSizes.ts';
-import { candidates, placesOf, PLACES, speaksAgainst, type Idea, type Place } from '../src/core/suggest.ts';
-import { withoutContact } from '../src/core/taste.ts';
-import { lab } from '../src/core/wear.ts';
+import { clashes, placeWords, sure, withWishes } from '../src/core/session.ts';
+import type { Idea } from '../src/core/suggest.ts';
+
+export { clashes, withWishes };
 
 export const sessionShape = {
   place: z.enum(Object.keys(SPOTS) as [Spot, ...Spot[]]).optional().describe('What is tiled. Needed for a new job. floor: of any room. A whole bathroom: start with its shower or tub, then add_space for the room'),
@@ -18,40 +19,7 @@ export const sessionShape = {
   job: z.string().optional().describe('Id of a job that is there: writes down more of the same for it, without “place” and “sizes”. “words” then takes the place of the old words; picks and likes come on top'),
   settle: z.array(z.strictObject({ pick: z.string().describe('Its id or the words it was said with'), is: z.string().min(1).nullable().describe('What the customer answered: an item number or a name with its color. null: they do not want it any more') })).min(1).max(20).optional().describe('With “job”: settles picks that were open. Only what the customer said, never your guess'),
 };
-export type SessionAsk = { [K in keyof typeof sessionShape]?: z.infer<(typeof sessionShape)[K]> };
 export const SESSION_SAYS = 'The best first call when somebody describes what they want: rough sizes, their own words and, if there are any, tile they picked become a job in one step, with the space drawn. Each pick is answered with the exact tile, the few it could be, or “not in the catalog”; nothing is ever put in its place silently. A wish without picks is enough. What nobody said gets a usual size and is named as assumed. The picks and words stay with the job, and suggest_designs, compose, carry_idea and read_job bring them back. Do not ask the customer for name, address, contact, budget or prices. Then make six designs: suggest_designs for a start, your own with lay_tile and compose. With “job” it writes down what they say later.';
-
-const sure = (p: Picked) => p.state === 'sure';
-/** Wishes with these picks, likes and words added. Throws in words. */
-export function withWishes(c: Catalog, was: Wishes | undefined, a: SessionAsk): { wishes: Wishes; fresh: Picked[]; dropped: Picked[] } {
-  let picks = [...was?.picks ?? []]; const fresh: Picked[] = [], dropped: Picked[] = [];
-  for (const { pick, is } of a.settle ?? []) {
-    const at = picks.findIndex(p => p.id === pick || p.said.toLowerCase() === pick.trim().toLowerCase()); if (at < 0) throw new Error(`settle: there is no pick “${pick}”. ${picks.length ? `There is: ${picks.map(p => `${p.id} “${p.said}”`).join(', ')}.` : 'Nothing was picked yet.'}`);
-    if (is === null) { dropped.push(picks[at]); picks = picks.filter((_, i) => i !== at); continue; }
-    const next = { ...readPick(c, is), id: picks[at].id, said: picks[at].said }; next.note = [`The customer then said “${is}”.`, next.note].filter(Boolean).join(' '); picks[at] = next; fresh.push(next);
-  }
-  for (const said of a.picks ?? []) { if (!said.trim() || picks.some(p => p.said.toLowerCase() === said.trim().toLowerCase())) continue; let n = 1; while (picks.some(p => p.id === `pick-${n}`)) n++; const p = { id: `pick-${n}`, ...readPick(c, said) }; picks.push(p); fresh.push(p); }
-  const likes = [...new Set([...was?.likes ?? [], ...(a.likes ?? []).map(withoutContact).filter(Boolean)])];
-  return { wishes: { ...was, words: a.words === undefined ? was?.words ?? '' : withoutContact(a.words), likes, picks }, fresh, dropped };
-}
-
-/** Where in this job a sure pick may go, by what its maker says. */
-function placeWords(job: Job, c: Catalog, p: Picked): string {
-  const { places } = placesOf(job), all = candidates(c).filter(x => p.tiles.some(t => t.product === x.p.id && `${t.product}/${t.item}` === itemKey(x.p, x.i))); if (!Object.keys(places).length) return '';
-  if (!all.length) return 'It is not among the tile suggest_designs lays, because its pattern or color is not drawn as its maker has it: lay it with lay_tile and say so.';
-  const good: string[] = [], bad: string[] = []; for (const [k, on] of Object.entries(places) as [Place, Surface[]][]) { const why = all.map(x => speaksAgainst(job, on, x)); if (why.includes(null)) good.push(PLACES[k].toLowerCase()); else bad.push(`${PLACES[k].toLowerCase()} (${why[0]})`); }
-  return [good.length ? `Goes on: ${good.join(', ')}.` : '', bad.length ? `Not on: ${bad.join(', ')}.` : ''].filter(Boolean).join(' ');
-}
-/** Sure picks that pull against each other. Our own judgment, by hue and by busy faces. */
-export function clashes(c: Catalog, picks: Picked[]): string[] {
-  const all = picks.filter(sure).flatMap(p => { const p0 = c.products.find(x => x.id === p.tiles[0].product), i = p0?.items.find(i => (i.sku ?? i.name) === p.tiles[0].item), cand = candidates(c).find(x => x.p === p0 && x.i === i), color = cand?.m.color ?? i?.color; if (!color) return []; const [l, a, b] = lab(color); return [{ p, l, strong: Math.hypot(a, b), hue: Math.atan2(b, a) * 180 / Math.PI, busy: !!cand && (!!cand.m.motif || cand.kind === 'marble' || cand.kind === 'terrazzo' || cand.kind === 'wood') && cand.p.kind === 'tile', kind: cand?.kind }]; }), out: string[] = [];
-  for (const [n, x] of all.entries()) for (const y of all.slice(n + 1)) {
-    const d = Math.abs(x.hue - y.hue) % 360, turn = Math.min(d, 360 - d), pair = `${pickWords(x.p)} and ${pickWords(y.p)}`;
-    if (Math.min(x.strong, y.strong) > 8 && Math.max(x.strong, y.strong) > 20 && turn > 60) out.push(`${pair} are two clear colors far apart. Let each lead a design of its own, or give one of them only a small place, and say so.`);
-    else if (x.busy && y.busy && x.kind !== y.kind) out.push(`${pair} both have a lively face. Side by side they compete: let each lead a design of its own, and say so.`);
-  }
-  return out;
-}
 
 export function sessionText(job: Job, c: Catalog, w: { fresh: Picked[]; dropped: Picked[] }, sizes?: SaidSizes, spoken: string[] = []): string {
   const all = job.wishes!, line = (p: Picked) => p.state === 'sure' ? `- “${p.said}” is ${pickWords(p)}${p.tiles.length === 1 ? ` (${p.tiles[0].product}, item ${p.tiles[0].item})` : ` (${[...new Set(p.tiles.map(t => t.product))].slice(0, 3).join(', ')}: ${p.tiles.slice(0, 8).map(t => t.item).join(' | ')}${p.tiles.length > 8 ? ` and ${p.tiles.length - 8} more` : ''})`}. ${[p.note, placeWords(job, c, p)].filter(Boolean).join(' ')}`

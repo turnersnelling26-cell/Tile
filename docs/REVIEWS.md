@@ -2,6 +2,31 @@
 
 What was looked at with fresh eyes, from which side, and what came of it. Newest first.
 
+## 2026-12-27, early afternoon: two whole design sessions, customers played by other AIs
+
+**Three of three are done now** (the first stands below, at noon). Each designer was a fresh AI with only the MCP tools, on a frozen copy of the program; the customers were other fresh AIs with a character of their own, who saw the pictures and nothing else. Their grades are those of AIs, told what had been said before. **No person has judged any of it.**
+
+| | Garden shower, two tiles picked | Oak kitchen for a couple, no picks |
+|---|---|---|
+| First look, all six ready, second round, approval page opened | 1, 10, 15, 20 minutes | 2 1/2, 6 1/2, 12, 14 minutes |
+| Calls, refused | 221, 14 | 227, 13 |
+| Best of the first round | 7 (sage herringbone) | 9 and 6 (forest herringbone), 6 and 8 (sea glass) |
+| Chosen, second round | 8, warm sage herringbone (Zellige Neo Salvia) | 8 and 7, deep blue-green upright (Zellige Neo Petrolio) |
+| Left open | 7 narrow cuts, seat, drain | 1 narrow cut, measuring |
+
+- **`first_round` as it was did not win anything.** Shown nearly as laid, its designs got 5, 4 and (6, 3); the loved ones were the designers' own recoloring of its layouts. Causes: gray in a “no gray” job, hardly any color where color was asked, and the customer's own white not used. Reworked the same hour (below), not tried with a customer since.
+- **Grout was named more often than tile.** “Pinkish lines”, “chain-link fence”, “these lines, not close”. `change_look` weighed only how far a grout is from the tile, so orange counted as well as light gray. It weighs the tint too now (`groutFor`, test `trial-finds`).
+- A clear pick, “Riad Tile, the zellige square in a sort of white”, was answered with an indigo tile and another maker's. It asks now which of Riad's three whites is meant.
+- The approval page said that boards and membrane were chosen where there were none, and named the tile under a composed wall. `change_look` on such a wall said “Changed” and nothing was seen. All three mended (`trial-finds`).
+- Mended by another helper from the first session's list (`tool-faults-11`): rows and stars that did not meet at corners, `round_corners` for shaped tile, `centered` with `whole_tile` says when it is not centered, trim follows a new thickness, `check_job` puts one matter into one line, answers shorter by 5 to 50%, tile that cannot be drawn is marked `NOT DRAWN`.
+- What worked: speed, evening light, herringbone that runs through the niche, `design_guide`. What is open stands in TASKS.md under S06.
+
+**First rounds before and after** (looked at by us only): peach creams, plain matte white and two mingled shades are gone or last; gradients have 5 to 7 steps from one series; white tile has a joint one can see; the room stands on oak and not on gray stone. Still weak: the honey beam is loud mustard, rose herringbone is flat, fish scale has 84 narrow cuts on a shower without a niche, a calm spa round has three deep blues. Pictures: `.autopilot/night/first-round-warm-natural-small-shower.jpg`, `first-round-blue-like-the-sea-brass-shower.jpg`.
+
+**Three designs from Riad Tile alone** (`.autopilot/night/riad-*.jpg`): emerald zellige shower (3 problems open), honey squares with white oak (0 problems), coral herringbone fireplace (3 narrow cuts). Graded by nobody.
+
+**The owner's grades, first version against the redone one** (seven designs): green flutes 5 to 7, deep water 7 to 8, white star and cross 8 to 8, green pickets 6 to 8, caramel beam 7 to 8, green to white with a bench 7 to 8, petrol herringbone 7 to 8. Mean 6.7 to 7.9, none lower.
+
 ## 2026-12-27, noon: the owner's second round, and what it proves
 
 **The owner graded the 16 pictures of round 2: fifteen 8s and one 7, mean 7.9, against 5.0 in round 1.** "They all look great", without notes, within two minutes. The rules found in round 1 (familiar patterns, one family of color, gradients in many small steps, the niche in the tile of the wall) hold. The grades do not say which of the 16 is better, nor what would make a 9.

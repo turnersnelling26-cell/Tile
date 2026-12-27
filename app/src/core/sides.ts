@@ -125,6 +125,8 @@ export function meetings(job: Job): Meeting[] {
   });
   return found;
 }
+/** Each corner from both of its sides. `meetings` lists it once, from the surface that comes first in the job, so whoever goes from wall to wall round a room needs these. */
+export const bothWays = (all: Meeting[]): { one: Side; other: Side; length: number }[] => all.flatMap(({ one, other, length }) => [{ one, other, length }, { one: other, other: one, length }]);
 export const sameSide = (x: Side, y: Side) => x.surface === y.surface && x.opening === y.opening && x.side === y.side;
 /** The other sides that touch this one, seen from it. */
 export const metBy = (side: Side, all: Meeting[]): { other: Side; length: number; corner: Meeting['corner'] }[] =>

@@ -5,10 +5,11 @@ import { heightOn, isWall } from './courses.ts';
 import { bounds, ringArea, type Box, type Point, type Poly } from './geometry.ts';
 import type { FieldLayer, Job, Layer, Opening, Surface } from './job.ts';
 import { layerAreas, withoutTongues, type Piece } from './layout.ts';
+import { nearestStart, repeatsOf } from './repeats.ts';
 import { inDoorways } from './through.ts';
 import { repeatOf, type Repeat } from './rows.ts';
 import { closedUp, openJoints } from './movement.ts';
-import { meetings, type Side } from './sides.ts';
+import { bothWays, meetings, type Side } from './sides.ts';
 import { findSurface } from './surface.ts';
 import { formatCut, tidy } from './units.ts';
 
@@ -144,15 +145,20 @@ function endOf(s: Side): 'left' | 'right' | null {
 /** The layers of the job with the same tile on the walls round this one moved so that it seems to run on round the corners: the next wall begins with
  *  what is left of the tile cut at the end of this one, at the same height. */
 export function runOn(job: Job, start: FieldLayer): Layer[] {
-  const all = meetings(job), like = (l: Layer): l is FieldLayer => l.type === 'field' && !l.region && l.material === start.material && l.joint === start.joint && l.rotationDeg === start.rotationDeg && JSON.stringify(l.pattern) === JSON.stringify(start.pattern);
+  const all = bothWays(meetings(job)), like = (l: Layer): l is FieldLayer => l.type === 'field' && !l.region && l.material === start.material && l.joint === start.joint && l.rotationDeg === start.rotationDeg && JSON.stringify(l.pattern) === JSON.stringify(start.pattern);
   const moved = new Map<string, FieldLayer>([[start.id, start]]), queue = [start], boxes = new Map<string, Box | null>();
   const boxOf = (l: FieldLayer) => { if (!boxes.has(l.id)) boxes.set(l.id, roomBox(layerAreas(job, l.surface).get(job.layers.find(x => x.id === l.id)!)!.room)); return boxes.get(l.id)!; };
-  if (!like(start) || !repeatOf(job, start)?.even[0]) return job.layers;
+  // Herringbone, hexagons, stars and the like have no rows to count from: their whole picture goes on round the corner, as if the walls were folded open.
+  const straight = repeatOf(job, start), steps = straight ? null : repeatsOf(job, start); if (!like(start) || (straight ? !straight.even[0] : !steps)) return job.layers;
   for (let here = queue.shift(); here; here = queue.shift()) for (const m of all) {
     const from = m.one.surface, to = m.other.surface, one = endOf(m.one), other = endOf(m.other);
     if (from.id !== here.surface || !isWall(from) || !isWall(to) || !one || !other || one === other) continue;
     const next = job.layers.find((l): l is FieldLayer => l.surface === to.id && like(l) && !moved.has(l.id)), a = boxOf(here);
     if (!next || !a) continue;
+    if (steps) {
+      const b = boxOf(next); if (!b) continue; const over = one === 'right' ? b.x0 - a.x1 - KERF : b.x1 - a.x0 + KERF, done = { ...next, origin: nearestStart([here.origin[0] + over, heightOn(from, to, here.origin[1])], next.origin, steps) };
+      moved.set(next.id, done); queue.push(done); continue;
+    }
     const b = boxOf(next), r = repeatOf(job, here)!, cut = cutAt(r, a, one), rest = cut > r.tile[0] - 1 ? r.tile[0] : r.tile[0] - cut - KERF;
     if (!b) continue;
     const level: FieldLayer = { ...next, origin: [next.origin[0], heightOn(from, to, here.origin[1])] }, done = { ...level, origin: startForCut(level, repeatOf(job, level)!, b, other, rest < 1 ? r.tile[0] : rest) };

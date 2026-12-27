@@ -2,6 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { averageOf, isScene, listed, picturesOf } from '../server/readers/colors.ts';
+import { ownTone } from '../server/readers/ownTone.ts';
 import { photographed } from '../src/core/looks.ts';
 import { TILE_COLORS } from '../src/core/tileColors.ts';
 import { colorGap, lab } from '../src/core/wear.ts';
@@ -25,4 +26,15 @@ test('what was read is one color and one figure for each, and goes before the na
   const all = Object.entries(TILE_COLORS).flatMap(([s, l]) => Object.entries(l).map(([c, v]) => [`${s}/${c}`, v])); assert.ok(all.length > 1300, `${all.length}`);
   for (const [k, v] of all) { assert.match(v, /^#[0-9a-f]{6},\d{1,2}$/, k); const l = lab(v.slice(0, 7))[0], c = photographed(k)!.color; if (l < 9) assert.ok(Math.abs(lab(c)[0] - 9) < 1, `${k} ${c}`); else assert.equal(c, v.slice(0, 7)); }
   assert.equal(photographed('daltile/no such series/blue'), null); assert.equal(photographed('nothing'), null);
+});
+test('the own tone of a glossy glaze is its color, without gleam, joints and shadow', () => {
+  // A quarter white-gray gleam, a sixth dark joints and shadow, the rest deep green a little lighter and darker from place to place. The plain average is far off, the own tone is not.
+  const green = [28, 66, 44], at = (x: number, y: number) => x % 12 < 2 ? [38, 36, 34] : (x * 7 + y * 3) % 4 === 0 ? [205, 209, 208] : green.map(v => v + (x * y) % 9 - 4), p = picture(at), mean = averageOf(p)!, own = ownTone(p)!;
+  assert.ok(mean.spread > 30, `${mean.spread}`); assert.ok(colorGap(mean.color, '#1c422c') > 10, mean.color); assert.ok(colorGap(own.color, '#1c422c') < 2, own.color); assert.ok(own.spread <= 16 && own.share > 0.5, JSON.stringify(own));
+  // Black and white have no hue to go by: the most common lightness counts. Pure white gleam and clear ground are no tile.
+  const black = ownTone(picture((x, y) => (x + y) % 3 === 0 ? [180, 181, 184] : [22, 21, 20]))!, white = ownTone(picture(x => x % 10 === 0 ? [90, 88, 85] : [226, 224, 219]))!;
+  assert.ok(colorGap(black.color, '#161514') < 2, black.color); assert.ok(colorGap(white.color, '#e2e0db') < 2, white.color);
+  assert.equal(ownTone(picture(() => [255, 255, 255])), null);
+  // Many tones and none of them common: a small share says so.
+  assert.ok(ownTone(picture((x, y) => { const v = (x * 37 + y * 91) % 240; return [v, v, v]; }))!.share < 0.25);
 });

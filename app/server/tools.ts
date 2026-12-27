@@ -71,7 +71,7 @@ import { pipesToTile, pipeWords } from '../src/core/pipes.ts';
 import { SQFT_MM2, formatArea, formatCut, formatLength, formatRun, formatSpan, inches, parseArea, parseLength, tidy, type Units } from '../src/core/units.ts';
 import { money, patternWords, plural } from '../src/core/words.ts';
 import { jobTakeoff } from '../src/core/takeoff.ts';
-import { heightFor, trimAgainst } from '../src/core/trimFits.ts';
+import { heightFor, refitTrim, trimAgainst } from '../src/core/trimFits.ts';
 import { gridOf, LEVELERS, pourOn, prepable, prepsOf, startPrep, withoutPour, withoutPrep, withPrep, withReading } from '../src/core/prep.ts';
 import { coldFloor, thermostatsOf, wallAt, warmable, warmFloor } from '../src/core/heat.ts';
 import { boardsOf, offered, pagesIn, papersOf, proposalHtml, wetOf } from './papers.ts';
@@ -91,6 +91,7 @@ import { wishLine } from '../src/core/picks.ts';
 import { readSizes, spokenOf, SPOTS } from '../src/core/saidSizes.ts';
 import { MATCH_SAYS, MatchError, matchShape, matchText } from './matchTool.ts';
 import { CARRY_SAYS, carryShape, showCarried, takeCarried, together } from './carryTool.ts';
+import { levelPattern, repeatsOf } from '../src/core/repeats.ts';
 import { roundAnswer, ROUND_SAYS, roundShape, takeRound } from './roundTool.ts';
 import { reachWords } from '../src/core/seatReach.ts';
 import { byColor, howNear, wantedColor } from '../src/core/nearColor.ts';
@@ -165,7 +166,7 @@ import { assemble, behindWords, BOARDS, fitDrain, groutLines, startBuild } from 
 import { chooseFixtures, FAMILIES, keyOf, offFinish, wholeSets, type Wish, SLOT_IDS, SLOTS, startWish, type Family, type SlotId } from '../src/core/fixtures.ts';
 import { putSpacing, spacingLines, startSpacing, withoutSpacing } from '../src/core/spacing.ts';
 import { addHours, addReceipt, keepRate, keepSpeed, leftable, loggable, resultOf, setLeft, wasteToAllow, withSpent } from '../src/core/result.ts';
-import { recipeShown, approvalSaid, resulted, billed, closed, warrantied, ordered, renovated, spacedOut, boarded, builtUp, buying, checked, compared, fitted, glassed, laidLine, makingSaid, raisedLaid, jointsLaid, stepsLaid, materialLine, partLine, planned, priced, summary, waterproofed, footed, warmed } from './say.ts';
+import { recipeShown, approvalSaid, resulted, billed, closed, warrantied, ordered, renovated, spacedOut, boarded, builtUp, buying, checked, compared, fitted, glassed, laidLine, laidLines, makingSaid, raisedLaid, jointsLaid, stepsLaid, materialLine, partLine, planned, priced, summary, waterproofed, footed, warmed } from './say.ts';
 import { ALL_PARTS, applyWay, keepWay, learnWay, readWays, WAY_KINDS, wayFor, wayLines, writeWays, type Way, type WayKind, type WayPart } from '../src/core/ways.ts';
 import { newPlan, paceOf, speedFrom, TASK_WORDS, TASKS, tasksOf, WET_BAND, withTime } from '../src/core/days.ts';
 import { agreedOf, withoutOrder, withOrder, writeOrder } from '../src/core/orders.ts';
@@ -603,6 +604,12 @@ export function changeLook(start: Job, { grout: wish, ...rest }: Look): { job: J
   }
   if (worn.pattern) said.push(`${face.name} does not fit the pattern there was, so it is laid in ${worn.pattern}.`);
   if (worn.added.some(isStandIn)) said.push(`Made as stand-ins, to replace with real products: ${worn.added.filter(isStandIn).map(m => `${m.name} (${m.id})`).join(', ')}.`);
+  // On a composed wall most tiles have a color of their own, and those stay: said first, or the change is believed to be seen.
+  if (tile) for (const id of ids) {
+    const x = worn.job.layers.find(y => y.id === id); if (x?.type !== 'field' || !x.swaps.length) continue;
+    const pieces = layoutSurface(worn.job, x.surface).layers.find(y => y.layer.id === id)?.pieces ?? [], stay = pieces.filter(p => p.material.id !== x.material).length;
+    if (stay) said.unshift(`${stay === pieces.length ? 'NOTHING OF IT IS SEEN' : `SEEN ONLY IN PART`}: ${stay} of the ${pieces.length} tiles on ${x.surface} keep the color they were given one by one (compose, or changed by hand). To give the whole wall one tile use lay_tile; to change the picture, compose with “again”.`);
+  }
   if (a.everywhere && ids.length > 1) said.push(`Everywhere the same ${tile || a.pattern ? 'tile' : 'grout'} was: ${[...new Set(ids.map(id => start.layers.find(x => x.id === id)!.surface))].join(', ')}. For one surface only, use “everywhere”: false.`);
   return { job: worn.job, layers: ids, said };
 }
@@ -660,6 +667,12 @@ export function setBehind(start: Job, a: Setting): Job {
   return job;
 }
 
+/** Trim beside tile that got another thickness, taken in the height that goes with it, and what to say of that. What cannot be mended comes first in an answer. */
+function trimFollows(was: Job, now: Job): { job: Job; first: string[]; said: string[] } {
+  const { job, now: went, lost } = refitTrim(was, now, catalog()), on = (list: Surface[]) => list.map(s => s.name).join(', '), high = (m: Material) => formatLength(m.thickness, job.units);
+  return { job, first: lost.map(x => `TRIM NO LONGER FITS: ${x.trim.name}, ${high(x.trim)} high, on ${on(x.on)}. The tile there has another thickness now, and this profile is not made in that height and finish. Choose another with find_products (kind edge-profile) and put it on with set_behind_and_edges.`),
+    said: went.map(x => `The tile has another thickness now, so its trim was changed with it, to the same profile in the height that fits: ${x.to.name} (${x.to.sku || x.to.id}) in place of ${x.from.sku || x.from.id}, on ${on(x.on)}.`) };
+}
 /** Where trim went on in another height than the one named, because the tile there is thinner or thicker. */
 function otherHeights(job: Job, a: Setting): string[] {
   const mine = job.materials.find(m => m.id === a.trim?.strip); if (!mine?.product) return [];
@@ -877,10 +890,15 @@ export function moveTile(start: Job, a: Move): { job: Job; layers: string[]; sai
   if (a.round_corners) {
     // The walls first, then what else has its rows, such as the sides of a niche and the curb.
     const only = (next: Layer[]) => next.map((x, i) => stays(x) ? job.layers[i] : x); job = { ...job, layers: only(runOn(job, l)) };
-    const next = only(lineUp(job, l)), along = next.filter((x, i) => x !== job.layers[i]); job = { ...job, layers: next };
+    const ran = job.layers.some((x, i) => x !== l && x !== start.layers[i]), next = only(repeatOf(job, l) ? lineUp(job, l) : levelPattern(job, l)), along = next.filter((x, i) => x !== job.layers[i]); job = { ...job, layers: next };
+    // Asked for and not done is said, or the next answer about a corner that does not meet comes as a surprise.
+    if (!ran && !along.length) said.push(`“round_corners” changed nothing: ${(repeatOf(job, l)?.even[0] ?? !!repeatsOf(job, l)) ? 'no wall round the corner has the same tile, laid the same way' : 'this pattern never repeats, so there is no place where it would run on'}.`);
     if (along.length) said.push(`Moved up or down with it, so that the rows still meet: ${named(along)}. Look at the cuts there.`);
     if (inside.size) said.push(WALLS_STAY);
-  } else { const left = parted(start, job, l.id); if (left.length) said.push(`Its rows no longer meet those on: ${named(left)}. They did before. ${left.some(stays) ? WALLS_STAY : 'The same call with “round_corners”: true takes them along.'}`); }
+  } else { const left = parted(start, job, l.id); if (left.length) said.push(`Its rows no longer meet those on: ${named(left)}. They did before. ${left.some(stays) ? WALLS_STAY : 'The same call with “round_corners”: true takes them along.'}`);
+    // Stars, scales and herringbone have no rows, so they are compared as whole patterns.
+    const apart = (j: Job, of: FieldLayer) => new Set(levelPattern(j, of).filter((x, i) => x !== j.layers[i]).map(x => x.id)), before = isWall(job.surfaces.find(s => s.id === l.surface)!) && !repeatOf(job, l) ? apart(start, was) : null, now = before && [...apart(job, l)].filter(id => !before.has(id)).map(id => job.layers.find(x => x.id === id)!);
+    if (now?.length) said.push(`Its pattern no longer meets that on: ${named(now)}. It did before. The same call with “round_corners”: true takes them along.`); }
   // The same tile in the next rooms runs on through the doorways, so it goes along.
   { const next = runThrough(job, l.id), along = next.layers.filter((x, i) => x !== job.layers[i]); job = next; if (along.length) said.push(`Moved with it, because the tile runs on through the doorways: ${named(along)}. Look at the cuts there; “largest” finds the start that is best for all of these rooms.`); }
   if (a.opening_to_joint) {
@@ -914,6 +932,17 @@ export function inWall(start: Job, a: InWall): { job: Job; said: string[]; openi
   const made = intoWall(start, a), wall = a.to_wall ?? a.surface, { job, said } = repaint(start, made.job, [...new Set([a.surface, wall])], made.opening === null ? null : { wall, id: made.opening });
   return { ...made, job, said: [...made.said, ...said] };
 }
+/** mm: an opening nearer than this to the middle of its wall is on it. */
+const OFF_MIDDLE = 0.6;
+/** How a niche can have both: the middle of the wall, and tile that ends at its sides. */
+function middleFirst(job: Job, l: FieldLayer, id: string): string {
+  const leave = 'Or leave whole_tile out, which keeps it on the middle and cuts tile at its sides.', w = boxOf(job, l.surface, id);
+  if (!repeatOf(job, l)?.even[0]) return `To have both, first move_tile on “${l.id}” with "center_on": "middle" and “round_corners”: true, then the same call again. ${leave}`;
+  const ways = (['tile-centered', 'joint-centered'] as const).flatMap(across => { try {
+    const moved = moveTile(job, { layer: l.id, across }).job, s = bounds([moved.surfaces.find(s => s.id === l.surface)!.outline]), mid = (s.x0 + s.x1) / 2, half = (w.x1 - w.x0) / 2, there = resize(moved, l.surface, id, { ...w, x0: mid - half, x1: mid + half }).job;
+    const on = toWhole(there, there.layers.find((x): x is FieldLayer => x.id === l.id && x.type === 'field')!, id, { share: NEARBY.share, shift: [OFF_MIDDLE, NEARBY.shift[1]] }); return on?.across ? [{ across, wide: on.box.x1 - on.box.x0 }] : []; } catch { return []; } }).sort((p, q) => Math.abs(p.wide - w.x1 + w.x0) - Math.abs(q.wide - w.x1 + w.x0));
+  return `${ways.length ? `To have both, first move_tile on “${l.id}” with "across": "${ways[0].across}" and “round_corners”: true, then the same call again: it is then ${formatCut(ways[0].wide, job.units)} wide. ` : ''}${leave}`;
+}
 function intoWall(start: Job, a: InWall): { job: Job; said: string[]; opening: string | null } {
   if (a.to_wall !== undefined) {
     const { to_wall, left, up, centered, ...rest } = a, wall = start.surfaces.find(s => s.id === a.surface), next = start.surfaces.find(s => s.id === to_wall), o = wall?.openings.find(o => o.id === a.opening), size = (v: string | number | undefined, k: string) => v === undefined ? undefined : mm(v, start.units, k);
@@ -923,7 +952,7 @@ function intoWall(start: Job, a: InWall): { job: Job; said: string[]; opening: s
     if (left === undefined && !centered) throw new ToolError(`Say where on ${next.id}: “left” (or “centered”: true). Without “up” it stays as high in the room as it is.`);
     const b = bounds([o.outline]), nb = bounds([next.outline]), w = size(a.width, 'width') ?? b.x1 - b.x0, x = centered ? (nb.x0 + nb.x1 - w) / 2 : size(left, 'left')!;
     let made: ReturnType<typeof moveTo>; try { made = moveTo(start, wall.id, o.id, next.id, { x, y: size(up, 'up') }); } catch (e) { throw new ToolError(`${(e as Error).message} ${next.name} runs from ${formatLength(nb.x0, start.units)} to ${formatLength(nb.x1, start.units)} across and ${formatLength(nb.y0, start.units)} to ${formatLength(nb.y1, start.units)} up; “left” and “up” are the lower left corner of the opening.`); }
-    const then = intoWall(made.job, { ...rest, surface: next.id, opening: made.opening });
+    const then = intoWall(made.job, { ...rest, ...centered ? { centered } : {}, surface: next.id, opening: made.opening });
     return { ...then, said: [`${o.name} went from ${wall.name} to ${next.name}, with its inside, tile, trim and sealant. The tile of ${wall.name} is whole again there.`, ...then.said] };
   }
   const wall = start.surfaces.find(s => s.id === a.surface), { units } = start, f = (n: number) => formatLength(n, units), given = (k: 'left' | 'up' | 'width' | 'height' | 'depth') => a[k] === undefined ? undefined : mm(a[k], units, k), said: string[] = [];
@@ -962,12 +991,14 @@ function intoWall(start: Job, a: InWall): { job: Job; said: string[]; opening: s
   } else if (a.ready === false) { job = byHand(job, wall.id, id); said.push('It is built on site.'); }
   if (a.whole_tile && job.surfaces.some(s => s.id === wall.id && s.openings.some(q => q.id === id && q.ready))) throw new ToolError('It is a ready-made niche, which has its own size. Move it to a joint with move_tile, opening_to_joint, or give ready: false.');
   if (a.whole_tile) {
-    const l = job.layers.findLast((x): x is FieldLayer => x.type === 'field' && x.surface === wall.id && !x.region), to = l && toWhole(job, l, id, NEARBY), other = to ? otherSize(job, wall.id, id) : '';
+    const l = job.layers.findLast((x): x is FieldLayer => x.type === 'field' && x.surface === wall.id && !x.region), middle = l && a.centered ? toWhole(job, l, id, { ...NEARBY, shift: [OFF_MIDDLE, NEARBY.shift[1]] }) : null, to = middle?.across ? middle : l && toWhole(job, l, id, NEARBY), other = to ? otherSize(job, wall.id, id) : '';
     const clear = !to && l ? clearNiche(job, wall.id, id) : null;
     if (clear) { job = cleanInside(resize(job, wall.id, id, clear.box).job, wall.id, id); said.push(`This tile has no joints a niche could end at. Put on the middle of a tile, in the nearest size that suits it: ${clear.now ? plural(clear.now, 'narrow piece') : 'no narrow piece'} on the wall in place of ${clear.was}.`); }
     else if (!to && l && !narrowOn(job, [wall.id])) said.push('whole_tile: this tile has no joints a niche could end at here, and nothing narrow is left round it, so the size is as given.');
     else if (!to) said.push(`whole_tile: ${l ? 'this tile has no straight rows, or no size that ends at joints fits here' : 'there is no field tile on this wall yet'}, so the size is as given.`);
     else { job = cleanInside(resize(job, wall.id, id, to.box).job, wall.id, id); said.push(`Sized for whole tile ${to.across && to.up ? to.turns ? 'on all sides, where rows are offset taking turns with cuts' : 'on all four sides' : to.across ? 'at its left and right only; no level joints fit' : 'above and below only; at its sides a joint would make it too wide for the studs or too narrow'}${other}.`); }
+    const now = boxOf(job, wall.id, id), off = (now.x0 + now.x1 - b.x0 - b.x1) / 2;
+    if (a.centered && Math.abs(off) > OFF_MIDDLE) said.unshift(`NOT CENTERED: whole_tile put its middle ${formatCut(Math.abs(off), units)} to the ${off > 0 ? 'right' : 'left'} of the middle of the wall, because ${to?.across ? 'the joints there are not alike on both sides of the middle' : 'that place leaves fewer narrow pieces'}. ${l ? middleFirst(job, l, id) : ''}`);
   }
   { const next = backOnGrid(job, wall.id, id); if (next.layers.some((l, i) => l !== job.layers[i])) { said.push('Its back goes on with the grid of the wall, so that the composition runs through it. For a start of its own there, use move_tile afterwards.'); job = next; } }
   { const at = facesOf(job, wall.id, id).filter(f => narrowOn(job, [f])); if (at.length) said.push(`Inside it narrow pieces are left on ${at.join(', ')}: another size, move_tile with “fewest” there, or stone in one piece.`); }
@@ -1055,7 +1086,15 @@ function withEntrance(job: Job, e?: { floor?: Exclude<Entry['floor'], null> | 'o
 }
 /** What a shower without a curb leaves open at its entrance, each point on a line. */
 const entranceSaid = (job: Job): string => { const all = bases(job).flatMap(b => b.curbless ? curblessWords(b.curbless, v => formatCut(v, job.units)) : []); return all.length ? `\n\nENTRANCE WITHOUT A CURB, to settle with the user and whoever frames the floor:\n${all.map(x => `- ${x}`).join('\n')}\nWhat they decide goes into “entrance” of build_up.` : ''; };
-const undrawn = (p: Product) => `${p.name} cannot be drawn. ${whyNotLaid(p, p.items[0])}. use_product counts it by the ${p.kind === 'mosaic' ? 'sheet' : 'piece'}. find_products says of each tile how it is laid.`;
+const undrawn = (p: Product) => `${p.name} cannot be drawn. ${whyNotLaid(p, p.items[0])}. use_product counts it by the ${p.kind === 'mosaic' ? 'sheet' : 'piece'}.${drawnLike(p)}`;
+/** Tile of the same shape that can be drawn, for whoever asked for one that cannot. */
+function drawnLike(p: Product): string {
+  const shape = ([[/fish scale|scallop|\bfan\b/i, 'fish-scale'], [/picket/i, 'picket'], [/arabesque|lantern/i, 'lantern'], [/herringbone/i, 'herringbone'], [/chevron/i, 'chevron'], [/basket ?weave/i, 'basketweave'], [/octagon/i, 'octagon-dot'], [/\bcubes?\b/i, 'cubes']] as const).find(([is]) => is.test(p.name))?.[1]; if (!shape) return '';
+  const like = catalog().products.filter(x => x !== p && x.shape === 'other' && x.items[0] && (l => l && (l.laidAs?.pattern ?? l.shape) === shape)(layingOf(x, x.items[0]))), same = [...like.filter(x => x.maker === p.maker), ...like.filter(x => x.maker !== p.maker)];
+  return same.length ? ` Of this shape ${same.length === 1 ? 'one' : same.length} can be drawn: ${same.slice(0, 3).map(x => x.id).join(', ')}${same.length > 3 ? ', …' : ''}.` : '';
+}
+/** Whether a tile is one that can only be counted: said wherever it is offered. */
+const onlyCounted = (p: Product, i = p.items[0]): boolean => (p.kind === 'tile' || p.kind === 'mosaic') && p.shape === 'other' && !!i && !layingOf(p, i);
 /** How a mosaic or shaped tile is laid, for those that are neither square, oblong nor a plain hexagon. */
 const laidLike = (p: Product, items: Item[]): string[] => {
   if (p.shape !== 'other' || p.kind !== 'tile' && p.kind !== 'mosaic' || !items[0]) return [];
@@ -1064,18 +1103,27 @@ const laidLike = (p: Product, items: Item[]): string[] => {
 /** What a tile is made to look like, which is all a program can know before it sees the drawing. */
 const drawnAs = (p: Product, items: Item[]): string[] => { const l = items[0] && tileLookOf(p, items[0]); return l ? [`  Drawn as ${TILE_KINDS[l.kind].toLowerCase()}, ${Math.round(l.variation * 10) / 10}% lighter or darker from piece to piece. ${l.motif ? `On its face our own pattern, not the maker’s: ${motifWords({ shape: p.shape === 'hexagon' ? 'hexagon' : 'rectangle', size: (items[0].size ?? ['8 in', '8 in']).map(s => lengthMm(s ?? items[0].size![0])) as [number, number], motif: l.motif })}. ` : l.standIn ? 'It is sold with a pattern that is not drawn. ' : ''}${LIKENESS}`] : []; };
 const SAY = { yes: 'yes', no: 'NO', unknown: 'not stated' } as const;
+/** The items of a product, each color or finish once with its numbers behind it. */
+function itemRows(items: Item[], tile: boolean): string[] {
+  const parts = (i: Item) => { const at = i.name.indexOf(', '); return at < 0 ? [i.name, ''] : [i.name.slice(0, at), i.name.slice(at + 2)]; };
+  return [...Map.groupBy(items, i => JSON.stringify([parts(i)[0], i.color, i.size, i.pack]))].flatMap(([, of]) => {
+    if (of.length < 3 || !of.every(i => i.sku && parts(i)[1])) return of.map(i => `  - ${itemLine(i, tile)}`);
+    const [first] = of, same = of.every(i => i.thickness === first.thickness), head = itemLine({ ...first, sku: null, name: parts(first)[0], thickness: same ? first.thickness : null }, tile).replace(/^no item number found: /, '');
+    return [`  - ${head}: ${of.map(i => `item ${i.sku} (${parts(i)[1]}${same || !i.thickness ? '' : `, ${i.thickness} high or thick`})`).join('; ')}`];
+  });
+}
 /** All that is known of a product, for the one that is chosen. */
 function productText(p: Product, items: Item[], most: number): string {
   return [`${p.id}: ${p.maker} ${p.name} (${KIND_NAMES[p.kind]}). ${p.about}`, `  Wet areas: ${SAY[p.wet]}. Floors: ${SAY[p.floors]}. Outdoors: ${SAY[p.exterior]}.${p.showerFloor ? ` Shower floors: ${SAY[p.showerFloor]}.` : ''}${p.dcof === null ? '' : ` Wet DCOF ${p.dcof}.`}${p.joint ? ` Joints ${p.joint.join(' to ')}.` : ''}`, ...steamLine(p.id) ? [`  Steam showers: ${steamLine(p.id)}`] : [],
     ...p.facts.map(f => `  ${f.label}: ${f.value}`), ...p.coverage.length ? ['  Coverage of one pack:', ...p.coverage.map(c => `    “${c.how}”: ${c.least === c.most ? c.least : `${c.least} to ${c.most}`}`)] : [],
-    ...p.goesWith.map(g => `  ${g.must ? 'NEEDS' : 'Goes with'} ${g.what}${g.why ? `: ${g.why}` : ''}`), ...drawnAs(p, items), ...laidLike(p, items), ...items.slice(0, most).map(i => `  - ${itemLine(i, p.kind === 'tile' || p.kind === 'mosaic')}`), ...items.length > most ? [`  - and ${items.length - most} more: add words such as a color, size or finish`] : [],
+    ...p.goesWith.map(g => `  ${g.must ? 'NEEDS' : 'Goes with'} ${g.what}${g.why ? `: ${g.why}` : ''}`), ...drawnAs(p, items), ...laidLike(p, items), ...itemRows(items.slice(0, most), p.kind === 'tile' || p.kind === 'mosaic'), ...items.length > most ? [`  - and ${items.length - most} more: add words such as a color, size or finish`] : [],
     ...sourcesOf(catalog(), p).map(({ source: s, pages }) => `  Read on ${s.read}: ${s.title}${s.dated ? ` (${s.dated})` : ''}${pages.length ? s.by === 'own' ? `, ${pages.join(', ')}` : `, page ${pages.join(', ')}` : ''}${s.by === 'own' ? ', a list the user brought' : `, ${s.url}`}`)].join('\n');
 }
 /** A tile in a list, in one line: every color with its look on screen, the sizes and the thickness once each. Its name is left out where the id says the same. */
 function tileLine({ product: p, items }: Found): string {
   const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''), once = (all: (string | null | undefined)[]) => [...new Set(all.filter((x): x is string => !!x))], some = (all: string[], most: number) => `${all.slice(0, most).join(', ')}${all.length > most ? ` and ${all.length - most} more` : ''}`;
   const cut = (i: Item) => { const at = i.name.indexOf(', '); return at < 0 ? [i.name, ''] : [i.name.slice(0, at), i.name.slice(at + 2)]; }, colors = once(items.map(i => `${cut(i)[0]}${i.color ? ` ${i.color}` : ''}`)), sizes = once(items.map(i => cut(i)[1] || i.size?.filter(Boolean).join(' x '))), thick = once(items.map(i => i.thickness));
-  return `- ${p.id}${slug(`${p.maker} ${p.name}`) === p.id ? '' : ` (${p.maker} ${p.name})`}: ${some(colors, 8)}${sizes.length ? `; ${some(sizes, 6)}` : ''}${thick.length ? `; ${some(thick, 3)} thick` : ''}`;
+  return `- ${p.id}${slug(`${p.maker} ${p.name}`) === p.id ? '' : ` (${p.maker} ${p.name})`}: ${some(colors, 8)}${sizes.length ? `; ${some(sizes, 6)}` : ''}${thick.length ? `; ${some(thick, 3)} thick` : ''}${onlyCounted(p, items[0]) ? '; NOT DRAWN, only counted' : ''}`;
 }
 /** The one item that is meant by a product and an item number, or by enough words. */
 function chosen(product: string, item?: string): { p: Product; i: Item } {
@@ -1374,7 +1422,7 @@ export function makeTools({ client, eyes, open }: { client: Client; eyes: Eyes; 
         const want = wantedColor(a.color); if (!want) throw new ToolError(`“${a.color}” is no color this search knows by name. Give it as hex, such as "#6e2b2a" for a dark brown red, or in common words: pale sage, dark moss green, deep teal, terracotta.`);
         const dcof = a.least_dcof, list = byColor(findProducts(dcof === undefined ? all : { ...all, products: all.products.filter(p => p.dcof !== null && p.dcof >= dcof - 1e-9) }, { text: a.text, maker: maker || undefined, suits: a.suits, shelf: 'tile' }), want.color).slice(0, a.most);
         if (!list.length) return { text: 'No tile of one color fits the rest of what was asked. Leave out words of “text”, or “suits”.' };
-        return { text: [`Tile nearest to ${want.color}${want.said ? `, which stands for “${want.said}” here` : ''}, over all series, at most two colors of each. Give another hex to aim better.`, ...list.map(n => { const sizes = [...new Set(n.items.map(i => i.name.split(', ').slice(1).join(', ')).filter(Boolean))]; return `- ${n.items[0].name.split(',')[0]} ${n.color}${n.read ? '' : ' (only judged from its name)'}, ${howNear(n.gap)}: ${n.product.id}${sizes.length ? `; ${sizes.slice(0, 5).join(', ')}${sizes.length > 5 ? ` and ${sizes.length - 5} more` : ''}` : ''}`; }), ...list[0].gap >= 20 ? ['Nothing in the catalog really has this color.'] : [], 'For its neighbors in the same size, from dark to light, ask with “tones” and the product. Colors on screen are averages; compare a real sample.'].join('\n') };
+        return { text: [`Tile nearest to ${want.color}${want.said ? `, which stands for “${want.said}” here` : ''}, over all series, at most two colors of each. Give another hex to aim better.`, ...list.map(n => { const sizes = [...new Set(n.items.map(i => i.name.split(', ').slice(1).join(', ')).filter(Boolean))]; return `- ${n.items[0].name.split(',')[0]} ${n.color}${n.read ? '' : ' (only judged from its name)'}, ${howNear(n.gap)}: ${n.product.id}${sizes.length ? `; ${sizes.slice(0, 5).join(', ')}${sizes.length > 5 ? ` and ${sizes.length - 5} more` : ''}` : ''}${onlyCounted(n.product, n.items[0]) ? '; NOT DRAWN, only counted' : ''}`; }), ...list[0].gap >= 20 ? ['Nothing in the catalog really has this color.'] : [], 'For its neighbors in the same size, from dark to light, ask with “tones” and the product. Colors on screen are averages; compare a real sample.'].join('\n') };
       }
       const query = { text: a.text, shelf: a.shelf, maker: maker || undefined, suits: a.suits, height: a.forTileThickness === undefined ? undefined : mm(a.forTileThickness, 'in', 'forTileThickness') }, firm = a.least_dcof === undefined ? all : { ...all, products: all.products.filter(p => p.dcof !== null && p.dcof >= a.least_dcof! - 1e-9) };
       if (a.pattern !== undefined && !a.product) {
@@ -1388,10 +1436,10 @@ export function makeTools({ client, eyes, open }: { client: Client; eyes: Eyes; 
         const near = nearest(firm, query), unknown = near[0]?.without.length ? [...new Set(near.flatMap(n => n.without))].filter(w => !findProducts(all, { text: w }).length) : [];
         // Tile that fits the words but not the slip resistance is named as such: it must never pass for an answer.
         const slippery = firm === all ? [] : findProducts(all, query), rest = slippery.length ? [`No tile whose maker prints a DCOF of ${a.least_dcof} or more fits these words. ${plural(slippery.length, 'product')} fit the words but do NOT meet it: ${slippery.slice(0, 5).map(({ product: p }) => `${p.id} (${p.dcof === null ? 'its maker prints no DCOF' : `DCOF ${p.dcof}`})`).join(', ')}${slippery.length > 5 ? ', …' : ''}.`] : [];
-        if (near.length || rest.length) return { text: [...rest, ...unknown.length ? [`Nothing in the catalog has ${unknown.map(w => `“${w}”`).join(' or ')} in it, so if that is what is needed, the catalog does not have it. Tile and mortar from a maker’s page can be added with set_material.`] : [], ...near.length ? [near[0].without.length ? `Nothing fits every word${firm === all ? '' : ` and has a DCOF of ${a.least_dcof}`}. Without some of them:` : 'Found:'] : [], ...near.map(n => `${n.without.length ? `Without ${n.without.map(w => `“${w}”`).join(' and ')}, ` : ''}${plural(n.found.length, 'product')}:\n${n.found.slice(0, Math.max(2, Math.ceil(a.most / near.length))).map(({ product: p, items }) => `- ${p.id}: ${p.maker} ${p.name} (${KIND_NAMES[p.kind]}), ${plural(items.length, 'item')}: ${items.slice(0, 3).map(i => itemLine(i)).join('; ')}${items.length > 3 ? '; …' : ''}`).join('\n')}`)].join('\n') };
+        if (near.length || rest.length) return { text: [...rest, ...unknown.length ? [`Nothing in the catalog has ${unknown.map(w => `“${w}”`).join(' or ')} in it, so if that is what is needed, the catalog does not have it. Tile and mortar from a maker’s page can be added with set_material.`] : [], ...near.length ? [near[0].without.length ? `Nothing fits every word${firm === all ? '' : ` and has a DCOF of ${a.least_dcof}`}. Without some of them:` : 'Found:'] : [], ...near.map(n => `${n.without.length ? `Without ${n.without.map(w => `“${w}”`).join(' and ')}, ` : ''}${plural(n.found.length, 'product')}:\n${n.found.slice(0, Math.max(2, Math.ceil(a.most / near.length))).map(({ product: p, items }) => p.kind === 'tile' || p.kind === 'mosaic' ? tileLine({ product: p, items }) : `- ${p.id}: ${p.maker} ${p.name} (${KIND_NAMES[p.kind]}), ${plural(items.length, 'item')}: ${items.slice(0, 3).map(i => itemLine(i)).join('; ')}${items.length > 3 ? '; …' : ''}`).join('\n')}`)].join('\n') };
       }
       if (!found.length) return { text: `Nothing in the catalog fits. Try fewer words. Makers: ${makers.join(', ')}. What is not here can be added with set_material, from a page you have read.` };
-      if (found.length <= 3) return { text: found.map(f => productText(f.product, f.items, a.product ? 60 : 20)).join('\n\n') };
+      if (found.length <= 3) { const said = found.map(f => productText(f.product, f.items, a.product ? 60 : 20)), told = said.filter(t => t.includes(LIKENESS)).length; return { text: told > 1 ? [...said.map(t => t.replace(` ${LIKENESS}`, '')), LIKENESS].join('\n\n') : said.join('\n\n') }; }
       const shown = found.slice(0, a.most), tiles = shown.filter(f => f.product.kind === 'tile' || f.product.kind === 'mosaic'), rest = shown.filter(f => !tiles.includes(f));
       return { text: [`${plural(found.length, 'product')}${found.length > a.most ? `, the first ${a.most}` : ''}. For all about one, call again with its id as “product”.${tiles.length ? ' “item” of a tile is its color and size as they stand here, such as "Argilla, 8 x 8".' : ''}`,
         // What is the same of many tiles is said once, over them.
@@ -1471,7 +1519,7 @@ export function makeTools({ client, eyes, open }: { client: Client; eyes: Eyes; 
         const { job, ...more } = useProduct(was, catalog(), p, i, { replace: a.replace, coverage: a.coverage, count, note: a.note });
         return { job, more };
       });
-      if (more.part) return { text: `In the job, bought by the piece:\n${partLine(job.parts.find(x => x.id === more.id)!)}${needs(p)}` };
+      if (more.part) return { text: `${onlyCounted(p, i) ? `NOT DRAWN: ${undrawn(p)} It is on the buying list, and lay_tile, looks and drawings cannot show it.\n` : ''}In the job, bought by the piece:\n${partLine(job.parts.find(x => x.id === more.id)!)}${needs(p)}` };
       const m = job.materials.find(x => x.id === more.id)!;
       if (coverageChoices(p, i).length > 1 && !m.packFor) warn.push(`Its coverage depends on the job, so packs are not counted yet. Call again with “replace”: "${m.id}" and “coverage” as one of: ${coverageChoices(p, i).map(c => `“${c.how}”`).join(', ')}.`);
       const mate = mateOf(catalog().products, p), other = mate && job.materials.findLast(x => x.id !== m.id && (x.product === mate.id || x.product === p.id && x.shape !== m.shape)); if (other) warn.push(`Stars and crosses lie only together, so its other half is in the job too: ${other.name} (${other.id}). lay_tile with ${m.shape === 'star' ? m.id : other.id} lays both; change_look with another cross or star changes that one.`);
@@ -1592,10 +1640,10 @@ export function makeTools({ client, eyes, open }: { client: Client; eyes: Eyes; 
         for (const id of more.layers) { const l = next.layers.find(l => l.id === id)!, made = changeLook(next, { surface: l.surface, layer: id, grout: own ?? grout, everywhere: false }); next = made.job; own ??= next.layers.find(l => l.id === id)!.grout; for (const x of made.said) if (!said.includes(x)) said.push(x); }
         return round(next, { ...more, said });
         function round<T extends { said: string[]; layers: string[] }>(job: Job, more: T): { job: Job; more: T & { instead: string[] } } {
-          if (a.area) return { job, more: { ...more, instead, said: [...new Set([...more.said, ...more.layers.flatMap(id => bandWords(job, id))])] } }; const fit = nichesFit(job, more.layers, a.fit_niches, within === undefined ? undefined : mm(within, was.units, 'niche_within')); return { job: fit.job, more: { ...more, instead, said: [...more.said, ...fit.said] } };
+          if (a.area) return { job, more: { ...more, instead, said: [...new Set([...more.said, ...more.layers.flatMap(id => bandWords(job, id))])] } }; const fit = nichesFit(job, more.layers, a.fit_niches, within === undefined ? undefined : mm(within, was.units, 'niche_within')); const trim = trimFollows(was, fit.job); return { job: trim.job, more: { ...more, instead: [...instead, ...trim.first], said: [...more.said, ...fit.said, ...trim.said] } };
         }
       });
-      return { text: [...more.instead, `Laid:`, ...more.layers.map(id => laidLine(job, id)), ...a.lines && (a.turned ?? 0) % 180 ? ['The tile is turned, so the lines stand upright between its columns. For a level line, lay a thin tile with “area” across the wall.'] : [], ...a.area ? [] : betterStart(job, more.layers), ...more.said, ...looseLaid(job, more.layers), ...raisedLaid(job, more.layers), ...jointsLaid(job, more.layers), ...stepsLaid(job, more.layers), ...numbersKept(job, more.layers), ...more.skipped.length ? [`Left bare: ${more.skipped.map(s => s.id).join(', ')}. The source of this tile says it is not for floors, so choose another there.`] : [], ...more.added.some(isStandIn) ? [`Made as stand-ins, to replace with real products: ${more.added.filter(isStandIn).map(m => `${m.name} (${m.id})`).join(', ')}.`] : []].join('\n') };
+      return { text: [...more.instead, `Laid:`, ...laidLines(job, more.layers), ...a.lines && (a.turned ?? 0) % 180 ? ['The tile is turned, so the lines stand upright between its columns. For a level line, lay a thin tile with “area” across the wall.'] : [], ...a.area ? [] : betterStart(job, more.layers), ...more.said, ...looseLaid(job, more.layers), ...raisedLaid(job, more.layers), ...jointsLaid(job, more.layers), ...stepsLaid(job, more.layers), ...numbersKept(job, more.layers), ...more.skipped.length ? [`Left bare: ${more.skipped.map(s => s.id).join(', ')}. The source of this tile says it is not for floors, so choose another there.`] : [], ...more.added.some(isStandIn) ? [`Made as stand-ins, to replace with real products: ${more.added.filter(isStandIn).map(m => `${m.name} (${m.id})`).join(', ')}.`] : []].join('\n') };
     }),
 
     tool('change_look', 'Change the tile, pattern or grout', 'Changes what is laid already into another tile, pattern or grout, and keeps the rest: area, joint, mortar, and how far the rows move. By default everywhere the same tile (or grout) is, so one call changes all walls of a shower. A tile that does not fit the pattern is laid in the usual one of its shape. When the size or pattern changes, the starting point with the fewest narrow cuts is found again and rows meet round the corners. Takes products straight from the catalog. Use it to compare: change, look, then undo or keep.', {
@@ -1604,8 +1652,8 @@ export function makeTools({ client, eyes, open }: { client: Client; eyes: Eyes; 
       grout: GROUT_ASKED.optional().describe('Id of a grout of the job, a product with its item, or a look: the real color that comes nearest to it beside the tile is taken'),
       everywhere: z.boolean().default(true).describe('false changes only this surface'),
     }, async a => {
-      const { more, job } = await change(a.job, was => { const { job, ...more } = changeLook(was, a as Look); return { job, more }; });
-      return { text: [`Changed on ${plural(more.layers.length, 'surface')}:`, ...more.layers.map(id => laidLine(job, id)), ...more.said, ...looseLaid(job, more.layers), ...raisedLaid(job, more.layers), ...jointsLaid(job, more.layers), ...numbersKept(job, more.layers)].join('\n') };
+      const { more, job } = await change(a.job, was => { const { job, ...more } = changeLook(was, a as Look), trim = trimFollows(was, job); return { job: trim.job, more: { ...more, first: trim.first, said: [...more.said, ...trim.said] } }; });
+      return { text: [...more.first, `Changed on ${plural(more.layers.length, 'surface')}:`, ...laidLines(job, more.layers), ...more.said, ...looseLaid(job, more.layers), ...raisedLaid(job, more.layers), ...jointsLaid(job, more.layers), ...numbersKept(job, more.layers)].join('\n') };
     }),
 
     tool('compose', 'Compose a whole wall from real tile', `The way to a design worth stopping for: gives every tile that is laid its own color, by where it lies, so that a whole wall, a shower round its corners or a floor becomes one picture made of tile one can buy. Shades from dark to light, a glow behind a tub, drifts, waves, hills, a sun, rays, stripes that swell, a carpet with a border. Nothing is cut or painted.
@@ -1625,13 +1673,13 @@ What makes it good: one idea that covers the whole surface; few colors from one 
         const parts: Again = { along: a.with, shapes: a.shapes as Composition['shapes'], tiles: a.tiles && named, paint: a.paint, turn: typeof a.turn === 'string' ? [{ turn: a.turn }] : a.turn }, unit = was.units === 'in' ? inches(1) : 1, had = recipeFor(job, a.surfaces);
         try {
           const { job: next, ...more } = had || a.again || !a.surfaces ? recompose(job, { surfaces: a.surfaces, ...parts }) : compose(job, { ...parts, surfaces: a.surfaces, paint: a.paint ?? [], unit, keepNumbers: true });
-          more.said.push(...leftInOld(was, next));
-          if (had && had.unit !== unit) more.said.push(`This composition counts in ${had.unit === 1 ? 'mm' : 'inches'}, as it was first made.`); if (left) more.said.push(`${left.gone.join(', ')}: no longer in the job, so left out of what was composed.`); return { job: next, more };
+          const trim = trimFollows(was, next); more.said.push(...trim.first, ...trim.said, ...leftInOld(was, next));
+          if (had && had.unit !== unit) more.said.push(`This composition counts in ${had.unit === 1 ? 'mm' : 'inches'}, as it was first made.`); if (left) more.said.push(`${left.gone.join(', ')}: no longer in the job, so left out of what was composed.`); return { job: trim.job, more };
         } catch (e) { if (e instanceof ComposeError) throw new ToolError(e.message); throw e; }
       });
       const recipe = recipeFor(job, a.surfaces) ?? job.composed!.at(-1)!, { unit } = recipe, first = recipe.surfaces.flatMap(id => job.layers.filter((l): l is FieldLayer => l.type === 'field' && l.surface === id))[0], steps = first && stepsWords(job, first, unit);
       const all = more.tiles.reduce((n, t) => n + t.count, 0), ways = floorWays(job, a.surfaces ?? [...new Set(job.composed?.flatMap(r => r.surfaces))]);
-      const first0 = more.said.filter(t => /^(NOT LAID|LOOK AT|LEFT IN THE OLD)/.test(t)); // what spoils the picture comes before the picture
+      const first0 = more.said.filter(t => /^(NOT LAID|LOOK AT|LEFT IN THE OLD|TRIM NO LONGER)/.test(t)); // what spoils the picture comes before the picture
       return { text: [...first0, ...wishLine(job) ? [wishLine(job)] : [], `Composed over ${formatLength(more.size[0], job.units)} x ${formatLength(more.size[1], job.units)}, ${all} tiles${more.turned ? `, ${more.turned} of them turned` : ''}:`, ...more.tiles.map(t => { const m = job.materials.find(m => m.id === t.id)!; return `- ${m.name} (${m.id}) ${m.color}: ${t.count}, ${Math.round(100 * t.count / all)}%`; }), ...more.center ? [middleWords(job, first, more.center, more.size.map(v => v / unit) as [number, number], unit), ...steps ? [steps] : []] : [], ...ways, ...more.said.filter(t => !first0.includes(t)), 'Look at it now, from as far away as one will stand, and be hard on it.'].join('\n') };
     }),
 
@@ -1683,13 +1731,13 @@ What makes it look meant: let the figure cover a third to two thirds; a short zo
       largest: z.union([z.enum(['here', 'everywhere']), z.boolean()]).optional().describe('The best first step, for any pattern: looks at every start and takes the one whose smallest cut is largest, or for herringbone, hexagon, chevron and tile turned at an angle the one with the fewest small pieces, at walls, ceiling, floor, bench and niche together, with rows level round the corners. everywhere: all surfaces of the job at once. It never leaves more narrow pieces than there were: what would is not moved, and the answer says so. Use it after set_behind_and_edges'),
       fit_niches: z.union([z.boolean(), z.literal('with_tile')]).default(false).describe('"with_tile" moves the tile side to side as well where only that brings all sides of a niche to a joint, and says what the cuts at the ends of the wall are then. true: Then sizes the niches in the walls that moved so that they end at joints, as in lay_tile. Goes with any other choice here; best with the last move. A niche that would get more narrow pieces than it has stays as it is'),
       niche_within: WITHIN,
-      fewest: z.boolean().optional().describe('Tries the balanced starts, and on a wall with outlets many between them, and takes the one with the fewest narrow cuts'), round_corners: z.boolean().optional().describe('Lets the tile seem to run on round the corners: the next wall with the same tile begins with the rest of the tile cut at the end of this one, at the same height. Niche sides, a curb and other tile with the same rows go up or down with it'),
+      fewest: z.boolean().optional().describe('Tries the balanced starts, and on a wall with outlets many between them, and takes the one with the fewest narrow cuts'), round_corners: z.boolean().optional().describe('Lets the tile seem to run on round the corners: the next wall with the same tile begins with the rest of the tile cut at the end of this one, at the same height; stars, scales and herringbone too, and together with “center_on”. Niche sides, a curb and other tile with the same rows go up or down with it'),
       pipes: z.boolean().optional().describe('Leaves the tile and moves the valve, shower head and spout of this wall, with their holes, up to 3 in to the middle or a joint of the tile, where the holes leave no narrow piece. New plumbing only'),
       opening_to_joint: z.strictObject({ opening: z.string(), way: z.enum(['up-down', 'side-to-side', 'both']) }).optional().describe('Moves a niche (or another opening) with its inside, and not the tile, the shortest way to a joint. Side to side the studs often decide, so ask first'),
     }, async a => {
       const { more, job } = await change(a.job, was => { const { job, ...more } = moveTile(was, { ...a, largest: a.largest === true ? 'here' : a.largest || undefined } as Move), fit = nichesFit(job, more.layers, a.fit_niches, a.niche_within === undefined ? undefined : mm(a.niche_within, was.units, 'niche_within'));
         const now = new Map(fit.job.layers.map(l => [l.id, JSON.stringify(l)])), moved = [...new Set(was.layers.filter(l => now.get(l.id) !== JSON.stringify(l)).map(l => l.surface))], again = repaint(was, fit.job, moved, null, true); return { job: again.job, more: { ...more, said: [...more.said, ...fit.said, ...again.said] } }; });
-      return { text: [...more.said, ...more.layers.map(id => laidLine(job, id)), ...numbersKept(job, more.layers)].join('\n') };
+      return { text: [...more.said, ...laidLines(job, more.layers), ...numbersKept(job, more.layers)].join('\n') };
     }),
 
     tool('panels', 'Large porcelain panels', 'For tile of a square metre and more (gauged porcelain panels, slabs), laid with lay_tile before: where the seams go, how the veins of neighbors meet, and which piece is cut from which whole panel, on all walls together, with weights, cut-outs to drill first, the order of setting and how many to order. Without “seams”, “veins” and “top” it only reads. Seams keep off niches and valves where they can. The drawing of every whole panel is in the installer’s package.', {
@@ -2238,11 +2286,11 @@ What makes it look meant: let the figure cover a third to two thirds; a short zo
     tool('edit_job', 'Change anything in a job', 'Changes, adds or removes single things. For another width, depth or height of a whole space use resize_space. All changes of one call go in together or not at all, and make one step to undo. Lengths: text with a unit ("1/8 in", "5\' 3\\"", "3 mm"); a bare number is millimetres, as in the job file. Give them as a list: {"changes": [ … ]}. Examples of one change: {"at":"","set":{"client":"Ann","rules":{"wastePercent":12}}}; {"at":"layers/field","set":{"grout":"grout-grey","joint":"1/16 in"}}; {"at":"surfaces/back-wall/openings","add":{"type":"outlet","name":"Outlet","left":"20 in","up":"4 in","width":"2 1/4 in","height":"3 3/4 in"}}; {"at":"surfaces","add":{"name":"Side wall","type":"wall","width":"5 ft","height":"8 ft"}}; {"at":"things","add":{"preset":"shower-head","surface":"shower-left-wall"}} (other presets: washer, dryer, mud-bench, patio-table, planter, vanity, base-cabinets and more; a wrong one lists them all. Name a wall to stand it against, a floor to stand it in the middle; a washer, dryer, bench, table or pot is moved in on the finished floor, so the tile under it is counted); {"at":"layers","add":{"type":"border","surface":"floor","material":"marble-1x2","inset":"4 in"}}; {"at":"layers/accent","remove":true}; what the user pays {"at":"materials/<id>","set":{"price":{"amount":2.1,"per":"sqft"}}} (or per piece, pack, m2, ft, m) and {"at":"parts/<id>","set":{"price":14.5}} for one of a part; the light in 3D and pictures {"at":"lighting","set":{"mood":"evening"}} (day, evening, graze or even); the room drawn round the job in 3D and pictures (floor: oak, walnut, concrete or stone): {"at":"","set":{"room":{"paint":"#cfc8bb","floor":"oak","ceiling":"9 ft"}}}; {"at":"","set":{"room":{"house":{"wall":"brick","color":"#9a5b46"}}}} makes the house behind a patio or steps siding, brick, stucco or stone, with or without a color of its own: ask what the client’s house is; {"at":"","set":{"room":{"furnished":true}}; side walls at both ends of a tiled wall, so that it does not stop on bare wall {"at":"","set":{"room":{"snug":true}}}} furnishes it by what kind of room the names of its surfaces or of the job say (bath, laundry, mudroom, kitchen, entry), or a tub or shower in it: a vanity, mirror, toilet and towels in a bathroom, a washer and dryer in a laundry, a bench with hooks in a mudroom, cabinets and a range round a kitchen floor. For the pictures only and in no price. Read an item first to see its fields.', {
       job: jobId, changes: z.array(z.strictObject({ at: z.string().describe('Empty for the job itself, a list (surfaces, layers, materials, parts, things, views, stock, surfaces/<id>/openings) to add to, or one item in it'), set: z.record(z.string(), z.unknown()).optional(), add: z.record(z.string(), z.unknown()).optional(), remove: z.boolean().optional() })).min(1),
     }, async a => {
-      let had: string[] = [], bands: string[] = [], cleared: string[] = [], loose: string[] = [], lightWas = '';
-      const { job, more, changes } = await change(a.job, was => { had = was.things.map(t => t.id); bands = was.layers.flatMap(l => l.type === 'field' ? [bandKey(l)] : []); lightWas = JSON.stringify(was.lighting); const job = applyChanges(was, a.changes); cleared = recipesLeft({ surfaces: job.surfaces, composed: was.composed })?.gone ?? []; loose = leftBehind(was, job); return { job, more: was.things.map(t => JSON.stringify(t)) }; }), len = (n: number) => formatLength(n, job.units);
+      let trim = { first: [] as string[], said: [] as string[] }, had: string[] = [], bands: string[] = [], cleared: string[] = [], loose: string[] = [], lightWas = '';
+      const { job, more, changes } = await change(a.job, was => { had = was.things.map(t => t.id); bands = was.layers.flatMap(l => l.type === 'field' ? [bandKey(l)] : []); lightWas = JSON.stringify(was.lighting); const fitted = trimFollows(was, applyChanges(was, a.changes)), { job } = fitted; trim = fitted; cleared = recipesLeft({ surfaces: job.surfaces, composed: was.composed })?.gone ?? []; loose = leftBehind(was, job); return { job, more: was.things.map(t => JSON.stringify(t)) }; }), len = (n: number) => formatLength(n, job.units);
       const off = besideFloors(job, job.things.filter(t => !more.includes(JSON.stringify(t))).map(t => t.id));
       const came = job.things.filter(t => !had.includes(t.id));
-      return { text: [told(changes), ...new Set(job.layers.flatMap(l => l.type === 'field' && l.region && !bands.includes(bandKey(l)) ? bandWords(job, l.id) : [])), ...lightWas !== JSON.stringify(job.lighting) && (job.choices?.length ?? 0) > 1 ? ['The light belongs to the room: it is now this way in every design of this job, not only in the open one. To see one design in another light, give look a “light” of its own.'] : [], ...loose, ...cleared.length ? [`${cleared.join(', ')} belonged to a composition, which now goes over what is left of it${job.composed?.length ? ` (${job.composed.map(r => r.surfaces.join(', ')).join('; ')})` : ': nothing'}.${job.composed?.length ? ' x is counted from the first wall that is left: look at it, and compose with again: true, or with shapes moved, where it no longer meets.' : ''}`] : [], ...job.things.filter(t => t.kind === 'hood' && !more.includes(JSON.stringify(t))).flatMap(t => bareUnder(job, t) ?? []), ...came.length ? [`To move or change what came in: ${came.map(t => `${t.name} is “things/${t.id}”`).join('; ')}.`] : [], ...off.map(({ thing: t, floor, box: b }) => `LOOK: ${t.name} does not stand on a floor. “at” counts in the room, not on the drawing of a floor: x to the right, y away. ${floor.name} reaches from x ${len(b.x0)} to ${len(b.x1)} and from y ${len(b.y0)} (front) to ${len(b.y1)} (back). “at” is the left end of the back of the thing, seen from in front.`), ...barProblems(job).filter(x => / hangs over /.test(x.text)).map(x => `PROBLEM: ${x.text}`)].join('\n') };
+      return { text: [...trim.first, told(changes), ...trim.said, ...new Set(job.layers.flatMap(l => l.type === 'field' && l.region && !bands.includes(bandKey(l)) ? bandWords(job, l.id) : [])), ...lightWas !== JSON.stringify(job.lighting) && (job.choices?.length ?? 0) > 1 ? ['The light belongs to the room: it is now this way in every design of this job, not only in the open one. To see one design in another light, give look a “light” of its own.'] : [], ...loose, ...cleared.length ? [`${cleared.join(', ')} belonged to a composition, which now goes over what is left of it${job.composed?.length ? ` (${job.composed.map(r => r.surfaces.join(', ')).join('; ')})` : ': nothing'}.${job.composed?.length ? ' x is counted from the first wall that is left: look at it, and compose with again: true, or with shapes moved, where it no longer meets.' : ''}`] : [], ...job.things.filter(t => t.kind === 'hood' && !more.includes(JSON.stringify(t))).flatMap(t => bareUnder(job, t) ?? []), ...came.length ? [`To move or change what came in: ${came.map(t => `${t.name} is “things/${t.id}”`).join('; ')}.`] : [], ...off.map(({ thing: t, floor, box: b }) => `LOOK: ${t.name} does not stand on a floor. “at” counts in the room, not on the drawing of a floor: x to the right, y away. ${floor.name} reaches from x ${len(b.x0)} to ${len(b.x1)} and from y ${len(b.y0)} (front) to ${len(b.y1)} (back). “at” is the left end of the back of the thing, seen from in front.`), ...barProblems(job).filter(x => / hangs over /.test(x.text)).map(x => `PROBLEM: ${x.text}`)].join('\n') };
     }),
 
     tool('check_job', 'Check a job', 'Looks for problems on every surface: narrow cuts, rows that do not meet, slope, missing movement joints and sealant, tile not suited to wet areas, floors or outdoors, and what the buying list lacks. Run it after a change and put right what it calls a problem.', { job: jobId }, async a => { const job = readJob((await known(a.job)).text); const off = driftedFrom(job); return { text: [checked(job), ...reachWords(job), ...off?.surfaces.length ? [off.why ? `A composition cannot be worked out any more. ${off.why}` : `The composed tile of ${off.surfaces.join(', ')} is not as its recipe lays it: tile, wall or single tiles were changed since. compose with again: true works it out anew; tiles changed by hand on purpose would go back too.`] : [], ...mends(job).map(m => `Drawn better now than when this job was made: ${m.why} Put right with set_behind_and_edges, put_right: ["${m.kind}"], after asking the user when the job is priced or approved already.`), ...notCounted(job)].join('\n') }; }, true),

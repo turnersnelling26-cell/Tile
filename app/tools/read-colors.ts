@@ -8,6 +8,7 @@ import { readCatalog } from '../src/core/catalog.ts';
 import { colorKey, lookFromWords } from '../src/core/looks.ts';
 import { lab } from '../src/core/wear.ts';
 import { averageOf, listed, picturesOf, pixelsOf, type Pixels } from '../server/readers/colors.ts';
+import { ownTone } from '../server/readers/ownTone.ts';
 import { MAKERS as SITES } from '../server/readers/makers.ts';
 import { politePages, Refused } from '../server/readers/polite.ts';
 import { gunzipSync } from 'node:zlib';
@@ -29,18 +30,27 @@ function offGround({ width: w, height: h, data }: Pixels): Pixels | null {
 const DOUBTED: Record<string, string> = {
   'riad tile/venezia terrazzo/nightfall': 'very light, as if its picture and that of Snow Cap had been exchanged on the site', 'riad tile/venezia terrazzo/snow cap': 'nearly black, see Nightfall',
   'riad tile/terracotta/terracotta': 'a pale peach, far lighter than its other terracotta: too much light',
+  'riad tile/solid cement/merlot': 'salmon, where the name says a wine red: one of the old, too bright pictures',
 };
 /** Riad's pictures are bright: glare makes a middle gray of some black stones and glazes. Lighter than this (L*), the word “black” is believed and not the picture. Our own judgment. */
 const NOT_BLACK = 35;
 /** Its older pictures, of tiles in a group, are brighter still. A color of its formed ceramic that is this much lighter (L*) than the same color of its flat ceramic is not believed either. */
-const TOO_BRIGHT = 12, believed = (key: string, color: string, all: Read) => { const flat = all[key.replace('/formed ceramic/', '/flat ceramic/')]; return !DOUBTED[key] && !(flat && lab(color)[0] - lab(flat.color)[0] > TOO_BRIGHT) && !(/^riad tile\/.*(?:black$|\/black terracotta$|nero marquina$)/.test(key) && !/ and |white/.test(key) && lab(color)[0] > NOT_BLACK); };
-type Read = Record<string, { color: string; spread: number; picture: string; read: string } | null>;
+const TOO_BRIGHT = 12;
+/** An own tone taken from less of the tile than this is no tone to speak of. */
+const LEAST = 0.25;
+/** Riad's patterned tile: its two or three colors average to a gray that is none of them (a blue and white one to gray green), and its name says them. */
+const patterned = () => new Set(readCatalog(JSON.parse(readFileSync(path('../src/catalog/riad.json'), 'utf8'))).products.filter(p => /\bdeco\b/.test(p.name)).flatMap(p => p.items.map(i => colorKey(p, i))));
+/** What goes into the app. A glaze whose pixels lie far apart only with its own tone, never as the gray average of gleam and joints. */
+const believed = (key: string, { color, spread, share }: NonNullable<Read[string]>, all: Read) => { const flat = all[key.replace('/formed ceramic/', '/flat ceramic/')]; return !DOUBTED[key] && !(glaze(key) && (share === undefined ? spread > GLEAMS : share < LEAST)) && !(flat && lab(color)[0] - lab(flat.color)[0] > TOO_BRIGHT) && !(/^riad tile\/.*(?:black$|\/black terracotta$|nero marquina$)/.test(key) && !/ and |white/.test(key) && lab(color)[0] > NOT_BLACK); };
+type Read = Record<string, { color: string; spread: number; /** Read as the glaze's own tone (server/readers/ownTone.ts): how much of the tile it was taken from. */ share?: number; picture: string; read: string } | null>;
+/** One glaze whose pixels lie further apart than this (L*) shows gleam and joints, not its color: then its own tone is read. Stone, terrazzo and tile of two colors stay with the plain average, which is what one sees from afar. */
+const GLEAMS = 30, glaze = (key: string) => /^riad tile\/(?:new wave|formed ceramic|flat ceramic)\/[^/&]+$/.test(key);
 const path = (s: string) => fileURLToPath(new URL(s, import.meta.url)), MAKERS = ['daltile', 'marazzi', 'msi', 'riad'], file = (m: string) => path(`../runs/${m}/averages.json`), got = (m: string): Read => existsSync(file(m)) ? JSON.parse(readFileSync(file(m), 'utf8')) : {};
 if (process.argv.includes('--write')) {
-  const every = Object.assign({}, ...MAKERS.map(got)) as Read, all = Object.entries(every).flatMap(([k, v]) => v && believed(k, v.color, every) ? [[k, v] as const] : []).sort(([a], [b]) => a < b ? -1 : 1), series = Map.groupBy(all, ([k]) => k.slice(0, k.lastIndexOf('/')));
+  const every = Object.assign({}, ...MAKERS.map(got)) as Read, deco = patterned(), all = Object.entries(every).flatMap(([k, v]) => v && !deco.has(k) && believed(k, v, every) ? [[k, v] as const] : []).sort(([a], [b]) => a < b ? -1 : 1), series = Map.groupBy(all, ([k]) => k.slice(0, k.lastIndexOf('/')));
   const q = (s: string) => JSON.stringify(s), days = all.map(([, v]) => v.read).sort();
   writeFileSync(path('../src/core/tileColors.ts'), `// Written by tools/read-colors.ts, not by hand: the average color of each tile color in the pictures on its maker's site, read ${days[0]} to ${days.at(-1)}. One number each and
-// nothing else of the pictures (docs/CATALOG.md). "color,spread": the spread is how far its pixels lie from light to dark (L*). By maker and series, then the name of the color.
+// nothing else of the pictures (docs/CATALOG.md). "color,spread": the spread is how far its pixels lie from light to dark (L*); for a glossy glaze read as its own tone, only those counted (16 at most). By maker and series, then the name of the color.
 export const TILE_COLORS: Record<string, Record<string, string>> = {\n${[...series].map(([s, l]) => `  ${q(s)}: { ${l.map(([k, v]) => `${q(k.slice(s.length + 1))}: ${q(`${v.color},${v.spread}`)}`).join(', ')} },`).join('\n')}\n};\n`);
   console.log(`${all.length} colors written`); process.exit();
 }
@@ -74,14 +84,14 @@ const all = listed([...names]), pictures = (w: Wanted) => riad ? w.own.slice(0, 
 const today = new Date().toISOString().slice(0, 10), save = () => writeFileSync(file(maker), JSON.stringify(read, null, 1)); let n = 0, none = 0;
 const until = process.argv.includes('--until') ? process.argv[process.argv.indexOf('--until') + 1] : '';
 console.log(`${wanted.size} colors, ${all.length || [...wanted.values()].reduce((t, w) => t + w.own.length, 0)} pictures named, ${[...wanted.values()].filter(w => pictures(w).length).length} colors with one`);
-for (const [key, w] of wanted) {
-  if (read[key] !== undefined) continue;
+const again = ([k]: [string, Wanted]) => { const v = read[k]; return !!v && v.share === undefined && v.spread > GLEAMS && glaze(k); };
+for (const [key, w] of [...[...wanted].filter(again), ...[...wanted].filter(([k]) => read[k] === undefined)]) {
   if (until && new Date().toTimeString().slice(0, 5) >= until) { console.log(`stopped at ${until}`); break; }
   let hit: Read[string] = null;
   for (const picture of pictures(w)) {
-    try { const bytes = await site.bytes(msi || riad ? picture : `https://s7d9.scene7.com/is/image/daltile/${picture}?wid=240`), seen = bytes && await pixelsOf(bytes), plain = seen && averageOf(seen), free = riad && plain ? offGround(seen!) : null, a = free ? averageOf(free) : plain; if (riad && a) console.log(`  ${key}: ${a.color}, ${a.spread}${free ? `, its light ground left out (${plain!.color}, ${plain!.spread} with it)` : ''}`); if (a) { hit = { ...a, picture, read: today }; break; } }
+    try { const bytes = await site.bytes(msi || riad ? picture : `https://s7d9.scene7.com/is/image/daltile/${picture}?wid=240`), seen = bytes && await pixelsOf(bytes), plain = seen && averageOf(seen), free = riad && plain ? offGround(seen!) : null, mean = free ? averageOf(free) : plain, tone = mean && mean.spread > GLEAMS && glaze(key) ? ownTone(free ?? seen!) : null, a = tone ?? mean; if (riad && a) console.log(`  ${key}: ${a.color}, ${a.spread}${free ? `, its light ground left out (${plain!.color}, ${plain!.spread} with it)` : ''}${tone ? `, own tone from ${Math.round(tone.share * 100)} % of it (${mean!.color}, ${mean!.spread} on average)` : ''}`); if (a) { hit = { ...a, picture, read: today }; break; } }
     catch (e) { if (e instanceof Refused) { save(); throw e; } console.log(`  ${key}: ${(e as Error).message}`); }
   }
-  read[key] = hit; if (!hit) none++; if (++n % (riad ? 5 : 25) === 0) save(); if (n % 100 === 0) console.log(`${n} read, ${none} without`);
+  if (hit || read[key] === undefined) read[key] = hit; if (!hit) none++; if (++n % (riad ? 5 : 25) === 0) save(); if (n % 100 === 0) console.log(`${n} read, ${none} without`);
 }
 save(); console.log(`done: ${Object.values(read).filter(Boolean).length} of ${wanted.size}`);

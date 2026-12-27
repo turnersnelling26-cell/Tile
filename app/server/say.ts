@@ -31,7 +31,7 @@ import { SURFACES } from '../src/core/finishes.ts';
 import { newest, sinceYes, type Issue, type Need, type Shelf } from '../src/core/issue.ts';
 import { BUMP_WORDS } from '../src/core/looks.ts';
 import { raisedNotes, raisedOn, raisedSaid, setTight } from '../src/core/raised.ts';
-import { cutFrom, isShaped, isTile, type FieldLayer, type Job, type Layer, type Material, type Order, type Part, type Recipe } from '../src/core/job.ts';
+import { cutFrom, isShaped, isTile, type FieldLayer, type Job, type Layer, type Material, type Order, type Part, type Recipe, type Surface } from '../src/core/job.ts';
 import { stripWords, twoStrips } from '../src/core/lay.ts';
 import { cutsLine, edgeCuts } from '../src/core/place.ts';
 import { COUNTED, middle, placeOf, stepsWords } from '../src/core/compose.ts';
@@ -57,6 +57,7 @@ import { hasWet, runRows } from '../src/core/wet.ts';
 import { pailWords, runWords, stripRows, WET_NOTES, wetLines, wetOf, wetSteps } from '../src/install/wetSheet.ts';
 import { spacingGaps, spacingLines, spacingOf, spacingRules, startSpacing } from '../src/core/spacing.ts';
 import { leftOut } from '../src/install/buying.ts';
+import { repeatOf } from '../src/core/rows.ts';
 import { printsOn } from '../src/core/prints.ts';
 import { methodOf } from '../src/core/decorPlace.ts';
 
@@ -80,7 +81,7 @@ export const partLine = (p: Part): string => `${p.id}: ${plural(p.count, p.unit)
 /** Every line of a build-up with its reason, amount and what could be swapped in. */
 export function builtUp({ job, lines, warnings }: ReturnType<typeof assemble>): string {
   const t = jobTakeoff(job), amount = (id: string, part: boolean) => { if (part) { const x = t.parts.find(x => x.part.id === id)!; return x.shared ?? plural(x.part.count, x.part.unit); } const p = t.items.find(x => x.material.id === id); return !p ? 'nothing to buy' : p.shared ? p.shared : p.packs === null ? amountOf(p, 'need', job.units) : plural(p.packs, p.material.pack.kind); };
-  return [`BUILD-UP with ${SYSTEM_NAMES[job.build!.system]}`, ...lines.map(l => `- ${l.role}: ${l.does}, ${l.on.map(g => GROUP_WORDS[g].toLowerCase()).join(', ')}\n    ${l.skipped ? 'left out' : !l.product ? `NOT IN THE CATALOG. ${l.check}` : `${amount(l.id, l.part)} of ${l.product.maker} ${l.product.name}${l.item!.name !== l.product.name ? `, ${l.item!.name}` : ''}${l.item!.sku ? `, item ${l.item!.sku}` : ', no item number found'} (${l.product.id}). ${l.why}${l.check ? ` CHECK: ${l.check}` : ''}`}${l.others.length ? `\n    Or: ${l.others.slice(0, 4).map(o => `${o.name} (${o.product})`).join('; ')}${l.others.length > 4 ? `; and ${l.others.length - 4} more` : ''}` : ''}`),
+  return [`BUILD-UP with ${SYSTEM_NAMES[job.build!.system]}`, ...lines.map(l => `- ${l.role}: ${l.does}, ${l.on.map(g => GROUP_WORDS[g].toLowerCase()).join(', ')}\n    ${l.skipped ? 'left out' : !l.product ? `NOT IN THE CATALOG. ${l.check}` : `${amount(l.id, l.part)} of ${l.product.maker} ${l.product.name}${l.item!.name !== l.product.name ? `, ${l.item!.name}` : ''}${l.item!.sku ? `, item ${l.item!.sku}` : ', no item number found'} (${l.product.id}). ${l.why}${l.check ? ` CHECK: ${l.check}` : ''}`}${l.others.length ? `\n    Or: ${[...Map.groupBy(l.others.slice(0, 4), o => o.product)].map(([product, of]) => `${of.map((o, i) => { const at = i ? o.name.indexOf(', ') : -1; return at > 0 && of[0].name.startsWith(o.name.slice(0, at + 2)) ? o.name.slice(at + 2) : o.name; }).join(' / ')} (${product})`).join('; ')}${l.others.length > 4 ? `; and ${l.others.length - 4} more` : ''}` : ''}`),
     ...warnings.length ? ['', 'TO SETTLE', ...warnings.map(w => `- ${w}`)] : [], '', 'What each maker says about its product was read on the page named in the job. Which product goes where is this app’s reading of it: the makers’ instructions and the local code decide.'].join('\n');
 }
 
@@ -175,7 +176,7 @@ const swapsFor = (l: FixturePlan['lines'][number]): string => {
 /** The fixtures that were chosen, each with its reason, what to check, and others to swap in; then where the holes are. */
 export function fitted({ job, lines, warnings, notes, more }: FixturePlan): string {
   const problems = fixtureProblems(job), rows = schedule(job);
-  return [...lines.map(l => `- ${l.slot}: ${l.does}\n    ${l.inBox ? `in the box of ${l.inBox}` : l.skipped ? 'left out' : !l.product ? `NOTHING FOUND. ${l.check}` : `${l.product.maker} ${l.product.name}, ${l.finish}, ${l.item!.sku ? `item ${l.item!.sku}` : 'no item number found'} (${l.product.id}). ${l.why}${l.check ? ` CHECK: ${l.check}` : ''} Read: ${l.source}`}${swapsFor(l)}`),
+  return [...lines.map(l => `- ${l.slot}: ${l.does}\n    ${l.inBox ? `in the box of ${l.inBox}` : l.skipped ? 'left out' : !l.product ? `NOTHING FOUND. ${l.check}` : `${l.product.maker} ${l.product.name}, ${l.finish}, ${l.item!.sku ? `item ${l.item!.sku}` : 'no item number found'} (${l.product.id}). ${l.why}${l.check ? ` CHECK: ${l.check}` : ''} Read: ${l.source.replace(/, https?:\/\/\S+?(?=, read |$)/, '')}`}${swapsFor(l)}`),
     ...rows.some(r => r.where || r.depth || r.notes) ? ['', 'WHERE', ...rows.filter(r => r.where || r.depth || r.notes).map(r => `- ${r.slot}: ${[r.where, r.hole && `hole ${r.hole}`, r.depth && `depth from the finished tile ${r.depth}`, r.notes].filter(Boolean).join('. ')}`)] : [],
     ...notes.length ? ['', ...notes] : [], ...warnings.length || problems.length ? ['', 'TO SETTLE', ...warnings.map(x => `- ${x}`), ...problems.map(x => `- ${x.text}`)] : [], ...more.length ? ['', `Can be added: ${more.map(s => `${s} (${SLOTS[s].does.toLowerCase()})`).join(', ')}. Finishes: ${Object.entries(FAMILIES).map(([k, v]) => `${k} (${v.toLowerCase()})`).join(', ')}.`] : []].join('\n');
 }
@@ -227,17 +228,21 @@ const wished = (job: Job): string[] => { const w = job.wishes, line = wishLine(j
 export function summary(job: Job): string {
   const used = new Set(job.layers.flatMap(l => [...cutFrom(l), l.grout, l.mortar])), lines = [
     `${job.name} (id ${job.id})${job.client ? `, for ${job.client}` : ''}. Units: ${job.units}. ${plural(job.surfaces.length, 'surface')}.`, ...job.choices ? [`One of ${job.choices.length} designs to choose from. Open is ${openName(job)!.letter}. “${openName(job)!.name}”, and this is that one. See the tool choices${job.choices.some(c => c.said) ? ', which also tells what the customer said of each' : ''}.`] : [], ...job.notes ? [`Notes: ${job.notes}`] : [], ...wished(job), '', 'SURFACES'];
+  const said = new Map<string, string>(); // the same tile on the next wall
+  const layer = (l: Layer): string => { const line = layerLine(job, l), what = line.slice(line.indexOf('): ') + 3), had = said.get(what); if (what.length < 60) return line; if (had) return `${line.slice(0, line.indexOf('): ') + 3)}the same as ${had}`; said.set(what, l.id); return line; };
   for (const s of job.surfaces) {
     lines.push(`- ${s.id} “${s.name}”: ${s.type}, ${boxOf(job, s.outline)}${s.wet ? ', wet' : ''}${s.outdoors ? ', outdoors' : ''}${s.waterproofing ? `, waterproofed with ${nameOf(job, s.waterproofing)}` : ''}`);
     for (const o of s.openings) { const r = roundOf(o); lines.push(`    opening ${o.id} (${o.type}): ${r ? `${r.square ? 'square' : 'round'}, ${formatLength(r.d, job.units)} wide` : boxOf(job, o.outline)}, ${at(job, o.outline)}`); }
     for (const x of doorsOf(s)) lines.push(`    doorway ${x.door.id} “${x.door.name}” in side ${x.side.side + 1}: ${formatLength(x.door.width, job.units)} wide; ${doorWords(job, x).text}`);
     const own = job.layers.filter(l => l.surface === s.id);
-    if (!own.length) lines.push('    nothing laid yet');
-    for (const l of own) lines.push(`    layer ${layerLine(job, l)}`, ...l.type === 'field' ? printsOn(job, l.id).map(p => `      on its face: ${p.id} “${p.name}”${p.layers[0] === l.id ? '' : ', running on from another surface'}, ${methodOf(p)?.name ?? 'how it is made is not chosen'} (picture_on_tile)`) : []);
+    if (!own.length) lines[lines.length - 1] += s.openings.length || doorsOf(s).length ? '\n    nothing laid yet' : '; nothing laid yet';
+    for (const l of own) lines.push(`    layer ${layer(l)}`, ...l.type === 'field' ? printsOn(job, l.id).map(p => `      on its face: ${p.id} “${p.name}”${p.layers[0] === l.id ? '' : ', running on from another surface'}, ${methodOf(p)?.name ?? 'how it is made is not chosen'} (picture_on_tile)`) : []);
   }
   if (!job.surfaces.length) lines.push('none yet: use add_space');
   if (job.composed?.length) lines.push('', 'COMPOSED, tile by tile. After a change to the tile or the walls: compose with again: true; to change one part, give only that part', ...job.composed.map(recipeLine));
-  lines.push('', 'MATERIALS (* in use)', ...job.materials.map(m => `${used.has(m.id) ? '*' : '-'} ${materialLine(job, m)}`));
+  // What no layer uses may still be a trim, a membrane or a sealant. The rest are only named: a new job brings nine of them.
+  const text = JSON.stringify([job.surfaces, job.build ?? null, job.composed ?? null]), idle = job.materials.filter(m => !used.has(m.id) && !m.product && !m.sku && !text.includes(JSON.stringify(m.id)));
+  lines.push('', 'MATERIALS (* in use)', ...job.materials.filter(m => !idle.includes(m)).map(m => `${used.has(m.id) ? '*' : '-'} ${materialLine(job, m)}`), ...idle.length ? [`- not used by anything yet: ${idle.map(m => m.id).join(', ')} (all of one: “item”: "materials/${idle[0].id}")`] : []);
   if (job.parts.length) lines.push('', 'PARTS, bought by the piece', ...liveParts(job).map(p => `- ${partLine(p)}`));
   if (job.things.length) lines.push('', 'IN THE ROOM, for pictures only', ...job.things.map(t => `- ${t.id} (${t.kind}): ${t.name}, ${t.size.map(n => formatLength(n, job.units, false)).join(' x ')} ${job.units}`));
   if (job.views.length) lines.push('', `SAVED VIEWS: ${job.views.map(v => `${v.id} “${v.name}”`).join(', ')}`);
@@ -260,19 +265,42 @@ function settledByBuild(job: Job, points: { surface: string; text: string }[]): 
   } catch { return none; } // it cannot be built up as it is, so everything is listed
 }
 
+const NARROW = /^(\d+) cut pieces? (?:has|have) (a part narrower than .+) \(red\)\.$/, APART = /^(.*: its pattern does not meet that on )(.+?)(\. It is .+ apart in height at the corner\.)$/, NOT_KNOWN = /^Not known if .+ suits? wet areas\. Check /, NOT_CHECKED = /^Not checked against the real product: /;
+/** What stands on many surfaces for one and the same reason, said once with every surface it is on. Nothing is dropped: each surface is named with its number. Gives what is left for each surface, too. */
+function groupedBad(job: Job, all: { s: Surface; bad: string[] }[]): { rest: Map<string, string[]>; lines: string[]; many: number } {
+  const rest = new Map(all.map(({ s, bad }) => [s.id, bad])), lines: string[] = [], narrow = Map.groupBy(all.flatMap(({ s, bad }) => bad.flatMap(t => { const m = NARROW.exec(t); return m ? [{ s, t, n: Number(m[1]), what: m[2] }] : []; })), x => x.what);
+  for (const [what, on] of narrow) if (on.length > 2) {
+    // A star or a scale is cut to a point or a shaving somewhere along every edge, so there a number without its whole says nothing.
+    const shaped = on.every(({ s }) => job.layers.some(l => l.type === 'field' && l.surface === s.id && !l.region && !repeatOf(job, l))), cuts = shaped ? on.reduce((n, { s }) => n + (tryLayout(job, s).layout?.layers.flatMap(l => l.pieces).filter(p => p.cut).length ?? 0), 0) : 0;
+    lines.push(`On ${on.length} surfaces`, `  PROBLEM: ${on.reduce((n, x) => n + x.n, 0)} cut pieces have ${what} (red): ${on.sort((a, b) => b.n - a.n).map(x => `${x.s.id} ${x.n}`).join(', ')}.${shaped ? ` That is of ${cuts} cuts: tile of this shape often leaves some along an edge, wherever it starts. move_tile with “largest”: "everywhere" finds the starts with the fewest.` : ''}`);
+    for (const x of on) rest.set(x.s.id, rest.get(x.s.id)!.filter(t => t !== x.t));
+  }
+  for (const [id, bad] of rest) { const same = Map.groupBy(bad.filter(t => APART.test(t)), t => { const m = APART.exec(t)!; return m[1] + m[3]; }); for (const list of same.values()) if (list.length > 1) { const m = list.map(t => APART.exec(t)!), one = `${m[0][1]}${m.map(x => x[2]).join(' and ')}${m[0][3]}`; rest.set(id, rest.get(id)!.flatMap(t => t === list[0] ? [one] : list.includes(t) ? [] : [t])); } }
+  return { rest, lines, many: lines.length / 2 };
+}
+/** Data sheets to look up, each material once, whichever surfaces it is on. */
+function sheetsToCheck(job: Job, unsure: Map<string, string[]>): void {
+  for (const [is, say] of [[NOT_KNOWN, (n: string[]) => `Not known if ${n.join(', ')} ${n.length > 1 ? 'suit' : 'suits'} wet areas. Check ${n.length > 1 ? 'their data sheets' : 'its data sheet'}.`], [NOT_CHECKED, (n: string[]) => `Not checked against the real product: ${n.join(', ')}.`]] as const) {
+    const own = [...unsure].filter(([t]) => is.test(t)); if (own.length < 2) continue;
+    // Names are looked for from the longest, so that one that begins like another is not counted for it.
+    const names = new Set<string>(); for (const [t] of own) { let left = t; for (const n of [...new Set(job.materials.map(m => m.name))].sort((a, b) => b.length - a.length)) if (left.includes(n)) { names.add(n); left = left.replaceAll(n, ''); } }
+    for (const [t] of own) unsure.delete(t); unsure.set(say([...names]), [...new Set(own.flatMap(([, on]) => on))]);
+  }
+}
 const few = (all: string[]) => all.length > 3 ? `${all.slice(0, 3).join(', ')} and ${all.length - 3} more` : all.join(', ');
 export function checked(job: Job): string {
   const all = job.surfaces.map(s => ({ s, f: findings(job, s) })), { gaps } = jobTakeoff(job), points = [...all.flatMap(({ s, f }) => [...f.later, ...f.wrong].map(text => ({ surface: s.id, text }))), ...gaps.map(text => ({ surface: '', text }))], settled = settledByBuild(job, points), first = points.filter(p => settled.has(`${p.surface}/${p.text}`));
   const lines: string[] = [], unsure = new Map<string, string[]>(), bareOnes: string[] = [];
-  let wrong = 0;
+  let wrong = 0; const one = groupedBad(job, all.map(({ s, f }) => ({ s, bad: [...f.wrong, ...f.later].filter(t => !settled.has(`${s.id}/${t}`)) })));
   if (first.length) lines.push(`The layers behind the tile are not worked out yet: run build_up; it settles ${plural(first.length, 'point')} (${SETTLED.flatMap(([is, say]) => { const n = first.filter(p => is.test(p.text)).length; return n ? [say(n)] : []; }).join('; ')}).`);
   for (const { s, f } of all) {
-    const bare = !job.layers.some(l => l.surface === s.id), bad = [...f.wrong, ...f.later].filter(t => !settled.has(`${s.id}/${t}`));
+    const bare = !job.layers.some(l => l.surface === s.id), bad = one.rest.get(s.id)!;
     wrong += bad.length;
     if (bad.length) lines.push(`${s.name} (${s.id})`, ...bad.map(x => `  PROBLEM: ${x}`));
     if (bare) bareOnes.push(s.id);
     for (const x of [...f.unsure, ...jointNotes(job, s, catalog().products)]) if (!f.later.length || !x.startsWith('The layers behind the tile')) unsure.set(x, [...unsure.get(x) ?? [], s.id]); // the same on many surfaces is said once
   }
+  lines.push(...one.lines); wrong += one.many; sheetsToCheck(job, unsure);
   for (const { tile, on } of wallTileUnderfoot(job)) {
     const ids = on.map(s => s.id), pan = job.surfaces.filter(s => s.type === 'floor' && s.wet && !on.includes(s)).flatMap(s => job.layers.filter((l): l is FieldLayer => l.type === 'field' && l.surface === s.id && !l.region)).map(l => job.materials.find(m => m.id === l.material)!).find(m => m.floors === 'yes');
     lines.push(`WHAT TO DO: ${tile.name} is for walls only, and one steps or sits on ${ids.join(', ')}. ${pan && on.every(s => s.type !== 'floor') ? `Lay the tile of the shower floor there: lay_tile with {"surfaces": ${JSON.stringify(ids)}, "tile": "${pan.id}"}` : `Lay tile there that its maker allows on floors: find_products with "suits": ${on.some(s => s.wet) ? '["wet", "floors"]' : '["floors"]'}, then lay_tile with "surfaces": ${JSON.stringify(ids)}; or carry_idea, which chooses it to go with the walls`}.`);
@@ -330,8 +358,17 @@ export function laidLine(job: Job, layerId: string): string {
   const outlets = [...new Set(at)].map(o => `${o.id} ${at.filter(x => x === o).length}`);
   const edges = own.layer.type === 'field' ? cutsLine(job, edgeCuts(job, own.layer, own.room, own.pieces)) : '';
   const strips = own.layer.type === 'field' ? twoStrips(job, own.layer).map(x => { const way = x.axis ? 'up' : 'across', call = (how: string) => `move_tile with {"layer": "${layerId}", "${way}": "${how}"}`; return stripWords(x, job.units, { whole: `${call('full-first')}, or “full-last” for the cut at the other end`, middle: call('joint-centered') }); }) : [];
-  return `- ${s.name}: layer ${layerId}, ${plural(own.pieces.length, 'tile')}, ${own.pieces.filter(p => p.cut).length} cut, ${formatArea(own.pieces.reduce((t, p) => t + p.area, 0), job.units)}${own.note ? `. ${own.note}` : ''}${own.about ? `. ${own.about}` : ''}${edges ? `\n    cuts at the edges: ${edges}` : ''}${strips.map(t => `\n    TO CHOOSE: ${t}`).join('')}${bad.length ? `\n    PROBLEM: ${bad.join('\n    PROBLEM: ')}` : ''}${outlets.length ? `\n    narrow pieces beside outlets: ${outlets.join(', ')}. move_tile with “fewest”, or “beside” with a side of one outlet, moves the rows` : ''}${later.length ? '\n    still open, as after every laying: which tile runs behind in the corners, and movement joints. build_up or set_behind_and_edges settles them; check_job lists them' : ''}`;
+  return `- ${s.name}: layer ${layerId}, ${plural(own.pieces.length, 'tile')}, ${own.pieces.filter(p => p.cut).length} cut, ${formatArea(own.pieces.reduce((t, p) => t + p.area, 0), job.units)}${own.note ? `. ${own.note}` : ''}${own.about ? `. ${own.about}` : ''}${edges ? `\n    cuts at the edges: ${edges}` : ''}${strips.map(t => `\n    TO CHOOSE: ${t}`).join('')}${bad.length ? `\n    PROBLEM: ${bad.join('\n    PROBLEM: ')}` : ''}${outlets.length ? `\n    narrow pieces beside outlets: ${outlets.join(', ')}. move_tile with “fewest”, or “beside” with a side of one outlet, moves the rows` : ''}${later.length ? `\n    ${STILL_OPEN}` : ''}`;
 }
+/** Several layers laid at once. What holds for all of them, such as how stars are drawn, is said once below them. */
+export function laidLines(job: Job, layers: string[]): string[] {
+  const all = layers.map(id => laidLine(job, id)); if (all.length < 2) return all;
+  const open = `\n    ${STILL_OPEN}`, abouts = new Set(layers.flatMap(id => { const l = job.layers.find(x => x.id === id)!; return tryLayout(job, job.surfaces.find(s => s.id === l.surface)!).layout?.layers.find(x => x.layer.id === id)?.about ?? []; })), said: string[] = []; let lines = all;
+  for (const t of abouts) if (lines.filter(x => x.includes(`. ${t}`)).length > 1) { lines = lines.map(x => x.replace(`. ${t}`, '')); said.push(t); }
+  if (lines.filter(x => x.includes(open)).length > 1) { lines = lines.map(x => x.replace(open, '')); said.push(`On these surfaces ${STILL_OPEN}.`); }
+  return [...lines, ...said];
+}
+const STILL_OPEN = 'still open, as after every laying: which tile runs behind in the corners, and movement joints. build_up or set_behind_and_edges settles them; check_job lists them';
 /** What is different about tile that is not flat, for the layers that were just laid: each tile and each thing to settle once, however many surfaces have it. */
 export function raisedLaid(job: Job, layers: string[]): string[] {
   const on = job.surfaces.filter(s => raisedOn(job, s).length && job.layers.some(l => layers.includes(l.id) && l.surface === s.id)), notes = new Map<string, string[]>(); if (!on.length) return [];
@@ -364,7 +401,7 @@ export function closed(job: Job, c: Closing): string {
 export function approvalSaid(job: Job, needs: Need[], { issues, folder }: Shelf): string {
   const since = sinceYes(job), yes = since && !since.changes.length ? since.approval : null, last = newest(job, issues, yes), top = issues[0], ask = needs.filter(n => n.state !== 'done' && n.who === 'user'), mine = needs.filter(n => n.state !== 'done' && n.who === 'app');
   const priced = job.offer.showPrice && (job.offer.labor.length > 0 || job.offer.lines.length > 0), p = priced ? priceOf(job) : null, days = job.plan && planDays(job, job.plan);
-  const used = new Map<string, string[]>(); for (const l of job.layers) { const s = job.surfaces.find(s => s.id === l.surface)!.name; for (const id of cutFrom(l)) used.set(id, [...used.get(id) ?? [], s]); }
+  const used = new Map<string, string[]>(); for (const l of job.layers) { const on = job.surfaces.find(s => s.id === l.surface)!, s = on.name, /* a composed wall shows other tile than the one it was first laid in */ seen = l.type === 'field' && l.swaps.length ? tryLayout(job, on).layout?.layers.find(x => x.layer.id === l.id)?.pieces.map(p => p.material.id) : undefined; for (const id of seen?.length ? new Set(seen) : cutFrom(l)) used.set(id, [...used.get(id) ?? [], s]); }
   const file = (i: Issue) => i.files.map(f => `  - ${f.name} (${f.copy}, ${plural(f.pages, 'page')})`);
   return [
     `APPROVAL: ${!since ? 'not approved yet. Only the user can do it, on the page that “open” shows.' : yes ? `approved as it is now, by ${yes.by} on ${yes.on}.` : `OUT OF DATE. ${since.approval.by} approved an earlier version on ${since.approval.on}. Different now:`}`, ...(since?.changes ?? []).slice(0, 12).map(c => `- ${c}`),

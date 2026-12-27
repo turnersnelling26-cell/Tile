@@ -38,7 +38,7 @@ export function takeRound(was: Job, c: Catalog, a: RoundAskIn): { job: Job; more
 export async function roundAnswer(job: Job, eyes: Eyes, a: RoundAskIn, { drafts, ids, notes }: { drafts: Draft[]; ids: string[]; notes: string[] }): Promise<{ jpeg?: Buffer; text: string }> {
   const text = [
     wishLine(job), `Laid: ${plural(drafts.length, 'design')}, kept as designs to choose from${ids.length ? `; the first is open` : ''}.`,
-    ...drafts.map((d, i) => [`${ids[i] ? `${ids[i]}: ` : ''}${draftLines(d).join('\n')}`, `  ${cuts(d)} ${problemsOf(d.job)}`, ...d.notes.map(n => `  ${n}`)].join('\n')), ...notes,
+    ...drafts.map((d, i) => [`${ids[i] ? `${ids[i]}: ` : ''}${draftLines(d).join('\n')}`, ((found: string) => `  ${/narrower than/.test(found) ? '' : `${cuts(d)} `}${found}`)(problemsOf(d.job)) /* two counts of narrow cuts beside each other would contradict one another */, ...d.notes.map(n => `  ${n}`)].join('\n')), ...notes,
     `Now look at each one large (choices with “open”, then look), and judge it as the customer would: would they want to live with it? Give it a name and a sentence of your own (choices with “change”), refine or replace the weak ones, then show them. Then build_up and choose_fixtures for the one that is chosen. Other ones: first_round with “beside”: true and “not” or “seed”.`,
   ].filter(Boolean).join('\n\n');
   if (a.picture === false || drafts.length < 2) return { text };

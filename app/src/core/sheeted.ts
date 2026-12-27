@@ -92,6 +92,7 @@ export function whyNotLaid(p: Product, i: Item): string {
   if (has(/\brandom\b|\bmixed\b|\bblend\b/)) return 'Its pieces are mixed in an order that its page does not give';
   if (has(/\btravertine\b|\bgauged\b|\bcappucino\b/) && has(/pattern|travertine/)) return 'It comes as a set of several sizes, which its page does not name. With the sizes on the box, enter each as a tile of your own and lay them as four-sizes';
   if (unknown) return `Its page calls it ${unknown}, which leaves its exact outline open`;
+  if (has(/\bfish scale\b/) && i.size) return `Its page calls it fish scale and gives one piece as ${i.size.filter(Boolean).join(' x ')}. A scale is drawn here as wide as it is high, and the page does not say what outline a longer one has or how far it shows. Measure one`;
   if (known && (!i.size || lengthMm(i.size[0]) > inches(11))) return `Its page names the arrangement (${known}) but not the size of one piece. Measure one, enter it as a tile of your own in that size, and lay it as ${LAID_AS[known] ?? known}`;
   return 'It comes in its maker’s own arrangement, which the app does not know';
 }

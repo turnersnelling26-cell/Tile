@@ -262,7 +262,7 @@ export function enoughFor(job: Job, p: Product, i: Item, surfaces: string[], cov
 /** A star is laid only with a cross, and the other way round. Where they are sold apart, choosing one puts the other into the job too, unless the job has one: in the color of the same series that stands out from it most like a dark grout would. */
 function withMate(job: Job, c: Catalog, p: Product, m: Material): { job: Job; /** The one a layer is made of: always the star. */ id: string } {
   const mate = mateOf(c.products, p), there = mate && job.materials.findLast(x => x.product === mate.id); if (!mate || there) return { job, id: m.shape === 'cross' && there ? there.id : m.id };
-  const all = mate.items.filter(i => materialType(mate, i)).map(i => asMaterial(c, mate, i, newId(`${mate.maker} ${i.sku ?? mate.name}`, job.materials.map(x => x.id)))), other = groutFor(m.color, 'strong', all.filter(x => x.color !== m.color));
+  const all = mate.items.filter(i => materialType(mate, i)).map(i => asMaterial(c, mate, i, newId(`${mate.maker} ${i.sku ?? mate.name}`, job.materials.map(x => x.id)))), other = groutFor(m.color, 'strong', all.filter(x => x.color !== m.color), true);
   return { job: other ? { ...job, materials: [...job.materials, other] } : job, id: m.shape === 'cross' && other ? other.id : m.id };
 }
 

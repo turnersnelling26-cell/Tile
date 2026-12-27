@@ -5,9 +5,9 @@ import type { FieldLayer, Job, Layer, Surface } from './job.ts';
 import { othersOf } from './mix.ts';
 import { patternTiles } from './patterns.ts';
 import { repeatOf } from './place.ts';
-import { meetings, type Meeting } from './sides.ts';
+import { bothWays, meetings, type Meeting } from './sides.ts';
 import { findSurface } from './surface.ts';
-import { formatLength } from './units.ts';
+import { formatLength, tidy } from './units.ts';
 
 /** The two shortest moves that bring a pattern onto itself, turned as the layer is. Null for one that never repeats. */
 export function repeatsOf(job: Job, l: FieldLayer): [Point, Point] | null {
@@ -24,6 +24,11 @@ export function repeatsOf(job: Job, l: FieldLayer): [Point, Point] | null {
   }
   return null;
 }
+/** The same start as `at`, moved by whole repeats of the pattern to where it is nearest to `old`, so that a wall is not drawn from a point far outside it. */
+export function nearestStart(at: Point, old: Point, [a, b]: [Point, Point]): Point {
+  const [x, y] = [at[0] - old[0], at[1] - old[1]], det = a[0] * b[1] - a[1] * b[0], i = Math.round((x * b[1] - y * b[0]) / det), j = Math.round((a[0] * y - a[1] * x) / det);
+  return [tidy(at[0] - i * a[0] - j * b[0]), tidy(at[1] - i * a[1] - j * b[1])];
+}
 /** A box of moves that holds every different start: any other is one of these and a repeat of the pattern. */
 export function span([a, b]: [Point, Point]): Point {
   return ([[a, b], [b, a]] as const).flatMap(([p, q]): Point[] => { if (Math.abs(p[1]) < 0.5) return []; const k = Math.round(q[1] / p[1]), over = Math.abs(q[0] - k * p[0]); return [[over + Math.abs(p[0]), Math.abs(p[1])]]; }).sort((p, q) => p[0] * p[1] - q[0] * q[1])[0];
@@ -33,7 +38,7 @@ export function span([a, b]: [Point, Point]): Point {
 export function round(job: Job, start: FieldLayer, met: Meeting[] | null = null): FieldLayer[] {
   const same = (l: Layer): l is FieldLayer => l.type === 'field' && !l.region && l.material === start.material && l.joint === start.joint && l.rotationDeg === start.rotationDeg && JSON.stringify(l.pattern) === JSON.stringify(start.pattern), found = [start];
   if (start.region || !isWall(findSurface(job, start.surface))) return found;
-  const all = (met ?? meetings(job)).filter(m => m.length > 100 && isWall(m.one.surface) && isWall(m.other.surface));
+  const all = bothWays(met ?? meetings(job)).filter(m => m.length > 100 && isWall(m.one.surface) && isWall(m.other.surface));
   for (const here of found) for (const m of all) if (m.one.surface.id === here.surface) { const next = job.layers.find((l): l is FieldLayer => l.surface === m.other.surface.id && same(l) && !found.includes(l)); if (next) found.push(next); }
   return found;
 }

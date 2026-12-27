@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { newId, readJob, writeJob } from '../core/job.ts';
+import { newId, readJob, writeJob, type Job } from '../core/job.ts';
 import { startedJob } from '../core/starter.ts';
 import type { Units } from '../core/units.ts';
 import herringbonePicture from '../assets/samples/herringbone-shower.webp';
@@ -38,6 +38,7 @@ import { billsCsv } from '../core/billsList.ts';
 import { AllJobsPart } from './ResultsAll.tsx';
 import { CalendarPart } from './Calendar.tsx';
 import { RoughPart } from './Rough.tsx';
+import { SessionForm } from './SessionForm.tsx';
 import { money } from '../core/words.ts';
 
 /** What to start from: its drawing, its name, what comes next, and what the editor opens with. */
@@ -77,8 +78,8 @@ const SAMPLES = [
 const day = (at: string) => new Date(at).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
 
 /** `home`: jobs are kept in the jobs folder by themselves, and listed here. Without it they are files the user picks. */
-export function Start({ home, problem, onOpen, onRate, onScan, onPlan, onWatch }: { /** Follow the AI as it designs. */ onWatch: () => void; home: boolean; problem: string; onOpen: (o: Opened) => void; onRate: (units: Units) => void; onScan: (units: Units) => void; onPlan: (units: Units, name: string) => void }) {
-  const [name, setName] = useState(''), [units, setUnits] = useState<Units>('in'), [error, setError] = useState(problem);
+export function Start({ home, problem, onOpen, onRate, onScan, onPlan, onWatch }: { /** Follow the AI as it designs. */ onWatch: () => void; home: boolean; problem: string; /** `designs`: opens on the page its designs are shown to the customer on. */ onOpen: (o: Opened, designs?: boolean) => void; onRate: (units: Units) => void; onScan: (units: Units) => void; onPlan: (units: Units, name: string) => void }) {
+  const [name, setName] = useState(''), [units, setUnits] = useState<Units>('in'), [error, setError] = useState(problem), [asking, setAsking] = useState(false);
   const [drafts, setDrafts] = useState<Draft[]>([]), look = () => leftDrafts().then(setDrafts, () => setDrafts([]));
   const [recent, setRecent] = useState<Recent[]>([]), looks = useRef(0), lookBack = () => { const n = ++looks.current, show = (r: Recent[]) => { if (n === looks.current) setRecent(r); }; recentJobs().then(show, () => show([])); }; // only the newest look counts
   const [jobs, setJobs] = useState<Listed[]>([]), lookHome = () => { if (home) listJobs().then(setJobs, e => setError((e as Error).message)); };
@@ -95,7 +96,7 @@ export function Start({ home, problem, onOpen, onRate, onScan, onPlan, onWatch }
       onOpen({ job, file: home ? null : d.file, saved: false, draft: d.key, ...own, ...there ? { kept: there.kept, was: there.job } : {} });
     } catch (e) { setError(`That work could not be opened, and was left as it is. ${(e as Error).message}`); }
   };
-  const keep = async (id: Promise<string>) => { try { onOpen(await openKept(await id)); } catch (e) { setError((e as Error).message); lookHome(); } };
+  const keep = async (id: Promise<string>, designs = false) => { try { onOpen(await openKept(await id), designs); } catch (e) { setError((e as Error).message); lookHome(); } };
   const open = async () => {
     try {
       const o = await openJob();
@@ -108,7 +109,10 @@ export function Start({ home, problem, onOpen, onRate, onScan, onPlan, onWatch }
   };
   const sample = async (file: string) => { try { onOpen({ job: readJob(await FILES[`../../samples/${file}.json`]()), file: null, saved: false, ...own }); } catch (e) { setError(`That sample could not be opened. ${(e as Error).message}`); } };
   const card = (s: typeof ROOMS[number]) => <button key={s.name} className="card" aria-label={`Open the ${s.button} sample`} onClick={() => void sample(s.file)}><img src={s.picture} alt="" /><span><b>{s.name}</b><small>{s.words}</small></span></button>;
+  /** Six designs are laid: kept like any new job, then shown. */
+  const laid = (job: Job) => { if (home) void keep(keepNew(writeJob(job)).then(k => k.id), true).finally(() => setAsking(false)); else onOpen({ job, file: null, saved: false }, true); };
   return <main className="start">
+    {asking && <SessionForm units={units} name={title => name.trim() || free(title)} onDone={laid} onBegin={(title, how) => begin(name.trim() || free(title), how)} onClose={() => setAsking(false)} />}
     <div className="hero"><TiledWall />
     <header><Mark /><b>Tile</b><span>Tile and stonework studio</span>
       <button onClick={() => onRate(units)}>Rate the designs</button><button onClick={open}><Icon name="file" />Open a job file</button>
@@ -120,11 +124,12 @@ export function Start({ home, problem, onOpen, onRate, onScan, onPlan, onWatch }
         <button onClick={() => { if (confirm(`Remove the unsaved work on ${d.name}?`)) dropDraft(d.key).then(look, look); }}>Remove</button></li>)}</ul></section>}
     <section aria-label="Start a job">
       <div className="heading"><div><h1>What are you tiling?</h1><p>From the first measurement to the last cut: drawn, priced, ordered and set.</p></div>
+        <div className="ways"><button className="six" onClick={() => setAsking(true)}><Icon name="ideas" />Six designs for a customer</button>
         <form onSubmit={e => { e.preventDefault(); if (name.trim()) begin(name.trim()); }}>
           <input aria-label="Job name" placeholder="Job name (optional)" value={name} onChange={e => setName(e.target.value)} />
           <select aria-label="Units" value={units} onChange={e => setUnits(e.target.value as Units)}><option value="in">inches</option><option value="mm">millimetres</option></select>
           {name.trim() && <button className="main">Create job</button>}
-        </form></div>
+        </form></div></div>
       <div className="spaces">{SPACES.map(([art, title, words, how]) => <button key={art} className="card" onClick={() => begin(name.trim() || free(title), how)}><SpaceArt kind={art} /><b>{title}</b><small>{words}</small></button>)}</div>
     </section></div>
       {home && <section aria-label="Start from what is there" className="ways-in"><button className="card scan-in" onClick={() => onScan(units)}><Icon name="scan" /><span><b>Scan a room</b><small>Renovating? Start from a phone video of the shower, tub or room that is there</small></span></button>

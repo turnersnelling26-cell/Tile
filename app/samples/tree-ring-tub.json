@@ -1374,7 +1374,7 @@
       "edgeJoint": 3.175,
       "trim": null,
       "groutRecess": 1,
-      "origin": [473.075, 1045.519864],
+      "origin": [473.075, 1045.509612],
       "rotationDeg": 0,
       "mix": null,
       "soldAs": null,
@@ -6674,7 +6674,7 @@
       "edgeJoint": 3.175,
       "trim": null,
       "groutRecess": 1,
-      "origin": [790.575, 1045.519864],
+      "origin": [790.575, 1045.509612],
       "rotationDeg": 0,
       "mix": null,
       "soldAs": null,
@@ -9253,7 +9253,7 @@
         },
         {
           "tile": "-20:-11",
-          "material": "daltile-d050hex1mt"
+          "material": "daltile-d147hex1mt"
         },
         {
           "tile": "-20:-10",
@@ -13564,6 +13564,10 @@
           "material": "daltile-d050hex1mt"
         },
         {
+          "tile": "15:13",
+          "material": "daltile-d050hex1mt"
+        },
+        {
           "tile": "15:19",
           "material": "daltile-d147hex1mt"
         },
@@ -16550,7 +16554,7 @@
       "edgeJoint": 3.175,
       "trim": null,
       "groutRecess": 1,
-      "origin": [454.025, 1045.519864],
+      "origin": [454.025, 1045.509612],
       "rotationDeg": 0,
       "mix": null,
       "soldAs": null,

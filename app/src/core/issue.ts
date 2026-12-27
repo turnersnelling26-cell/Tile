@@ -58,6 +58,12 @@ const few = (names: string[], most = 4) => names.length > most ? `${names.slice(
 
 /** The square in the middle of four slopes is the drain itself. */
 const allDrain = (s: Job['surfaces'][number]): boolean => { const b = bounds([s.outline]); return s.openings.some(o => { if (o.type !== 'drain') return false; const d = bounds([o.outline]); return d.x0 <= b.x0 + 1 && d.y0 <= b.y0 + 1 && d.x1 >= b.x1 - 1 && d.y1 >= b.y1 - 1; }); };
+/** What the build-up of a job really has, by kind: a dry backsplash on drywall has no boards and no membrane, and a page to approve must not say so. */
+function behindThere(job: Job): string {
+  const roles = job.parts.flatMap(p => p.role && p.count > 0 ? [p.role] : []), used = usedIn(job) as Material[], sealed = job.surfaces.some(s => s.waterproofing) || roles.some(r => /membrane|waterproof/.test(r));
+  const there = [[roles.some(r => /board/.test(r) && !/screw|tape/.test(r)), 'boards'], [sealed, 'membrane'], [used.some(m => m.type === 'mortar'), 'mortar'], [used.some(m => m.type === 'grout'), 'grout']].filter(([has]) => has).map(([, name]) => name as string);
+  return there.length ? `${there.length > 1 ? `${there.slice(0, -1).join(', ')} and ${there.at(-1)}` : there[0]} ${there.length > 1 ? 'are' : 'is'}`.replace(/^./, c => c.toUpperCase()) : 'What it needs is';
+}
 /** The steps of a job in the order they are done, each with what is there or what is still missing. */
 export function bookNeeds(job: Job, c: Catalog): Need[] {
   const out: Need[] = [], add = (step: string, state: Need['state'], text: string, tool: string, who: Need['who'] = 'app') => { out.push({ step, state, text, tool, who }); };
@@ -71,7 +77,7 @@ export function bookNeeds(job: Job, c: Catalog): Need[] {
   const generic = (usedIn(job) as Material[]).filter(isStandIn);
   add('Products', generic.length ? 'open' : 'done', generic.length ? `Still stand-ins and not real products: ${few(generic.map(m => m.name))}.` : 'Every material is a product that somebody chose.', 'find_products');
   let stale = ''; try { const b = outOfDate(job, c); if (b) stale = [b.lines.length ? `Not counted yet, because it was drawn later: ${behindWords(b)}.` : '', b.extra.length ? `Still counted, though it is no longer in the drawing: ${b.extra.map(x => x.name).join(', ')}.` : ''].filter(Boolean).join(' '); } catch { /* what cannot be laid out is said under Checks */ }
-  add('Behind the tile', !job.build || stale ? 'open' : 'done', !job.build ? 'What goes between the framing and the tile is not chosen.' : stale || 'Boards, membrane, mortar and grout are chosen and counted.', 'build_up');
+  add('Behind the tile', !job.build || stale ? 'open' : 'done', !job.build ? 'What goes between the framing and the tile is not chosen.' : stale || `${behindThere(job)} chosen and counted.`, 'build_up');
   if (job.surfaces.some(s => s.wet)) { const chosen = liveParts(job).some(p => p.fixture && p.count > 0); add('Fixtures and glass', chosen ? 'done' : 'open', chosen ? 'Chosen, with their holes in the tile.' : 'No valve, shower head or glass is chosen. Leave it so when the client brings their own.', 'choose_fixtures', chosen ? 'app' : 'user'); }
   const wrong = job.surfaces.flatMap(s => findings(job, s, tryLayout(job, s)).wrong.map(t => `${s.name}: ${t}`)).filter(t => !t.endsWith('See Client.')), loose = fixtureProblems(job).filter(x => x.surface === null).map(x => x.text), gaps = jobTakeoff(job).gaps, all = [...wrong, ...loose, ...gaps];
   add('Checks', all.length ? 'open' : 'done', all.length ? `${plural(all.length, 'point')} to settle. ${few(all.map(t => t.replace(/\.$/, '')), 3)}.` : 'Nothing found to correct.', 'check_job');

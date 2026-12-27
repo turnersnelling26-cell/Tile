@@ -7,24 +7,25 @@ import { atHome, hear, openKept } from './home.ts';
 import { RatingView } from './RatingView.tsx';
 import { PlanView } from './PlanView.tsx';
 import { ScanView } from './ScanView.tsx';
+import { toCustomer } from './SessionForm.tsx';
 import { Start } from './Start.tsx';
 
 const Watch = lazy(() => import('./Watch.tsx')), Shot = lazy(() => import('./Shot.tsx')), SHOT = location.hash === '#shot';
 
 export function App() {
   const [home, setHome] = useState<boolean | null>(null), [open, setOpen] = useState<Opened | null>(null), [rating, setRating] = useState<Units | null>(null), [scanning, setScanning] = useState<Units | null>(null), [taking, setTaking] = useState<{ units: Units; name: string } | null>(null);
-  const [offered, setOffered] = useState<{ id: string; name: string; approve: boolean } | null>(null), [asking, setAsking] = useState<Opened | null>(null), [problem, setProblem] = useState(''), busy = useRef(false);
+  const [offered, setOffered] = useState<{ id: string; name: string; approve: boolean } | null>(null), [asking, setAsking] = useState<Opened | null>(null), [problem, setProblem] = useState(''), busy = useRef(false), away = useRef(() => {});
   /** Watching the AI work: `#watch`, or `#watch=` and a job to see it made again. */
   const [watching, setWatching] = useState<{ replay: string | null } | null>(() => { const m = /^#watch(?:=([a-z0-9-]+))?$/.exec(location.hash); return m && { replay: m[1] ?? null }; }), watched = useRef(false); watched.current = watching !== null;
   busy.current = open !== null || rating !== null || scanning !== null || taking !== null || asking !== null;
-  const show = (o: Opened | null) => { setOffered(null); setProblem(''); setScanning(null); setTaking(null); setAsking(null); setOpen(o); window.history.replaceState(null, '', o?.kept ? `#job=${o.kept.id}` : location.pathname); };
+  const show = (o: Opened | null, /** Its designs, for the customer to look at. */ designs = false) => { away.current(); if (o && designs) away.current = toCustomer(); setOffered(null); setProblem(''); setScanning(null); setTaking(null); setAsking(null); setOpen(o); window.history.replaceState(null, '', o?.kept ? `#job=${o.kept.id}` : location.pathname); };
   /** The page to approve a job on. */
   const ask = (o: Opened) => { show(null); setRating(null); setAsking(o); window.history.replaceState(null, '', `#approve=${o.kept!.id}`); };
   useEffect(() => {
     if (SHOT) return;
     void (async () => {
       const is = await atHome(), [, page, id] = /^#(job|approve)=([a-z0-9-]+)$/.exec(location.hash) ?? [];
-      if (is && id) await openKept(id).then(page === 'job' ? show : ask, e => setProblem((e as Error).message));
+      if (is && id) await openKept(id).then(page === 'job' ? o => show(o) : ask, e => setProblem((e as Error).message));
       setHome(is);
     })();
   }, []);
@@ -41,7 +42,7 @@ export function App() {
     {offered && <div className="offer" role="status"><span>{offered.approve ? <>The assistant asks you to approve <b>{offered.name}</b>.</> : <>The assistant is showing <b>{offered.name}</b>.</>}</span>
       <button className="main" onClick={() => openKept(offered.id).then(o => { setRating(null); if (offered.approve) ask(o); else show(o); }, e => setProblem((e as Error).message))}>{offered.approve ? 'Look at it' : 'Open it'}</button><button className="bare" onClick={() => setOffered(null)}>Not now</button></div>}
     {rating ? <RatingView units={rating} onClose={() => setRating(null)} />
-      : asking?.kept ? <ApproveView key={asking.kept.id} opened={{ ...asking, kept: asking.kept }} onClose={() => show(null)} onOpen={() => openKept(asking.kept!.id).then(show, e => setProblem((e as Error).message))} />
+      : asking?.kept ? <ApproveView key={asking.kept.id} opened={{ ...asking, kept: asking.kept }} onClose={() => show(null)} onOpen={() => openKept(asking.kept!.id).then(o => show(o), e => setProblem((e as Error).message))} />
       : open ? <Editor key={open.kept?.id ?? 'own'} opened={open} onClose={() => show(null)} onApprove={id => openKept(id).then(ask, e => setProblem((e as Error).message))} /> : scanning ? <ScanView units={scanning} onOpen={show} onClose={() => setScanning(null)} /> : taking ? <PlanView units={taking.units} title={taking.name} onOpen={show} onClose={() => setTaking(null)} /> : <Start onWatch={() => { window.history.replaceState(null, '', '#watch'); setWatching({ replay: null }); }} home={home} problem={problem} onOpen={show} onRate={setRating} onScan={setScanning} onPlan={(units, name) => setTaking({ units, name })} />}
   </>;
 }

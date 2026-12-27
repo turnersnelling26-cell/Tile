@@ -91,6 +91,9 @@ test('its average colors go with their names, and pictures that contradict them 
   for (const k of ['flat ceramic/evergreen', 'flat ceramic/green river', 'new wave/agave', 'solid cement/green']) assert.ok(at(k)[1] < -2, `${k} is green`);
   for (const k of ['flat ceramic/aegean blue', 'flat ceramic/blue sky', 'solid cement/blue']) assert.ok(at(k)[2] < -4, `${k} is blue`);
   for (const k of ['casablanca carrara/casablanca carrara', 'italian statuary/italian statuary', 'solid cement/white']) assert.ok(at(k)[0] > 85, `${k} is light`);
+  // Glossy zellige, whose plain averages were nearly gray from gleam and joints: read as the glaze's own tone.
+  for (const [k, c, sign] of [['emerald green', 1, -1], ['agadir blue', 2, -1], ['blue', 2, -1], ['midnight blue', 2, -1], ['merlot', 1, 1], ['honey', 2, 1], ['coral', 1, 1]] as const) assert.ok(at(`new wave/${k}`)[c] * sign > 7, `${k} has its hue: ${at(`new wave/${k}`)}`);
+  for (const k of ['emerald green', 'black', 'merlot', 'midnight blue']) assert.ok(at(`new wave/${k}`)[0] < 25, `${k} is deep`);
   assert.ok(at('flat ceramic/deep black')[0] < 30); assert.ok(at('rosso alicante/rosso alicante')[1] > 15, 'a red marble, without the ground it lies on');
-  for (const k of ['venezia terrazzo/nightfall', 'venezia terrazzo/snow cap', 'nero marquina/nero marquina', 'terracotta/terracotta', 'formed ceramic/deep black']) assert.equal(photographed(`riad tile/${k}`), null, k);
+  for (const k of ['venezia terrazzo/nightfall', 'venezia terrazzo/snow cap', 'nero marquina/nero marquina', 'terracotta/terracotta', 'formed ceramic/deep black', 'solid cement/merlot', 'crest blue/crest', 'superstar black/superstar']) assert.equal(photographed(`riad tile/${k}`), null, k);
 });

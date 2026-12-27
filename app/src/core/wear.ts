@@ -3,7 +3,8 @@
 import { bounds } from './geometry.ts';
 import { isTile, newId, type FieldLayer, type Job, type Material, type Pattern, type Surface } from './job.ts';
 import { startsFor } from './outlets.ts';
-import { round } from './repeats.ts';
+import { levelPattern, round } from './repeats.ts';
+import { repeatOf } from './rows.ts';
 import { patternStart } from './starts.ts';
 import { largestCuts } from './largest.ts';
 import { withPattern } from './companions.ts';
@@ -42,9 +43,13 @@ export type GroutLook = typeof GROUT_LOOKS[number][0];
 export const groutLook = (tile: string, grout: string): GroutLook => { const gap = colorGap(tile, grout); return GROUT_LOOKS.find(([, , most]) => gap < most)![0]; };
 
 /** Of these grouts, the one that comes nearest to a look beside a tile. */
-export function groutFor<T extends { color: string | null }>(tile: string, look: GroutLook, from: T[]): T | null {
+export function groutFor<T extends { color: string | null }>(tile: string, look: GroutLook, from: T[], /** Between two tiles another tint is welcome; only how far apart they are counts. */ anyTint = false): T | null {
   const aim = { blend: 0, soft: 20, strong: 45 }[look]; // the middle of each range, and for the last enough to be seen from across a room
-  return from.filter(x => x.color).toSorted((a, b) => Math.abs(colorGap(tile, a.color!) - aim) - Math.abs(colorGap(tile, b.color!) - aim))[0] ?? null;
+  // Lighter or darker is what makes a joint seen; a tint of its own makes it ugly: orange lines in a pale green wall. So a color that turns away from that of the tile, or is stronger, comes later. A quiet gray or white has no tint to clash.
+  const [, p, q] = lab(tile), own = Math.hypot(p, q);
+  const stray = (x: T) => { const [, a, b] = lab(x.color!), strong = Math.hypot(a, b); if (strong < 6) return 0; const along = own < 5 ? 0 : (a * p + b * q) / own, aside = own < 5 ? strong : Math.abs(a * q - b * p) / own; return Math.max(0, Math.hypot(aside, Math.max(0, along - own, -along)) - Math.max(6, own * 0.6)); }; // beside clay a sand joint is quiet, beside pale green it is not
+  const off = (x: T) => Math.abs(colorGap(tile, x.color!) - aim) + (anyTint ? 0 : stray(x));
+  return from.filter(x => x.color).toSorted((a, b) => off(a) - off(b))[0] ?? null;
 }
 
 /** Long tile is bowed, so its rows move no further than the job's own limit. */
@@ -156,6 +161,8 @@ function joinWalls(job: Job, ids: string[]): Job {
   let now = job; const done = new Set<string>();
   for (const id of ids) {
     const l = now.layers.find(x => x.id === id); if (!l || l.type !== 'field' || done.has(id)) continue;
+    // Stars and scales have no rows: the new ones take the height of the same pattern beside them, such as those of the wall round a niche.
+    const like = repeatOf(now, l) ? [] : round(now, l), first = like.find(x => !ids.includes(x.id)); if (first) { const met = levelPattern(now, first); like.forEach(x => done.add(x.id)); now = { ...now, layers: now.layers.map((x, i) => ids.includes(x.id) ? met[i] : x) }; continue; }
     const own = rowsWith(now, l), old = own.filter(x => !ids.includes(x.layer.id)).sort((a, b) => Math.abs(a.up) - Math.abs(b.up))[0]; own.forEach(x => done.add(x.layer.id));
     if (old) { const up = new Map(rowsWith(now, old.layer).filter(x => ids.includes(x.layer.id)).map(x => [x.layer.id, x.up])); now = { ...now, layers: now.layers.map(x => x.type === 'field' && up.has(x.id) ? { ...x, origin: [x.origin[0], tidy(x.origin[1] + up.get(x.id)!)] } : x) }; }
     else now = meeting(now, own.map(x => x.layer.id));
