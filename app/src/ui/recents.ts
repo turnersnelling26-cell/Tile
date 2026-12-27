@@ -35,7 +35,10 @@ export async function rememberJob(handle: FileSystemFileHandle, job: Job, layout
   const now = await kept;
   // The whole space takes a moment longer. It goes on the card unless the job was saved again, or taken off, meanwhile.
   const whole = await card;
-  if (whole && (await recentJobs()).some(r => r.key === now.key && r.at === now.at)) { await run('readwrite', s => s.put({ ...now, picture: whole })); dispatchEvent(new Event(RENEWED)); }
+  if (!whole) return;
+  // Looked at and written in one transaction: a save between the two would be overwritten by the older card.
+  await run<Recent | undefined>('readwrite', s => { const there = s.get(now.key); there.onsuccess = () => { if (there.result?.at === now.at) s.put({ ...now, picture: whole }); }; return there; });
+  dispatchEvent(new Event(RENEWED));
 }
 
 async function putCard(handle: FileSystemFileHandle, job: Job, layout: SurfaceLayout | null): Promise<Recent> {

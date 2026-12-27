@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { newId, readJob, writeJob } from '../core/job.ts';
 import { startedJob } from '../core/starter.ts';
 import type { Units } from '../core/units.ts';
@@ -77,7 +77,7 @@ const day = (at: string) => new Date(at).toLocaleDateString(undefined, { month: 
 export function Start({ home, problem, onOpen, onRate, onScan, onPlan, onWatch }: { /** Follow the AI as it designs. */ onWatch: () => void; home: boolean; problem: string; onOpen: (o: Opened) => void; onRate: (units: Units) => void; onScan: (units: Units) => void; onPlan: (units: Units, name: string) => void }) {
   const [name, setName] = useState(''), [units, setUnits] = useState<Units>('in'), [error, setError] = useState(problem);
   const [drafts, setDrafts] = useState<Draft[]>([]), look = () => leftDrafts().then(setDrafts, () => setDrafts([]));
-  const [recent, setRecent] = useState<Recent[]>([]), lookBack = () => recentJobs().then(setRecent, () => setRecent([]));
+  const [recent, setRecent] = useState<Recent[]>([]), looks = useRef(0), lookBack = () => { const n = ++looks.current, show = (r: Recent[]) => { if (n === looks.current) setRecent(r); }; recentJobs().then(show, () => show([])); }; // only the newest look counts
   const [jobs, setJobs] = useState<Listed[]>([]), lookHome = () => { if (home) listJobs().then(setJobs, e => setError((e as Error).message)); };
   useEffect(() => { look(); lookBack(); lookHome(); return home ? hear(lookHome) : undefined; }, []);
   useEffect(() => { addEventListener(RENEWED, lookBack); return () => removeEventListener(RENEWED, lookBack); }, []);
