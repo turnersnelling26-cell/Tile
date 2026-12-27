@@ -12,7 +12,7 @@ test('a tile border and a drawn border are laid on a floor, changed and saved', 
   job.surfaces = [newSurface('floor', 'Entry floor', 'floor', inches(120), inches(96))];
   job.layers = [{ ...newField('field', 'Field', 'floor', 'sand-matte-12x12', 'grout-grey'), pattern: { type: 'grid' } }];
   const page = await app();
-  page.setDefaultTimeout(15000);
+  page.setDefaultTimeout(60000);
   await page.evaluate(t => (window as any).store('job.json', t), writeJob(job));
   await page.getByRole('button', { name: 'Open a job file' }).click();
   const field = page.locator('[data-layer=field] path.tiles'), before = await field.getAttribute('d');

@@ -9,6 +9,7 @@ import { newId, siteWithout, type Edge, type FieldLayer, type Job, type Layer, t
 import { contains, layerAreas, layoutSurface } from './layout.ts';
 import { insideOf } from './openings.ts';
 import { flangeSize, READY_DEPTH, readyChoices, readyIn, type Ready, type ReadyChoice } from './niches.ts';
+import { sameFace } from './mix.ts';
 import { ENDS, repeatOf, toMeet, type Axis } from './place.ts';
 import { asPart, type Catalog } from './products.ts';
 import { newHole, roundOf } from './round.ts';
@@ -246,10 +247,22 @@ export function fillIn(job: Job, surface: string, id: string): Job {
 export const narrowOn = (job: Job, ids: string[]): number => ids.reduce((n, id) => { try { return n + narrowPieces(job, layoutSurface(job, id)).length; } catch { return n; } }, 0);
 /** The faces inside an opening, by id. */
 export const facesOf = (job: Job, wall: string, id: string): string[] => { const w = findSurface(job, wall), o = w.openings.find(x => x.id === id); return !o || roundOf(o) ? [] : insideOf(w, o, meetings(job)); };
+/** Whether single tiles of a wall have their colors by a composition. */
+const inPicture = (job: Job, wall: string): boolean => !!job.composed?.some(r => r.surfaces.includes(wall) || r.along?.includes(wall));
+/** The face inside an opening that lies behind it, level with its wall. */
+const backOf = (job: Job, wall: string, id: string): string | null => { const w = findSurface(job, wall); return facesOf(job, wall, id).find(f => { const { place: p } = findSurface(job, f); return Math.abs(p.tiltDeg - w.place.tiltDeg) < PLUMB && Math.abs(((p.turnDeg - w.place.turnDeg) % 360 + 540) % 360 - 180) < PLUMB; }) ?? null; };
+/** The back of a niche in a composed wall on the grid of that wall, where it has the same tile in the same pattern: otherwise a figure that runs through it is broken off at its edge. */
+export function backOnGrid(job: Job, wall: string, id: string): Job {
+  const back = inPicture(job, wall) ? backOf(job, wall, id) : null; if (!back) return job;
+  const w = findSurface(job, wall), b = bounds([w.openings.find(o => o.id === id)!.outline]), of = tileAt(job, w, [(b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2]), tile = (l: FieldLayer) => job.materials.find(m => m.id === l.material)!; if (!of) return job;
+  const [u, v] = onSurface(findSurface(job, back), toRoom(w, of.origin)), origin: Point = [tidy(u), tidy(v)];
+  return { ...job, layers: job.layers.map(l => l.type === 'field' && l.surface === back && !l.region && sameFace(tile(l), tile(of)) && l.rotationDeg === of.rotationDeg && l.joint === of.joint && JSON.stringify(l.pattern) === JSON.stringify(of.pattern) && Math.hypot(l.origin[0] - u, l.origin[1] - v) > 0.05 ? { ...l, origin } : l) };
+}
 /** The tile on the faces inside a niche started anew where narrow strips are left on them, as after it got another size. Side to side first, so that its rows go on standing level with those of the wall; other tile than that of the wall has no rows to keep. */
 export function cleanInside(job: Job, wall: string, id: string): Job {
+  job = backOnGrid(job, wall, id); const held = inPicture(job, wall) ? backOf(job, wall, id) : null; // a figure runs on through the back
   const w = findSurface(job, wall), b = bounds([w.openings.find(x => x.id === id)!.outline]), round = tileAt(job, w, [(b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2])?.material;
-  for (const face of facesOf(job, wall, id)) for (const { id: layer } of job.layers.filter(l => l.type === 'field' && !l.region && l.surface === face)) {
+  for (const face of facesOf(job, wall, id)) if (face !== held) for (const { id: layer } of job.layers.filter(l => l.type === 'field' && !l.region && l.surface === face)) {
     let bad = narrowOn(job, [face]); if (!bad) break;
     const l = job.layers.find((x): x is FieldLayer => x.id === layer && x.type === 'field')!, level = l.material === round && Math.abs(findSurface(job, face).place.tiltDeg - 90) < 45, starts = centredStarts(job, l).map(s => s.origin);
     for (const [x, y] of [...starts.map(([x]): Point => [x, l.origin[1]]), ...level ? [] : [...starts, allStarts(job, l)[0].origin]]) { const next = { ...job, layers: job.layers.map(q => q.id === layer ? { ...l, origin: [tidy(x), tidy(y)] as Point } : q) }, now = narrowOn(next, [face]); if (now < bad) { bad = now; job = next; } }

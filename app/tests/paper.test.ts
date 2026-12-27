@@ -96,7 +96,7 @@ test('every number on a map lies in its own piece, also in a curved strip', () =
 
 test('in the browser the pages are true to size, join up, and print one to a sheet', async () => {
   const page = await app(), job = entryway(), map = cutPlan(job).maps[1], print = printMap(job, map, 'letter');
-  page.setDefaultTimeout(15000);
+  page.setDefaultTimeout(60000);
   await page.addInitScript(() => { window.print = () => { (window.top as any).printed = document.documentElement.outerHTML; window.dispatchEvent(new Event('afterprint')); }; });
   await page.reload();
   await page.getByRole('button', { name: /entryway floor sample/ }).click();

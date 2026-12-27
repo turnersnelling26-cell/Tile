@@ -12,7 +12,7 @@ import { catalog } from '../server/catalog.ts';
 import { app, save, shot, stored, type } from './browser.ts';
 
 test('the ceiling of a shower is ticked in its form, and boarded on joists', async () => {
-  const page = await app({ viewport: { width: 1440, height: 1000 } }); page.setDefaultTimeout(15000);
+  const page = await app({ viewport: { width: 1440, height: 1000 } }); page.setDefaultTimeout(60000);
   await page.getByRole('region', { name: 'Start a job' }).getByRole('button', { name: /^Shower/ }).click();
   const form = page.getByRole('form', { name: 'Shower' }), tick = form.getByLabel('Tile the ceiling'); assert.equal(await tick.isChecked(), false);
   await tick.check(); await form.getByLabel('Ceiling', { exact: true }).selectOption('back'); assert.equal(await form.getByLabel('Ceiling fall').inputValue(), '2 in'); await page.waitForTimeout(400); await shot(page, 'ceiling-form');

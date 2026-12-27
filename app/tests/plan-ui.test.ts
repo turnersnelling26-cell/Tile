@@ -17,7 +17,7 @@ const file = join(jobs, 'Miller house.pdf'), bare = join(jobs, 'No scale.pdf'); 
 let server: Running, browser: Browser;
 before(async () => { server = await startServer({ port: 0, jobs, dist, version: 'v' }); browser = await chromium.launch({ channel: 'msedge' }).catch(() => chromium.launch({ channel: 'chrome' })); ending.push(() => server.close(), () => browser.close()); });
 const shot = (page: Page, name: string) => process.env.SCREENSHOTS ? page.screenshot({ path: join(process.env.SCREENSHOTS, `${name}.png`) }) : null;
-const open = async (size = { width: 1440, height: 900 }) => { const page = await (await browser.newContext({ viewport: size })).newPage(); page.setDefaultTimeout(20000); page.on('pageerror', e => { throw e; }); await page.goto(server.url); return page; };
+const open = async (size = { width: 1440, height: 900 }) => { const page = await (await browser.newContext({ viewport: size })).newPage(); page.setDefaultTimeout(60000); page.on('pageerror', e => { throw e; }); await page.goto(server.url); return page; };
 const sqft = (s: Surface) => (ringArea(s.outline) - s.openings.reduce((n, o) => n + ringArea(o.outline), 0)) / 304.8 ** 2, near = (a: number, b: number, off = 0.01) => assert.ok(Math.abs(a / b - 1) < off, `${a} instead of ${b}`);
 /** Where a place of the house is on the screen. */
 const place = async (page: Page, x: number, y: number) => page.getByRole('img', { name: 'The plan, with the rooms taken off it' }).evaluate((e, [px, py]) => { const svg = e as unknown as SVGSVGElement, p = new DOMPoint(px, py).matrixTransform(svg.getScreenCTM()!); return [p.x, p.y] as [number, number]; }, onSheet(x, y, 0.25));

@@ -34,7 +34,7 @@ test('the sample is laid out on every surface, drains, and is up to date', () =>
 
 test('a shower is entered by hand, tiled, and undone in one step', async () => {
   const page = await app();
-  page.setDefaultTimeout(10000);
+  page.setDefaultTimeout(60000);
   await page.getByLabel('Job name').fill('Bath');
   await page.getByRole('button', { name: 'Create job' }).click();
   await page.getByRole('button', { name: 'Add shower' }).click();

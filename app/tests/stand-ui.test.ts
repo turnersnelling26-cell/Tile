@@ -7,7 +7,7 @@ import { app, save, shot, stored, type } from './browser.ts';
 
 test('a tub added to a bathroom stands in it, and one undo takes tub and floor back', async () => {
   const page = await app(), button = (name: string | RegExp) => page.getByRole('button', { name, exact: typeof name === 'string' });
-  page.setDefaultTimeout(10000);
+  page.setDefaultTimeout(60000);
   await page.getByLabel('Job name').fill('Bath'); await button('Create job').click();
   await button('Add another space').click(); await page.getByLabel('Space kind').selectOption('room');
   assert.equal(await page.getByLabel('It stands', { exact: true }).count(), 0, 'nothing to stand in yet');

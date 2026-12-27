@@ -5,6 +5,7 @@ import { tileOver, tubGap } from '../core/fixtures.ts';
 import type { Job, Layer, Surface } from '../core/job.ts';
 import { toRoom } from '../core/surface.ts';
 import { formatLength, tidy } from '../core/units.ts';
+import { fromFoot } from '../core/refoot.ts';
 import { follow } from './refit.ts';
 
 /** mm: corners this near the foot of the tile belong to it. */
@@ -31,3 +32,5 @@ export function tileToRim(job: Job): Job {
   });
   return { ...job, surfaces, layers: job.layers.map(l => layers.get(l.id) ?? l) };
 }
+/** The same, and the walls whose foot moved are measured from it, on screen and for a program alike. */
+export const toRim = (job: Job): Job => { const next = tileToRim(job); return fromFoot(next, next.surfaces.filter((s, i) => s !== job.surfaces[i]).map(s => s.id)); };

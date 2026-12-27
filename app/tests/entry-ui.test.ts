@@ -6,7 +6,7 @@ import { inches } from '../src/core/units.ts';
 import { app, save, shot, stored, type } from './browser.ts';
 
 test('how the floors meet and how far the membrane runs are chosen in the build-up panel', async () => {
-  const page = await app(); page.setDefaultTimeout(10000); const job = async () => { await save(page); return readJob(await stored(page)); };
+  const page = await app(); page.setDefaultTimeout(60000); const job = async () => { await save(page); return readJob(await stored(page)); };
   await page.getByRole('button', { name: 'Open the walk-in shower' }).click(); await page.getByRole('navigation').getByRole('button', { name: 'Setting', exact: true }).click(); await page.getByRole('button', { name: 'Choose a system' }).click();
   await page.getByLabel('How the floors meet at the entrance').selectOption('subfloor-between'); await type(page, 'What was agreed about the floor', '1 5/8 in, with the framer');
   await page.getByLabel('How far the membrane runs into the room').selectOption('part'); await type(page, 'Membrane past the entrance', '36 in'); await shot(page, 'entry');

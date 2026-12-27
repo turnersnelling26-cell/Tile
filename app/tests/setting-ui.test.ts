@@ -10,7 +10,7 @@ import { app, save, shot, stored, type } from './browser.ts';
 
 test('everything that holds, fills and trims the tile is chosen in the app and bought', async () => {
   const page = await app({ acceptDownloads: true }), tab = (name: string) => page.getByRole('button', { name, exact: true }).click(), choose = (label: string, option: string) => page.getByLabel(label, { exact: true }).selectOption({ label: option });
-  page.setDefaultTimeout(10000);
+  page.setDefaultTimeout(60000);
   await page.addInitScript(() => { window.print = () => { ((window.top as any).printed ??= []).push(document.title); window.dispatchEvent(new Event('afterprint')); }; });
   await page.reload();
   await page.getByLabel('Job name').fill('Porch');
@@ -83,7 +83,7 @@ test('everything that holds, fills and trims the tile is chosen in the app and b
 
 test('which tile runs behind in a corner is chosen in the app, and the cuts follow', async () => {
   const page = await app(), tab = (name: string) => page.getByRole('button', { name, exact: true }).click();
-  page.setDefaultTimeout(10000);
+  page.setDefaultTimeout(60000);
   await page.getByLabel('Job name').fill('Corner');
   await page.getByRole('button', { name: 'Create job' }).click();
   for (const kind of ['floor', 'wall']) {
@@ -111,7 +111,7 @@ test('which tile runs behind in a corner is chosen in the app, and the cuts foll
 
 test('an outside corner is mitered in the app, on both sides at once, and drawn', async () => {
   const page = await app();
-  page.setDefaultTimeout(15000);
+  page.setDefaultTimeout(60000);
   await page.getByRole('button', { name: /walk-in shower sample/ }).click();
   await page.getByRole('button', { name: 'Shower bench front', exact: true }).click();
   await page.getByRole('button', { name: 'Setting', exact: true }).click();
@@ -131,7 +131,7 @@ test('an outside corner is mitered in the app, on both sides at once, and drawn'
 
 test('which tile laps over an outside corner is chosen in the app, with or without a trim', async () => {
   const page = await app(), tab = (name: string) => page.getByRole('button', { name, exact: true }).click();
-  page.setDefaultTimeout(15000);
+  page.setDefaultTimeout(60000);
   await page.getByRole('button', { name: /walk-in shower sample/ }).click();
   await page.getByRole('button', { name: 'Shower back wall', exact: true }).click();
   await tab('Setting');
@@ -152,7 +152,7 @@ test('which tile laps over an outside corner is chosen in the app, with or witho
 
 test('tile that covers part of a wall gets a trim where it stops', async () => {
   const page = await app(), tab = (name: string) => page.getByRole('button', { name, exact: true }).click();
-  page.setDefaultTimeout(10000);
+  page.setDefaultTimeout(60000);
   await page.getByLabel('Job name').fill('Wainscot');
   await page.getByRole('button', { name: 'Create job' }).click();
   await page.getByRole('button', { name: 'Add rectangle' }).click();

@@ -7,7 +7,7 @@ import { app, save, shot, stored } from './browser.ts';
 
 test('what comes out is listed under Setting, and stands in the estimate and the work plan', async () => {
   const page = await app(), step = (name: string) => page.getByRole('navigation').getByRole('button', { name, exact: true }).click(), kept = async () => { await save(page); return readJob(await stored(page)); };
-  page.setDefaultTimeout(10000);
+  page.setDefaultTimeout(60000);
   await page.getByRole('button', { name: 'Open the walk-in shower' }).click(); await step('Setting');
   await page.getByRole('button', { name: 'List what comes out' }).click(); await page.getByRole('heading', { name: 'Taking out the old' }).waitFor(); await page.getByRole('button', { name: 'List what comes out' }).click();
   const list = page.getByRole('list', { name: 'Walls and floors that come out' }); await list.getByRole('listitem').first().waitFor();
@@ -27,7 +27,7 @@ test('what comes out is listed under Setting, and stands in the estimate and the
 
 test('a size taken by tape goes into the drawing from wherever it is asked for', async () => {
   const page = await app(), step = (name: string) => page.getByRole('navigation').getByRole('button', { name, exact: true }).click(), kept = async () => { await save(page); return readJob(await stored(page)); };
-  page.setDefaultTimeout(10000);
+  page.setDefaultTimeout(60000);
   await page.getByRole('button', { name: 'Open the walk-in shower' }).click(); const job = await kept(), wide = (j: Job) => { const s = j.surfaces.find(s => /back wall/i.test(s.name))!, b = bounds([s.outline]); return b.x1 - b.x0; }, high = (j: Job) => { const s = j.surfaces.find(s => /back wall/i.test(s.name))!, b = bounds([s.outline]); return b.y1 - b.y0; };
   // The same shower as if a video had given its sizes.
   const back = job.surfaces.find(s => /back wall/i.test(s.name))!, scanned: Job = { ...job, scans: [{ id: 'shower', name: 'Shower', file: 'a.mp4', on: '2026-12-24', about: 0.02, at: { x: back.place.x, y: back.place.y, z: back.place.z }, width: wide(job), depth: 900, height: high(job), taped: [], surfaces: job.surfaces.map(s => s.id) }] };

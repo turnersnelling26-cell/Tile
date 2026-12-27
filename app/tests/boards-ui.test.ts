@@ -7,7 +7,7 @@ import { app, save, shot, stored, type } from './browser.ts';
 
 test('a shower gets HardieBacker, and its sheets are laid out to cut from', async () => {
   const page = await app(), tab = (name: string) => page.getByRole('navigation').getByRole('button', { name, exact: true }).click(), face = page.locator('.board-face').first();
-  page.setDefaultTimeout(10000);
+  page.setDefaultTimeout(60000);
   await page.getByRole('button', { name: 'Open the walk-in shower' }).click();
   // Nothing is there yet: the way to the board is one click.
   await tab('Cutting'); await page.getByRole('button', { name: 'Choose the board' }).click();

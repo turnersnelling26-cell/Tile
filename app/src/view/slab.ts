@@ -4,6 +4,7 @@
 import { surfaceOf } from '../core/finishes.ts';
 import { isShaped, type Material } from '../core/job.ts';
 import { hash, veinRun } from '../core/veins.ts';
+import type { Wood } from '../core/woods.ts';
 
 /** What of a material its look is made from. */
 export type Faced = Pick<Material, 'id' | 'color' | 'size' | 'finish' | 'veins' | 'relief' | 'marks' | 'bumps'>;
@@ -355,6 +356,32 @@ function grainOf(color: string, dark: string, px: number): Skin & { lightest: nu
   }
   return { px, world: 1600, data, lightest };
 }
+
+const timbers = new Map<string, Skin>();
+/** Wood at its true size for cabinets, shelves and the like: year rings as long quiet lines and arches along it, fine streaks, and open pores as short dark dashes. On average it has the color of `wood`. The last few are kept. */
+export function timber(wood: Wood, px: number): Skin {
+  const key = `${Object.values(wood).join('/')}/${px}`, made = timbers.get(key) ?? timberOf(wood, px);
+  timbers.delete(key); timbers.set(key, made); if (timbers.size > 6) timbers.delete(timbers.keys().next().value!);
+  return made;
+}
+function timberOf({ color, lines, flame, pores }: Wood, px: number): Skin {
+  const world = 1400, random = randoms(hash(`timber:${lines}/${flame}/${pores}`)), field = () => new Float32Array(px * px), rings = field(), tone = field(), fine = field(), pore = field(), show = field(), p = field();
+  // Rings drift slowly along the board; where the drift is as steep as the rings are close, they close to arches.
+  addNoise(rings, px, random, 1, 7, 3 + 7 * flame); addNoise(rings, px, random, 1, 23, 2.2); addNoise(rings, px, random, 3, 16, 0.4 + 1.3 * flame); addNoise(rings, px, random, 9, 60, 0.18);
+  addNoise(tone, px, random, 2, 11, 0.8); addNoise(tone, px, random, 3, 34, 0.5); addNoise(show, px, random, 4, 26);
+  addNoise(fine, px, random, 5, count(world / 6), 0.6); addNoise(fine, px, random, 12, count(world / 2.8), 0.6);
+  addNoise(pore, px, random, count(world / 28), count(world / 2.8));
+  const across = count(world / 15); let mean = 0;
+  for (let j = 0, i = 0; j < px; j++) for (let k = 0; k < px; k++, i++) {
+    const r = (j + 0.5) / px * across + rings[i], t = r - Math.floor(r), line = t < 0.8 ? (t / 0.8) ** 2.5 : 1 - ease((t - 0.8) / 0.2); // a ring darkens slowly and ends sooner; not every one shows
+    p[i] = lines * (0.42 * line * Math.min(1, Math.max(0.12, 0.45 + 1.5 * show[i])) + 0.4 * tone[i]) + 0.25 * fine[i] + pores * 0.55 * Math.max(0, pore[i] - 0.2) * (0.35 + 0.9 * line); mean += p[i];
+  }
+  mean /= p.length;
+  const a = lightOf(color), data = new Uint8Array(px * px * 4);
+  for (let i = 0; i < p.length; i++) { const d = p[i] - mean; for (let c = 0; c < 3; c++) data[4 * i + c] = srgb(Math.min(1, a[c] * Math.exp(-d * [0.95, 1.15, 1.4][c]))); data[4 * i + 3] = 255; }
+  return { px, world, data };
+}
+const ease = (t: number) => t * t * (3 - 2 * t);
 
 /** Fine texture that every tile of a finish has, however plain: the slight waves of a fired glaze, grit pressed into a face, and the grains of grout. */
 export type Fine = 'peel' | 'grit' | 'sand' | 'cement';

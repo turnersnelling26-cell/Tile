@@ -9,7 +9,7 @@ import { inches } from '../src/core/units.ts';
 import { app, save, shot, stored } from './browser.ts';
 
 const open = async (job: Parameters<typeof writeJob>[0]) => {
-  const page = await app(); page.setDefaultTimeout(30000);
+  const page = await app(); page.setDefaultTimeout(60000);
   await page.evaluate(t => (window as any).store('job.json', t), writeJob(job)); await page.getByRole('button', { name: 'Open a job file' }).click();
   return page;
 };

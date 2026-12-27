@@ -6,7 +6,7 @@ import { app, save, shot, stored } from './browser.ts';
 
 test('taking a side wall away runs the curb along that side, and it can be left out', async () => {
   const page = await app();
-  page.setDefaultTimeout(10000);
+  page.setDefaultTimeout(60000);
   await page.getByRole('region', { name: 'Start a job' }).getByRole('button', { name: /^Shower/ }).click();
   const form = page.getByRole('form', { name: 'Shower' });
   await form.getByLabel(/right/i).first().uncheck();

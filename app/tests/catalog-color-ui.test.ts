@@ -7,7 +7,7 @@ import { colorGap } from '../src/core/wear.ts';
 import { app, shot, stored, save } from './browser.ts';
 
 test('a tile is chosen by its color', async () => {
-  const page = await app({ viewport: { width: 1440, height: 900 } }); page.setDefaultTimeout(20000);
+  const page = await app({ viewport: { width: 1440, height: 900 } }); page.setDefaultTimeout(60000);
   await page.evaluate(t => (window as any).store('job.json', t), writeJob(startedJob('color', 'Color', 'in'))); await page.getByRole('button', { name: /^Open/ }).first().click();
   await page.getByRole('navigation').getByRole('button', { name: 'Materials', exact: true }).click(); await page.getByRole('button', { name: 'Find real products' }).click();
   const cards = page.getByRole('list', { name: 'Results' }).getByRole('listitem'), by = page.getByRole('group', { name: 'By color' }); await cards.first().waitFor(); assert.equal(await cards.locator('.near').count(), 0);

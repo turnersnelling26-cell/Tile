@@ -5,11 +5,14 @@ import { inlayDesign, stoneCodes } from './inlayDesign.ts';
 import { misfit, OTHERS, othersOf, tilesOf } from './mix.ts';
 import { oneSize, SHAPE_WORDS, type Shape } from './tileShape.ts';
 import { bool, FormatError, list, type Check, nullable, num, obj, oneOf, pair, record, str, triple, variant, type Infer } from './schema.ts';
+import { woodColor } from './woods.ts';
 
 export const SCHEMA_VERSION = 58;
 export const JOB_ID = /^[a-z0-9][a-z0-9-]{0,63}$/;
 const id = str(/^[a-z0-9][a-z0-9-]{0,63}$/);
 const color = str(/^#[0-9a-f]{6}$/);
+/** A color, or the name of a wood (“white oak”), which is kept as the color it is drawn in. */
+const colorOrWood: Check<string> = (v, path) => color(typeof v === 'string' && woodColor(v) || v, path);
 const point = pair(num(-1e6, 1e6));
 const ring = list(point, 3);
 const positive = num(0.1, 1e6);
@@ -340,7 +343,7 @@ const roomLook = obj({ paint: color, floor: oneOf(...ROOM_FLOORS), ceiling: null
 /** Something that stands in the room for the 3D view and pictures only: nothing is cut round it, bought or measured. `at` is the lower left corner of
  *  its back, seen from its front, in room millimetres; `size` is its width, depth and height; `turnDeg` is that of the wall it would stand against. */
 const thing = obj({ id, name: str(), kind: oneOf('wall-cabinets', 'base-cabinets', 'hood', 'door', 'glass', 'box', 'range', 'sink', 'basin', 'faucet', 'tub', 'toilet', 'shower-head', 'shower-valve', 'diverter', 'tub-spout', 'towel-bar', 'mirror', 'hand-shower', 'glass-door', 'glass-slider', 'mantel', 'vanity', 'towel', 'plant', 'bench', 'mat', 'bottles', 'vase', 'bowl', 'shelf', 'corner-shelf', 'washer', 'dryer', 'mud-bench', 'patio-table', 'planter', 'bar-bottles', 'bar-stool', 'pendant'), at: place3, size: triple(num(1, 1e5)), turnDeg: num(-360, 360),
-  color, finish: oneOf('gloss', 'satin', 'matte', 'textured') }, {
+  color: colorOrWood, finish: oneOf('gloss', 'satin', 'matte', 'textured') }, {
   /** The part of the job it is a picture of: a real fixture, see fixtures.ts. It may be gone. */ part: id, /** The metal on glass: hinges, rail and pull. */ metal: color,
   /** Corner shelves: how wide the end is that stands out at the wall behind it (mm); 0 for a triangle. */ end: num(0, 1e4) });
 

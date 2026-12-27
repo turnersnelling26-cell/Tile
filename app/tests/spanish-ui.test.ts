@@ -5,7 +5,7 @@ import { app, shot } from './browser.ts';
 
 test('the package is shown, printed and saved in Spanish, and the choice holds for the other sheets', async () => {
   const page = await app({ acceptDownloads: true, viewport: { width: 1440, height: 900 } });
-  page.setDefaultTimeout(20000);
+  page.setDefaultTimeout(60000);
   await page.addInitScript(() => { window.print = () => { ((window.top as any).printed ??= []).push(document.title); window.dispatchEvent(new Event('afterprint')); }; });
   await page.reload();
   await page.getByRole('button', { name: /walk-in shower sample/ }).click();

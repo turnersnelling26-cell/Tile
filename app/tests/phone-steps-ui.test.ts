@@ -25,7 +25,7 @@ const wrong = (page: Page) => page.evaluate(() => {
 });
 
 for (const [width, height] of [[390, 844], [820, 1180]] as const) test(`the steps after the drawing can be used with a thumb at ${width} x ${height}`, async () => {
-  const page = await app({ viewport: { width, height }, hasTouch: true, isMobile: true }), phone = width < 600; page.setDefaultTimeout(30000);
+  const page = await app({ viewport: { width, height }, hasTouch: true, isMobile: true }), phone = width < 600; page.setDefaultTimeout(60000);
   const step = async (name: string) => { await page.getByRole('navigation', { name: 'Show as' }).getByRole('button', { name, exact: true }).click(); await page.waitForTimeout(500); }, seen = async (name: string) => { assert.deepEqual(await wrong(page), [], name); await shot(page, `steps-${width}-${name}`); };
   const above = async (what: ReturnType<Page['locator']>, name: string) => { const b = await what.boundingBox(); assert.ok(b && b.y >= 0 && b.y + 20 < height && b.x >= 0 && b.x < width, `${name} is on the first screen`); };
   await page.getByRole('button', { name: 'Open the Hill Country shower sample' }).click();

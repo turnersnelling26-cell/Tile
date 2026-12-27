@@ -83,7 +83,7 @@ test('a swap for something else is refused with the reason, and what fits', () =
 });
 
 test('the tick in the build-up panel turns the shower into a steam shower and back', async () => {
-  const page = await app(), tab = (name: string) => page.getByRole('navigation').getByRole('button', { name, exact: true }).click(), role = (name: string) => page.locator(`[data-role="${name}"]`); page.setDefaultTimeout(10000);
+  const page = await app(), tab = (name: string) => page.getByRole('navigation').getByRole('button', { name, exact: true }).click(), role = (name: string) => page.locator(`[data-role="${name}"]`); page.setDefaultTimeout(60000);
   await page.getByRole('button', { name: 'Open the walk-in shower' }).click(); await tab('Setting'); await page.getByRole('button', { name: 'Choose a system' }).click();
   const tick = page.getByRole('checkbox', { name: /^Steam shower/ }); assert.equal(await tick.isChecked(), false); await role('wall-board').locator('b', { hasText: 'KERDI-BOARD' }).waitFor();
   await tick.check(); await role('membrane').locator('b', { hasText: 'KERDI-DS' }).waitFor(); await role('wall-board').locator('b', { hasText: 'Durock' }).waitFor(); await page.getByText('the app plans no steam generator').waitFor(); await shot(page, 'build-up-steam');

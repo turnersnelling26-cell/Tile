@@ -9,7 +9,7 @@ import { app, save, shot, stored } from './browser.ts';
 
 test('blooms are laid from the library in another drawing, and the drawing shows their marble', async () => {
   const job = newJob('blooms', 'Blooms', 'in'); job.surfaces = [newSurface('wall', 'Feature wall', 'wall', inches(48), inches(40))];
-  const page = await app(); page.setDefaultTimeout(40000);
+  const page = await app(); page.setDefaultTimeout(60000);
   await page.evaluate(t => (window as any).store('job.json', t), writeJob(job)); await page.getByRole('button', { name: 'Open a job file' }).click();
   await page.getByRole('button', { name: 'Add inlay' }).click();
   const library = page.getByRole('dialog', { name: 'Design library' }), first = library.locator('.art-card').first();

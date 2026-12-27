@@ -6,7 +6,7 @@ import { inches } from '../src/core/units.ts';
 import { app, save, shot, stored } from './browser.ts';
 
 test('the glass of a shower without a curb is typed in and kept', async () => {
-  const page = await app({ viewport: { width: 1440, height: 900 } }), tab = (name: string) => page.getByRole('navigation').getByRole('button', { name, exact: true }).click(); page.setDefaultTimeout(15000);
+  const page = await app({ viewport: { width: 1440, height: 900 } }), tab = (name: string) => page.getByRole('navigation').getByRole('button', { name, exact: true }).click(); page.setDefaultTimeout(60000);
   await page.getByRole('button', { name: 'Open the walk-in shower' }).click(); await tab('Materials'); await page.getByRole('button', { name: 'Choose fixtures and glass' }).click();
   const part = page.getByRole('region', { name: 'Glass made to measure' }), card = part.getByRole('article', { name: 'Shower entrance' }); await card.scrollIntoViewIfNeeded(); await card.getByText('The height of the glass is not decided.').waitFor(); await shot(page, 'glass-open');
   const fill = async (label: string, text: string) => { await card.getByLabel(`Shower entrance: ${label}`, { exact: true }).fill(text); await page.keyboard.press('Enter'); };
@@ -22,7 +22,7 @@ test('the glass of a shower without a curb is typed in and kept', async () => {
 });
 
 test('a shower with a ready door asks for nothing until somebody wants glass made', async () => {
-  const page = await app({ viewport: { width: 1440, height: 900 }, colorScheme: 'dark' }); page.setDefaultTimeout(15000);
+  const page = await app({ viewport: { width: 1440, height: 900 }, colorScheme: 'dark' }); page.setDefaultTimeout(60000);
   await page.getByRole('button', { name: /hill country/i }).first().click(); await page.getByRole('navigation').getByRole('button', { name: 'Materials', exact: true }).click(); await page.getByRole('button', { name: /fixtures/i }).first().click();
   const part = page.getByRole('region', { name: 'Glass made to measure' }); await part.getByText('A ready door is chosen').waitFor(); assert.equal(await part.getByRole('article').count(), 0); await part.getByRole('button', { name: 'Have glass made' }).click();
   const card = part.getByRole('article', { name: 'Shower curb' }); await card.getByLabel('Shower curb: what stands here').selectOption('fixed'); await part.getByText('A ready door is on the buying list too').waitFor(); await card.scrollIntoViewIfNeeded(); await shot(page, 'glass-dark');

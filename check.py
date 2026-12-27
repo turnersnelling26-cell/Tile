@@ -50,6 +50,8 @@ def run(check):
     start = time.monotonic()
     r = subprocess.run(cmd, cwd=cwd, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                        text=True, encoding="utf-8", errors="replace", env={**os.environ, **env})
+    if r.returncode:  # said at once too, so that a run that is cut short has not been for nothing
+        print("failed so far: " + name, flush=True)
     return name, r.returncode == 0, r.stdout, time.monotonic() - start
 
 

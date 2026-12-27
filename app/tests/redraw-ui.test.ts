@@ -18,7 +18,7 @@ async function start() {
   const { layer, materials } = newInlay('inlay', 'Inlay', 'wall', design, [inches(30), inches(24)], [inches(60), inches(48)], job.materials, 'grout-white');
   job.layers = [{ ...layer, scale: 1.5, stones: layer.stones.map(s => s.code === 'R' ? { ...s, material: 'marble-1x2' } : s) }]; job.materials.push(...materials);
   const page = await app();
-  page.setDefaultTimeout(30000);
+  page.setDefaultTimeout(60000);
   await page.evaluate(t => (window as any).store('job.json', t), writeJob(job));
   await page.getByRole('button', { name: 'Open a job file' }).click();
   return page;

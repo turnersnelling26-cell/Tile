@@ -1,5 +1,5 @@
 // Small tile that comes mounted on sheets of mesh or paper: which tiles of a layout are on one sheet, and what is left of the sheets at the edges.
-import type { FieldLayer, Material } from './job.ts';
+import { isTile, type FieldLayer, type Material } from './job.ts';
 import { area, bounds, intersect, poly, rect, rotate, type Point, type Poly, type Ring } from './geometry.ts';
 import type { Piece } from './layout.ts';
 import { isMixed } from './mix.ts';
@@ -17,9 +17,17 @@ export type LaidSheet = {
 const shiftOf = (layer: Pick<FieldLayer, 'pattern'>): number | null => { const p = layer.pattern; return p.type === 'grid' || p.type === 'hexagon' ? 0 : p.type === 'running-bond' ? evenOffset(p.offset) % 1 : null; };
 const close = (a: number, b: number) => { const d = Math.abs(a - b) % 1; return Math.min(d, 1 - d) < 0.005; };
 
+/** The patterns that the sheets of a mosaic can come in by its shape, where its page names none: squares stand in rows or are moved by half, and the other shapes fit together one way only. */
+const USUAL: Partial<Record<Material['shape'], string[]>> = { rectangle: ['grid', 'running-bond'], hexagon: ['hexagon'], round: ['round'], pebble: ['pebble'], picket: ['picket'], lantern: ['lantern'], 'fish-scale': ['fish-scale'], diamond: ['diamond', 'cubes'], star: ['star-cross'], cross: ['star-cross'] };
+/** Of a mosaic whose sheet is not described: why it cannot stay on its sheets as it is laid. */
+function otherWay(layer: FieldLayer, m: Material): string | null {
+  if (!isTile(m) || m.pack.kind !== 'sheet' && !/\bmosaic\b/i.test(m.name)) return null; const own = m.laidAs ? [m.laidAs.pattern as string] : /\bstraight (?:joint|stack)|\bstacked\b/i.test(m.name) ? ['grid'] : USUAL[m.shape]; if (!own || own.includes(layer.pattern.type)) return null;
+  return `${m.name} comes on sheets ${m.laidAs ? `as ${own[0].replaceAll('-', ' ')}` : `in ${m.shape === 'rectangle' ? 'plain rows' : 'the pattern of its shape'}`}, not as ${layer.pattern.type.replaceAll('-', ' ')}, so its tiles would have to be taken off the sheets and set one by one. Lay it without “pattern”, or take a mosaic that is sold in this one.`;
+}
+
 /** Why a layer cannot be laid in the sheets its tile comes on, so that it has to be taken off them and set tile by tile. */
 export function whyLoose(layer: FieldLayer, m: Material): string | null {
-  if (!m.sheet) return null;
+  if (!m.sheet) return otherWay(layer, m);
   if (isMixed(layer)) return `${m.name} comes on sheets, but is laid together with other tile here. Its tiles have to be exchanged on the sheets, or taken off them and set one by one.`;
   const { up, offset } = m.sheet, shift = shiftOf(layer), hex = m.shape === 'hexagon';
   if (shift === null || (!hex && !close(shift, offset))) return `${m.name} comes on sheets in another pattern, so its tiles would have to be taken off the sheets and set one by one.`;

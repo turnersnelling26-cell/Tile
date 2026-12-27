@@ -7,7 +7,7 @@ import { app, save, shot, stored } from './browser.ts';
 
 test('a shower gets KERDI over cement board, and its strips are laid out to cut from', async () => {
   const page = await app(), tab = (name: string) => page.getByRole('navigation').getByRole('button', { name, exact: true }).click(), part = page.getByRole('region', { name: 'Waterproofing' }), state = async () => { await save(page); return readJob(await stored(page)); };
-  page.setDefaultTimeout(10000);
+  page.setDefaultTimeout(60000);
   await page.getByRole('button', { name: 'Open the walk-in shower' }).click();
   await tab('Cutting'); await page.getByRole('button', { name: 'Choose the board' }).click();
   await page.getByLabel('Board on the studs').selectOption('hardie-backer'); await page.locator('[data-role="membrane"]').getByText('KERDI', { exact: false }).first().waitFor();

@@ -1,6 +1,6 @@
 // Looks for pieces that are too narrow to cut or that would look poor, and for a better place to start the pattern.
 import { TRIM_UNDER } from './trimFits.ts';
-import { cutFrom, inlayOf, isTile, settingOf, type FieldLayer, type Job, type Layer, type Material, type Surface } from './job.ts';
+import { inlayOf, isTile, settingOf, type FieldLayer, type Job, type Layer, type Material, type Surface } from './job.ts';
 import { movementProblems } from './edges.ts';
 import { courseProblems } from './courses.ts';
 import { acrossDoors } from './across.ts';
@@ -16,7 +16,7 @@ import { panelProblems, withoutRows } from './panels.ts';
 import { lowOf, raisedProblems, setTight } from './raised.ts';
 import type { Product } from './catalog.ts';
 import { narrowParts } from './inlay.ts';
-import { layoutSurface, withoutTongues, type Piece, type SurfaceLayout } from './layout.ts';
+import { laidFrom, layAnew, layoutSurface, withoutTongues, type Piece, type SurfaceLayout } from './layout.ts';
 import { tooLevel } from './shower.ts';
 import { findSurface, surfaceProblems } from './surface.ts';
 import { fittingProblems } from './things.ts';
@@ -42,9 +42,21 @@ function heel(p: Poly, tile: Poly): boolean {
 }
 /** Whether nothing but straight cuts along walls, ceiling or floor made this piece of its tile: then it is all of the tile that lies inside its own hull. Round a niche or an outlet it is not. */
 const cutStraight = (p: Poly, whole: Poly): boolean => !p.holes.length && area(intersect([poly(hullOf(p.outer))], [whole])) < area([p]) * 1.01 + 2;
+/** How wide a piece is that is nothing but a rectangle, lying any way. Null for every other shape. */
+export function plainWidth(p: Poly): number | null {
+  const r = p.outer; if (r.length !== 4 || p.holes.length) return null;
+  const sides = r.map((a, i): Point => { const b = r[(i + 1) % 4]; return [b[0] - a[0], b[1] - a[1]]; }), long = sides.map(([x, y]) => Math.hypot(x, y));
+  return sides.every(([x, y], i) => { const n = (i + 1) % 4; return long[i] > 1 && Math.abs(x * sides[n][0] + y * sides[n][1]) / long[i] < 0.02; }) ? Math.min(...long) : null;
+}
 /** True when any part of the piece, such as the leg left beside an outlet, is narrower than `width`. */
 export function isNarrow(drawn: Piece, width: number): boolean {
   if (!drawn.cut || width <= 0 || drawn.material.shape === 'pebble') return false; // along an edge a setter takes another pebble instead of cutting one
+  // Most cuts are plain rectangles, and a look for the best start judges thousands: those are measured. Near the limit the slow way decides, as for every other shape.
+  const plain = plainWidth(drawn.shape);
+  if (plain !== null) {
+    if (plain > width + 0.2) return false;
+    if (plain < width - 0.2 && (plainWidth(poly(drawn.whole)) ?? 0) > width + 0.2) return true;
+  }
   const piece = withoutTongues(drawn);
   // Beside a round hole the corners of the notch count as thin by a speck, although the tile is wide there.
   const round = piece.shape.outer.length > piece.whole.length + 8, thin = narrowParts([piece.shape], width - EVEN).filter(p => (!round || area([p]) > SPECK) && !heel(p, piece.shape));
@@ -138,7 +150,7 @@ export function makersJoint(p: Product, outdoors: boolean): number | null {
 /** Tile laid with a narrower joint than its maker names. Something to know and to decide, not a fault: the job does not carry the catalog, so its products are handed in. */
 export function jointNotes(job: Job, surface: Surface, products: Product[], layers?: string[]): string[] {
   const len = (n: number) => formatLength(n, job.units);
-  return [...new Set(job.layers.flatMap(l => l.type !== 'field' || l.surface !== surface.id || layers && !layers.includes(l.id) ? [] : cutFrom(l).flatMap(id => {
+  return [...new Set(job.layers.flatMap(l => l.type !== 'field' || l.surface !== surface.id || layers && !layers.includes(l.id) ? [] : laidFrom(job, l).flatMap(id => {
     const m = job.materials.find(m => m.id === id), p = m?.product ? products.find(p => p.id === m.product) : undefined, least = p ? makersJoint(p, surface.outdoors) : null;
     return !p || !least || l.joint >= least - 0.1 ? [] : [`${p.maker} names a joint of ${len(least)} for ${p.name}, and it is laid with ${l.joint > 0 ? len(l.joint) : 'none'}. Tile differs a little in size, and a narrower joint shows it: lay it with ${len(least)}, or ask the maker and the setter first.`];
   })))];
@@ -170,7 +182,7 @@ export function smallOnMat(job: Job, surface: Surface, layout: SurfaceLayout | n
   const short = mat.name.split(', ')[0], limit = formatLength(least, job.units), find = (id: string) => job.materials.find(m => m.id === id), warmed = heatsOf(job).some(h => h.surface.id === surface.id);
   const small = (size: readonly number[]) => Math.min(...size) < least - NOMINAL;
   return job.layers.filter(l => l.surface === surface.id).flatMap(layer => {
-    const tiles = cutFrom(layer).flatMap(id => find(id) ?? []).filter(m => isTile(m) && small(m.size));
+    const tiles = laidFrom(job, layer).flatMap(id => find(id) ?? []).filter(m => isTile(m) && small(m.size));
     if (warmed && tiles.length) return []; // heat.ts says it
     const drawn = layer.type === 'mosaic' || inlayOf(layer) !== null;
     const count = drawn ? layout?.layers.find(x => x.layer.id === layer.id)?.pieces.filter(p => { const r = smallestRect(p.shape.outer); return small([0, 1].map(i => Math.hypot(r[i + 1][0] - r[i][0], r[i + 1][1] - r[i][1]))); }).length ?? 0 : 0;
@@ -216,8 +228,9 @@ export function centredStarts(job: Job, layer: FieldLayer): { name: string; orig
 const better = (p: Start, q: Start) => p.narrow - q.narrow || (p.sheets ?? 0) - (q.sheets ?? 0) || q.smallest - p.smallest;
 /** What one start leaves. */
 export const tryAt = (job: Job, layer: FieldLayer) => ({ name, origin }: { name: string; origin: Point }): Start => {
-  const tried = { ...job, layers: job.layers.map(l => l === layer ? { ...l, origin } : l) };
-  const { pieces, sheets } = layoutSurface(tried, layer.surface).layers.find(l => l.layer.id === layer.id)!;
+  const here = origin[0] === layer.origin[0] && origin[1] === layer.origin[1], tried = here ? job : { ...job, layers: job.layers.map(l => l === layer ? { ...l, origin } : l) };
+  // What is only tried is not remembered: hundreds of tries would push out what the rest of the app asks for again.
+  const { pieces, sheets } = (here ? layoutSurface : layAnew)(tried, layer.surface).layers.find(l => l.layer.id === layer.id)!;
   return {
     name, origin, sheets: sheets?.length ?? null, cuts: pieces.filter(p => p.cut).length,
     narrow: pieces.filter(p => tooNarrow(job, layer, p, leastCut(job, p.material))).length, slivers: pieces.filter(p => tooNarrow(job, layer, p, Math.min(leastCut(job, p.material), Math.min(...p.material.size) / 5))).length,
@@ -250,7 +263,7 @@ export const steppedOn = (s: Surface): boolean => s.type === 'other' && Math.abs
 /** Compares where each material is used with what the user entered from its data sheet. It holds no rules of its own. */
 export function suitability(job: Job, surfaceId: string): Suitability[] {
   const s = findSurface(job, surfaceId), needed = { floors: s.type === 'floor', wetAreas: s.wet, exterior: s.outdoors }, trodden = steppedOn(s), found: Suitability[] = [];
-  for (const id of [...job.layers.filter(l => l.surface === surfaceId).flatMap(l => [...cutFrom(l), ...setTight(job, l) ? [] : [l.grout]]), ...settingOf(job, s)]) {
+  for (const id of [...job.layers.filter(l => l.surface === surfaceId).flatMap(l => [...laidFrom(job, l), ...setTight(job, l) ? [] : [l.grout]]), ...settingOf(job, s)]) {
     const m = job.materials.find(x => x.id === id)!;
     if (found.some(f => f.material === m)) continue;
     for (const [key, words] of NEEDS) {
@@ -280,7 +293,7 @@ export const wetAtTimes = (s: Surface): string | null => s.type !== 'floor' || s
 export function slipping(job: Job, surfaceId: string): Suitability[] {
   const s = findSurface(job, surfaceId), limit = job.rules.minDcof;
   const room = wetAtTimes(s); if (s.type !== 'floor' || !s.wet && !room) return [];
-  const ids = new Set(job.layers.filter(l => l.surface === surfaceId).flatMap(cutFrom));
+  const ids = new Set(job.layers.filter(l => l.surface === surfaceId).flatMap(l => laidFrom(job, l)));
   return job.materials.filter(m => ids.has(m.id) && (m.dcof === null || m.dcof < limit - 1e-9)).map(m => ({
     material: m, unsuitable: m.dcof !== null && s.wet, text: room ? `${m.dcof === null ? `No wet slip resistance (DCOF) entered for ${m.name}` : `Wet slip resistance (DCOF) of ${m.name} is ${m.dcof}, under your limit of ${limit} for wet floors`}. This floor is not marked as wet, but the floor of ${room === 'entry' ? 'an entry' : `a ${room}`} is walked on wet at times: ${m.dcof === null ? 'check its data sheet' : 'choose with care'}.` : m.dcof === null ? `No wet slip resistance (DCOF) entered for ${m.name}. Check its data sheet.` : `Wet slip resistance (DCOF) of ${m.name} is ${m.dcof}. Your limit is ${limit}.`,
   }));

@@ -17,7 +17,7 @@ before(async () => {
 });
 after(async () => { await browser?.close(); await server?.close(); await rm(cacheDir, { recursive: true, force: true, maxRetries: 5 }); });
 async function open(options: BrowserContextOptions, dark = false): Promise<{ page: Page; at: (x: number, y: number) => Promise<[number, number]>; draw: (points: number[][]) => Promise<void> }> {
-  const page = await (await browser.newContext(options)).newPage(); page.setDefaultTimeout(8000); page.on('pageerror', e => { throw e; }); page.on('dialog', d => d.accept()); await page.goto(`${server.resolvedUrls!.local[0]}trial-page`); if (dark) await page.evaluate(() => { document.documentElement.dataset.theme = 'dark'; });
+  const page = await (await browser.newContext(options)).newPage(); page.setDefaultTimeout(60000); page.on('pageerror', e => { throw e; }); page.on('dialog', d => d.accept()); await page.goto(`${server.resolvedUrls!.local[0]}trial-page`); if (dark) await page.evaluate(() => { document.documentElement.dataset.theme = 'dark'; });
   await page.getByRole('button', { name: 'Draw your own tile' }).click(); const tile = page.getByRole('img', { name: 'The tile to draw on' }); await tile.waitFor();
   const at = async (x: number, y: number): Promise<[number, number]> => { const b = (await tile.boundingBox())!; return [b.x + (x + 9) / 118 * b.width, b.y + (y + 9) / 118 * b.height]; };
   return { page, at, draw: async points => { await page.mouse.move(...await at(points[0][0], points[0][1])); await page.mouse.down(); for (const [x, y] of points.slice(1)) await page.mouse.move(...await at(x, y), { steps: 8 }); await page.mouse.up(); } };

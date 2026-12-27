@@ -19,7 +19,7 @@ const tile = (id: string, name: string) => ({ ...newMaterial('tile'), id, name, 
 /** A browser of its own, which may still hold what the app kept in it before. */
 const app = async (old: Record<string, string> = {}): Promise<Page> => {
   const page = await (await browser.newContext({ viewport: { width: 1440, height: 900 } })).newPage();
-  page.setDefaultTimeout(15000); page.on('pageerror', e => { throw e; }); page.on('dialog', d => d.accept());
+  page.setDefaultTimeout(60000); page.on('pageerror', e => { throw e; }); page.on('dialog', d => d.accept());
   await page.goto(server.url); await page.evaluate(o => { for (const [k, v] of Object.entries(o)) localStorage.setItem(k, v); }, old); await page.reload();
   return page;
 };

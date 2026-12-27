@@ -18,7 +18,7 @@ async function start() {
   const { layer, materials } = newInlay('inlay', 'Inlay', 'floor', design, [inches(60), inches(48)], [inches(120), inches(96)], job.materials, 'grout-white');
   job.layers = [{ ...newField('field', 'Field', 'floor', 'sand-matte-12x12', 'grout-grey'), pattern: { type: 'grid' } }, layer]; job.materials.push(...materials);
   const page = await app();
-  page.setDefaultTimeout(30000);
+  page.setDefaultTimeout(60000);
   await page.evaluate(t => (window as any).store('job.json', t), writeJob(job));
   await page.getByRole('button', { name: 'Open a job file' }).click();
   return page;

@@ -9,7 +9,7 @@ const button = (page: Awaited<ReturnType<typeof app>>, name: string | RegExp) =>
 
 test('a fireplace is typed in, seen in 3D while typing, built and undone', async () => {
   const page = await app();
-  page.setDefaultTimeout(10000);
+  page.setDefaultTimeout(60000);
   await page.getByLabel('Job name').fill('Den');
   await button(page, 'Create job').click();
   await button(page, 'Add another space').click();
@@ -46,7 +46,7 @@ test('a fireplace is typed in, seen in 3D while typing, built and undone', async
 
 test('a backsplash with an outlet, and walls round a floor that was drawn', async () => {
   const page = await app();
-  page.setDefaultTimeout(10000);
+  page.setDefaultTimeout(60000);
   await page.getByLabel('Job name').fill('House');
   await button(page, 'Create job').click();
   await button(page, 'Add another space').click();

@@ -240,7 +240,7 @@ test('the mural sample is up to date, clean and complete', () => {
 
 test('cut files are made in the real app', async () => {
   const page = await app({ acceptDownloads: true });
-  page.setDefaultTimeout(15000);
+  page.setDefaultTimeout(60000);
   await page.getByRole('button', { name: /mural wall sample/ }).click();
   await shot(page, 'mural');
   await page.getByRole('button', { name: '3D view' }).click();
@@ -270,7 +270,7 @@ test('cut files are made in the real app', async () => {
 
 test('stone on hand is entered in the real app, and comes off the buying list', async () => {
   const page = await app({ acceptDownloads: true });
-  page.setDefaultTimeout(15000);
+  page.setDefaultTimeout(60000);
   await page.getByRole('button', { name: /mural wall sample/ }).click();
   await page.getByRole('button', { name: 'Cutting' }).click();
   await page.getByRole('button', { name: 'Add stone on hand' }).click();

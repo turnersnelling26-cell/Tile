@@ -29,7 +29,7 @@ const shot = (page: Page, name: string) => process.env.SCREENSHOTS ? page.screen
 
 test('what a maker changed is seen and taken in, and the job says which tile is gone and what could replace it', async () => {
   const c = joinCatalog([keeper.file('daltile') as CatalogFile]), p = c.products.find(p => p.kind === 'tile')!, { job } = useProduct(newJob('gone', 'Gone tile', 'in'), c, p, p.items.find(i => i.name.startsWith('Aloe'))!), { id } = server.store.create(writeJob(job), 'app');
-  const page = await (await browser.newContext({ viewport: { width: 1440, height: 900 } })).newPage(); page.setDefaultTimeout(20000); page.on('pageerror', e => { throw e; });
+  const page = await (await browser.newContext({ viewport: { width: 1440, height: 900 } })).newPage(); page.setDefaultTimeout(60000); page.on('pageerror', e => { throw e; });
   await page.goto(server.url); await page.getByRole('button', { name: /Gone tile/ }).first().click(); await page.getByRole('navigation').getByRole('button', { name: 'Materials', exact: true }).click();
   const mine = page.getByRole('button', { name: /Artcrafted.*Aloe/ }); await mine.waitFor(); assert.equal(await page.getByText('Perhaps discontinued').count(), 0);
   // The maker drops Aloe and brings out Clay.

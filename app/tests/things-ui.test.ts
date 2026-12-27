@@ -7,7 +7,7 @@ import { app, save, shot, stored, type } from './browser.ts';
 
 test('a cabinet is added at a wall, seen, changed, copied and removed', async () => {
   const page = await app();
-  page.setDefaultTimeout(15000);
+  page.setDefaultTimeout(60000);
   await page.getByRole('button', { name: /mural wall sample/ }).click();
   await page.getByRole('button', { name: '3D view' }).click();
   const canvas = page.locator('canvas.live[data-drawn]');

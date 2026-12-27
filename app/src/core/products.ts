@@ -122,7 +122,9 @@ const once = (of: object, make: () => string) => texts.get(of) ?? (texts.set(of,
 const productText = (p: Product) => once(p, () => tidyText([p.maker, p.name, KIND_NAMES[p.kind], p.kind, p.body, p.shape, p.face, p.about].join(' ')) + steamText(p.id));
 const itemText = (i: Item) => once(i, () => `${tidyText([i.name, ...i.size ?? [], i.size?.filter(Boolean).join(' x ') ?? '', i.thickness ?? '', i.sku ?? ''].join(' '))} ${tight(i.sku ?? '')}`);
 /** A word counts where another begins with it, so "roll" does not find "controlled"; numbers must be whole, so "2x2" does not find "12x24". */
-const holds = (text: string, word: string) => { let at = -1; while ((at = text.indexOf(word, at + 1)) >= 0) if ((at === 0 || !/[a-z0-9./]/.test(text[at - 1])) && !(/\d$/.test(word) && /[0-9./]/.test(text[at + word.length] ?? ''))) return true; return false; };
+const WHOLE = /^(?:arch|arches|cove|fan|pan|tub)$/, begins = (text: string, word: string) => { let at = -1; while ((at = text.indexOf(word, at + 1)) >= 0) if ((at === 0 || !/[a-z0-9./]/.test(text[at - 1])) && !(/\d$/.test(word) && /[0-9./]/.test(text[at + word.length] ?? ''))) return true; return false; };
+/** Words that begin others of another meaning must stand alone, or in the plural: “arch” is not “Architectural Gray”, nor “cove” “cover”. */
+const holds = (text: string, word: string) => WHOLE.test(word) ? new RegExp(`(?<![a-z0-9])${word}(?:e?s|ed)?(?![a-z0-9])`).test(text) : begins(text, word);
 
 const TILE_KINDS: readonly Kind[] = ['tile', 'mosaic', 'tile-trim'];
 /** Everyday words for a color with a hue, by lightness, strength and hue (CIE Lab). Makers call a pink tile "Blush" or "Rose", so the word is looked for in the color too.

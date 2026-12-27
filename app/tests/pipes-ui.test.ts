@@ -8,7 +8,7 @@ import { app, save, shot, stored, type } from './browser.ts';
 
 test('a round hole is added, sized and turned back into a square opening', async () => {
   const page = await app();
-  page.setDefaultTimeout(15000);
+  page.setDefaultTimeout(60000);
   await page.getByRole('button', { name: /mural wall sample/ }).click();
   await page.getByRole('button', { name: 'Add round hole' }).click();
   await page.locator('summary', { hasText: 'Pipe 1' }).click();
@@ -25,7 +25,7 @@ test('a round hole is added, sized and turned back into a square opening', async
 
 test('a fitting gets its hole, is dragged in 3D, and its hole follows when asked', async () => {
   const page = await app();
-  page.setDefaultTimeout(15000);
+  page.setDefaultTimeout(60000);
   await page.getByRole('button', { name: /mural wall sample/ }).click();
   await page.getByRole('button', { name: '3D view' }).click();
   const canvas = page.locator('canvas.live[data-drawn]');

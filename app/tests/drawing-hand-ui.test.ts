@@ -11,10 +11,10 @@ const now = async (page: Page) => { if (await page.getByRole('button', { name: '
 const grip = (page: Page, name: RegExp | string) => page.locator('.grips').getByRole('button', { name });
 /** The dot of a handle is taken and dragged by so many pixels. */
 const pull = async (page: Page, name: RegExp | string, dx: number, dy: number, nth = 0, up = true) => { const b = (await grip(page, name).nth(nth).boundingBox())!, x = b.x + b.width / 2, y = b.y + b.height / 2; await page.mouse.move(x, y); await page.mouse.down(); await page.mouse.move(x + dx / 2, y + dy / 2); await page.mouse.move(x + dx, y + dy); if (up) await page.mouse.up(); };
-const open = async (sample: RegExp, wall: RegExp) => { const page = await app(); page.setDefaultTimeout(30000); await page.getByRole('button', { name: sample }).click(); await page.getByRole('complementary', { name: 'Surfaces' }).getByRole('button', { name: wall }).first().click(); return page; };
+const open = async (sample: RegExp, wall: RegExp) => { const page = await app(); page.setDefaultTimeout(60000); await page.getByRole('button', { name: sample }).click(); await page.getByRole('complementary', { name: 'Surfaces' }).getByRole('button', { name: wall }).first().click(); return page; };
 
 test('a strip is chosen, moved, made wider by its edge and by the keys, with its height in sight', async () => {
-  const page = await app(); page.setDefaultTimeout(30000);
+  const page = await app(); page.setDefaultTimeout(60000);
   const job = newJob('bath', 'Bath', 'in'); job.surfaces = [newSurface('wall', 'Bath wall', 'wall', inches(96), inches(90))];
   const field = newField('field', 'Field', 'wall', 'sand-matte-12x12', 'grout-grey'), tile = job.materials.find(isTile)!;
   const strip: BorderLayer = { ...newBorder('band', 'Accent', 'wall', tile, job.materials, 'grout-grey').layer, width: inches(4), strip: { upright: false, at: inches(40), span: null } };

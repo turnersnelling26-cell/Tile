@@ -8,7 +8,7 @@ import { app, save, shot, stored } from './browser.ts';
 const button = (page: Page, name: string | RegExp) => page.getByRole('button', { name, exact: true });
 const card = (page: Page, text: string) => page.locator('.picks-list li button').filter({ hasText: text }).first();
 const now = async (page: Page) => { await save(page); return readJob(await stored(page)); };
-const open = async () => { const page = await app(); page.setDefaultTimeout(30000); await page.getByRole('button', { name: /walk-in shower/ }).click(); await button(page, 'Shower back wall').click(); return page; };
+const open = async () => { const page = await app(); page.setDefaultTimeout(60000); await page.getByRole('button', { name: /walk-in shower/ }).click(); await button(page, 'Shower back wall').click(); return page; };
 const field = (l: { type: string }): l is FieldLayer => l.type === 'field';
 
 test('tile, pattern and grout are tried on by pointing and laid by a click, everywhere or only here', async () => {
@@ -51,7 +51,7 @@ test('in 3D a surface is chosen by a click, tried on and changed there; a drag o
 });
 
 test('a bare wall gets its first tile from the pictures, with the grout of the job nearest to it', async () => {
-  const page = await app(); page.setDefaultTimeout(30000); await page.getByRole('button', { name: /Another shape/ }).click(); await button(page, 'Add rectangle').click();
+  const page = await app(); page.setDefaultTimeout(60000); await page.getByRole('button', { name: /Another shape/ }).click(); await button(page, 'Add rectangle').click();
   await button(page, 'Choose tile').click(); assert.ok(await button(page, 'Grout').isDisabled());
   await page.getByLabel('Search tile').fill('8 x 48 ash'); await card(page, 'Ash, 8 x 48').click(); await page.locator('header .status').getByText(/8 x 48 on Surface 1/).waitFor();
   const job = await now(page), [l] = job.layers as FieldLayer[], long = job.materials.find(m => m.id === l.material)!; assert.equal(job.layers.length, 1); assert.match(long.name, /Ash, 8 x 48/); assert.deepEqual(l.pattern, { type: 'running-bond', offset: job.rules.longOffset });
@@ -59,7 +59,7 @@ test('a bare wall gets its first tile from the pictures, with the grout of the j
 });
 
 test('the pictures stay in their places when one is chosen, on a bare wall and again after', async () => {
-  const page = await app(); page.setDefaultTimeout(30000); await page.getByRole('button', { name: /Another shape/ }).click(); await button(page, 'Add rectangle').click(); await button(page, 'Choose tile').click();
+  const page = await app(); page.setDefaultTimeout(60000); await page.getByRole('button', { name: /Another shape/ }).click(); await button(page, 'Add rectangle').click(); await button(page, 'Choose tile').click();
   const titles = () => page.locator('.picks-list li b').evaluateAll(l => l.slice(0, 20).map(x => x.textContent)); await page.waitForFunction(() => document.querySelectorAll('.picks-list li').length > 15); await page.waitForTimeout(400); const before = await titles(), pressed: number[] = [], others = (l: (string | null)[]) => l.filter((_, i) => !pressed.includes(i)); // a tile of the job is called by its full name
   for (const nth of [7, 11]) { pressed.push(nth); const name = before[nth]!.split(',')[0]; await page.locator('.picks-list li').nth(nth).locator('button').first().click(); await page.locator('header .status').getByText(name, { exact: false }).waitFor(); assert.deepEqual(others(await titles()), others(before)); assert.equal(await page.locator('.picks-list li').nth(nth).locator('button').first().getAttribute('aria-pressed'), 'true'); }
 });

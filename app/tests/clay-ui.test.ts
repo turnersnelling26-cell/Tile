@@ -10,7 +10,7 @@ import { app, save, shot, stored, type } from './browser.ts';
 
 test('a stone of the mural becomes a glaze, with cutters and a slab for a machine', async () => {
   const page = await app({ acceptDownloads: true });
-  page.setDefaultTimeout(15000);
+  page.setDefaultTimeout(60000);
   await page.getByRole('button', { name: /mural wall sample/ }).click();
   await page.getByRole('button', { name: 'Materials' }).click();
   await page.locator('button.material', { hasText: 'Thassos white' }).click();

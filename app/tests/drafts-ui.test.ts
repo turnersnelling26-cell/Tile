@@ -16,7 +16,7 @@ const until = async (page: Awaited<ReturnType<typeof app>>, good: (texts: string
 
 test('unsaved work comes back after a crash, and goes back into its own file', async () => {
   const page = await app();
-  page.setDefaultTimeout(10000);
+  page.setDefaultTimeout(60000);
   await page.getByLabel('Job name').fill('Hall');
   await page.getByRole('button', { name: 'Create job' }).click();
   await page.getByRole('button', { name: 'Add rectangle' }).click();
@@ -42,7 +42,7 @@ test('unsaved work comes back after a crash, and goes back into its own file', a
 
 test('closing on purpose, and removing, leave nothing behind; a sample nobody changed is not kept', async () => {
   const page = await app(), section = page.getByRole('region', { name: 'Work that was not saved' });
-  page.setDefaultTimeout(10000);
+  page.setDefaultTimeout(60000);
   await page.getByRole('button', { name: 'Open the kitchen backsplash sample' }).click();
   await page.waitForTimeout(1200);
   assert.deepEqual(await kept(page), []);

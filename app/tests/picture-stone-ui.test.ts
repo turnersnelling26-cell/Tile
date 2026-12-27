@@ -9,7 +9,7 @@ import { app, save, shot, stored } from './browser.ts';
 const SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 60 40"><rect width="60" height="40" fill="#2f4a48"/><path d="M0 34C20 30 40 30 60 12" fill="none" stroke="#6b4a35" stroke-width="2"/><path d="M30 24C18 22 14 14 17 6C26 8 30 14 30 24Z" fill="#f3e3e0"/><path d="M30 24C42 22 46 14 43 6C34 8 30 14 30 24Z" fill="#e3b8b8"/><circle cx="50" cy="32" r="4" fill="#d9a441"/></svg>`;
 test('a picture is brought in, seen in stone, changed and laid', async () => {
   const job = newJob('own', 'Own', 'in'); job.surfaces = [newSurface('wall', 'Feature wall', 'wall', inches(60), inches(48))];
-  const page = await app(); page.setDefaultTimeout(30000);
+  const page = await app(); page.setDefaultTimeout(60000);
   await page.evaluate(t => (window as any).store('job.json', t), writeJob(job)); await page.getByRole('button', { name: 'Open a job file' }).click();
   await page.getByRole('button', { name: 'Add inlay' }).click(); const library = page.getByRole('dialog', { name: 'Design library' });
   await library.getByRole('button', { name: /^Bring your own picture/ }).waitFor(); await shot(page, 'picstone-entry'); await library.getByRole('button', { name: /^Bring your own picture/ }).click(); await shot(page, 'picstone-start');

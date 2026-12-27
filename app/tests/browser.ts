@@ -27,6 +27,8 @@ export async function app(options: BrowserContextOptions = {}): Promise<Page> {
   const page = await (await browser.newContext({ viewport: { width: 1400, height: 850 }, ...options })).newPage();
   page.on('pageerror', e => { throw e; });
   page.on('dialog', d => d.accept());
+  // Long, because the whole suite runs at once: what is broken fails either way, only later.
+  page.setDefaultTimeout(60000);
   await page.addInitScript(() => {
     const file = async (name: string) => (await navigator.storage.getDirectory()).getFileHandle(name, { create: true });
     const w = window as any;

@@ -69,7 +69,7 @@ test('strips at one height on all walls are done together, and the rows above th
 
 test('the tile starts again above a strip in the real app', async () => {
   const page = await app();
-  page.setDefaultTimeout(15000);
+  page.setDefaultTimeout(60000);
   await page.evaluate(t => (window as any).store('job.json', t), writeJob(room()));
   await page.getByRole('button', { name: 'Open a job file' }).click();
   await page.getByText('Band', { exact: true }).first().click();

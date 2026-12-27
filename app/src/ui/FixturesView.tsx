@@ -3,7 +3,7 @@ import { useMemo, useState } from 'react';
 import { calledFor, chooseFixtures, FAMILIES, FAMILY_COLORS, familyOf, finishesOf, finishIn, fixtureProblems, keyOf, schedule, SLOTS, startWish, type Family, type FixtureLine, type FixturePlan, type SlotId, type Wish } from '../core/fixtures.ts';
 import type { Job } from '../core/job.ts';
 import { pipesToTile, pipeWords } from '../core/pipes.ts';
-import { overRim, tileToRim } from '../install/torim.ts';
+import { overRim, toRim as rimmed } from '../install/torim.ts';
 import { formatLength } from '../core/units.ts';
 import type { Catalog } from '../core/products.ts';
 import { workGroups } from '../core/amounts.ts';
@@ -34,7 +34,7 @@ export function FixturesView({ job, onEdit, onClose }: { job: Job; onEdit: (patc
   const over = made && typeof made !== 'string' ? overRim(made.job) : null;
   const done = useMemo((): { job: Job; piped: ReturnType<typeof pipesToTile>; problem: string } | null => {
     if (!made || typeof made === 'string') return null;
-    let next = made.job, problem = ''; if (toRim) try { next = tileToRim(next); } catch (e) { problem = (e as Error).message; }
+    let next = made.job, problem = ''; if (toRim) try { next = rimmed(next); } catch (e) { problem = (e as Error).message; }
     const piped = pipesToTile(next); return { job: toTile && piped ? piped.job : next, piped, problem };
   }, [made, toRim, toTile]);
   const walls = useMemo(() => (workGroups(job).groups.get('wet-walls') ?? []).filter(s => s.type === 'wall'), [job]), called = useMemo(() => calledFor(job), [job]);

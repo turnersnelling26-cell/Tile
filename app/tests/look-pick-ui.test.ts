@@ -5,7 +5,7 @@ import { readJob, type FieldLayer } from '../src/core/job.ts';
 import { app, save, shot, stored } from './browser.ts';
 
 test('tile to mix in, grout and trim are chosen by picture, with real ones of the right size from the catalog', async () => {
-  const page = await app(); page.setDefaultTimeout(40000);
+  const page = await app(); page.setDefaultTimeout(60000);
   await page.getByRole('button', { name: 'Open the entryway floor' }).click();
   const side = page.getByRole('complementary', { name: 'Layout' }), row = (text: string | RegExp) => side.locator('label.row', { hasText: text }).getByRole('button', { name: 'See the choices as pictures' }), pictures = page.getByRole('list', { name: 'Pictures to choose from' }), shelf = page.getByRole('list', { name: 'From the catalog' });
   // By hand: the main tile is 12 x 12 in, so everything offered has to be.

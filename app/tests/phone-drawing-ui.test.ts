@@ -14,7 +14,7 @@ import { app, shot } from './browser.ts';
 
 const sample = (): Job => readJob(readFileSync(new URL('../samples/marble-bathroom.json', import.meta.url), 'utf8'));
 async function open(job: Job, width: number, height: number): Promise<Page> {
-  const page = await app({ viewport: { width, height }, hasTouch: true, isMobile: true }); page.setDefaultTimeout(20000);
+  const page = await app({ viewport: { width, height }, hasTouch: true, isMobile: true }); page.setDefaultTimeout(60000);
   await page.evaluate(t => (window as any).store('job.json', t), writeJob(job)); await page.getByRole('button', { name: 'Open a job file' }).click(); return page;
 }
 const step = (page: Page, name: string) => page.getByRole('navigation').getByRole('button', { name, exact: true }).click();

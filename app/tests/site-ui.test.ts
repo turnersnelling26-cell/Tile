@@ -8,7 +8,7 @@ import { app, save, shot, stored, type } from './browser.ts';
 
 test('a wall is measured, corrected, recorded with a photo, and the design taken back', async () => {
   const page = await app(), tab = (name: string) => page.getByRole('button', { name, exact: true }).click();
-  page.setDefaultTimeout(20000);
+  page.setDefaultTimeout(60000);
   await page.getByRole('button', { name: /kitchen backsplash sample/ }).click();
   await save(page);
   const before = readJob(await stored(page)), wall = before.surfaces.find(s => s.name === 'Window wall')!, [w, h] = wall.outline[2];

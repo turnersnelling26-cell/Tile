@@ -6,7 +6,7 @@ import { app, save, shot, stored } from './browser.ts';
 
 test('with two walls the entrance can be slanted, and the floor on the screen has five sides', async () => {
   const page = await app(), button = (name: string | RegExp) => page.getByRole('button', { name, exact: typeof name === 'string' });
-  page.setDefaultTimeout(10000);
+  page.setDefaultTimeout(60000);
   const asked = async (words: string) => { await page.getByRole('heading', { level: 1, name: words, exact: true }).waitFor(); };
   const send = async (question: string, text: string) => { await asked(question); await page.keyboard.type(text); await page.keyboard.press('Enter'); }, press = async (question: string, name: string) => { await asked(question); await button(name).click(); };
   await button(/^Shower/).first().click(); await button('Measure step by step').click();

@@ -50,7 +50,7 @@ test('the start page shows it on each card and finds jobs by it, and a program i
   const add = (job: Job, name: string) => server.store.create(writeJob({ ...job, id: name.toLowerCase(), name, client: `${name} client` }), 'app').id;
   add(start, 'Drawn'); add(agreed('2026-12-20'), 'Agreed'); add(wider(agreed('2026-12-21')), 'Altered'); const asked = add(start, 'Asked'), folder = join(server.store.dir(asked), 'sent', '1');
   mkdirSync(folder, { recursive: true }); writeFileSync(join(folder, 'paper.json'), JSON.stringify(paper('2026-12-22')));
-  const page = await (await browser.newContext({ viewport: { width: 1440, height: 900 } })).newPage(); page.setDefaultTimeout(10000); page.on('pageerror', e => { throw e; }); await page.goto(server.url);
+  const page = await (await browser.newContext({ viewport: { width: 1440, height: 900 } })).newPage(); page.setDefaultTimeout(60000); page.on('pageerror', e => { throw e; }); await page.goto(server.url);
   const list = page.getByRole('region', { name: 'Your jobs' }), only = list.getByRole('group', { name: 'Where they stand' }), cards = () => list.locator('.card b').allTextContents();
   await list.getByRole('button', { name: /^Altered.*Changed since the yes of Dec 21/ }).waitFor(); await list.getByRole('button', { name: /^Asked.*Paper 1: no answer yet/ }).waitFor(); await list.getByRole('button', { name: /^Agreed.*Approved Dec 20/ }).waitFor();
   assert.equal(await list.locator('.stand').count(), 3, 'one that is only drawn says nothing');

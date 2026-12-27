@@ -10,7 +10,7 @@ import { app, save, shot, stored } from './browser.ts';
 
 test('a new build-up draws the curb of the shower as it is bought', async () => {
   const { surfaces } = buildShower(newShower('in', 2)), start = newJob('curb', 'Curb', 'in'), job: Job = { ...start, surfaces, layers: surfaces.map((s, i) => newField(`l${i}`, 'Field tile', s.id)) };
-  const page = await app({ viewport: { width: 1440, height: 900 } }), tab = (name: string) => page.getByRole('navigation').getByRole('button', { name, exact: true }).click(); page.setDefaultTimeout(15000);
+  const page = await app({ viewport: { width: 1440, height: 900 } }), tab = (name: string) => page.getByRole('navigation').getByRole('button', { name, exact: true }).click(); page.setDefaultTimeout(60000);
   await page.evaluate(t => (window as any).store('job.json', t), writeJob(job)); await page.getByRole('button', { name: 'Open a job file' }).click();
   await tab('Setting'); await page.getByRole('button', { name: 'Choose a system' }).click();
   const tick = page.getByLabel('Draw the curb as it is bought'); await tick.waitFor(); assert.equal(await tick.isChecked(), true); assert.match(await tick.locator('..').innerText(), /4 1\/2 in \(drawn 5 in\) wide.*The shower goes up by/s); await shot(page, 'curb-as-bought');

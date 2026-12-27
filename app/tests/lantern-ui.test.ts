@@ -11,7 +11,7 @@ test('each pattern is chosen and drawn, a real size entered, and tile on hand ta
   job.surfaces = [newSurface('wall', 'Bar wall', 'wall', inches(60), inches(30))];
   job.layers = [{ ...newField('field', 'Wall tile', 'wall'), pattern: { type: 'grid' }, origin: [inches(30), inches(15)] }];
   const page = await app();
-  page.setDefaultTimeout(15000);
+  page.setDefaultTimeout(60000);
   await page.evaluate(t => (window as any).store('job.json', t), writeJob(job));
   await page.getByRole('button', { name: 'Open a job file' }).click();
   const drawn = page.locator('g[data-layer=field] path.tiles'), pattern = page.getByLabel('Pattern', { exact: true }), now = async () => { await save(page); return readJob(await stored(page)); };

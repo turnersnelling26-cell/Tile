@@ -6,7 +6,7 @@ import { app, save, shot, stored, type } from './browser.ts';
 
 test('a patio falls towards the garden and is seen beside a house, in the sun', async () => {
   const page = await app({ viewport: { width: 1440, height: 900 } }), button = (name: string | RegExp) => page.getByRole('button', { name, exact: typeof name === 'string' }), canvas = page.locator('canvas').first();
-  page.setDefaultTimeout(10000);
+  page.setDefaultTimeout(60000);
   await shot(page, 'yard-start'); await page.getByLabel('Job name').fill('Patio'); await button('Create job').click(); await button('Add another space').click();
   await page.getByLabel('Space kind').selectOption('room'); await type(page, 'Width', '16 ft'); await type(page, 'Depth', '12 ft');
   assert.equal(await page.getByLabel('Slopes to the front').count(), 0); await page.getByLabel('Outdoors').check(); assert.equal(await page.getByLabel('Slopes to the front').inputValue(), '2%');

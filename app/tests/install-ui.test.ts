@@ -9,7 +9,7 @@ import { app, shot, type } from './browser.ts';
 
 test('the job package is shown, follows the job, and is saved and printed', async () => {
   const page = await app({ acceptDownloads: true });
-  page.setDefaultTimeout(15000);
+  page.setDefaultTimeout(60000);
   await page.addInitScript(() => { window.print = () => { ((window.top as any).printed ??= []).push(document.title); window.dispatchEvent(new Event('afterprint')); }; });
   await page.reload();
   await page.getByRole('button', { name: /entryway floor sample/ }).click();

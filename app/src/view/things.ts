@@ -183,7 +183,7 @@ function fitted(parts: Omit<Part, 'name'>[], size: Spot): Part[] {
 const block = (name: string, shapes: Poly[], low: number, high: number, ease = 1, metal = false): Part => ({ name, geometry: solids(shapes.map(shape => ({ shape })), low, high, ease), metal });
 const bar = (x: number, y: number, long: number, upright: boolean) => poly(upright ? rect(x - 5, y, 10, long) : rect(x - long / 2, y - 5, long, 10));
 /** Doors and drawers over a body. Of `wood` they are joined as a cabinet maker does it: grain up the doors and stiles, along the rails and drawers, and no two boards alike. */
-function cabinet(kind: 'wall-cabinets' | 'base-cabinets', w: number, d: number, h: number, sinks: SinkIn[], wood = false): Part[] {
+function cabinet(kind: 'wall-cabinets' | 'base-cabinets', w: number, d: number, h: number, sinks: SinkIn[], wood = false, seed = ''): Part[] {
   const base = kind === 'base-cabinets', foot = base && h > 3 * TOE ? TOE : 0, deep = Math.max(d - FRONT, d / 2), count = Math.max(1, Math.round(w / DOOR)), wide = w / count, drawer = base && h > 600 ? 160 : 0;
   const fronts = [], bars: Poly[] = [];
   for (let i = 0; i < count; i++) {
@@ -195,16 +195,16 @@ function cabinet(kind: 'wall-cabinets' | 'base-cabinets', w: number, d: number, 
     bars.push(bar(side, base ? y + high - RAIL - long : y + RAIL, long, true));
   }
   return [block('body', subtract([poly(rect(0, foot, w, h - foot))], union(sinks.map(s => poly(rect(s.from, Math.max(foot + 20, s.low), s.to - s.from, h + 1))))), 0, deep), ...foot ? [block('foot', [poly(rect(0, 0, w, foot))], 0, Math.max(deep - 60, deep / 2), 0)] : [],
-    ...wood ? joined(fronts.map(f => bounds([f.frame.outer])), deep, d) : [block('fronts', fronts.map(f => f.frame), deep, d, 1.5), block('panels', fronts.flatMap(f => f.panel), deep, deep + (d - deep) * 0.5, 0)], block('handles', bars, d + 18, d + 28, 2, true)].map(p => wood && !p.metal ? { ...p, wood: true, upright: true } : p);
+    ...wood ? joined(fronts.map(f => bounds([f.frame.outer])), deep, d, seed) : [block('fronts', fronts.map(f => f.frame), deep, d, 1.5), block('panels', fronts.flatMap(f => f.panel), deep, deep + (d - deep) * 0.5, 0)], block('handles', bars, d + 18, d + 28, 2, true)].map(p => wood && !p.metal ? { ...p, wood: true, upright: true } : p);
 }
-/** Fronts made of boards: two stiles with rails between them round a panel, or one board where it is too low for that. Each is cut from another place of the wood, and a little lighter or darker. */
-function joined(fronts: Box[], deep: number, d: number): Part[] {
-  const boards: { r: Ring; up: boolean; panel: boolean }[] = fronts.flatMap(({ x0, y0, x1, y1 }) => {
-    const w = x1 - x0, h = y1 - y0, across = (y: number, high: number, x = x0, wide = w) => ({ r: rect(x, y, wide, high), up: false, panel: false });
+/** Fronts made of boards: two stiles with rails between them round a panel, or one board where it is too low for that. Each is cut from another place of the wood and a little lighter or darker, and so is each front as a whole. `seed` keeps two cabinets from being twins. */
+function joined(fronts: Box[], deep: number, d: number, seed: string): Part[] {
+  const boards: { r: Ring; up: boolean; panel: boolean; tone: number }[] = fronts.flatMap(({ x0, y0, x1, y1 }, k) => {
+    const w = x1 - x0, h = y1 - y0, tone = 0.94 + 0.11 * randoms(hash(`front ${seed}/${k}`))(), across = (y: number, high: number, x = x0, wide = w) => ({ r: rect(x, y, wide, high), up: false, panel: false, tone });
     if (w <= 3 * RAIL || h <= 3 * RAIL) return [across(y0, h)];
-    return [...[x0, x1 - RAIL].map(x => ({ r: rect(x, y0, RAIL, h), up: true, panel: false })), across(y0, RAIL, x0 + RAIL, w - 2 * RAIL), across(y1 - RAIL, RAIL, x0 + RAIL, w - 2 * RAIL), { r: rect(x0 + RAIL, y0 + RAIL, w - 2 * RAIL, h - 2 * RAIL), up: true, panel: true }];
+    return [...[x0, x1 - RAIL].map(x => ({ r: rect(x, y0, RAIL, h), up: true, panel: false, tone })), across(y0, RAIL, x0 + RAIL, w - 2 * RAIL), across(y1 - RAIL, RAIL, x0 + RAIL, w - 2 * RAIL), { r: rect(x0 + RAIL, y0 + RAIL, w - 2 * RAIL, h - 2 * RAIL), up: true, panel: true, tone }];
   });
-  const cut = boards.map(({ r, up, panel }, i) => { const random = randoms(hash(`board ${i}`)), [u, v, light] = [random() * 8, random() * 8, 0.9 + 0.16 * random()]; return { panel, solid: { shape: poly(r), color: [light, light, light] as [number, number, number], slab: { along: (up ? [0, 1] : [1, 0]) as Point, at: ([x, y]: Point): Point => up ? [u + y / 1000, v + x / 1000] : [u + x / 1000, v + y / 1000] } } }; });
+  const cut = boards.map(({ r, up, panel, tone }, i) => { const random = randoms(hash(`board ${seed}/${i}`)), [u, v, light] = [random() * 8, random() * 8, tone * (0.96 + 0.08 * random())]; return { panel, solid: { shape: poly(r), color: [light, light, light] as [number, number, number], slab: { along: (up ? [0, 1] : [1, 0]) as Point, at: ([x, y]: Point): Point => up ? [u + y / 1000, v + x / 1000] : [u + x / 1000, v + y / 1000] } } }; });
   return [{ name: 'fronts', geometry: solids(cut.filter(c => !c.panel).map(c => c.solid), deep, d, 0.7) }, { name: 'panels', geometry: solids(cut.filter(c => c.panel).map(c => c.solid), deep, deep + (d - deep) * 0.5) }];
 }
 
@@ -214,8 +214,9 @@ const EDGE = 2.5;
 const WIDEST = 950;
 /** mm: two sliding panes close an opening up to about this wide. Past it one door slides between fixed panes, no wider than a person can push. For pictures only: the glass shop decides. */
 const TWO_SLIDE = 1900, SLIDES = 900;
-/** In the thing's own directions: across, up, and out from the wall behind it. `sinks`: where sinks hang in base cabinets, or in a countertop. */
-export function partsOf({ kind, size: [w, d, h], end = 0, at }: Pick<Thing, 'kind' | 'size' | 'end'> & Partial<Pick<Thing, 'at'>>, sinks: SinkIn[] = []): Part[] {
+/** In the thing's own directions: across, up, and out from the wall behind it. `sinks`: where sinks hang in base cabinets, or in a countertop. `wood`: cabinets joined of boards, not painted. */
+export function partsOf({ kind, size: [w, d, h], end = 0, at }: Pick<Thing, 'kind' | 'size' | 'end'> & Partial<Pick<Thing, 'at'>>, sinks: SinkIn[] = [], wood = kind === 'vanity'): Part[] {
+  const seed = at ? [at.x, at.y, at.z].map(Math.round).join() : '';
   // Plain plates: the pattern a maker cuts into them is left out.
   if (kind === 'shelf' || kind === 'corner-shelf') { const both = Math.abs(w - d) < 1, plan: Ring = kind === 'shelf' ? rect(0, 0, w, d) : end > 0 ? [[0, 0], [w, 0], [w, end], ...both ? [[end, d]] as Ring : [], [0, d]] : [[0, 0], [w, 0], [0, d]]; return [{ name: 'plate', chrome: true, geometry: standing(plan, [], 0, h, Math.min(1, h / 4)) }]; }
   if (kind === 'vanity' && w >= 400 && d >= 300 && h >= 500) {
@@ -224,7 +225,7 @@ export function partsOf({ kind, size: [w, d, h], end = 0, at }: Pick<Thing, 'kin
     // The basin is wider than the hole, as one hung under a top is: its round corners must not leave gaps in the square ones of the hole.
     const past = 32, under: SinkIn = { ...sink, from: from - past, to: from + wide + past, near: near - past, far: near + deep + past };
     const stone = { tint: '#efece6', rough: 0.2 }, white = { tint: '#f8f8f5', rough: 0.07 }, tap = fitted(drawn('faucet')!, [82, 215, 150]);
-    return [...cabinet('base-cabinets', w, d - 18, h - top, [under], true), ...partsOf({ kind: 'box', size: [w, d, top] }, [sink]).map(p => ({ ...p, name: 'top', ...stone, geometry: p.geometry.translate(0, (h - top) / 1000, 0) })),
+    return [...cabinet('base-cabinets', w, d - 18, h - top, [under], wood, seed), ...partsOf({ kind: 'box', size: [w, d, top] }, [sink]).map(p => ({ ...p, name: 'top', ...stone, geometry: p.geometry.translate(0, (h - top) / 1000, 0) })),
       ...fitted([{ geometry: hollow(508, 406, 152, 14, 25, 120, 60, 5), glazed: true }], [wide + 2 * past, high, deep + 2 * past]).map((p, i) => ({ ...p, name: `basin-${i}`, ...white, geometry: p.geometry.translate((from - past) / 1000, (h - top - high) / 1000, (near - past) / 1000) })),
       ...tap.map((p, i) => ({ name: `handles-tap-${i}`, metal: true, geometry: p.geometry.translate((w / 2 - 33) / 1000, h / 1000, Math.max(10, near - 58) / 1000) }))];
   }
@@ -236,7 +237,7 @@ export function partsOf({ kind, size: [w, d, h], end = 0, at }: Pick<Thing, 'kin
   }
   const shape = kind === 'bar-bottles' ? bottleRow(w, h) : drawn(kind, kind === 'bottles' && at ? hash([at.x, at.y, at.z].map(Math.round).join()) % 3 : 0);
   if (shape) return fitted(shape, [w, h, d]);
-  if (kind === 'wall-cabinets' || kind === 'base-cabinets') return cabinet(kind, w, d, h, sinks);
+  if (kind === 'wall-cabinets' || kind === 'base-cabinets') return cabinet(kind, w, d, h, sinks, wood, seed);
   if (kind === 'mantel') {
     // A shelf on a beam that is a little shorter and less deep; a thin one is a plain board.
     const board = h > 90 ? 32 : h, step = h > 90 ? Math.min(35, d / 5, w / 20) : 0, solid = (name: string, y: number, high: number, by: number): Part => ({ name, geometry: solids([{ shape: poly(rect(by, y, w - 2 * by, high)) }], 0, d - by, 4), wood: true });
@@ -265,7 +266,7 @@ export function partsOf({ kind, size: [w, d, h], end = 0, at }: Pick<Thing, 'kin
     const rail = Math.min(26, h / 10), lap = Math.min(40, w / 10), sheet = Math.min(8, d / 4), out: Part[] = [block('rail', [poly(rect(0, h - rail, w, rail))], 0, d, Math.min(3, d / 4), true), block('guide', [poly(rect(0, 0, w, Math.min(14, h / 20)))], 0, d, Math.min(2, d / 4), true)];
     const pane = (k: string, x: number, wide: number, low: number, pulls: number[], moves: boolean) => {
       const rim = Math.min(EDGE, wide / 4, h / 4), foot = Math.min(16, h / 18), tall = h - foot - rail * 0.4, pane = rect(x + rim, foot + rim, wide - 2 * rim, tall - 2 * rim), long = Math.min(260, h / 5), front = low > d / 2;
-      out.push({ ...block(`pane-${k}`, [poly(pane)], low + sheet * 0.3, low + sheet * 0.7, 0), clear: true }, { ...block(`rim-${k}`, [{ outer: rect(x, foot, wide, tall), holes: [[...pane].reverse()] }], low, low + sheet, 0), edge: true }, ...pulls.map((at, i) => block(`handles-pull-${k}${i ? `-${i}` : ''}`, [poly(rect(at - 9, h * 0.5 - long / 2, 18, long))], front ? d + 8 : -26, front ? d + 26 : -8, 4, true)),
+      out.push({ ...block(`pane-${k}`, [poly(pane)], low + sheet * 0.3, low + sheet * 0.7, 0), clear: true }, { ...block(`rim-${k}`, [{ outer: rect(x, foot, wide, tall), holes: [[...pane].reverse()] }], low, low + sheet, 0), edge: true }, ...pulls.map((at, i) => block(`handles-pull-${k}${i ? `-${i}` : ''}`, [poly(rect(at - 9, h * 0.5 - long / 2, 18, long))], front ? d + 8 : -26, front ? d + 26 : -8, 8 /* nearly round: a flat face shows the whole window at once and glares */, true)),
         ...moves ? [x + wide * 0.2, x + wide * 0.8].map((q, i) => block(`handles-roller-${k}-${i}`, [poly(rect(q - 22, h - rail - 22, 44, 44))], low - 3, low + sheet + 3, 6, true)) : []);
     };
     if (w > TWO_SLIDE) {
@@ -288,7 +289,7 @@ export function partsOf({ kind, size: [w, d, h], end = 0, at }: Pick<Thing, 'kin
     if (kind === 'glass') return glass;
     // Hinges on the left, seen from the front, and a pull on both faces at the right.
     const plate = (y: number) => poly(rect(0, y - Math.min(45, h / 12), Math.min(55, w / 4), Math.min(90, h / 6))), x = w - Math.min(60, w / 6), long = Math.min(200, h / 5), up = Math.min(1000, h * 0.5) - long / 2, pull = poly(rect(x - 9, up, 18, long)), posts = [up + long * 0.1, up + long * 0.9 - 14].map(y => poly(rect(x - 7, y, 14, 14)));
-    return [...glass, block('handles-hinges', [plate(h * 0.12), plate(h * 0.88)], -7, d + 7, 1.5, true), block('handles-front', [pull], d + 32, d + 50, 4, true), block('handles-back', [pull], -50, -32, 4, true), block('handles-posts', posts, -34, d + 34, 0, true)];
+    return [...glass, block('handles-hinges', [plate(h * 0.12), plate(h * 0.88)], -7, d + 7, 1.5, true), block('handles-front', [pull], d + 32, d + 50, 8, true), block('handles-back', [pull], -50, -32, 8, true), block('handles-posts', posts, -34, d + 34, 0, true)];
   }
   // A countertop is open where a sink hangs in it with its rim on top.
   const holes = sinks.filter(s => Math.abs(s.rim - h) < 30);

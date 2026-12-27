@@ -26,7 +26,7 @@ test('a tile is found by its color, whatever its maker calls it', async () => {
   const series = Map.groupBy(near, n => `${n.product.maker}/${tileSeries(n.product)}`); assert.ok([...series.values()].every(l => l.length <= 2), 'no series fills the list');
   const said = await call('find_products', { color: 'dark moss green', text: 'glossy', suits: ['wet'], most: 6 }); assert.match(said, /stands for “dark moss green”/); assert.match(said, /Cyclade #\w{6}, the same to the eye: daltile-mythology-glossy-picket; 2 x 5/); assert.equal(said.match(/^- /gm)!.length, 6);
   assert.match(await call('find_products', { color: '#ff00ff' }), /Nothing in the catalog really has this color/);
-  await assert.rejects(call('find_products', { color: 'oxblood' }), /Give it as hex/); assert.match(await call('find_products', { color: '#6e2b2a', most: 3 }), /^Tile nearest to #6e2b2a, over all series/);
+  await assert.rejects(call('find_products', { color: 'vermouth' }), /Give it as hex/); assert.match(await call('find_products', { color: '#6e2b2a', most: 3 }), /^Tile nearest to #6e2b2a, over all series/);
   await assert.rejects(call('find_products', { color: 'sage', pattern: 'any' }), /not both/);
 });
 

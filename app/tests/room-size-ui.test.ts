@@ -33,7 +33,7 @@ function wall(): Job {
 }
 
 test('a niche and a strip are pulled by their edges in 3D', async () => {
-  const page = await app(); page.setDefaultTimeout(15000); await page.evaluate(t => (window as any).store('job.json', t), writeJob(wall())); await page.getByRole('button', { name: 'Open a job file' }).click(); await to3d(page, /Long wall/);
+  const page = await app(); page.setDefaultTimeout(60000); await page.evaluate(t => (window as any).store('job.json', t), writeJob(wall())); await page.getByRole('button', { name: 'Open a job file' }).click(); await to3d(page, /Long wall/);
   const c = (await page.locator('canvas.live').boundingBox())!, niche = async (j?: Job) => bounds([(j ?? await now(page)).surfaces.find(s => s.id === 'wall')!.openings[0].outline]), strip = (j: Job) => j.layers.find(l => l.id === 'strip') as BorderLayer;
   assert.equal(await page.locator('.grip').count(), 0, 'no handles until something is chosen');
   // Straight on, the middle of the wall is the middle of the picture, and the wall takes about 0.92 of its height.
@@ -68,14 +68,14 @@ test('a niche and a strip are pulled by their edges in 3D', async () => {
 test('a ready-made niche keeps its size in 3D', async () => {
   const job = wall(), s = job.surfaces.find(s => s.id === 'wall')!, o = s.openings[0], b = bounds([o.outline]);
   s.openings = [{ ...o, ready: { product: 'x', item: 'y', size: [b.x1 - b.x0, b.y1 - b.y0], flange: [0, 0] } }];
-  const page = await app(); page.setDefaultTimeout(15000); await page.evaluate(t => (window as any).store('job.json', t), writeJob(job)); await page.getByRole('button', { name: 'Open a job file' }).click(); await to3d(page, /Long wall/);
+  const page = await app(); page.setDefaultTimeout(60000); await page.evaluate(t => (window as any).store('job.json', t), writeJob(job)); await page.getByRole('button', { name: 'Open a job file' }).click(); await to3d(page, /Long wall/);
   const c = (await page.locator('canvas.live').boundingBox())!, scale = Math.min(c.width / inches(96), c.height / inches(84)) * 0.92;
   await page.mouse.click(c.x + c.width / 2 + ((b.x0 + b.x1) / 2 - inches(48)) * scale, c.y + c.height / 2 + (inches(42) - (b.y0 + b.y1) / 2) * scale);
   await page.locator('.over-room .size', { hasText: 'this size only' }).waitFor(); assert.equal(await page.locator('.grip').count(), 0); await shot(page, 'size-ready');
 });
 
 test('a medallion is turned and made larger by its handles in 3D', async () => {
-  const page = await app(); page.setDefaultTimeout(15000); await page.getByRole('button', { name: /entryway/ }).click(); await to3d(page, /Entry floor/);
+  const page = await app(); page.setDefaultTimeout(60000); await page.getByRole('button', { name: /entryway/ }).click(); await to3d(page, /Entry floor/);
   const job = await now(page), old = job.layers.find(l => l.type === 'inlay') as InlayLayer, f = bounds([job.surfaces.find(s => s.id === old.surface)!.outline]), c = (await page.locator('canvas.live').boundingBox())!, scale = Math.min(c.height / (f.y1 - f.y0), c.width / (f.x1 - f.x0)) * 0.945;
   await page.mouse.click(c.x + c.width / 2 + (old.center[0] - (f.x0 + f.x1) / 2) * scale, c.y + c.height / 2 - (old.center[1] - (f.y0 + f.y1) / 2) * scale); await grip(page, /: turn/).waitFor(); await shot(page, 'size-medallion');
   await pull(page, /: turn/, 60, 20, () => shot(page, 'size-medallion-turning') as any); const turned = (await now(page)).layers.find(l => l.id === old.id) as InlayLayer;

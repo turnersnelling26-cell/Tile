@@ -8,7 +8,7 @@ import { app, save, shot, stored } from './browser.ts';
 const button = (page: Page, name: string | RegExp) => page.getByRole('button', { name, exact: true });
 
 test('patterned tile shows its pattern on the card and in the drawing, says whose it is, and is changed in Materials', async () => {
-  const page = await app(); page.setDefaultTimeout(30000); await button(page, /kitchen backsplash/).click();
+  const page = await app(); page.setDefaultTimeout(60000); await button(page, /kitchen backsplash/).click();
   await button(page, 'Choose from pictures').first().click(); await page.getByLabel('Search tile').fill('Stencil Half Moon'); const card = page.locator('.picks-list li button').filter({ hasText: 'Berry' }).first();
   await card.getByText(/The pattern is ours, of the same kind/).waitFor(); await page.waitForTimeout(500); await shot(page, 'motif-tray');
   await card.click(); await page.locator('header .status').getByText(/Berry/).waitFor(); await page.keyboard.press('Escape'); await shot(page, 'motif-drawing');

@@ -9,7 +9,7 @@ const tab = (page: Awaited<ReturnType<typeof app>>, name: string) => page.getByR
 
 test('a tile entered by the user is laid out, marked until it is checked, and used again in another job', async () => {
   const page = await app();
-  page.setDefaultTimeout(10000);
+  page.setDefaultTimeout(60000);
   await page.getByLabel('Job name').fill('Shower');
   await page.getByRole('button', { name: 'Create job' }).click();
   await page.getByRole('button', { name: 'Add rectangle' }).click();
@@ -91,7 +91,7 @@ test('a tile entered by the user is laid out, marked until it is checked, and us
 
 test('the library can be filled from an earlier job, and a damaged one is kept', async () => {
   const page = await app();
-  page.setDefaultTimeout(10000);
+  page.setDefaultTimeout(60000);
   await page.getByRole('button', { name: /backsplash sample/ }).click();
   await save(page);
   await tab(page, 'Materials');

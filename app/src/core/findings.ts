@@ -9,8 +9,8 @@ import { materialWarnings, narrowPieces, openProblems } from './checks.ts';
 import { crossesItself, type Point } from './geometry.ts';
 import { openSides } from './edges.ts';
 import { cornerProblems, corners, meetings, outsides } from './sides.ts';
-import { cutFrom, isDrawing, type Job, type Material, type Surface } from './job.ts';
-import { layoutSurface, type SurfaceLayout } from './layout.ts';
+import { isDrawing, type Job, type Material, type Surface } from './job.ts';
+import { laidFrom, layoutSurface, type SurfaceLayout } from './layout.ts';
 import { stripWords, twoStrips } from './lay.ts';
 import { prepProblems } from './prep.ts';
 import { raisedNotes, setTight } from './raised.ts';
@@ -34,7 +34,7 @@ export function tryLayout(job: Job, surface: Surface): { layout: SurfaceLayout |
 
 /** The tile, grout and sets on a surface. */
 export const laidOn = (job: Job, surfaceId: string): Material[] =>
-  job.materials.filter(m => job.layers.some(l => l.surface === surfaceId && (cutFrom(l).includes(m.id) || l.grout === m.id && !setTight(job, l) || l.type === 'field' && l.soldAs === m.id)));
+  job.materials.filter(m => job.layers.some(l => l.surface === surfaceId && (laidFrom(job, l).includes(m.id) || l.grout === m.id && !setTight(job, l) || l.type === 'field' && l.soldAs === m.id)));
 
 /** The top of a curb that is drawn otherwise than the ready one that is bought: its tile, and that of the walls beside it, would be cut wrong. */
 function curbDrawn(job: Job, surface: Surface): string[] {

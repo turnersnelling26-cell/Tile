@@ -19,7 +19,8 @@ import { moodOf } from './moods.ts';
 import { bodyUnder, footOf, type Foot } from './cut.ts';
 import { motifOn } from '../core/motifs.ts';
 import { facePart, onSlab } from '../core/panels.ts';
-import { breathOf, COARSE, fineOf, grain, hash, isGlaze, lightCast, partOf, randoms, toneOf, type Faced, type Skin, type Slab } from './slab.ts';
+import { woodOf, type Wood } from '../core/woods.ts';
+import { breathOf, COARSE, fineOf, grain, hash, isGlaze, lightCast, partOf, randoms, timber, toneOf, type Faced, type Skin, type Slab } from './slab.ts';
 import { bareMetal, byHand, calm, clearFront, dress, edgeLook, firedClay, glazedLook, groutLook, handRim, handTip, isBrick, metalLook, rimOf, roughOf, sealantLook, sheetMetal, wandering } from './finish.ts';
 import { groundOf, pressedBy, pressedSolids } from './pressed.ts';
 import { edgeBelow, shapedSolids } from './shaped.ts';
@@ -419,22 +420,22 @@ export function* sceneSteps(job: Job, surroundings: boolean, slabPixels: number,
     if (shell) { const f = FLOORS[around.floor]; yield; if (f.dark) { grain(f.color, f.dark, Math.min(slabPixels, COARSE)); yield; } furnish(shell, around, put, textures, level, paneLook, slabPixels, job.lighting); yield; }
   }
 
-  /** Wood in a color, darker in its grain, which runs across the thing on every side of it. */
-  const wooden = (g: BufferGeometry, color: string, roughness: number, upright = false) => {
+  /** Wood at its true size, with its grain across the thing on every side of it, or up it. */
+  const wooden = (g: BufferGeometry, wood: Wood, roughness: number, upright = false) => {
     // Boards that were cut one by one know already where they come from.
     if (!g.getAttribute('uv')) { const { array: p } = g.getAttribute('position'), { array: n } = g.getAttribute('normal'), uv = new Float32Array(p.length / 3 * 2);
     for (let i = 0; i < p.length / 3; i++) { const [x, y, z] = [p[3 * i], p[3 * i + 1], p[3 * i + 2]], end = Math.abs(n[3 * i]) > 0.8; uv[2 * i] = upright ? y : end ? z : x; uv[2 * i + 1] = upright ? end ? z : x : Math.abs(n[3 * i + 1]) > 0.8 ? z + 0.7 : y; }
     g.setAttribute('uv', new BufferAttribute(uv, 2)); }
-    const map = texture(grain(color, `#${new Color(color).multiplyScalar(0.3).getHexString()}`, Math.min(slabPixels, COARSE)), true); textures.push(map);
+    const map = texture(timber(wood, slabPixels), true); textures.push(map);
     return new MeshPhysicalMaterial({ map, roughness, vertexColors: !!g.getAttribute('color') });
   };
   const stood = [...madePanes(job), ...shell?.house ? [] : !shell ? yard && around.furnished ? yardFurniture(job, yard) : [] : around.furnished ? furniture(job, shell) : fitted(job, shell)];
   for (const t of [...job.things, ...stood]) {
     yield;
-    const at = placement(backOf(t));
-    for (const { name, geometry, metal, chrome, dark, mirror, clear, wood, tint, rough, glazed, upright, edge } of partsOf(t, t.kind === 'base-cabinets' || t.kind === 'box' ? sinksIn(t, job.things) : [])) put(`thing:${t.id}/${name}`, geometry, metal ? metalLook(t.metal ?? '#8d9092', 0.3)
+    const at = placement(backOf(t)), made = woodOf(t);
+    for (const { name, geometry, metal, chrome, dark, mirror, clear, wood, tint, rough, glazed, upright, edge } of partsOf(t, t.kind === 'base-cabinets' || t.kind === 'box' ? sinksIn(t, job.things) : [], !!made)) put(`thing:${t.id}/${name}`, geometry, metal ? metalLook(t.metal ?? '#8d9092', 0.3)
       : chrome ? metalLook(t.color, t.finish === 'gloss' ? 0.08 : roughOf(t.finish)) : glazed && (tint || t.finish === 'gloss') ? glazedLook(tint ?? t.color) : edge ? edgeLook(t.color) : mirror ? new MeshPhysicalMaterial({ name: 'mirror', color: '#eef1f1', roughness: 0.01, metalness: 1 }) : dark ? plain('#0d0e10', 0.08)
-      : clear ? new MeshPhysicalMaterial({ name: 'pane', color: '#ffffff', roughness: 0.01, metalness: 1, opacity: 0.045, transparent: true }) : wood ? wooden(geometry, t.color, roughOf(t.finish), upright) : !tint && (t.kind === 'hood' || t.kind === 'range') && bareMetal(t.color, t.finish) ? sheetMetal(t.color) : plain(tint ?? t.color, rough ?? roughOf(t.finish)), at);
+      : clear ? new MeshPhysicalMaterial({ name: 'pane', color: '#ffffff', roughness: 0.01, metalness: 1, opacity: 0.045, transparent: true }) : (wood || !tint && (t.kind === 'box' || t.kind === 'hood' || t.kind === 'door')) && made ? wooden(geometry, made, Math.max(0.3, roughOf(t.finish)), upright ?? (t.kind !== 'box' && !wood)) : !tint && (t.kind === 'hood' || t.kind === 'range') && bareMetal(t.color, t.finish) ? sheetMetal(t.color) : plain(tint ?? t.color, rough ?? roughOf(t.finish)), at);
   }
 
   const open = yard ? openSky(job.lighting, over) : null, sky = open?.around ?? daylight(job.lighting);

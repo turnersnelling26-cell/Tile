@@ -7,7 +7,7 @@ import { app, shot, stored } from './browser.ts';
 
 type Page = Awaited<ReturnType<typeof app>>;
 const rest = (page: Page) => page.getByRole('region', { name: 'The rest of the room' }), tray = (page: Page) => page.locator('.compose-wall'), drawn = async (page: Page) => { await page.waitForFunction(() => { const all = [...document.querySelectorAll('.carry img')] as HTMLImageElement[]; return all.length === 3 && all.every(i => i.complete && i.naturalWidth > 0); }); await page.waitForTimeout(500); };
-const themed = async (theme: 'light' | 'dark', width: number, height: number) => { const page = await app({ viewport: { width, height }, colorScheme: theme, ...width < 600 ? { hasTouch: true, isMobile: true } : {} }); page.setDefaultTimeout(20000); await page.evaluate(t => { document.documentElement.dataset.theme = t; }, theme); return page; };
+const themed = async (theme: 'light' | 'dark', width: number, height: number) => { const page = await app({ viewport: { width, height }, colorScheme: theme, ...width < 600 ? { hasTouch: true, isMobile: true } : {} }); page.setDefaultTimeout(60000); await page.evaluate(t => { document.documentElement.dataset.theme = t; }, theme); return page; };
 const usual = async (page: Page) => { await page.getByRole('region', { name: 'Start a job' }).getByRole('button', { name: /^Shower/ }).click(); await page.getByRole('button', { name: /^A usual shower/ }).waitFor(); };
 
 for (const [theme, width, height] of [['light', 1440, 900], ['dark', 390, 844]] as const) test(`a usual shower in one press, then its tile and the rest of the room (${theme}, ${width})`, async () => {

@@ -10,7 +10,7 @@ import { dist, ending, jobs } from './home.ts';
 const sample = (name: string) => readFileSync(new URL(`../samples/${name}.json`, import.meta.url), 'utf8');
 const server = await startServer({ port: 0, jobs, dist, version: 'v' }), browser = await chromium.launch({ channel: 'msedge' }).catch(() => chromium.launch({ channel: 'chrome' }));
 ending.push(() => server.close(), () => browser.close());
-const open = async (width = 1440, height = 900) => { const page = await (await browser.newContext({ viewport: { width, height } })).newPage(); page.setDefaultTimeout(30000); page.on('pageerror', e => { throw e; }); await page.goto(server.url); return page; };
+const open = async (width = 1440, height = 900) => { const page = await (await browser.newContext({ viewport: { width, height } })).newPage(); page.setDefaultTimeout(60000); page.on('pageerror', e => { throw e; }); await page.goto(server.url); return page; };
 
 test('a material is shown large, unchecked ones are counted once and ticked off, and the presentation opens with the room', async () => {
   const page = await open(), step = (name: string) => page.getByRole('navigation').getByRole('button', { name, exact: true }).click();

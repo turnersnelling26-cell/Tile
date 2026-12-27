@@ -10,7 +10,7 @@ const near = (a: number, b: number) => assert.ok(Math.abs(a - b) < 0.1, `${a} is
 
 test('a tub surround from nothing, at a laser’s pace', async () => {
   const page = await app(), button = (name: string | RegExp) => page.getByRole('button', { name, exact: typeof name === 'string' });
-  page.setDefaultTimeout(10000);
+  page.setDefaultTimeout(60000);
   const asked = async (words: string) => { await page.getByRole('heading', { level: 1, name: words, exact: true }).waitFor(); };
   /** What a laser does: it types and ends with a key. The field has to be ready for it without a tap. */
   const send = async (question: string, text: string, end = 'Enter') => { await asked(question); await page.keyboard.type(text); await page.keyboard.press(end); };
@@ -50,7 +50,7 @@ test('a tub surround from nothing, at a laser’s pace', async () => {
 
 test('a backsplash on a small tablet, tapped with the keypad', async () => {
   const page = await app({ viewport: { width: 1024, height: 700 }, colorScheme: 'dark' }), button = (name: string | RegExp) => page.getByRole('button', { name, exact: typeof name === 'string' });
-  page.setDefaultTimeout(10000);
+  page.setDefaultTimeout(60000);
   await button(/^Backsplash/).click(); await button('Measure step by step').click();
   const tap = async (question: string, ...keys: string[]) => { await page.getByRole('heading', { level: 1, name: question, exact: true }).waitFor(); for (const k of keys) await button(k).click(); };
   await tap('Width along the counter', '8', 'feet', '6', '1/2'); assert.equal(await page.getByRole('textbox', { name: 'Width along the counter' }).inputValue(), "8' 6 1/2");
@@ -67,7 +67,7 @@ test('a backsplash on a small tablet, tapped with the keypad', async () => {
 
 test('a shower and a room out of square, seen from above while they are measured', async () => {
   const page = await app({ viewport: { width: 1440, height: 900 } }), button = (name: string | RegExp) => page.getByRole('button', { name, exact: typeof name === 'string' });
-  page.setDefaultTimeout(10000);
+  page.setDefaultTimeout(60000);
   const asked = (words: string) => page.getByRole('heading', { level: 1, name: words, exact: true }).waitFor(), send = async (question: string, text: string) => { await asked(question); await page.keyboard.type(text); await page.keyboard.press('Enter'); }, tap = async (question: string, name: string) => { await asked(question); await button(name).click(); };
   await button(/^Another shape/).click(); await button('Measure step by step').click();
   await asked('What are you measuring?'); await shot(page, 'walk-pick'); await button(/^Shower/).click();

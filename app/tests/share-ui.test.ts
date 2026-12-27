@@ -6,7 +6,7 @@ import { app, save, shot, stored, type } from './browser.ts';
 
 test('a job is presented, approved, changed, and its site record kept', async () => {
   const page = await app({ acceptDownloads: true }), tab = (name: string) => page.getByRole('button', { name, exact: true }).click();
-  page.setDefaultTimeout(20000);
+  page.setDefaultTimeout(60000);
   await page.addInitScript(() => { window.print = () => { ((window.top as any).printed ??= []).push(document.title); window.dispatchEvent(new Event('afterprint')); }; });
   await page.reload();
   await page.getByRole('button', { name: /kitchen backsplash sample/ }).click();

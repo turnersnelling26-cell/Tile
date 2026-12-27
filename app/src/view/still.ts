@@ -69,7 +69,7 @@ export async function renderStill(given: Job, look: Look, options: StillOptions,
     const shut = (built.scene.userData.windows as unknown[]).length > 0 && closedIn(built.scene);
     const seen = new Frustum().setFromProjectionMatrix(new Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
     // A mirror in the picture shows what lies behind the camera. With walls taken away that was the void, black in the evening. There they stand again, for all but the camera, and the room is lit by its own lamps and windows.
-    const mirrored = job.lighting.lamps.length + (built.scene.userData.windows as unknown[]).length > 0 && job.lighting.daylight < OPEN && !!built.scene.userData.shell && built.scene.children.some(o => o instanceof Mesh && o.visible && o.material.name === 'mirror' && inPicture(o, seen));
+    const mirrored = ((built.scene.userData.windows as unknown[]).length > 0 || job.lighting.lamps.length > 0 && job.lighting.daylight < OPEN) && !!built.scene.userData.shell && built.scene.children.some(o => o instanceof Mesh && o.visible && o.material.name === 'mirror' && inPicture(o, seen));
     if (mirrored) built.scene.add(...built.scene.children.flatMap(o => { const face = o instanceof Mesh && !o.visible && !/^(cut:|thing:)/.test(o.name) ? innerFace(o) : null; return face ? [face] : []; }));
     else for (const o of built.scene.children) if (!shut && o instanceof Mesh && /^room-|\/plain-/.test(o.name) && !inPicture(o, seen)) o.visible = false;
     for (const o of [...built.scene.children]) if (o instanceof Mesh && !o.visible) { built.scene.remove(o); o.geometry.dispose(); o.material.dispose(); }

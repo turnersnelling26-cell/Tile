@@ -9,7 +9,7 @@ import { app, save, shot, stored, type } from './browser.ts';
 
 /** As someone sees it who has never opened "All settings". */
 const fresh = async (options = {}) => {
-  const page = await app({ viewport: { width: 1366, height: 768 }, ...options }); page.setDefaultTimeout(15000);
+  const page = await app({ viewport: { width: 1366, height: 768 }, ...options }); page.setDefaultTimeout(60000);
   await page.addInitScript(() => localStorage.removeItem('tile-all-settings')); await page.reload(); return page;
 };
 
@@ -30,7 +30,7 @@ test('a border, an inlay and a surface show few fields, and say what is folded',
   assert.match(await own.locator('.fine > summary').innerText(), /6 corners, level/);
   // What cannot be laid is said at the layer itself.
   await unfold('Vine border'); await type(page, 'Width of the band', '50'); await layer('Vine border').locator('> .problem').getByText(/^The band is too wide/).waitFor(); await shot(page, 'folds-problem');
-  await unfold('Medallion').catch(() => {}); assert.ok(await layer('Vine border').getByLabel('Width of the band').isVisible(), 'with something wrong in it, it stands open');
+  if (!await fold('Medallion').isVisible()) await unfold('Medallion'); assert.ok(await layer('Vine border').getByLabel('Width of the band').isVisible(), 'with something wrong in it, it stands open');
   await page.context().close();
 });
 

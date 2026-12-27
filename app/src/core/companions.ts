@@ -47,12 +47,14 @@ const CLOSE = 1.5;
 /** A layer in another pattern, with the tiles that needs. Null when the job has no tile to start from. */
 export function withPattern(job: Job, l: FieldLayer, type: Pattern['type']): { layer: FieldLayer; added: Material[] } | null {
   const added: Material[] = [], shape = shapeFor(type), right = (m?: Material) => m !== undefined && isTile(m) && m.shape === shape && (!m.laidAs || m.laidAs.pattern === type) && (type !== 'cubes' || makesCube(m.size));
+  // Plain tile that comes in level rows on its sheet can be taken off it and laid another way; nobody who names it wants other tile. Nothing else is taken off a sheet unasked.
+  const loose = (m?: Material) => !!m?.laidAs && (m.laidAs.pattern === 'grid' || m.laidAs.pattern === 'running-bond') && !m.laidAs.other && right({ ...m, laidAs: undefined });
   const had = job.materials.find(m => m.id === l.material), from = had && isTile(had) ? had : job.materials.find(isTile);
   if (!from) return null;
   // A star or a cross somebody chose keeps its place, and the other one is found for it: real, of the same series, in another color, the last that came into the job first.
   const crossed = type === 'star-cross', series = (m: Material) => m.name.split(', ')[0], mates = (of: Material, shape: Shape) => job.materials.filter(m => isTile(m) && !m.laidAs?.other && m.shape === shape && Math.abs(m.size[0] - of.size[0]) <= CLOSE).toReversed().toSorted((a, b) => rank(b, of) - rank(a, of));
   const rank = (m: Material, of: Material) => (m.color !== of.color ? 4 : 0) + (m.product ? 2 : 0) + (m.maker === of.maker && series(m) === series(of) ? 1 : 0), cross = crossed && had?.shape === 'cross' ? had : undefined;
-  let start = right(had) ? had! : cross ? mates(cross, 'star')[0] : job.materials.find(right);
+  let start = right(had) || loose(had) ? had! : cross ? mates(cross, 'star')[0] : job.materials.find(right);
   if (!start) { start = inShape(from, shape, job.units); added.push(start); }
   // A sheet that holds both tiles of its pattern brings the second one along, and is bought as a sheet.
   const parts = start.laidAs?.pattern === type ? sheetParts(job.materials, start) : null;

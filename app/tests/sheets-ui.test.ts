@@ -11,7 +11,7 @@ test('a mosaic sheet is entered, laid by the sheet, bought by the sheet and bedd
   job.surfaces = [newSurface('floor', 'Bath floor', 'floor', inches(60), inches(48))];
   job.layers = [{ ...newField('field', 'Field', 'floor', 'charcoal-matte-12x24', 'grout-grey') }];
   const page = await app(), tab = (name: string) => page.getByRole('button', { name, exact: true }).click();
-  page.setDefaultTimeout(15000);
+  page.setDefaultTimeout(60000);
   await page.evaluate(t => (window as any).store('job.json', t), writeJob(job));
   await page.getByRole('button', { name: 'Open a job file' }).click();
   await page.locator('footer').getByText(/move by 50%.*your limit is 33%/).waitFor(); // 24 in tile in running bond

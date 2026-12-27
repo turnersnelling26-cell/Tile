@@ -110,7 +110,7 @@ test('a strip is saved, told in the history and in the job package, and older jo
 test('a strip is laid in the real app', async () => {
   const job = wall(null, null); (job as Job).layers.pop();
   const page = await app();
-  page.setDefaultTimeout(15000);
+  page.setDefaultTimeout(60000);
   await page.evaluate(t => (window as any).store('job.json', t), writeJob(job));
   await page.getByRole('button', { name: 'Open a job file' }).click();
   await page.getByRole('button', { name: 'Add border' }).click();

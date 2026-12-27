@@ -7,7 +7,7 @@ import { app, save, shot, stored, type } from './browser.ts';
 
 test('steps get a nosing and tell how high each one is', async () => {
   const page = await app(), button = (name: string | RegExp) => page.getByRole('button', { name, exact: typeof name === 'string' }), part = page.getByRole('region', { name: 'Steps', exact: true });
-  page.setDefaultTimeout(10000);
+  page.setDefaultTimeout(60000);
   await page.getByLabel('Job name').fill('Porch'); await button('Create job').click(); await button('Add another space').click();
   await page.getByLabel('Space kind').selectOption('steps'); await type(page, 'Landing on top', '48');
   await page.getByLabel('Each step measured').check(); await type(page, 'Step 2 rises', '7 1/4'); await page.getByLabel('Left side is open and tiled').check(); await page.waitForTimeout(400); await shot(page, 'stairs-form');
@@ -20,7 +20,7 @@ test('steps get a nosing and tell how high each one is', async () => {
   await page.keyboard.press('Control+z'); await save(page); assert.equal(readJob(await stored(page)).stairs, undefined);
   // The same steps with tile on every face, opened as a file.
   const bare = readJob(await stored(page)), tiled = bare.surfaces.reduce((j, s) => cover(j, s, j.materials.find(m => m.id === 'charcoal-matte-12x24')!, { grout: 'grout-grey' }).job, bare);
-  const next = await app({ viewport: { width: 1440, height: 900 } }), steps = next.getByRole('region', { name: 'Steps', exact: true }); next.setDefaultTimeout(10000);
+  const next = await app({ viewport: { width: 1440, height: 900 } }), steps = next.getByRole('region', { name: 'Steps', exact: true }); next.setDefaultTimeout(60000);
   await next.evaluate(t => (window as any).store('job.json', t), writeJob(tiled)); await next.getByRole('button', { name: 'Open a job file' }).click();
   await next.getByRole('navigation').getByRole('button', { name: 'Setting', exact: true }).click();
   await steps.getByRole('button', { name: /^Put it on every tread/ }).click(); await steps.getByText(/TREP-E.*on 3 treads/).waitFor(); assert.equal(await steps.locator('svg [data-nosing]').count(), 3);

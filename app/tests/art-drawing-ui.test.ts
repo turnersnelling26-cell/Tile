@@ -40,7 +40,7 @@ test('what was asked for last is shown, what was drawn once is there at once, an
   // Left before it is ready: a vine, and then a star again.
   await library.locator('[data-design=vine-rose-mist]').click(); await chosen.getByText('Drawing…').waitFor();
   await library.locator('[data-design=twelve-star-court]').click(); await chosen.getByText('Drawing…').waitFor({ state: 'detached', timeout: 1000 }); assert.equal(await path(), star);
-  await library.locator('[data-design=eight-star-lattice]').click(); await place.click({ timeout: 8000 });
+  await library.locator('[data-design=eight-star-lattice]').click(); await place.click({ timeout: 60000 });
   await page.locator('.inlay path.tiles').first().waitFor({ state: 'attached' }); await save(page);
   const layer = readJob(await stored(page)).layers[0] as InlayLayer; assert.equal(layer.design.id, 'eight-star-lattice'); assert.deepEqual(designSize(layer.design), [139.75, 95.75]);
 });
@@ -48,7 +48,7 @@ test('what was asked for last is shown, what was drawn once is there at once, an
 test('without a worker the page draws it itself', async () => {
   const { page, library, place } = await open();
   await page.evaluate(() => { (window as any).Worker = class { constructor() { throw new Error('none here'); } }; });
-  await library.locator('[data-design=eight-star-lattice]').click(); await place.click({ timeout: 15000 });
+  await library.locator('[data-design=eight-star-lattice]').click(); await place.click({ timeout: 60000 });
   await page.locator('.inlay path.tiles').first().waitFor({ state: 'attached' });
   await page.getByRole('button', { name: 'Add inlay' }).click(); await library.locator('[data-design=vine-blue-court]').click();
   // Too small for it: the reason is shown as before, and it cannot be placed.

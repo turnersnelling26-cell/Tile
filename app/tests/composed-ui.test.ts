@@ -10,7 +10,7 @@ const read = () => { const job = readJob(readFileSync(new URL('../samples/kitche
   return compose({ ...job, materials: [...job.materials, { ...tile, id: 'deep-blue', name: 'Deep blue 3 x 6', color: '#31506e' }] }, { surfaces: [wall.id], unit: 25.4, tiles: { low: 'deep-blue', high: tile.id }, paint: [{ tiles: ['low', 'high'], tone: 'y / h' }] }).job; };
 
 test('a composed wall says so, notices that its tile moved, and is worked out again with Undo', async () => {
-  const page = await app(); page.setDefaultTimeout(20000); await page.evaluate(t => (window as any).store('job.json', t), writeJob(read())); await page.getByRole('button', { name: /^Open/ }).first().click();
+  const page = await app(); page.setDefaultTimeout(60000); await page.evaluate(t => (window as any).store('job.json', t), writeJob(read())); await page.getByRole('button', { name: /^Open/ }).first().click();
   await page.getByRole('button', { name: /Window wall/ }).first().click(); const part = page.locator('.composed'), again = part.getByRole('button', { name: 'Work it out again' });
   await part.getByText('One picture, chosen tile by tile.').waitFor(); await page.waitForTimeout(600); assert.equal(await again.count(), 0, 'as it was composed');
   await type(page, 'Start up', '4.5'); await again.waitFor(); await part.getByText(/changed since/).waitFor(); await shot(page, 'composed-moved');

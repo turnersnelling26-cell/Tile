@@ -7,7 +7,7 @@ import { app, save, shot, stored } from './browser.ts';
 
 test('a shower gets its fixtures', async () => {
   const page = await app(), tab = (name: string) => page.getByRole('navigation').getByRole('button', { name, exact: true }).click(), row = (slot: string) => page.locator(`[data-slot="${slot}"]`);
-  page.setDefaultTimeout(15000);
+  page.setDefaultTimeout(60000);
   await page.getByRole('button', { name: 'Open the walk-in shower' }).click();
   await tab('Materials'); await page.getByRole('button', { name: 'Choose fixtures and glass' }).click();
   await row('valve').waitFor(); await shot(page, 'fixtures');

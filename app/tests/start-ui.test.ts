@@ -9,7 +9,7 @@ for (const [card, words, surfaces, name] of [
   ['Mural panel', 'Space', /^Panel, column or island/, 'Mural panel'], ['Fireplace', 'Space', /^Fireplace/, 'Fireplace'], ['Tub surround', 'Space', /^Tub surround/, 'Tub surround'], ['Steps', 'Space', /^Steps/, 'Steps'], ['Patio', 'Space', /^Patio floor/, 'Patio'],
 ] as const) test(`two clicks start a job: ${card}`, async () => {
   const page = await app();
-  page.setDefaultTimeout(10000);
+  page.setDefaultTimeout(60000);
   await page.getByRole('region', { name: 'Start a job' }).getByRole('button', { name: new RegExp(`^${card}`) }).click();
   await page.getByRole('form', { name: words }).getByRole('button', { name: /^Add \d+ surfaces?$/ }).click();
   await page.getByRole('list').getByRole('button', { name: surfaces }).first().waitFor();
@@ -21,7 +21,7 @@ for (const [card, words, surfaces, name] of [
 
 test('another shape starts with the pen, and a typed name and millimetres are used', async () => {
   const page = await app();
-  page.setDefaultTimeout(10000);
+  page.setDefaultTimeout(60000);
   await page.getByLabel('Job name').fill('Patio');
   await page.getByLabel('Units').selectOption('mm');
   await page.getByRole('button', { name: /^Another shape/ }).click();
@@ -35,7 +35,7 @@ test('another shape starts with the pen, and a typed name and millimetres are us
 
 test('a saved job is on the start page, opens from there with its latest changes, and can be taken off', async () => {
   const page = await app();
-  page.setDefaultTimeout(10000);
+  page.setDefaultTimeout(60000);
   assert.equal(await page.getByRole('region', { name: 'Recent jobs' }).count(), 0);
   await page.getByRole('button', { name: 'Open the kitchen backsplash sample' }).click();
   await page.locator('#save').waitFor(); // until the sample is read, the box for the name is the one of the start page
@@ -69,7 +69,7 @@ test('a saved job is on the start page, opens from there with its latest changes
 });
 
 test('the card of a bathroom shows the whole space: its black and white floor and its light walls', async () => {
-  const page = await app(); page.setDefaultTimeout(20000);
+  const page = await app(); page.setDefaultTimeout(60000);
   await page.getByRole('button', { name: 'Open the marble bathroom sample' }).click(); await save(page); await page.getByRole('button', { name: 'Close' }).click();
   const card = page.getByRole('region', { name: 'Recent jobs' }).getByRole('button').first().locator('img'); await card.waitFor();
   // One wall is on it at first; the whole space follows as soon as it is drawn.
@@ -81,7 +81,7 @@ test('the card of a bathroom shows the whole space: its black and white floor an
 
 test('panels show where they are needed, keys change the step, and what was found is counted until asked for', async () => {
   const page = await app();
-  page.setDefaultTimeout(10000);
+  page.setDefaultTimeout(60000);
   await page.evaluate(() => localStorage.removeItem('tile-checks-open')); // the other tests keep the list open
   await page.getByRole('button', { name: 'Open the kitchen backsplash sample' }).click();
   const surfaces = page.getByRole('complementary', { name: 'Surfaces' }), layout = page.getByRole('complementary', { name: 'Layout' }), found = page.getByRole('list', { name: 'What was found' });

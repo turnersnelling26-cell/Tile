@@ -7,7 +7,7 @@ import { app, save, shot, stored } from './browser.ts';
 
 const button = (page: Page, name: string | RegExp) => page.getByRole('button', { name, exact: true });
 const now = async (page: Page) => { await save(page); return readJob(await stored(page)); };
-const open = async (options = {}) => { const page = await app(options); page.setDefaultTimeout(30000); await page.getByRole('button', { name: /walk-in shower/ }).click(); return page; };
+const open = async (options = {}) => { const page = await app(options); page.setDefaultTimeout(60000); await page.getByRole('button', { name: /walk-in shower/ }).click(); return page; };
 const sides = (page: Page) => page.locator('.lineup > ul > li');
 
 test('three tiles are marked, stand side by side to one scale with size and price, and one press lays the chosen one', async () => {

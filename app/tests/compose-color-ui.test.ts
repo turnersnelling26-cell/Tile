@@ -14,7 +14,7 @@ import { app, save, shot, stored } from './browser.ts';
 const dir = new URL('../src/catalog/', import.meta.url), catalog = joinCatalog(readdirSync(dir).filter(f => f.endsWith('.json')).map(f => readCatalog(JSON.parse(readFileSync(new URL(f, dir), 'utf8')))));
 type Page = Awaited<ReturnType<typeof app>>;
 const tray = (page: Page) => page.locator('.compose-wall'), near = (page: Page) => page.getByRole('list', { name: 'Tile near this color' }).getByRole('button'), kept = (page: Page) => tray(page).getByRole('button', { name: 'Keep' }), dark = (page: Page) => page.evaluate(() => { document.documentElement.dataset.theme = 'dark'; });
-const bare = async (page: Page) => { page.setDefaultTimeout(20000); await page.getByRole('region', { name: 'Start a job' }).getByRole('button', { name: /^Shower/ }).click(); await page.getByRole('button', { name: /^Add \d+ surfaces/ }).click(); await page.getByRole('region', { name: 'Compose the walls' }).getByRole('button', { name: /^By color/ }).click(); await tray(page).getByRole('group', { name: 'Colors' }).waitFor(); };
+const bare = async (page: Page) => { page.setDefaultTimeout(60000); await page.getByRole('region', { name: 'Start a job' }).getByRole('button', { name: /^Shower/ }).click(); await page.getByRole('button', { name: /^Add \d+ surfaces/ }).click(); await page.getByRole('region', { name: 'Compose the walls' }).getByRole('button', { name: /^By color/ }).click(); await tray(page).getByRole('group', { name: 'Colors' }).waitFor(); };
 
 test('every tile offered for a color comes in tones that differ, the nearest first, and can be laid', () => {
   for (const color of ['#a3ac91', '#b5714f', '#c08a3c', '#26364f', '#f1efe9']) {

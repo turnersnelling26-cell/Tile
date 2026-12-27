@@ -5,14 +5,14 @@ For the AI that designs. Read it once before the first design. From designs and 
 ## One idea
 - Say the idea in one sentence before any call: what one feels, and where the eye rests. “A curtain of brass lines parts round the mirror.” If the sentence needs an “and also”, take that part out.
 - Not a fade first. Try lines, a weave, a large figure, two tones by direction, a frame.
-- No postcard: take the light, depth or rhythm of a beach, not the beach.
+- No postcard: take the light of a beach, not the beach.
 - No target: rings or a medallion about a point in the middle of a wall read as a dartboard. Put the center low and to one side, and let the lines run off the edge.
 
 ## Begin with what stands there
 - Hood, mirror, niche, mantel, door and tap come first. Draw them, then let the strongest moment start from one of them, frame it or pass clean behind it. A niche that cuts into a pattern reads as a hole: frame it, or line its back in the color of the figure.
 - A change of tile, color or direction falls exactly on an edge that is there: of the opening, niche, hood or room.
 - End tile at a corner, the ceiling, the end of the counter or a border. A wall between two others is drawn that way with `edit_job` {"changes": [{"at": "", "set": {"room": {"snug": true}}}]}. A hearth is as wide as the breast.
-- No palest tile where boots land or behind the stove.
+- No palest tile under boots or behind the stove.
 
 ## Tile first, picture second
 - Choose shape and pattern before colors. Small shapes (cubes, penny rounds, 2 in hexagons, fans, pickets) carry a picture; large tile carries one slow change or none.
@@ -20,24 +20,25 @@ For the AI that designs. Read it once before the first design. From designs and 
 - A figure needs about 8 tiles across, a fade 8 rows.
 - The order of the tile itself is the best figure: the faces of a cube (`lean`), the direction in a herringbone, whole courses of a stack.
 - One color in two finishes, a glossy figure on matte of the same size (Color Wheel Linear has 16 colors in both): quiet from one side, alight from the other.
-- **One color can be the whole design** (two white baths, graded 7 to 8): relief tile in blocks turned by 90° (Mythology wave crest 4 x 12, `basketweave`), where shadow draws; or white star and cross drawn only by clay-colored grout, with niche and floor in that clay.
+- **One color can be the whole design** (graded 7 to 8): relief tile in blocks turned by 90°, where shadow draws; or star and cross drawn only by the grout, with niche and floor in its color. These two come up too often by now.
 - Look for a tile whose length goes into the height of the wall.
 - Patterned tile is a figure already (`find_products` “pattern”). Turn it (`turn`) or let it thin out into its plain tile. One in a room.
 - Glossy hand-made tile needs one to three tones. White tile needs a grout one can see, or it is bare wall.
 
 ## Draw it, do not sprinkle it
-- Every change of color is a line or a mass that somebody meant. A curve needs small tile and gentle slopes: steep ones step and clot. Three times the same figure is wallpaper, stripes at an even step a locker room. Let one line be bold. Blotchy `noise` over tones far apart is camouflage; stretched along the tile (`noise(x / 3, y / 90)`) it is rain or grain.
+- Every change of color is a line or a mass that somebody meant. A curve needs small tile and gentle slopes: steep ones step and clot. Three times the same figure is wallpaper, stripes at an even step a locker room; thin lines that gather into one broad band, with the niche in it, are a woven shawl (8, 8, 7), the band alone a pasted strip. Let one line be bold. Blotchy `noise` is camouflage; stretched along the tile (`noise(x / 3, y / 90)`) it is rain or grain.
 - A thin line is `contour(f, step)`, one tile wide and whole at any slope; a threshold on f breaks into dashes and clots.
 - To thin out, `"where": "r < smooth(…)"` is cleaner than a high `spread`.
 - Offset or upright rows hide steps; straight rows look blocky.
 - What is alike on both sides counts from the middle tile: `move_tile` with “center_on”, then the col and row that `compose` names.
-- Grout close to the middle tone keeps the picture whole; one that stands out draws every tile. Dark grout across the white half of a wall looks like a cage.
+- Grout close to the middle tone keeps the picture whole; one that stands out draws every tile. Dark grout across white looks like a cage, bright copper on black like a themed restaurant.
 
 ## The second round, where most designs stop too early
-Most get 5 to 7.5 of 10: a clever idea in two flat tones, dropped onto the wall. Change one thing at a time, compare the two, keep the old when it wins: grades drift, only the choice counts.
+Most get 5 to 7.5 of 10. Change one thing at a time, compare, keep the old when it wins, as it did against three changes at once.
 - **A tone between.** Two strong colors at a hard step look like a zipper. Put one or two quiet tiles of the same glaze between, two to five courses deep, or make the edge crisp. One tile that fades to white beats a change to a second tile, which reads as “ran out”.
-- **The figure fits the wall.** Whole diamonds and repeats, one full motif between counter and hood, plain tile above the hood. No outlet, table, drain or shelf across it.
+- **The figure fits the wall.** Whole diamonds and repeats, one full motif between counter and hood, plain tile above the hood. No outlet, table or shelf across it.
 - **Every edge is finished.** A hem on all sides. The same tile on all three walls of a tub: fluted at the back and flat at the sides looks unfinished.
+- **One pattern to a wall.** Herringbone beside basketweave looks like two jobs.
 - **A place to rest.** A pattern on every wall tires: stop it on a line, such as just over the niche, with plain tile above.
 - **Dark figure, dark grout.**
 
@@ -46,7 +47,7 @@ Most get 5 to 7.5 of 10: a clever idea in two flat tones, dropped onto the wall.
 - A wish from somebody who does not know what they want gets three designs with three different ideas (`choices`: add, then lay, compose and `carry_idea` in each), one sentence each, and one picture of all (`"picture": "picture"`).
 
 ## Look, and be hard on it
-Look from the entrance, then as a realistic picture. A bright patch hides the design? Try light “graze”. What do I see first, and is it the idea? What looks like a mistake? Is every word of the wish in it? Critics give less than designers do. Then `check_job`: tile of one series can differ in thickness, and cuts at an edge can be thin.
+Look from the entrance, then as a realistic picture. What do I see first, and is it the idea? What looks like a mistake? Is every word of the wish in it? Then `check_job`: tile of one series can differ in thickness, and cuts at an edge can be thin.
 
 ## Six that worked
 `lay_tile` with the `surfaces`, then `compose` on the same ones; a color stands here by its name and is given as {"product", "item"} like the first tile.

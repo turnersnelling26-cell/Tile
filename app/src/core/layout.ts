@@ -291,6 +291,11 @@ const plansOf = (job: Job, surfaceId: string): Map<Layer, BorderPlan> =>
 
 /** The pieces of every layer of a surface. What was laid before is remembered (`laid.ts`): do not change it. */
 export const layoutSurface = (job: Job, surfaceId: string): SurfaceLayout => laidOnce(job, surfaceId, () => layAnew(job, surfaceId));
+/** What a layer is cut from as it lies: where every tile was given another color one by one, as a composition does, its own tile may lie nowhere any more. */
+export function laidFrom(job: Job, l: Layer): string[] {
+  const all = cutFrom(l); if (l.type !== 'field' || !l.swaps.length) return all;
+  try { const on = new Set(layoutSurface(job, l.surface).layers.find(x => x.layer.id === l.id)?.pieces.map(p => p.material.id)); return on.size ? all.filter(id => on.has(id)) : all; } catch { return all; } // it cannot be laid, which is said elsewhere
+}
 export function layAnew(job: Job, surfaceId: string): SurfaceLayout {
   const plans = plansOf(job, surfaceId);
   const layers = [...layerAreas(job, surfaceId, plans)].map(([layer, { room, grouted, lay }]): LayerPieces => {

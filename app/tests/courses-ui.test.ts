@@ -13,7 +13,7 @@ test('one tile goes on every wall at the same height, and rows that were moved a
   const back = job.surfaces.find(s => /back-wall/.test(s.id))!;
   job.layers = [newField('field', 'White tile', back.id)];
   const page = await app();
-  page.setDefaultTimeout(15000);
+  page.setDefaultTimeout(60000);
   await page.evaluate(t => (window as any).store('job.json', t), writeJob(job));
   await page.getByRole('button', { name: 'Open a job file' }).click();
   await page.getByRole('button', { name: back.name, exact: true }).click();

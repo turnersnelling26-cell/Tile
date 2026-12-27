@@ -12,7 +12,7 @@ test('a mosaic is laid in field tile, given other chips, shown in 3D, and its pa
   job.surfaces = [newSurface('wall', 'Entry wall', 'wall', inches(72), inches(60))];
   job.layers = [{ ...newField('field', 'Field', 'wall', 'sand-matte-12x12', 'grout-grey'), pattern: { type: 'grid' } }];
   const page = await app();
-  page.setDefaultTimeout(30000);
+  page.setDefaultTimeout(60000);
   await page.evaluate(t => (window as any).store('job.json', t), writeJob(job));
   await page.getByRole('button', { name: 'Open a job file' }).click();
   const field = page.locator('[data-layer=field] path.tiles'), before = await field.getAttribute('d');

@@ -4,9 +4,12 @@ import assert from 'node:assert/strict';
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { addChoice, changeChoice, openChoice, removeChoice, settleOn } from '../src/core/choices.ts';
 import { readJob, writeJob, type Job } from '../src/core/job.ts';
 import { doingWords, stepOf, Steps, where } from '../server/steps.ts';
 import { Store } from '../server/store.ts';
+import { asksOf, decisions, endOf, FINISHING, HANDED, heardWhy, holdOf, ideaOf, saidWhy, shopName, SILENT } from '../src/ui/WatchStory.ts';
+import { sayWhy, type Step } from '../server/steps.ts';
 
 const full = readJob(readFileSync(new URL('../samples/hill-country-shower.json', import.meta.url), 'utf8')), bare: Job = { ...full, layers: [], things: [], parts: [] }, empty: Job = { ...bare, surfaces: [] };
 const copy = (job: Job): Job => structuredClone(job);
@@ -70,4 +73,50 @@ test('steps are kept beside the job, with the version each one left', () => {
     assert.deepEqual(all.map(s => readJob(store.version(id, s.version!)).layers.length), [0, 0, full.layers.length], 'each as it was after its step'); assert.equal(readJob(store.version(id, all[1].version!)).surfaces.length, bare.surfaces.length);
     assert.equal(readJob(store.read(id).text).notes, 'by hand'); assert.ok(!readFileSync(join(folder, id, 'job.json'), 'utf8').includes('Dark below'));
   } finally { rmSync(folder, { recursive: true, force: true }); }
+});
+
+/** Steps in short: tool, words, surfaces, and more. */
+const told = (all: [string, string, number, Partial<Step>?][]): Step[] => all.map(([tool, words, n, more], i) => ({ n: i + 1, at: '', tool, words, surfaces: Array.from({ length: n }, (_, k) => `s${k}`), arrives: 'up', ...more }));
+
+test('a design is finished when it was handed over or nothing came for long, and never while a tool runs', () => {
+  const now = { handed: false, busy: false, since: 0, laid: true };
+  assert.equal(endOf({ ...now, since: 60_000 }), null, 'an AI may think for a minute'); assert.equal(endOf({ ...now, since: SILENT }), 'quiet');
+  assert.equal(endOf({ ...now, handed: true, since: HANDED - 1 }), null); assert.equal(endOf({ ...now, handed: true, since: HANDED }), 'done');
+  assert.equal(endOf({ ...now, handed: true, since: SILENT, busy: true }), null); assert.equal(endOf({ ...now, since: SILENT, laid: false }), null, 'there is nothing to look at'); assert.equal(doingWords('save_package'), FINISHING);
+});
+
+test('a wish is kept beside the reason only when the AI handed it over as one', async () => {
+  assert.deepEqual(heardWhy(saidWhy('Sand in place of gray.', 'warmer')), { asked: 'warmer', why: 'Sand in place of gray.' }); assert.deepEqual(heardWhy('You asked for: warmer'), { why: 'You asked for: warmer' }); assert.deepEqual(heardWhy('Warmer, as you wished.'), { why: 'Warmer, as you wished.' });
+  const sent: string[] = [], tool = sayWhy({ why: async (_: string, words: string) => { sent.push(words); return { windows: 1 }; } } as never);
+  await tool.run({ job: 'x', words: 'Sand in place of gray.', asked: 'warmer' } as never); assert.equal(sent[0], 'You asked for: warmer\nSand in place of gray.'); await assert.rejects(async () => tool.run({ job: 'x', words: 'a'.repeat(190), asked: 'warmer' } as never), /184/);
+  const folder = mkdtempSync(join(tmpdir(), 'tile-steps-'));
+  try { const store = new Store(folder), steps = new Steps(store), { id } = store.create(writeJob(bare), 'mcp:1'); steps.why(id, sent[0]); steps.add(id, 'lay_tile', '1', bare, full); steps.add(id, 'lay_tile', '2', full, bare); assert.deepEqual(steps.list(id).map(s => [s.asked, s.why]), [['warmer', 'Sand in place of gray.'], [undefined, undefined]]); }
+  finally { rmSync(folder, { recursive: true, force: true }); }
+});
+
+test('a long design is told in six to eight decisions, in about two minutes', () => {
+  const tries = Array.from({ length: 30 }, (_, i): [string, string, number] => i % 3 ? ['compose', 'Composed the back wall tile by tile: Galaxy and Almond', 1] : ['choices', 'Turned to another of the designs', 0]);
+  const long = told([['create_job', 'Started a new design', 0], ['add_space', 'Drew the space: three walls and the floor', 4, { why: 'Dark at your feet and light above your head.' }], ['lay_tile', 'Laid Keystones in Galaxy on three walls', 3], ['compose', 'Composed three walls tile by tile: Galaxy and Almond', 3], ['choices', 'Set this design aside and began another to compare', 0], ...tries,
+    ['carry_idea', 'Laid two tiles on the floor, the niche and the curb', 9], ['choose_fixtures', 'Chose the fittings in brass: shower head', 0], ['change_look', 'Changed the grout to Sand', 4, { asked: 'warmer', why: 'Sand in place of gray.' }], ['move_tile', 'Refined the cuts and edges of the niche', 4]]);
+  const film = decisions(long); assert.deepEqual(film.map(s => s.words.split(' ').slice(0, 3).join(' ')), ['Drew the space:', 'Laid Keystones in', 'Composed three walls', 'Set this design', 'Turned to another', 'Laid two tiles', 'Changed the grout', 'Refined the cuts'].slice(0, film.length));
+  assert.ok(film.length >= 6 && film.length <= 8); assert.deepEqual(film.map(s => s.n), film.map(s => s.n).toSorted((a, b) => a - b));
+  // Way there and back, landing, and the time to read.
+  const seconds = film.reduce((t, s) => t + 1.5 + 2.7 + 1.5 + holdOf(s) / 1000, 0); assert.ok(seconds > 70 && seconds < 150, `${seconds} s`);
+  assert.equal(decisions(long.slice(0, 8)).length, 8, 'a short design is shown whole'); assert.ok(decisions(told(Array.from({ length: 40 }, () => ['move_tile', 'Refined the cuts and edges of the niche', 2]))).length >= 6);
+});
+
+test('the idea of the open design is never that of another one', () => {
+  const steps = told([['add_space', 'Drew the space', 4, { why: 'Dark low, light high.' }], ['choices', 'Set this design aside and began another to compare', 0], ['compose', 'Composed three walls', 3, { why: 'Rust like a sunset.' }], ['choices', 'Turned to another of the designs', 0], ['change_look', 'Changed the grout', 3, { why: 'Sand.', asked: 'warmer' }]]);
+  assert.equal(ideaOf(steps, { note: '', first: true }), 'Dark low, light high.'); assert.equal(ideaOf(steps, { note: '', first: false }), null); assert.equal(ideaOf(steps.slice(0, 3), { note: '', first: false }), 'Rust like a sunset.'); assert.equal(ideaOf(steps, { note: 'Calm.', first: false }), 'Calm.'); assert.deepEqual(asksOf(steps), ['warmer']);
+});
+
+test('turning between designs is told by their names, and a new name or note is no step', () => {
+  const two = changeChoice(addChoice(full, 'Dusk'), 'choice-1', { name: 'Live oak' }), said = (a: Job, b: Job) => stepOf('choices', a, b)?.words ?? null;
+  assert.equal(said(full, two), 'Set this design aside and began “Dusk” to compare'); assert.equal(said(full, addChoice(full)), 'Set this design aside and began another to compare'); assert.equal(said(two, openChoice(two, 'choice-1')), 'Turned to “Live oak”');
+  assert.equal(said(two, settleOn(two, 'choice-1')), 'Chose “Live oak”'); assert.equal(said(two, changeChoice(two, 'choice-1', { note: 'Calm' })), null); assert.equal(said(two, removeChoice(two, 'choice-1')), 'Took one of the designs away');
+});
+
+test('a product is called by series and color, wherever its name has them', () => {
+  const name = (name: string) => shopName({ ...full.materials[0], product: true, name } as never); // only whether there is a product counts
+  assert.deepEqual(name('Keystones, 2 in hexagon mosaic, Arctic White'), { series: 'Keystones', color: 'Arctic White' }); assert.deepEqual(name('Zellige Neo, handcrafted glossy, Petrolio, 3 x 12'), { series: 'Zellige Neo', color: 'Petrolio' }); assert.deepEqual(name('Color Wheel Linear, matte, Matte Navy, 2 x 8'), { series: 'Color Wheel Linear', color: 'Matte Navy' }); assert.deepEqual(name('Whisper White, handcrafted glossy, 3 x 6'), { series: 'Whisper White', color: null });
 });

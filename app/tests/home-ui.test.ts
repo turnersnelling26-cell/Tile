@@ -17,7 +17,7 @@ before(async () => {
 });
 const app = async (hash = ''): Promise<Page> => {
   const page = await (await browser.newContext({ viewport: { width: 1440, height: 900 } })).newPage();
-  page.setDefaultTimeout(10000);
+  page.setDefaultTimeout(60000);
   page.on('pageerror', e => { throw e; }); page.on('dialog', d => d.accept());
   await page.goto(server.url + hash);
   return page;

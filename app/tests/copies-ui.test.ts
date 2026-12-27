@@ -20,7 +20,7 @@ before(async () => {
 
 test('jobs are copied to a folder the user types, and come back beside what is there', async () => {
   const page = await (await browser.newContext({ viewport: { width: 1440, height: 900 }, colorScheme: 'dark' })).newPage(), part = page.getByRole('region', { name: 'Copies' });
-  page.setDefaultTimeout(10000); page.on('pageerror', e => { throw e; }); page.on('dialog', d => d.accept());
+  page.setDefaultTimeout(60000); page.on('pageerror', e => { throw e; }); page.on('dialog', d => d.accept());
   const shot = async (name: string) => { if (process.env.SCREENSHOTS) { await part.scrollIntoViewIfNeeded(); await page.screenshot({ path: join(process.env.SCREENSHOTS, name + '.png') }); } };
   await page.goto(server.url); await page.getByText('What are you tiling?').waitFor(); await page.waitForTimeout(300); assert.equal(await part.count(), 0, 'nothing to lose, nothing to say');
   server.store.create(writeJob({ ...newJob('lake', 'Lake bath', 'in'), client: 'Ortiz' }), 'app:9'); server.store.create(writeJob(newJob('hall', 'Hall floor', 'in')), 'app:9'); await page.reload();

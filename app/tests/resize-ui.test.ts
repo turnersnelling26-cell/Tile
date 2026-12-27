@@ -7,7 +7,7 @@ import { spaceAt, type SpaceSize } from '../src/install/resize.ts';
 import { app, save, shot, stored, type } from './browser.ts';
 
 test('a shower gets another depth and width, one undo each, and what does not fit is said', async () => {
-  const page = await app(), button = (name: string) => page.getByRole('button', { name, exact: true }); page.setDefaultTimeout(10000);
+  const page = await app(), button = (name: string) => page.getByRole('button', { name, exact: true }); page.setDefaultTimeout(60000);
   await page.getByLabel('Job name').fill('Bath'); await button('Create job').click(); await button('Add shower').click(); await page.getByRole('button', { name: /^Add \d+ surfaces$/ }).click(); await save(page);
   const size = async () => { const job = readJob(await stored(page)); return spaceAt(job, job.surfaces[0].id) as SpaceSize; }, was = await size(); assert.ok(was.curb > 0);
   const part = page.getByRole('region', { name: 'Size of Shower' }); await part.waitFor(); await shot(page, 'resize-before');

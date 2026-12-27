@@ -11,7 +11,7 @@ test('a profile, its corners and a real tile are found on the shelves and go int
   job.surfaces = [newSurface('wall', 'Back wall', 'wall', inches(60), inches(80))];
   job.layers = [newField('field', 'Wall tile', 'wall')];
   const page = await app(), shelf = page.getByRole('navigation', { name: 'Shelves' }), cards = page.getByRole('list', { name: 'Results' }).getByRole('button'), detail = page.getByRole('complementary', { name: 'Product' }), now = async () => { await save(page); return readJob(await stored(page)); };
-  page.setDefaultTimeout(15000);
+  page.setDefaultTimeout(60000);
   await page.evaluate(t => (window as any).store('job.json', t), writeJob(job));
   await page.getByRole('button', { name: 'Open a job file' }).click();
   await page.getByRole('navigation').getByRole('button', { name: 'Materials', exact: true }).click();

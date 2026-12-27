@@ -2,6 +2,37 @@
 
 What was looked at with fresh eyes, from which side, and what came of it. Newest first.
 
+## 2026-12-27, later in the morning: a farm and Mexico City, the last hour of a dinner party, and cabinets of real wood
+
+Designers and critics were fresh AIs; critics (art director, interior designer, magazine editor) saw pictures only, without names, each in another order. No person has judged any of it. Pictures are in `.autopilot/night/`.
+
+**Three ideas for each of two new wishes**, beauty (10 is what a leading tile studio would publish):
+
+| Wish and design | Critics | Would pay |
+|---|---|---|
+| Narrow shower, “farm and Mexico City, warm, rhythm, hand made”: green relief tile woven in blocks, one honey niche (Mythology wave crest) | 7.5 / 8 / 8 | with a warmer green, yes, yes |
+| The same: ochre upright tile, teal stripes gather to a band with the niche in it (Cotto Revival) | 8 / 8 / 7 | with one change, three times: fewer thin stripes, plain sides, no red-brown floor |
+| The same: pink scallops over oxblood flutes (Revalia, Remedy) | 6 / 6 / 6.5 | no, no, with paler grout |
+| Kitchen, “last hour of a dinner party”: green flutes in woven blocks (Remedy) | 7.5 / 7.5 / 7 | with one change, three times: darker, glossier green |
+| The same: black stars and crosses drawn by copper grout (Constellaire) | 7 / 7 / 6.5 | with one change, three times: a darker bronze joint |
+| The same: amber bars on brown (Cru Classe) | 5.5 / 5 / 5 | no, three times: “1970s steakhouse” |
+
+- All three critics called both sets really different ideas, and in both there is one design each of them would pay for. With the white bathroom and the orchard kitchen that is **four wishes in a row**. Most of these yeses come with one change; only the woven green shower was taken as it is, by two of three.
+- All three noticed that the woven green came up for both wishes, from two designers who did not know of each other: “shown together, that looks like a habit”. The guide praises that very idea.
+- Weak every time: orange blocks with hard edges, joints that shout louder than the tile, narrow cuts at both ends of a backsplash, warmth that lives in the niche alone.
+- In the pictures they named a door pull that glows like a lamp (mended afterwards: nearly round now), white window bars on relief tile, dark walls above the hood, oak that turns green in evening light.
+- **The three best changed as they had asked, then old against new** (three other critics):
+
+| Design | Old | New | Chosen |
+|---|---|---|---|
+| Ochre shower: one plain teal band, plain sides, near-black floor | 7.5 / 8 / 7.5 | 6.5 / 6.5 / 6.5 | the old one, three times: its lines gather “like a woven blanket”, the lone band is “pasted on”. Wanted by all: the old one with the new floor |
+| Green kitchen: darker glazed tile, herringbone behind the stove (Zellige Neo) | 7 / 7 / 7 | 6 / 6 / 6 | the old one, three times: two patterns on one wall “look like two jobs” |
+| Black stars: bronze joint in place of copper | 5 / 5.5 / 5.5 | 6 / 6.5 / 6.5 | the new one, three times; still too much of a restaurant |
+
+  None would be published as it is. The two that lost had changed several things at once; the one that won had changed one. The ochre shower now stands with its lines and the dark floor, 0 problems in `check_job`; **that last version is not graded.**
+- Effort: 303 and 264 calls, 11 refused each, 17 and 15.5 minutes. The designers graded themselves 8, 8, 7.5 and 7.5, 7.5, 8: close, except for the amber and the scallops.
+- Cabinets are drawn as real wood since this morning; the critics saw the kitchens with it, the designer had worked with flat beige.
+
 ## 2026-12-27, morning: a white bathroom, an orchard kitchen, a couple who disagree, and somebody who watched
 
 Designers, client's assistant and critics were fresh AIs; critics saw pictures only, without names, each in another order. No person has judged any of it. Pictures are in `.autopilot/night/`.

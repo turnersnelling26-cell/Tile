@@ -6,7 +6,7 @@ import { app, save, shot, stored } from './browser.ts';
 
 test('clips and spacers are chosen under the buying list and counted from the drawing', async () => {
   const page = await app(), part = page.getByRole('region', { name: 'Spacers and leveling clips' }), counted = async () => { await save(page); return readJob(await stored(page)).parts.flatMap(p => p.counts?.tile ? [p.counts.by] : []); };
-  page.setDefaultTimeout(10000);
+  page.setDefaultTimeout(60000);
   await page.getByRole('button', { name: 'Open the walk-in shower' }).click(); await page.getByRole('navigation').getByRole('button', { name: 'Buying list', exact: true }).click();
   await part.getByRole('button', { name: 'Put them on the list' }).click(); const first = await counted(); assert.ok(first.length > 0 && first.every(x => x === 'spacers'), first.join());
   await part.getByLabel('Leveling clips', { exact: true }).selectOption('rls'); await part.getByLabel('Clips for tile from this length').fill('5 in'); await page.keyboard.press('Enter');

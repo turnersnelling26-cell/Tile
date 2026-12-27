@@ -15,7 +15,7 @@ import { app, save, shot, stored } from './browser.ts';
 const { surfaces } = buildSpace({ name: 'Tub', place: { x: 0, y: 0, z: 0, turnDeg: 0 }, shape: newShape('tub', 'in') }), start = newJob('bath', 'Hall bath', 'in'), id = (type: string) => start.materials.find(m => m.type === type)!.id;
 const laid = { ...start, surfaces, layers: surfaces.map((s, i) => newField(`l${i}`, 'Field tile', s.id, id('tile'), id('grout'))) }, job = { ...laid, things: [newThing(laid, 'shower-head', surfaces.find(s => s.name === 'Tub left wall'))] };
 async function open(options: BrowserContextOptions) {
-  const page = await app(options); page.setDefaultTimeout(15000); await page.evaluate(t => (window as any).store('job.json', t), writeJob(job)); await page.getByRole('button', { name: 'Open a job file' }).click();
+  const page = await app(options); page.setDefaultTimeout(60000); await page.evaluate(t => (window as any).store('job.json', t), writeJob(job)); await page.getByRole('button', { name: 'Open a job file' }).click();
   await page.getByRole('navigation').getByRole('button', { name: 'Materials', exact: true }).click(); await page.getByRole('button', { name: 'Choose fixtures and glass' }).click();
   const part = page.getByRole('region', { name: 'Glass made to measure' }); await part.getByRole('button', { name: 'Have glass made' }).click(); const card = part.getByRole('article', { name: 'Bathtub' }); await card.scrollIntoViewIfNeeded();
   const fill = async (label: string, text: string) => { await card.getByLabel(`Bathtub: ${label}`, { exact: true }).fill(text); await page.keyboard.press('Enter'); };

@@ -3,7 +3,7 @@
 // turned, tile by tile, by an arrangement with a name or a formula. What was asked for is kept in the job (`composed`), so it can be worked out again when the job has changed.
 import { FormulaError, readFormula, type Formula, type Scope } from './formula.ts';
 import { bounds, type Point, type Ring } from './geometry.ts';
-import type { FieldLayer, Job, Material, Recipe, Surface } from './job.ts';
+import { cutFrom, type FieldLayer, type Job, type Material, type Recipe, type Surface } from './job.ts';
 import { layoutSurface, type Piece } from './layout.ts';
 import { onlyFitting, sameFace, stepSize } from './mix.ts';
 import { hasFace, turnsOf } from './motifs.ts';
@@ -281,6 +281,25 @@ function keepRecipe(job: Job, c: Composition): Recipe[] {
 /** The kept recipe that is meant: that of these walls, or the only one there is. */
 export function recipeFor(job: Job, surfaces?: string[]): Recipe | null { const all = job.composed ?? []; return surfaces ? all.findLast(r => same(r.surfaces, surfaces)) ?? null : all.length === 1 ? all[0] : null; }
 
+/** The colors of a composition by their short names, and the tile it is laid over. */
+function tonesOf(job: Job, c: Composition): { names: string; tones: Material[]; mine: FieldLayer[] } {
+  const ids = [...new Set(c.paint.flatMap(p => p.tiles))];
+  return { names: `{${ids.map(k => `"${k}": …`).join(', ')}}`, tones: ids.flatMap(k => job.materials.find(m => m.id === (c.tiles && Object.hasOwn(c.tiles, k) ? c.tiles[k] : k)) ?? []), mine: job.layers.filter((l): l is FieldLayer => l.type === 'field' && c.surfaces.includes(l.surface)) };
+}
+/** Refuses a kept recipe where tile of another size or shape lies than it was made for: nothing of it could be laid. */
+function madeFor(job: Job, c: Composition, on: string): void {
+  const { names, tones, mine } = tonesOf(job, c); if (!tones.length || !mine.length) return;
+  const lies = mine.flatMap(l => [l.material, ...cutFrom(l), ...l.swaps.map(s => s.material)].flatMap(id => job.materials.find(m => m.id === id) ?? [])); if (lies.some(m => tones.some(t => sameFace(t, m)))) return;
+  const inches = (m: Material) => `${m.name}, ${m.size.map(v => +(v / 25.4).toFixed(2)).join(' x ')} in`, now = job.materials.filter(m => mine.some(l => l.material === m.id));
+  throw new ComposeError(`The composition over ${on} was made for other tile (${inches(tones[0])}${tones.length > 1 ? ' and its colors' : ''}), and now ${now.map(inches).join('; ')} lies there, on which none of it can be laid. Nothing was changed. Take it to the new tile with “tiles”: ${names}, colors of the series that lies there; “paint” that counts in col and row may need new numbers. Or lay the old tile again.`);
+}
+/** Tile of the right size that was laid since and is none of the colors of the recipe goes under them again, which is said. */
+function covered(was: Job, now: Job, c: Composition): string[] {
+  const { names, tones, mine } = tonesOf(was, c), shows = (j: Job, l: FieldLayer): number => { const all = layoutSurface(j, l.surface).layers.find(x => x.layer.id === l.id)?.pieces ?? []; return all.length ? all.filter(p => p.material.id === l.material).length / all.length : 0; };
+  // A few tiles of it show also where a niche was moved, or a wall grew: that is what “again” is for.
+  const gone = mine.filter(l => { if (tones.some(t => t.id === l.material)) return false; const before = shows(was, l); return before > 0.05 && shows(now, l) < before / 2; }); if (!gone.length) return [];
+  return [`LOOK AT THE TILE: ${[...new Set(gone.map(l => was.materials.find(m => m.id === l.material)!.name))].join('; ')}, laid on ${gone.map(l => l.surface).join(', ')}, is not among the colors of this composition, which now lie over it. To compose with that tile give “tiles”: ${names}; undo brings back what was laid.`];
+}
 export type Again = Partial<Omit<Composition, 'unit'>>;
 /** Works a composition out again on the job as it is now. Parts that are given take the place of those of the kept recipe; the names of `tiles` are added to those it has. Without any, and without
  *  walls, all that was composed is done again, in the order it was made. */
@@ -296,8 +315,10 @@ export function recompose(job: Job, change: Again = {}): Composed {
     const gone = covers(next).filter(id => !job.surfaces.some(s => s.id === id)), on = r.surfaces.join(', ');
     if (gone.length) throw new ComposeError(`The composition over ${on} names ${gone.map(id => `“${id}”`).join(' and ')}, which ${gone.length > 1 ? 'are' : 'is'} no longer in the job. Compose again with the surfaces there are: ${job.surfaces.map(s => s.id).join(', ')}.`);
     for (const id of covers(next)) hit.add(id);
+    const kept = next.paint.length > 0 && !(own && (parts.paint !== undefined || parts.tiles !== undefined)); if (kept) madeFor(now, next, on);
     const made: Composed = (() => { try { return worked(now, next); } catch (e) { if (e instanceof ComposeError) throw new ComposeError(`The composition over ${on}: ${e.message}`); throw e; } })();
     if (own && alone) said.push(...overWords(now, next)); else if (!own && some) said.push(`What was composed later over ${on} still lies on top there. To replace it, compose the walls with “paint”.`);
+    if (kept) said.push(...covered(now, made.job, next));
     now = made.job; said.push(...made.said); out = out && !own ? { ...out as Composed, job: now } : made;
   }
   // What was made again stands in the list where it stood.

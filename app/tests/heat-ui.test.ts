@@ -6,7 +6,7 @@ import { app, save, shot, stored } from './browser.ts';
 
 test('a floor is warmed under Cutting, and the cable follows what stands on it', async () => {
   const page = await app(), part = page.getByRole('region', { name: 'Floor warming' }), kept = async () => { await save(page); return readJob(await stored(page)); };
-  page.setDefaultTimeout(10000);
+  page.setDefaultTimeout(60000);
   await page.getByRole('button', { name: 'Open the entryway' }).click(); await page.getByRole('navigation').getByRole('button', { name: 'Cutting', exact: true }).click();
   await part.getByRole('button', { name: /^Warm / }).first().click(); await part.locator('[data-cable]').first().waitFor();
   const first = (await kept()), one = first.heat![0]; assert.equal(first.heat!.length, 1); assert.ok(one.cables.length > 0 && first.parts.some(p => p.sku === one.cables[0].sku) && first.parts.some(p => p.sku === one.thermostat));

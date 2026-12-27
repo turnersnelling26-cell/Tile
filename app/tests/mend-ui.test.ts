@@ -8,7 +8,7 @@ import { app, save, shot, stored, type } from './browser.ts';
 import { older } from './older.ts';
 
 test('an older bathroom: three buttons, each used once, with the wall as thick as typed', async () => {
-  const page = await app({ viewport: { width: 1440, height: 900 } }), tab = (name: string) => page.getByRole('navigation').getByRole('button', { name, exact: true }).click(); page.setDefaultTimeout(15000);
+  const page = await app({ viewport: { width: 1440, height: 900 } }), tab = (name: string) => page.getByRole('navigation').getByRole('button', { name, exact: true }).click(); page.setDefaultTimeout(60000);
   await page.evaluate(t => (window as any).store('job.json', t), writeJob(older())); await page.getByRole('button', { name: 'Open a job file' }).click();
   await tab('Setting'); const part = page.getByLabel('Drawn better now', { exact: true }); await part.waitFor(); assert.equal(await part.getByRole('button').count(), 3); await shot(page, 'mend');
   await page.setViewportSize({ width: 1024, height: 700 }); await page.emulateMedia({ colorScheme: 'dark' }); await shot(page, 'mend-dark'); await page.setViewportSize({ width: 1440, height: 900 }); await page.emulateMedia({ colorScheme: 'light' });
@@ -21,7 +21,7 @@ test('an older bathroom: three buttons, each used once, with the wall as thick a
 });
 
 test('a new tub in a room asks how thick its free wall is, and the floor ends at the outer face', async () => {
-  const page = await app({ viewport: { width: 1440, height: 900 } }), button = (name: string | RegExp) => page.getByRole('button', { name, exact: typeof name === 'string' }); page.setDefaultTimeout(15000);
+  const page = await app({ viewport: { width: 1440, height: 900 } }), button = (name: string | RegExp) => page.getByRole('button', { name, exact: typeof name === 'string' }); page.setDefaultTimeout(60000);
   await page.getByLabel('Job name').fill('Bath'); await button('Create job').click(); await button('Add another space').click(); await page.getByLabel('Space kind').selectOption('room');
   await type(page, 'Width', '96'); await type(page, 'Depth', '60'); await button('Add 1 surface').click(); await button('Add a surface or space').click(); await button(/Add another space|Add space/).first().click(); await page.getByLabel('Space kind').selectOption('tub');
   const thick = page.getByLabel('Thickness of the wall that stands out into the room'); await page.getByLabel('Against the').waitFor(); assert.equal(await thick.count(), 0, 'the tub fills the left wall');

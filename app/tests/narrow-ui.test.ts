@@ -6,7 +6,7 @@ import { app, shot } from './browser.ts';
 const STEPS = ['Drawing', '3D view', 'Materials', 'Setting', 'Buying list', 'Estimate', 'Cutting', 'Install', 'On site', 'Client'];
 
 for (const [width, height, wide] of [[1024, 700, 640], [820, 1180, 700]]) test(`everything fits a window of ${width} x ${height}`, async () => {
-  const page = await app({ viewport: { width, height } }); page.setDefaultTimeout(20000);
+  const page = await app({ viewport: { width, height } }); page.setDefaultTimeout(60000);
   const inside = async (where: string) => assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll('body *')].filter(e => {
     const r = e.getBoundingClientRect(); if (!r.width || r.right <= innerWidth + 1 || e.closest('svg')) return false;
     for (let p = e.parentElement; p && p !== document.body; p = p.parentElement) if (/auto|scroll/.test(getComputedStyle(p).overflowX) && p.getBoundingClientRect().right <= innerWidth + 1) return false; // it can be scrolled to

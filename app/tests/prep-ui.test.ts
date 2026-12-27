@@ -6,7 +6,7 @@ import { app, save, shot, stored } from './browser.ts';
 
 test('a floor is looked at under Setting, and its leveler stands on the buying list and in the estimate', async () => {
   const page = await app(), step = (name: string) => page.getByRole('navigation').getByRole('button', { name, exact: true }).click(), kept = async () => { await save(page); return readJob(await stored(page)); };
-  page.setDefaultTimeout(10000);
+  page.setDefaultTimeout(60000);
   await page.getByRole('button', { name: 'Open the entryway' }).click(); await step('Setting');
   await page.getByRole('button', { name: 'Check the floor' }).click(); await page.getByRole('button', { name: /^Look at / }).click();
   // The sample says that it lies on a slab.

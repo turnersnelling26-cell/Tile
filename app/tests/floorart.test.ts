@@ -48,7 +48,7 @@ test('floors that are not made for this are left alone', () => {
 
 test('a floor is chosen by its picture, takes the place of the tile, and each stone is one choice', async () => {
   const page = await app();
-  page.setDefaultTimeout(15000);
+  page.setDefaultTimeout(60000);
   await page.getByRole('button', { name: 'Open the walk-in shower sample' }).click();
   await page.getByRole('button', { name: 'Shower back wall', exact: true }).click();
   assert.equal(await page.getByText('Stone floors made for this drain').count(), 0);

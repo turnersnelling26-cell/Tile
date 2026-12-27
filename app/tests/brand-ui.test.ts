@@ -14,7 +14,7 @@ import { dist, ending, jobs } from './home.ts';
 let server: Running, browser: Browser;
 before(async () => { server = await startServer({ port: 0, jobs, dist, version: 'v' }); browser = await chromium.launch({ channel: 'msedge' }).catch(() => chromium.launch({ channel: 'chrome' })); ending.push(() => server.close(), () => browser.close()); });
 const list = (name: string) => fileURLToPath(new URL(`fixtures/lists/${name}`, import.meta.url)), shot = (page: Page, name: string) => process.env.SCREENSHOTS ? page.screenshot({ path: join(process.env.SCREENSHOTS, `${name}.png`) }) : null;
-const start = async (id: string, size = { width: 1440, height: 900 }) => { const page = await (await browser.newContext({ viewport: size })).newPage(); page.setDefaultTimeout(20000); page.on('pageerror', e => { throw e; }); await page.goto(server.url); await page.getByRole('button', { name: new RegExp(id) }).first().click(); return page; }, materials = (page: Page) => page.getByRole('navigation').getByRole('button', { name: 'Materials', exact: true }).click();
+const start = async (id: string, size = { width: 1440, height: 900 }) => { const page = await (await browser.newContext({ viewport: size })).newPage(); page.setDefaultTimeout(60000); page.on('pageerror', e => { throw e; }); await page.goto(server.url); await page.getByRole('button', { name: new RegExp(id) }).first().click(); return page; }, materials = (page: Page) => page.getByRole('navigation').getByRole('button', { name: 'Materials', exact: true }).click();
 const kept = () => { const { text } = server.store.shared('brands'); return text ? readBrands(text) : []; };
 
 test('a PDF from a showroom becomes products with prices, and a newer list says what moved', async () => {

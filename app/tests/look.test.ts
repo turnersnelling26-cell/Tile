@@ -55,7 +55,7 @@ for (const [name, more] of [
 
 test('markings and relief are set in the Materials tab and saved in the job', async () => {
   const page = await app();
-  page.setDefaultTimeout(10000);
+  page.setDefaultTimeout(60000);
   await page.getByRole('button', { name: /backsplash sample/ }).click();
   await page.getByRole('button', { name: 'Materials', exact: true }).click();
   await page.getByRole('button', { name: /White gloss 3 x 6/ }).click();

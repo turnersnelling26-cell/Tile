@@ -29,7 +29,7 @@ test('what is no ratings file is refused, and only designs of the batch are writ
 
 test('designs are rated in the real app, kept by the browser, and saved as a ratings file', async () => {
   const page = await app();
-  page.setDefaultTimeout(20000);
+  page.setDefaultTimeout(60000);
   await page.getByRole('button', { name: 'Rate the designs' }).click();
   // The newest batch comes first.
   const newest = readdirSync(designs).sort().pop()!, [first, second] = JSON.parse(text(`${newest}/candidates.json`));

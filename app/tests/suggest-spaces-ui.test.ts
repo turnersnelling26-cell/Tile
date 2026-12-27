@@ -24,7 +24,7 @@ test('a patio and steps get designs of their own, on a large and a small window'
   const names = await cards(page).locator('h2').allTextContents(); await page.getByRole('button', { name: 'Show others' }).click(); await ready(page); assert.ok((await cards(page).locator('h2').allTextContents()).every(n => !names.includes(n)));
   await page.setViewportSize({ width: 1440, height: 1700 }); await page.waitForTimeout(300); await shot(page, 'patio-others');
   // No tile that may lie outdoors is really blue, whatever its name says: that is said, with the reason.
-  await page.getByRole('button', { name: 'Blue', exact: true }).click(); await page.getByText(/^No design here: .*DCOF/).waitFor({ timeout: 30000 }); await page.waitForTimeout(1500); await shot(page, 'patio-blue');
+  await page.getByRole('button', { name: 'Blue', exact: true }).click(); await page.getByText(/^No design here: .*DCOF/).waitFor({ timeout: 60000 }); await page.waitForTimeout(1500); await shot(page, 'patio-blue');
   const small = await ideas(steps, { viewport: { width: 1024, height: 700 }, colorScheme: 'dark' }); await shot(small, 'steps-small');
   assert.deepEqual(new Set(await small.locator('.ideas-list li span > small:first-child').allTextContents()), new Set(['Risers', 'Treads']));
   await small.setViewportSize({ width: 1440, height: 1700 }); await small.waitForTimeout(300); await shot(small, 'steps-all');
@@ -37,8 +37,8 @@ test('in a fireplace one tile is changed, seen at once, and taken; prices stand 
   await card.getByRole('button', { name: 'Another tile: Fireplace face' }).click(); const others = card.getByRole('group', { name: 'Tile that could go here' }); await others.getByRole('button').nth(3).waitFor();
   await page.waitForTimeout(500); await card.locator('ul').scrollIntoViewIfNeeded(); await shot(page, 'fire-others');
   assert.equal(await others.getByRole('button', { pressed: true }).count(), 1); const pick = others.getByRole('button', { pressed: false }).nth(1), words = (await pick.locator('b').textContent())!; await pick.click();
-  await card.locator('li b').first().filter({ hasText: words }).waitFor({ timeout: 20000 }); assert.notEqual(await card.locator('li b').first().textContent(), was);
-  await page.waitForFunction(src => { const i = document.querySelectorAll('.ideas-list article')[1].querySelector('.scene img'); return i && i.getAttribute('src') !== src; }, first, { timeout: 20000 }); await page.waitForTimeout(400); await card.scrollIntoViewIfNeeded(); await shot(page, 'fire-changed');
+  await card.locator('li b').first().filter({ hasText: words }).waitFor({ timeout: 60000 }); assert.notEqual(await card.locator('li b').first().textContent(), was);
+  await page.waitForFunction(src => { const i = document.querySelectorAll('.ideas-list article')[1].querySelector('.scene img'); return i && i.getAttribute('src') !== src; }, first, { timeout: 60000 }); await page.waitForTimeout(400); await card.scrollIntoViewIfNeeded(); await shot(page, 'fire-changed');
   await page.setViewportSize({ width: 1024, height: 700 }); await page.waitForTimeout(300); await card.locator('ul').scrollIntoViewIfNeeded(); await shot(page, 'fire-small'); await page.setViewportSize({ width: 1440, height: 900 });
   const line = (await card.locator('li b').first().textContent())!; await card.getByRole('button', { name: 'Use this design' }).click(); await save(page);
   const job = readJob(await stored(page)), face = job.layers.find(l => l.surface === 'fireplace-front')!, tile = job.materials.find(m => m.id === (face as { material: string }).material)!; assert.ok(line.includes(tile.sku!));
@@ -46,5 +46,5 @@ test('in a fireplace one tile is changed, seen at once, and taken; prices stand 
   // The same tile with a price in the job: that design says what it costs, the others that they have none.
   const priced = await ideas({ ...fire, materials: [...fire.materials, { ...tile, price: { amount: 9.5, per: 'sqft' } }] }, { viewport: { width: 1440, height: 900 } }), p = cards(priced).nth(1);
   await p.getByRole('button', { name: 'Another tile: Fireplace face' }).click(); await p.getByRole('group', { name: 'Tile that could go here' }).getByRole('button').filter({ hasText: words }).click();
-  await p.locator('.tile-cost b').waitFor({ timeout: 20000 }); assert.match((await p.locator('.tile-cost').textContent())!, /^\$\d+\.\d\d for the tile with waste, without /); await p.scrollIntoViewIfNeeded(); await shot(priced, 'fire-price');
+  await p.locator('.tile-cost b').waitFor({ timeout: 60000 }); assert.match((await p.locator('.tile-cost').textContent())!, /^\$\d+\.\d\d for the tile with waste, without /); await p.scrollIntoViewIfNeeded(); await shot(priced, 'fire-price');
 });

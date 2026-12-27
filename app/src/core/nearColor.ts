@@ -4,9 +4,12 @@ import { colorKey, colorSaid, photographed } from './looks.ts';
 import { materialType, tileSeries, type Found } from './products.ts';
 import { colorGap, lab } from './wear.ts';
 
+/** Colors designers say and makers do not name tile by, so they are kept apart from the words that read a tile's name. Our own values. */
+const SPOKEN: Record<string, string> = { aubergine: '#43303f', eggplant: '#43303f', oxblood: '#592a2a', wine: '#5e2c36', petrol: '#1f4a55', tobacco: '#7a5534', whisky: '#a8682e', whiskey: '#a8682e' };
 /** As a hex color: “#5f7f63” itself, or the words “pale sage”, “dark moss green”. Null when no word is a color. */
 export function wantedColor(words: string): { color: string; said: string } | null {
   const hex = /^#?([0-9a-f]{6})$/i.exec(words.trim()); if (hex) return { color: `#${hex[1].toLowerCase()}`, said: '' };
+  const spoken = words.toLowerCase().split(/[^a-z]+/).find(w => Object.hasOwn(SPOKEN, w)); if (spoken) return { color: SPOKEN[spoken], said: spoken };
   const said = colorSaid(words); return said && { color: said.color, said: said.words };
 }
 export type Near = { product: Product; /** One color in every size it is sold in. */ items: Item[]; color: string; gap: number; /** Read from its maker's picture, not worked out from its name. */ read: boolean };

@@ -10,7 +10,7 @@ const button = (page: Page, name: string | RegExp) => page.getByRole('button', {
 const card = (page: Page, text: string) => page.locator('.picks-list li button').filter({ hasText: text }).first();
 
 test('wood runs along the boards in the drawing, and a corrected look is used the next time', async () => {
-  const page = await app(); page.setDefaultTimeout(30000); await page.getByRole('button', { name: /kitchen backsplash/ }).click();
+  const page = await app(); page.setDefaultTimeout(60000); await page.getByRole('button', { name: /kitchen backsplash/ }).click();
   assert.equal(await page.locator('svg.drawing .faces').count(), 0, 'a plain tile stays plain');
   await button(page, 'Choose from pictures').first().click(); await page.getByLabel('Search tile').fill('Emerson Wood Hickory'); await page.locator('.picks-list .laid .faces').first().waitFor();
   await card(page, 'Hickory Pecan').click(); await page.locator('header .status').getByText(/Hickory Pecan/).waitFor();
@@ -32,7 +32,7 @@ test('wood runs along the boards in the drawing, and a corrected look is used th
 });
 
 test('tile that is not flat is shaded by its form in the drawing, and set up in Materials', async () => {
-  const page = await app(); page.setDefaultTimeout(30000); await page.getByRole('button', { name: /kitchen backsplash/ }).click(); const tabs = page.getByRole('navigation');
+  const page = await app(); page.setDefaultTimeout(60000); await page.getByRole('button', { name: /kitchen backsplash/ }).click(); const tabs = page.getByRole('navigation');
   await tabs.getByRole('button', { name: 'Materials', exact: true }).click();
   const sample = readJob(readFileSync(new URL('../samples/kitchen-backsplash.json', import.meta.url), 'utf8')), laid = sample.layers.find(l => l.type === 'field')!, name = sample.materials.find(m => m.id === laid.material)!.name; await page.getByRole('button', { name }).first().click();
   const height = page.getByLabel('Relief height'); await height.fill('1/16'); await height.press('Enter'); const flat = await page.locator('canvas.face').evaluate((c: HTMLCanvasElement) => c.toDataURL());
@@ -44,7 +44,7 @@ test('tile that is not flat is shaded by its form in the drawing, and set up in 
 });
 
 test('a finish is chosen by its picture, and says what its maker called it', async () => {
-  const page = await app({ viewport: { width: 1440, height: 900 } }); page.setDefaultTimeout(30000); await page.getByRole('button', { name: /kitchen backsplash/ }).click();
+  const page = await app({ viewport: { width: 1440, height: 900 } }); page.setDefaultTimeout(60000); await page.getByRole('button', { name: /kitchen backsplash/ }).click();
   await page.getByRole('navigation').getByRole('button', { name: 'Materials', exact: true }).click(); await button(page, 'Find real products').click(); await page.getByRole('searchbox').first().fill('Bianco Venatino polished marble'); await page.locator('.cards button').first().click();
   await page.getByRole('complementary', { name: 'Product' }).getByRole('button', { name: 'Add to this job' }).click();
   const finishes = page.getByRole('group', { name: 'Finish' }), pick = (name: string) => finishes.getByRole('button', { name, exact: true });

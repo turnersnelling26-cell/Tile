@@ -221,13 +221,13 @@
       "name": "From the room",
       "from": {
        "x": "26 in",
-       "y": "-118 in",
-       "z": "58 in"
+       "y": "-124 in",
+       "z": "60 in"
       },
       "to": {
        "x": "31 in",
        "y": "0 in",
-       "z": "45 in"
+       "z": "36 in"
       },
       "fovDeg": 54
      }

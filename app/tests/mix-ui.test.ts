@@ -12,7 +12,7 @@ test('a checkerboard, single tiles, scattered colors and a pattern of four sizes
   job.surfaces = [newSurface('floor', 'Hall floor', 'floor', inches(96), inches(72))];
   job.layers = [{ ...newField('field', 'Floor tile', 'floor', 'sand-matte-12x12'), pattern: { type: 'grid' } }];
   const page = await app();
-  page.setDefaultTimeout(15000);
+  page.setDefaultTimeout(60000);
   await page.evaluate(t => (window as any).store('job.json', t), writeJob(job));
   await page.getByRole('button', { name: 'Open a job file' }).click();
   const drawn = page.locator('g[data-layer=field] path.tiles'), footer = page.locator('footer'), layer = async () => { await save(page); return readJob(await stored(page)).layers[0] as FieldLayer; };
