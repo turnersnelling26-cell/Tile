@@ -29,7 +29,7 @@ close Claude completely and open it again.
 }
 ```
 
-Tile's side is tested with the official MCP client. Neither setup has been tried inside Claude yet: Autopilot may not start or change Claude.
+Tile's side is tested with the official MCP client. The setup for Claude Code was tried on 2026-12-26 and works (`docs/REVIEWS.md`); the one for the desktop app has not been tried.
 
 Then say, for example: *Use Tile. Make a tub surround, 60 by 32 in, tiled to 84 in, with a niche. White 3 x 6 in brick bond with grey grout. Show it to me.*
 

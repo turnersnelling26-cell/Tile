@@ -2,6 +2,32 @@
 
 What was looked at with fresh eyes, from which side, and what came of it. Newest first.
 
+## 2026-12-26, evening: a courtyard shower from plain words, in real Claude Code
+
+The first time the tools were used inside Claude itself: Claude Code 2.1.357 with Opus 5.6, only Tile's tools, a designer's written wishes (60 x 36 x 96 in, "an old Mediterranean courtyard in the early morning", one thing
+to stop and look at, a niche, a footrest), then six changes of mind in one message. Not graded by a fresh critic; checked by the session that ran it. The owner has not judged it.
+
+| | First design | Changes of mind |
+|---|---|---|
+| Calls | 144 | 115 |
+| Refused | 8 | 2 |
+| Time | 9 min 26 s | 5 min 15 s |
+| Text the tools sent back | 351,000 characters, 144,000 of it from 43 calls of `find_products` | not measured |
+
+What went well: a quiet design that fits the wishes (matte bone tile, an olive branch in a stone arch), all changes carried out, version 1 kept beside version 2, and no price made up when the client asked for one. It named the
+risks itself: assumed sizes, the arch needs a shop and a test piece, three pieces 1/50 in too big, a floor tile whose maker does not name shower floors.
+
+| Fault | State |
+|---|---|
+| A shower that is drawn cannot be made shallower, wider or higher through MCP; only a scanned one can (`renovation`, `tape`). The AI removed all 19 surfaces and built the shower again, went back with `undo`, then worked out the corners and places of ten surfaces by itself and typed them in with `edit_job`. The sizes came out right (31 1/2 in inside, 36 in with the curb), but nothing in the app made sure of it, and it did not tell the user | open |
+| The sides of a surface that can take trim can only be learned from an error: it asked for side 99 twice, and for a thing called "none", to be told what there is | open |
+| `look` with `compare` refuses a bare wall, so a tile had to be laid before tiles could be compared (twice) | open |
+| `stone_art` does not take a tile or stone of the job in a new drawing: it has to be drawn in stand-in stones and changed in a second call, and the drawing was made anew three times | open |
+| Moving a niche to another wall means taking it out and putting it in again, with trim, sill and valve by hand | open |
+| Three pieces that are 1/50 in too big for their tile stay a PROBLEM in both versions, and the AI found no way to mend them | open |
+| Somebody who watches sees the changes, but not what is being done or why; the window stays on the surface that was chosen (an empty slope of the floor while the walls were tiled) | open |
+| The live 3D view shows the walls greyer than the realistic picture does, seen by eye | open |
+
 ## 2026-12-26: the restroom of a small café and a laundry, through the MCP tools
 
 By an AI that had only the tools: a restroom of 8 x 11 1/2 ft with tiled walls, cove base and a floor drain, and a laundry with painted walls. Held by `cafe-base` and `cafe-drain`.
