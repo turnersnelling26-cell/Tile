@@ -18,6 +18,7 @@ test('every family is sold in the catalog, goes from dark to light, and lays a b
     const wares = waresOf(catalog, f); assert.ok(wares, f.id); assert.deepEqual(wares.map(w => w.i.color), f.tones.map(t => t[1]), `${f.id}: colors as the catalog has them`); assert.deepEqual(byLight(f.tones.map(([, color]) => ({ color }))).map(t => t.color), f.tones.map(t => t[1]), f.id);
     const job = bareShower(), wall = wallToStart(job, 'shower-floor')!; assert.equal(wall, 'shower-back-wall', 'the widest wall, when a floor is looked at'); assert.equal(wallToStart(job, 'shower-left-wall'), 'shower-left-wall');
     const laid = layFamily(job, catalog, f, wall), all = wallsToCompose(laid.job, laid.layer); assert.equal(all.on.length, 3); const at = movedTo(all.job, cutsOf(all.job, all.on)!.to), layer = at.layers.find((l): l is FieldLayer => l.id === laid.layer.id && l.type === 'field')!;
+    assert.equal(cutsOf(at, all.on)!.narrow, false, `${f.id}: no narrow cut in the usual shower`);
     for (const id of laid.tones) assert.notEqual(at.materials.find(m => m.id === id)!.wetAreas, 'no'); const grout = at.materials.find(m => m.id === layer.grout)!; assert.ok(grout.product && grout.wetAreas !== 'no', `${f.id}: ${grout.name}`);
     const r = READY.find(r => r.id === f.ready)!, l = laidOf(at, layer); assert.ok(r.suits(l), f.id); const made = composeReady(at, layer, { ready: f.ready, values: startValues(r, l), walls: all.on, tones: laid.tones }); assert.ok(made.tiles.length >= Math.min(3, f.tones.length), f.id);
   }

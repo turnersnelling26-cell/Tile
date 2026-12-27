@@ -3,7 +3,7 @@ import { covers, ComposeError, driftedFrom, recompose } from '../core/compose.ts
 import type { FieldLayer, Job } from '../core/job.ts';
 
 /** A wall whose tiles were chosen one by one from a recipe (core/compose.ts). When the wall or its tile changed since, the picture is worked out again with one press. */
-export function ComposedPart({ job, layer, composing, elsewhere = false, onCompose, onJob }: { job: Job; layer: FieldLayer; /** It is open in the tray (ComposeWall.tsx). */ composing: boolean; /** The button to change the picture stands on the 3D view (PictureLine), so not here too. */ elsewhere?: boolean; onCompose: () => void; onJob: (job: Job, said: string) => void }) {
+export function ComposedPart({ job, layer, composing, elsewhere = false, resting, onRest, onCompose, onJob }: { job: Job; layer: FieldLayer; /** It is open in the tray (ComposeWall.tsx). */ composing: boolean; /** The button to change the picture stands on the 3D view (PictureLine), so not here too. */ elsewhere?: boolean; /** The rest of the room is offered under the drawing (CarryPart.tsx). */ resting: boolean; /** Null where nothing round the picture is left to lay. */ onRest: (() => void) | null; onCompose: () => void; onJob: (job: Job, said: string) => void }) {
   const mine = job.composed?.filter(r => covers(r).includes(layer.surface)) ?? [], [state, setState] = useState<{ of: Job['layers']; drifted: ReturnType<typeof driftedFrom> } | null>(null), [problem, setProblem] = useState('');
   const { layers, surfaces, composed, materials } = job, button = useRef<HTMLButtonElement>(null), was = useRef(composing);
   // Closed again, the keyboard is back where it was opened.
@@ -18,6 +18,7 @@ export function ComposedPart({ job, layer, composing, elsewhere = false, onCompo
     <p className="hint">{walls > 1 ? `One picture over ${walls} surfaces, chosen tile by tile.` : 'One picture, chosen tile by tile.'}{drifted && !drifted.why && ' The tile, the wall or single tiles changed since.'}</p>
     {drifted?.why || problem ? <p className="problem">{drifted?.why || problem}</p> : drifted && <button title="Every tile gets the color and turn its place asks for. Single tiles changed by hand go back too. Undo brings all back." onClick={again}>Work it out again</button>}
     {!elsewhere && open}
+    {onRest && <button aria-expanded={resting} title="Floor, niche, curb and bench to go with this wall, in three ways" onClick={onRest}>The rest of the room</button>}
   </div>;
 }
 

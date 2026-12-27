@@ -8,7 +8,7 @@ import { sheetLines } from '../core/sheets.ts';
 import { handSheets, type HandSheet } from '../core/takeoff.ts';
 import { plural } from '../core/words.ts';
 import { escape as e, fixed as n, path } from '../make/cutfile.ts';
-import { labelPoint } from '../make/nest.ts';
+import { ringPath, shapePath, spotOn } from './drawn.ts';
 import { setOut } from './setout.ts';
 import { levelLines, type LevelLine } from './levelLine.ts';
 import { faceSvg, short, spread } from './sheet.ts';
@@ -119,7 +119,7 @@ const APART = 2.6;
 const everyRow = (m: TileMap, k: number): boolean => { const at = [...heightsOf(m).values()].sort((a, b) => a - b); return at.every((v, i) => !i || v - at[i - 1] >= APART * k); };
 const isFifth = (row: number): boolean => row === 1 || row % NUMBERED === 0;
 /** The room round the middle of each kind of whole tile. */
-const rooms = (tiles: Spot[]): number[] => tiles.map(s => labelPoint(poly(s.whole)).room);
+const rooms = (tiles: Spot[]): number[] => tiles.map(s => spotOn(poly(s.whole)).room);
 type Plate = { name: string; spots: Spot[]; box: Box };
 /** Real mm for one on paper, and the parts the map is divided in: every tile is in one part only. */
 function plates(m: TileMap): { k: number; parts: Plate[]; /** One map, small enough for the words to stand beside it. */ beside: boolean } {
@@ -141,10 +141,10 @@ const LEVEL = '#7a3db8', NUMBERED = 5, SMALL_TYPE = 1.9, /** Room (mm on paper) 
 /** Whether a number in small type fits under a letter in the middle of a piece. */
 const hasRoom = (r: Point[], [x, y]: Point, size: number, words: string, k: number): boolean => { const w = 0.29 * SMALL_TYPE * words.length * k, mid = y - (size * 0.45 + 0.75) * k, h = 0.4 * SMALL_TYPE * k; return [-w, w].every(d => [-h, h].every(v => contains([r], [x + d, mid + v]))) && contains([r], [x, y + (0.8 + size * 0.36) * k]); };
 /** Tiles too small for a number under the letter: every tenth has a thick edge instead. */
-const isTight = (m: TileMap, k: number): boolean => { if (coded(m)) return false; const whole = m.rows.flatMap(r => r.spots).filter(s => !s.pieces[0].cut).reduce((a: Spot | null, s) => !a || Math.min(...s.material.size) > Math.min(...a.material.size) ? s : a, null); if (!whole) return false; const { at, room } = labelPoint(poly(whole.whole)); return !hasRoom(whole.whole, at, Math.max(LEAST, Math.min(MOST, (m.turned ? AIR.turned : AIR.plain) * room / k)), '10', k); };
-const hasSlivers = (m: TileMap, k: number): boolean => m.rows.some(r => r.spots.some(s => s.pieces.some(p => p.cut && labelPoint(p.shape).room / k < SLIVER)));
+const isTight = (m: TileMap, k: number): boolean => { if (coded(m)) return false; const whole = m.rows.flatMap(r => r.spots).filter(s => !s.pieces[0].cut).reduce((a: Spot | null, s) => !a || Math.min(...s.material.size) > Math.min(...a.material.size) ? s : a, null); if (!whole) return false; const { at, room } = spotOn(poly(whole.whole)); return !hasRoom(whole.whole, at, Math.max(LEAST, Math.min(MOST, (m.turned ? AIR.turned : AIR.plain) * room / k)), '10', k); };
+const hasSlivers = (m: TileMap, k: number): boolean => m.rows.some(r => r.spots.some(s => s.pieces.some(p => p.cut && spotOn(p.shape).room / k < SLIVER)));
 function plateSvg(m: TileMap, part: Plate, k: number, id: string): string {
-  const { box: b } = part, slant = slanted(m), left = m.upright && !slant ? REST : SIDE, below = m.upright || slant ? 9 : REST, W = b.x1 - b.x0 + (left + rightOf(m)) * k, H = b.y1 - b.y0 + (below + REST) * k, x0 = b.x0 - left * k, y1 = b.y1 + REST * k, own = new Set(part.spots), out: string[] = [], all = (p: Piece) => [p.shape.outer, ...p.shape.holes].map(r => path(r)).join('');
+  const { box: b } = part, slant = slanted(m), left = m.upright && !slant ? REST : SIDE, below = m.upright || slant ? 9 : REST, W = b.x1 - b.x0 + (left + rightOf(m)) * k, H = b.y1 - b.y0 + (below + REST) * k, x0 = b.x0 - left * k, y1 = b.y1 + REST * k, own = new Set(part.spots), out: string[] = [], all = (p: Piece) => shapePath(p.shape);
   const text = (x: number, y: number, size: number, words: string, more = '') => `<text x="${n(x)}" y="${n(-y)}" font-size="${n(size * k)}" ${more}>${e(words)}</text>`, line = (a: Point, c: Point, color: string, width: number, more = '') => `<path fill="none" stroke="${color}" stroke-width="${n(width * k)}" ${more} d="${path([a, c], false)}"/>`, middle = 'text-anchor="middle" dominant-baseline="central"';
   const beside = m.rows.flatMap(r => r.spots).filter(s => !own.has(s) && (t => t.x1 > x0 && t.x0 < x0 + W && t.y1 > y1 - H && t.y0 < y1)(bounds([s.whole])));
   if (beside.length) out.push(`<path fill="none" stroke="#b9bfc1" stroke-width="${n(0.12 * k)}" d="${beside.flatMap(s => s.pieces.map(all)).join('')}"/>`);
@@ -159,7 +159,7 @@ function plateSvg(m: TileMap, part: Plate, k: number, id: string): string {
   if (part.spots.some(s => s.pieces.includes(at.first))) out.push(`<path fill="none" stroke="#c22a1b" stroke-width="${n(0.7 * k)}" d="${path(at.first.whole)}"/>`);
   const tight = isTight(m, k), code = coded(m), lines = [...at.lines, m.level?.line].flatMap(g => g ? [[g.a.at, g.b.at]] : []), off = ([x, y]: Point) => Math.min(Infinity, ...lines.map(([a, c]) => Math.abs((c[0] - a[0]) * (y - a[1]) - (c[1] - a[1]) * (x - a[0])) / Math.hypot(c[0] - a[0], c[1] - a[1])));
   for (const s of part.spots) s.pieces.forEach((p, i) => {
-    const { at: c, room } = labelPoint(p.shape), size = Math.max(LEAST, Math.min(MOST, (m.turned ? AIR.turned : AIR.plain) * room / k)), words = i ? '' : code ? `${rowName(s.row)}·${s.number}` : s.number % NUMBERED === 0 ? String(s.number) : '', fits = words !== '' && hasRoom(p.shape.outer, c, size, words, k), dir = s.top === null ? null : s.top * Math.PI / 180;
+    const { at: c, room } = spotOn(p.shape), size = Math.max(LEAST, Math.min(MOST, (m.turned ? AIR.turned : AIR.plain) * room / k)), words = i ? '' : code ? `${rowName(s.row)}·${s.number}` : s.number % NUMBERED === 0 ? String(s.number) : '', fits = words !== '' && hasRoom(p.shape.outer, c, size, words, k), dir = s.top === null ? null : s.top * Math.PI / 180;
     if (room / k < SLIVER) return;
     // A line through the middle of the tile, or the pattern on it, makes way for what is written there.
     const faced = !!s.material.motif, clear = faced || off(c) < size * k ? `paint-order="stroke" stroke="${faced ? '#fff' : pale(s.material.color)}" stroke-width="${n(0.9 * k)}" stroke-linejoin="round"` : '';
@@ -168,7 +168,7 @@ function plateSvg(m: TileMap, part: Plate, k: number, id: string): string {
     out.push(text(x, y, size, s.letter, `${middle} font-weight="600" ${clear} data-spot="${s.row}/${s.number}"`));
     if (dir !== null) { const l = size * 0.4 * k, ax = c[0] + size * 0.5 * k, u: Point = [Math.cos(dir), Math.sin(dir)], tip: Point = [ax + u[0] * l, y + u[1] * l], wing = (t: number): Point => [tip[0] - (u[0] * 0.65 - u[1] * t) * l, tip[1] - (u[1] * 0.65 + u[0] * t) * l]; if (faced) out.push(`<path fill="none" stroke="#fff" stroke-width="${n(1.1 * k)}" stroke-linejoin="round" stroke-linecap="round" d="${path([[ax - u[0] * l, y - u[1] * l], tip], false)}${path([tip, wing(0.45), wing(-0.45)])}"/>`); out.push(line([ax - u[0] * l, y - u[1] * l], wing(0), '#000', 0.3), `<path fill="#000" d="${path([tip, wing(0.45), wing(-0.45)])}"/>`); }
     if (fits) out.push(text(c[0], c[1] - (size * 0.45 + 0.75) * k, SMALL_TYPE, words, `${middle} fill="#333" ${clear}`));
-    else if (tight && s.number % (2 * NUMBERED) === 0) out.push(`<path data-ten="" fill="none" stroke="#000" stroke-width="${n(0.45 * k)}" d="${path(p.shape.outer)}"/>`);
+    else if (tight && s.number % (2 * NUMBERED) === 0) out.push(`<path data-ten="" fill="none" stroke="#000" stroke-width="${n(0.45 * k)}" d="${ringPath(p.shape.outer)}"/>`);
   });
   // The number of the row stands where the row begins in this part, with the number of its first tile when that is not 1.
   const dir = m.along * Math.PI / 180, u: Point = [Math.cos(dir), Math.sin(dir)];
@@ -189,7 +189,7 @@ function plateSvg(m: TileMap, part: Plate, k: number, id: string): string {
 /** Which part is where, small. */
 function overview(m: TileMap, parts: Plate[]): string {
   const b = bounds([m.surface.outline]), k = Math.max((b.x1 - b.x0) / 110, (b.y1 - b.y0) / 70), at = setOut(m.surface, m.laid)!;
-  return `<svg xmlns="http://www.w3.org/2000/svg" class="surface" data-overview="" role="img" aria-label="${e(m.surface.name)}" width="${n((b.x1 - b.x0) / k + 2)}mm" height="${n((b.y1 - b.y0) / k + 2)}mm" viewBox="${n(b.x0 - k)} ${n(-b.y1 - k)} ${n(b.x1 - b.x0 + 2 * k)} ${n(b.y1 - b.y0 + 2 * k)}" font-family="Arial, sans-serif">${[...Map.groupBy(parts.flatMap(p => p.spots), s => s.material)].map(([mat, own]) => `<path fill="${pale(mat.color)}" d="${own.flatMap(s => s.pieces.map(p => path(p.shape.outer))).join('')}"/>`).join('')}<path fill="none" stroke="#000" stroke-width="${n(0.4 * k)}" d="${path(m.surface.outline)}"/>${at.lines.map(g => g ? `<path fill="none" stroke="#c22a1b" stroke-width="${n(0.35 * k)}" d="${path([g.a.at, g.b.at], false)}"/>` : '').join('')}${parts.map(({ name, box: q }) => `<path fill="none" stroke="#1d2224" stroke-width="${n(0.3 * k)}" d="${path([[q.x0, q.y0], [q.x1, q.y0], [q.x1, q.y1], [q.x0, q.y1]])}"/><rect x="${n((q.x0 + q.x1) / 2 - 6 * k)}" y="${n(-(q.y0 + q.y1) / 2 - 4 * k)}" width="${n(12 * k)}" height="${n(8 * k)}" fill="#fff"/><text x="${n((q.x0 + q.x1) / 2)}" y="${n(-(q.y0 + q.y1) / 2)}" font-size="${n(5 * k)}" font-weight="700" text-anchor="middle" dominant-baseline="central">${name}</text>`).join('')}</svg>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" class="surface" data-overview="" role="img" aria-label="${e(m.surface.name)}" width="${n((b.x1 - b.x0) / k + 2)}mm" height="${n((b.y1 - b.y0) / k + 2)}mm" viewBox="${n(b.x0 - k)} ${n(-b.y1 - k)} ${n(b.x1 - b.x0 + 2 * k)} ${n(b.y1 - b.y0 + 2 * k)}" font-family="Arial, sans-serif">${[...Map.groupBy(parts.flatMap(p => p.spots), s => s.material)].map(([mat, own]) => `<path fill="${pale(mat.color)}" d="${own.flatMap(s => s.pieces.map(p => ringPath(p.shape.outer))).join('')}"/>`).join('')}<path fill="none" stroke="#000" stroke-width="${n(0.4 * k)}" d="${path(m.surface.outline)}"/>${at.lines.map(g => g ? `<path fill="none" stroke="#c22a1b" stroke-width="${n(0.35 * k)}" d="${path([g.a.at, g.b.at], false)}"/>` : '').join('')}${parts.map(({ name, box: q }) => `<path fill="none" stroke="#1d2224" stroke-width="${n(0.3 * k)}" d="${path([[q.x0, q.y0], [q.x1, q.y0], [q.x1, q.y1], [q.x0, q.y1]])}"/><rect x="${n((q.x0 + q.x1) / 2 - 6 * k)}" y="${n(-(q.y0 + q.y1) / 2 - 4 * k)}" width="${n(12 * k)}" height="${n(8 * k)}" fill="#fff"/><text x="${n((q.x0 + q.x1) / 2)}" y="${n(-(q.y0 + q.y1) / 2)}" font-size="${n(5 * k)}" font-weight="700" text-anchor="middle" dominant-baseline="central">${name}</text>`).join('')}</svg>`;
 }
 
 /** How the rows are counted, in sentences. */
@@ -222,6 +222,12 @@ const swatch = (color: string) => `<svg xmlns="http://www.w3.org/2000/svg" width
 
 /** The pages of one map. */
 export function mapHtml(m: TileMap, letters: Letter[], rows = true): string {
+  const at = rows ? 0 : 1, had = pages.get(m) ?? []; if (!pages.has(m)) pages.set(m, had);
+  return had[at] ??= writeMap(m, letters, rows);
+}
+/** The map stands in the package and in every copy of the book: it is drawn once, with the words of the rows and without. */
+const pages = new WeakMap<TileMap, string[]>();
+function writeMap(m: TileMap, letters: Letter[], rows: boolean): string {
   const { parts, k, beside } = plates(m), spots = m.rows.flatMap(r => r.spots), used = letters.filter(l => spots.some(s => s.material === l.material)), what = m.upright ? 'Column' : 'Row', id = `${m.number}-${m.layer.id}`, wrote = rows && spots.length <= WRITTEN, small = parts.length > 1;
   const measures = measureWords(m, k), tiles = (l: Letter) => new Set(spots.filter(s => s.material === l.material).map(s => s.tile)).size, title = `${m.number}. ${e(m.surface.name)}: tile map`;
   const key = `<table data-letters=""><tr><th>Letter</th><th>Color</th><th>Tile</th><th class="n">Here</th><th class="n">On all maps</th></tr>${used.map(l => `<tr><td><b>${l.letter}</b></td><td>${faceSvg(l.material, m.turned) ?? swatch(l.material.color)}</td><td>${e(l.material.name)}</td><td class="n">${tiles(l)}</td><td class="n">${l.count}</td></tr>`).join('')}</table>`;

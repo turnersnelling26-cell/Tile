@@ -27,6 +27,12 @@ export function familyOf(finish: string): Family | null {
   return /champagne|gold|brass|honey/.test(f) ? 'brass' : /black|onyx|graphite/.test(f) ? 'black' : /bronze|iron|copper/.test(f) ? 'bronze' : /nickel|stainless|steel/.test(f) ? 'nickel' : /chrome|^silver/.test(f) ? 'chrome' : /white|biscuit|bone|linen|alabaster/.test(f) ? 'white' : null;
 }
 
+/** The color of the drain cover on the buying list, for a picture. Null where none is chosen, its name says no finish, or tile lies in it. */
+export function coverColor(job: Job): string | null {
+  const grate = job.parts.find(p => (p.role === 'grate' || p.role === 'floor-grate') && p.count > 0), family = grate && !/\bTILE\b|^Tile-in/.test(grate.name) ? familyOf(grate.name) : null;
+  return family && FAMILY_COLORS[family];
+}
+
 /** One number sold in several finishes, named when ordering ("All finishes: name one of Silver (SV), Brushed Nickel (BN)"): each of them. Otherwise the name itself. */
 export const finishesOf = (name: string): string[] => { const m = /name one of (.*?)( when ordering)?$/.exec(name); return m ? m[1].split(/, (?:or )?/) : [name]; };
 /** The finish of an item that belongs to this family, as its maker calls it. */

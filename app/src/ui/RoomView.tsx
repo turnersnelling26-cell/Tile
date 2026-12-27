@@ -8,7 +8,7 @@ import { photo, SHOTS, straightOn, wholeRoom, type Look, type Shot } from '../vi
 import { LiveView, type Step } from '../view/live.ts';
 import { useFired } from './FiredNote.tsx';
 import { lookOf, outdoors, shellOf } from '../view/shell.ts';
-import { moodLight, moodOf, MOODS, moodsFor } from '../view/moods.ts';
+import { moodLight, moodOf, moodSays, moodsFor } from '../view/moods.ts';
 import { keptPicture } from '../view/keep.ts';
 import { QUALITIES, QUALITY, type QualityKey } from '../view/quality.ts';
 import { renderStill } from '../view/still.ts';
@@ -149,8 +149,8 @@ export default function RoomView({ job, shown, surfaceId, onSurface, onFixtures,
     </div>}
     <div className="panels" ref={menus}>
       <details><summary>Light</summary>
-        <div className="moods" role="group" aria-label="Ready light">{moods.map(m => <button key={m} aria-pressed={mood === m} title={MOODS[m].says} onClick={() => onEdit({ lighting: moodLight(job, m) })}><i data-mood={m} />{MOODS[m].words}</button>)}</div>
-        <p className="hint">{mood ? MOODS[mood].says : 'A ready light takes the place of the lights below. Undo brings yours back.'}</p>
+        <div className="moods" role="group" aria-label="Ready light">{moods.map(m => <button key={m} aria-pressed={mood === m} title={moodSays(job, m).says} onClick={() => onEdit({ lighting: moodLight(job, m) })}><i data-mood={m} />{moodSays(job, m).words}</button>)}</div>
+        <p className="hint">{mood ? moodSays(job, mood).says : 'A ready light takes the place of the lights below. Undo brings yours back.'}</p>
         <Row label="Daylight, lux"><NumberInput label="Daylight" min={0} max={200000} value={job.lighting.daylight} onChange={daylight => light({ daylight })} /></Row>
         <Row label="Comes from"><NumberInput label="Daylight from" unit="°" value={job.lighting.daylightFromDeg} onChange={daylightFromDeg => light({ daylightFromDeg })} /></Row>
         <Row label="Brightness"><NumberInput label="Brightness" min={0.05} max={20} value={job.lighting.brightness} onChange={brightness => light({ brightness })} /></Row>

@@ -53,7 +53,7 @@ test('every ready light fits every room: lamps inside, under the ceiling and cle
   assert.equal(strips.length, cabinets.length);
   strips.forEach((l, i) => assert.ok(l.at.z < cabinets[i].at.z && l.at.y < cabinets[i].at.y && l.at.x > cabinets[i].at.x && l.at.x < cabinets[i].at.x + cabinets[i].size[0], 'under its cabinet, in front of the wall'));
   const patio = { ...kitchen, surfaces: kitchen.surfaces.map(s => ({ ...s, outdoors: true })) };
-  assert.deepEqual(moodsFor(patio), ['day', 'even']); assert.equal(moodLight(patio, 'even').lamps.length, 0);
+  assert.deepEqual(moodsFor(patio), ['day', 'evening', 'even']); assert.equal(moodOf({ ...patio, lighting: moodLight(patio, 'evening') }), 'evening'); assert.equal(moodLight(patio, 'even').lamps.length, 0);
 });
 
 test('a picture shows what its place promises', () => {

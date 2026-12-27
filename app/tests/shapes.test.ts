@@ -140,6 +140,14 @@ test('the sharp points a tile comes with are not called narrow cuts, but a small
   const tips = at(4 * step + 6 - 80 + step), small = tips.cut.filter(p => p.area < 100); assert.ok(small.length > 5); assert.ok(small.every(p => tips.narrow.includes(p)));
 });
 
+test('a wall of fans can be laid without a cut that is called narrow, and a leg beside an outlet still is one', () => {
+  const fans = (h: number, up: number, more?: (j: FieldJob) => void) => { const job = wall({ type: 'fish-scale' }, [76.2, 76.2], 1581, h, { origin: [38.1, up] }); job.materials[0].pack = { ...job.materials[0].pack, kind: 'sheet' }; more?.(job); return narrowPieces(job, layoutSurface(job, 's')); };
+  // Whatever the height of the wall, some start leaves at most the two corners at each end: the rest is cut straight across, and thick enough in the middle.
+  for (const h of [2413, 2438.4, 2451, 2464]) assert.ok(Math.min(...Array.from({ length: 13 }, (_, k) => fans(h, 1200 + k * 6).length)) <= 4, `${h}: ${Array.from({ length: 13 }, (_, k) => fans(h, 1200 + k * 6).length)}`);
+  const beside = fans(2438.4, 1206, j => { j.surfaces[0].openings = [newOpening('o', 'Outlet', 'outlet', 700, 1000, 72, 115)]; }), without = fans(2438.4, 1206);
+  assert.ok(beside.length > without.length, `${beside.length} against ${without.length}`);
+});
+
 test('shapes are laid from their middle, and the installer is told so', () => {
   for (const [pattern, size, point] of [[{ type: 'picket' }, [100, 300], 50], [{ type: 'diamond' }, [100, 160], 0], [CUBES, [100, LONG], 0], [{ type: 'fish-scale' }, [100, 100], 0]] as [Pattern, [number, number], number][]) {
     const job = wall(pattern, size, 1800, 1500, { origin: [900, 750] }, point), s = setOut(job.surfaces[0], laidOn(job))!;

@@ -4,7 +4,7 @@
   "id": "sample-powder-room",
   "name": "Sample: powder room",
   "client": "",
-  "notes": "Sample job, made only with the MCP tools: samples/steps/curtain-powder-room.json. Sizes are made up. A curtain of ochre lines parts round the mirror. Every fourth column is a line, and each ends one course lower the further out it hangs, so nothing is cut for the figure. No mat under the floor, because its pieces are smaller than the 2 in the maker of DITRA asks for: the slab has to be sound and free of cracks. Colors are averages of the maker's pictures: order samples. Check every product with its maker before ordering.",
+  "notes": "Sample job, made only with the MCP tools: samples/steps/curtain-powder-room.json. Sizes are made up. A curtain of ochre lines parts round the mirror. Every fourth column is a line, and each ends one course lower the further out it hangs, so that the hem rises like an arch round the mirror and nothing is cut for the figure. No mat under the floor, because its pieces are smaller than the 2 in the maker of DITRA asks for: the slab has to be sound and free of cracks. Colors are averages of the maker's pictures: order samples. Check every product with its maker before ordering.",
   "units": "in",
   "currency": "$",
   "rules": {
@@ -823,30 +823,6 @@
       "soldAs": null,
       "swaps": [
         {
-          "tile": "-24:-6",
-          "material": "marazzi-cv55-1-x-6"
-        },
-        {
-          "tile": "-24:-5",
-          "material": "marazzi-cv55-1-x-6"
-        },
-        {
-          "tile": "-24:-4",
-          "material": "marazzi-cv55-1-x-6"
-        },
-        {
-          "tile": "-24:-3",
-          "material": "marazzi-cv55-1-x-6"
-        },
-        {
-          "tile": "-24:-2",
-          "material": "marazzi-cv55-1-x-6"
-        },
-        {
-          "tile": "-24:-1",
-          "material": "marazzi-cv55-1-x-6"
-        },
-        {
           "tile": "-24:0",
           "material": "marazzi-cv55-1-x-6"
         },
@@ -883,30 +859,6 @@
           "material": "marazzi-cv55-1-x-6"
         },
         {
-          "tile": "-20:-5",
-          "material": "marazzi-cv55-1-x-6"
-        },
-        {
-          "tile": "-20:-4",
-          "material": "marazzi-cv55-1-x-6"
-        },
-        {
-          "tile": "-20:-3",
-          "material": "marazzi-cv55-1-x-6"
-        },
-        {
-          "tile": "-20:-2",
-          "material": "marazzi-cv55-1-x-6"
-        },
-        {
-          "tile": "-20:-1",
-          "material": "marazzi-cv55-1-x-6"
-        },
-        {
-          "tile": "-20:0",
-          "material": "marazzi-cv55-1-x-6"
-        },
-        {
           "tile": "-20:1",
           "material": "marazzi-cv55-1-x-6"
         },
@@ -939,30 +891,6 @@
           "material": "marazzi-cv55-1-x-6"
         },
         {
-          "tile": "-16:-4",
-          "material": "marazzi-cv55-1-x-6"
-        },
-        {
-          "tile": "-16:-3",
-          "material": "marazzi-cv55-1-x-6"
-        },
-        {
-          "tile": "-16:-2",
-          "material": "marazzi-cv55-1-x-6"
-        },
-        {
-          "tile": "-16:-1",
-          "material": "marazzi-cv55-1-x-6"
-        },
-        {
-          "tile": "-16:0",
-          "material": "marazzi-cv55-1-x-6"
-        },
-        {
-          "tile": "-16:1",
-          "material": "marazzi-cv55-1-x-6"
-        },
-        {
           "tile": "-16:2",
           "material": "marazzi-cv55-1-x-6"
         },
@@ -991,30 +919,6 @@
           "material": "marazzi-cv55-1-x-6"
         },
         {
-          "tile": "-12:-3",
-          "material": "marazzi-cv55-1-x-6"
-        },
-        {
-          "tile": "-12:-2",
-          "material": "marazzi-cv55-1-x-6"
-        },
-        {
-          "tile": "-12:-1",
-          "material": "marazzi-cv55-1-x-6"
-        },
-        {
-          "tile": "-12:0",
-          "material": "marazzi-cv55-1-x-6"
-        },
-        {
-          "tile": "-12:1",
-          "material": "marazzi-cv55-1-x-6"
-        },
-        {
-          "tile": "-12:2",
-          "material": "marazzi-cv55-1-x-6"
-        },
-        {
           "tile": "-12:3",
           "material": "marazzi-cv55-1-x-6"
         },
@@ -1039,34 +943,6 @@
           "material": "marazzi-cv55-1-x-6"
         },
         {
-          "tile": "-8:-3",
-          "material": "marazzi-cv55-1-x-6"
-        },
-        {
-          "tile": "-8:-2",
-          "material": "marazzi-cv55-1-x-6"
-        },
-        {
-          "tile": "-8:-1",
-          "material": "marazzi-cv55-1-x-6"
-        },
-        {
-          "tile": "-8:0",
-          "material": "marazzi-cv55-1-x-6"
-        },
-        {
-          "tile": "-8:1",
-          "material": "marazzi-cv55-1-x-6"
-        },
-        {
-          "tile": "-8:2",
-          "material": "marazzi-cv55-1-x-6"
-        },
-        {
-          "tile": "-8:3",
-          "material": "marazzi-cv55-1-x-6"
-        },
-        {
           "tile": "-8:4",
           "material": "marazzi-cv55-1-x-6"
         },
@@ -1087,38 +963,6 @@
           "material": "marazzi-cv55-1-x-6"
         },
         {
-          "tile": "-4:-3",
-          "material": "marazzi-cv55-1-x-6"
-        },
-        {
-          "tile": "-4:-2",
-          "material": "marazzi-cv55-1-x-6"
-        },
-        {
-          "tile": "-4:-1",
-          "material": "marazzi-cv55-1-x-6"
-        },
-        {
-          "tile": "-4:0",
-          "material": "marazzi-cv55-1-x-6"
-        },
-        {
-          "tile": "-4:1",
-          "material": "marazzi-cv55-1-x-6"
-        },
-        {
-          "tile": "-4:2",
-          "material": "marazzi-cv55-1-x-6"
-        },
-        {
-          "tile": "-4:3",
-          "material": "marazzi-cv55-1-x-6"
-        },
-        {
-          "tile": "-4:4",
-          "material": "marazzi-cv55-1-x-6"
-        },
-        {
           "tile": "-4:5",
           "material": "marazzi-cv55-1-x-6"
         },
@@ -1135,42 +979,6 @@
           "material": "marazzi-cv55-1-x-6"
         },
         {
-          "tile": "0:-3",
-          "material": "marazzi-cv55-1-x-6"
-        },
-        {
-          "tile": "0:-2",
-          "material": "marazzi-cv55-1-x-6"
-        },
-        {
-          "tile": "0:-1",
-          "material": "marazzi-cv55-1-x-6"
-        },
-        {
-          "tile": "0:0",
-          "material": "marazzi-cv55-1-x-6"
-        },
-        {
-          "tile": "0:1",
-          "material": "marazzi-cv55-1-x-6"
-        },
-        {
-          "tile": "0:2",
-          "material": "marazzi-cv55-1-x-6"
-        },
-        {
-          "tile": "0:3",
-          "material": "marazzi-cv55-1-x-6"
-        },
-        {
-          "tile": "0:4",
-          "material": "marazzi-cv55-1-x-6"
-        },
-        {
-          "tile": "0:5",
-          "material": "marazzi-cv55-1-x-6"
-        },
-        {
           "tile": "0:6",
           "material": "marazzi-cv55-1-x-6"
         },
@@ -1180,38 +988,6 @@
         },
         {
           "tile": "0:8",
-          "material": "marazzi-cv55-1-x-6"
-        },
-        {
-          "tile": "4:-3",
-          "material": "marazzi-cv55-1-x-6"
-        },
-        {
-          "tile": "4:-2",
-          "material": "marazzi-cv55-1-x-6"
-        },
-        {
-          "tile": "4:-1",
-          "material": "marazzi-cv55-1-x-6"
-        },
-        {
-          "tile": "4:0",
-          "material": "marazzi-cv55-1-x-6"
-        },
-        {
-          "tile": "4:1",
-          "material": "marazzi-cv55-1-x-6"
-        },
-        {
-          "tile": "4:2",
-          "material": "marazzi-cv55-1-x-6"
-        },
-        {
-          "tile": "4:3",
-          "material": "marazzi-cv55-1-x-6"
-        },
-        {
-          "tile": "4:4",
           "material": "marazzi-cv55-1-x-6"
         },
         {
@@ -1228,34 +1004,6 @@
         },
         {
           "tile": "4:8",
-          "material": "marazzi-cv55-1-x-6"
-        },
-        {
-          "tile": "8:-3",
-          "material": "marazzi-cv55-1-x-6"
-        },
-        {
-          "tile": "8:-2",
-          "material": "marazzi-cv55-1-x-6"
-        },
-        {
-          "tile": "8:-1",
-          "material": "marazzi-cv55-1-x-6"
-        },
-        {
-          "tile": "8:0",
-          "material": "marazzi-cv55-1-x-6"
-        },
-        {
-          "tile": "8:1",
-          "material": "marazzi-cv55-1-x-6"
-        },
-        {
-          "tile": "8:2",
-          "material": "marazzi-cv55-1-x-6"
-        },
-        {
-          "tile": "8:3",
           "material": "marazzi-cv55-1-x-6"
         },
         {
@@ -1276,30 +1024,6 @@
         },
         {
           "tile": "8:8",
-          "material": "marazzi-cv55-1-x-6"
-        },
-        {
-          "tile": "12:-3",
-          "material": "marazzi-cv55-1-x-6"
-        },
-        {
-          "tile": "12:-2",
-          "material": "marazzi-cv55-1-x-6"
-        },
-        {
-          "tile": "12:-1",
-          "material": "marazzi-cv55-1-x-6"
-        },
-        {
-          "tile": "12:0",
-          "material": "marazzi-cv55-1-x-6"
-        },
-        {
-          "tile": "12:1",
-          "material": "marazzi-cv55-1-x-6"
-        },
-        {
-          "tile": "12:2",
           "material": "marazzi-cv55-1-x-6"
         },
         {
@@ -1324,30 +1048,6 @@
         },
         {
           "tile": "12:8",
-          "material": "marazzi-cv55-1-x-6"
-        },
-        {
-          "tile": "16:-4",
-          "material": "marazzi-cv55-1-x-6"
-        },
-        {
-          "tile": "16:-3",
-          "material": "marazzi-cv55-1-x-6"
-        },
-        {
-          "tile": "16:-2",
-          "material": "marazzi-cv55-1-x-6"
-        },
-        {
-          "tile": "16:-1",
-          "material": "marazzi-cv55-1-x-6"
-        },
-        {
-          "tile": "16:0",
-          "material": "marazzi-cv55-1-x-6"
-        },
-        {
-          "tile": "16:1",
           "material": "marazzi-cv55-1-x-6"
         },
         {
@@ -1376,30 +1076,6 @@
         },
         {
           "tile": "16:8",
-          "material": "marazzi-cv55-1-x-6"
-        },
-        {
-          "tile": "20:-5",
-          "material": "marazzi-cv55-1-x-6"
-        },
-        {
-          "tile": "20:-4",
-          "material": "marazzi-cv55-1-x-6"
-        },
-        {
-          "tile": "20:-3",
-          "material": "marazzi-cv55-1-x-6"
-        },
-        {
-          "tile": "20:-2",
-          "material": "marazzi-cv55-1-x-6"
-        },
-        {
-          "tile": "20:-1",
-          "material": "marazzi-cv55-1-x-6"
-        },
-        {
-          "tile": "20:0",
           "material": "marazzi-cv55-1-x-6"
         },
         {
@@ -1432,30 +1108,6 @@
         },
         {
           "tile": "20:8",
-          "material": "marazzi-cv55-1-x-6"
-        },
-        {
-          "tile": "24:-6",
-          "material": "marazzi-cv55-1-x-6"
-        },
-        {
-          "tile": "24:-5",
-          "material": "marazzi-cv55-1-x-6"
-        },
-        {
-          "tile": "24:-4",
-          "material": "marazzi-cv55-1-x-6"
-        },
-        {
-          "tile": "24:-3",
-          "material": "marazzi-cv55-1-x-6"
-        },
-        {
-          "tile": "24:-2",
-          "material": "marazzi-cv55-1-x-6"
-        },
-        {
-          "tile": "24:-1",
           "material": "marazzi-cv55-1-x-6"
         },
         {
@@ -2667,7 +2319,7 @@
           "tiles": [
             "o"
           ],
-          "where": "abs(round((x - w / 2) / 1.125)) % 4 == 0 && y > (27 - max(abs(round((x - w / 2) / 1.125)), 9)) / 4 * 6.125 + 2"
+          "where": "abs(round((x - w / 2) / 1.125)) % 4 == 0 && y > (7 + floor((26 - abs(round((x - w / 2) / 1.125))) / 4)) * 6.125 + 2"
         }
       ],
       "unit": 25.4,

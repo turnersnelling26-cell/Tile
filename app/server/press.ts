@@ -11,6 +11,20 @@ export async function pagesOf(pdf: Uint8Array): Promise<Map<string, number>> {
   try { const all: unknown = await doc.getDestinations(); for (const [id, to] of all instanceof Map ? all : Object.entries(all as object)) if (Array.isArray(to) && to[0]) out.set(id, await doc.getPageIndex(to[0]) + 1); return out; } finally { await doc.loadingTask.destroy(); }
 }
 
+/** A drawing with more than this in it (characters) is left out where only the places of things on the pages are asked for. */
+const HEAVY = 3000;
+/** The same pages with their large drawings empty. A drawing says its size in its own tag, so everything stays where it is. */
+export function hollow(html: string): string {
+  const out: string[] = []; let at = 0;
+  for (let from = html.indexOf('<svg'); from >= 0; from = html.indexOf('<svg', from + 4)) {
+    const open = html.indexOf('>', from) + 1, end = html.indexOf('</svg>', open), inner = html.indexOf('<svg', open);
+    if (!open || end < 0) break;
+    if (end - open < HEAVY || inner >= 0 && inner < end || !/ width="[^"]+"/.test(html.slice(from, open)) || !/ height="[^"]+"/.test(html.slice(from, open))) continue;
+    out.push(html.slice(at, open)); at = end;
+  }
+  return out.join('') + html.slice(at);
+}
+
 /** Papers printed at the same time. More does not go faster, and each holds memory. Our own choice, measured with a house of eight papers. */
 const AT_ONCE = 3;
 
@@ -22,7 +36,8 @@ export class Press {
   /** A few at a time, the rest in the order they came. */
   async print(html: string): Promise<Buffer> {
     if (this.#free) this.#free--; else await new Promise<void>(go => this.#waiting.push(go));
-    try { return await this.#print(html); } finally { const next = this.#waiting.shift(); if (next) next(); else this.#free++; }
+    // A page can crash when the PC is short of memory. The same paper then gets one more try, in a new browser.
+    try { return await this.#print(html).catch((e: Error) => { if (!/crashed/i.test(e.message)) throw e; return this.#print(html); }); } finally { const next = this.#waiting.shift(); if (next) next(); else this.#free++; }
   }
   async #open(): Promise<Run> {
     const was = this.#run; if (was && !await was.browser.then(b => b.isConnected(), () => false) && this.#run === was) this.#run = null;
@@ -37,12 +52,11 @@ export class Press {
       try {
         const page = await own.newPage();
         await page.route('**/*', r => r.abort());
-        await page.setContent(html, { waitUntil: 'load', timeout: 120000 });
-        const print = () => page.pdf({ format: 'Letter', preferCSSPageSize: true, printBackground: true, tagged: true, outline: true }), first = await print();
-        if (!html.includes('data-page-of="')) return first;
-        // Contents: only the printed pages say where a heading landed, so it is printed again with those numbers. They have their room kept, so nothing moves.
-        const at = await pagesOf(first);
-        await page.setContent(html.replace(/(<span data-page-of="([\w-]+)">)(?=<\/span>)/g, (tag, _, id: string) => `${tag}${at.get(id) ?? ''}`), { waitUntil: 'load', timeout: 120000 });
+        const show = (text: string) => page.setContent(text, { waitUntil: 'load', timeout: 120000 }), print = (whole = true) => page.pdf({ format: 'Letter', preferCSSPageSize: true, printBackground: true, tagged: whole, outline: whole });
+        if (!html.includes('data-page-of="')) { await show(html); return await print(); }
+        // Contents: only the printed pages say where a heading landed, so it is printed twice, the second time with those numbers. They have their room kept, so nothing moves.
+        await show(hollow(html)); const at = await pagesOf(await print(false));
+        await show(html.replace(/(<span data-page-of="([\w-]+)">)(?=<\/span>)/g, (tag, _, id: string) => `${tag}${at.get(id) ?? ''}`));
         return await print();
       } finally { await own.close(); }
     } catch (e) { run.over = true; if (this.#run === run) this.#run = null; throw e; } // The next paper gets a new browser; others that are in this one may finish.

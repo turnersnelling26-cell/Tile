@@ -26,7 +26,7 @@
 .picture-line { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 6px 14px; background: var(--paper); border-top: 1px solid var(--line); } .picture-line p { margin: 0; color: var(--soft); font-size: 12px; } .picture-line p[data-kept] { color: var(--good); font-weight: 600; }
 @media (pointer: coarse), (max-width: 600px) { .picture-line { padding: 4px 12px; } .picture-line button { min-height: 44px; } }
 /* As close to the rows of the tile above it as they are to each other. */
-.look + .composed { margin: -5px 0 6px; } .look:has(+ .composed) .picture-of .laid { aspect-ratio: 16 / 5; } /* the button takes no room from the panel */ .composed > button { width: 100%; } .composed .hint { margin: 0 0 5px; }
+.look + .composed { margin: -5px 0 6px; } .look:has(+ .composed) .picture-of .laid { aspect-ratio: 16 / 5; } /* the button takes no room from the panel */ .composed > button { width: 100%; } .composed > button + button { margin-top: 6px; } .composed .hint { margin: 0 0 5px; }
 @media (max-width: 1100px) { .compose-body { grid-template-columns: 236px minmax(0, 1fr); } .compose-choice { grid-template-columns: minmax(0, 1fr) 196px; } .compose-pictures { grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); } }
 @media (min-width: 601px) and (max-width: 900px) { .compose-choice { display: block; overflow-y: auto; } .compose-choice > * { overflow: visible; } .compose-sliders { border-left: 0; border-top: 1px solid var(--line); } }
 @media (pointer: coarse) { .compose-wall button { min-height: 44px; } .compose-sliders input[type=range] { min-height: 40px; } }

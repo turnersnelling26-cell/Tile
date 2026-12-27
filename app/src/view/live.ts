@@ -1,5 +1,5 @@
 // The live 3D view: orbit, zoom, and redraw only when something changed.
-import { Matrix4, type Color, Mesh, MeshBasicMaterial, MeshStandardMaterial, NeutralToneMapping, PCFSoftShadowMap, PerspectiveCamera, Plane, Raycaster, RectAreaLightNode, RenderPipeline, type RectAreaLight, Vector2, Vector3, WebGPURenderer, type PassNode, type Scene } from 'three/webgpu';
+import { Matrix4, type Color, Mesh, MeshBasicMaterial, MeshStandardMaterial, NeutralToneMapping, PCFSoftShadowMap, PerspectiveCamera, Plane, Raycaster, RectAreaLightNode, RenderPipeline, type RectAreaLight, SpotLight, Vector2, Vector3, WebGPURenderer, type PassNode, type Scene } from 'three/webgpu';
 import { mrt, normalView, pass, vec3, vec4 } from 'three/tsl';
 import { ao } from 'three/addons/tsl/display/GTAONode.js';
 import { denoise } from 'three/addons/tsl/display/DenoiseNode.js';
@@ -12,7 +12,7 @@ import { toRoom, type Vec3 } from '../core/surface.ts';
 import { backOf, dragged, HANGS } from '../core/things.ts';
 import { aim, EYE, fromScene, toScene, type Look } from './camera.ts';
 import { standingFrom, walkTo, type Shell } from './shell.ts';
-import { bounced, evenDay, exposure, fromFloor, roomTint } from './light.ts';
+import { bounced, evenDay, exposure, fromFloor, roomTint, spilled } from './light.ts';
 import { buildBeside } from './beside.ts';
 import { openTowards, placement, type Built } from './scene.ts';
 import { layShade } from './contact.ts';
@@ -54,6 +54,8 @@ export type Hand = {
 /** Flat shapes that stand before a surface while something is being moved: tile as it would lie, or the line round an opening. */
 export type Ghost = { shapes: Poly[]; color: string; /** Drawn over everything and not lit. */ line?: boolean }[];
 type Laid = { surface: string; layer?: string; meshes: Mesh[]; of: Ghost };
+/** With more round lights than this in a room, none is drawn with its spill: every light takes time in every frame. */
+const SPILLING = 8;
 
 export class LiveView {
   readonly canvas: HTMLCanvasElement;
@@ -161,6 +163,7 @@ export class LiveView {
     if (this.#drag) { const d = this.#drag; d.meshes = (built.scene.children.filter(o => o instanceof Mesh && o.name.startsWith(`thing:${d.t.id}/`)) as Mesh[]).map(mesh => ({ mesh, was: mesh.matrix.clone() })); this.#carry(); }
     const tint = roomTint(job, roomArea(job) * 1e6), tinted = <T extends { color: Color }>(l: T): T => { l.color.multiply(tint); return l; }, floor = fromFloor(job.lighting, roomArea(job)); floor.groundColor.multiply(tint);
     this.#built.scene.add(tinted(bounced(job.lighting, roomArea(job))), floor);
+    if (built.scene.getObjectByName('room-ceiling/lens')) { const lamps = built.scene.children.filter((o): o is SpotLight => o instanceof SpotLight); if (lamps.length <= SPILLING) built.scene.add(...lamps.map(spilled)); }
     const windows = this.#built.scene.userData.windows as RectAreaLight[];
     if (windows.length) { this.#built.scene.add(...windows); this.#built.scene.environmentIntensity = BOUNCED; this.#built.scene.add(tinted(evenDay(job.lighting, EVEN))); }
     const shut = windows.length > 0;

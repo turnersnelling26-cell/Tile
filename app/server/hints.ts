@@ -3,7 +3,8 @@
 import { z } from 'zod';
 
 /** Fields that programs have put in the wrong place, by the field they were put into, and where they belong. */
-const ELSEWHERE: Record<string, Record<string, string>> = { space: { in: '“in” goes beside “space”, not inside it.', name: '“name” goes beside “space”, not inside it.', job: '“job” goes beside “space”, not inside it.', tile: 'The tile comes afterwards, with lay_tile.' } };
+const ELSEWHERE: Record<string, Record<string, string>> = { space: { in: '“in” goes beside “space”, not inside it.', name: '“name” goes beside “space”, not inside it.', job: '“job” goes beside “space”, not inside it.', tile: 'The tile comes afterwards, with lay_tile.',
+  counter_height: 'The height of the counter over the floor is “counter”.', counter_depth: 'The depth of a counter is “top”, and only when the counter itself is tiled.', outlets: 'Outlets go into “holes”: {"type": "outlet", "across": …, "up": …, "width": "2 1/4 in"}.', windows: 'Windows go into “holes”, with “type”: "window".', length: 'How long it is along the wall is “width”.' } };
 const MOST = 40;
 /** The fields of an object, also of one that may be left out or has a start value. */
 export function fieldsOf(schema: unknown): string[] {

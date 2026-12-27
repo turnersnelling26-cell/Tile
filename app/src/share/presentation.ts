@@ -3,7 +3,7 @@
 import { motifFills } from '../core/motifs.ts';
 import { beforeOf } from '../core/before.ts';
 import { capsOn } from '../core/caps.ts';
-import { bounds, type Ring } from '../core/geometry.ts';
+import { bounds } from '../core/geometry.ts';
 import { artOf, drawn, printsOn } from '../core/prints.ts';
 import { NOT_STONE, printedOn } from '../core/printed.ts';
 import { cutFrom, isTile, type Job, type Material, type Picture, type Surface } from '../core/job.ts';
@@ -19,6 +19,7 @@ import { castHex, glazeStep, isGlaze } from '../view/slab.ts';
 import { formatLength } from '../core/units.ts';
 import { KIND_WORDS, money } from '../core/words.ts';
 import { page, sheets, type Sheet } from '../install/package.ts';
+import { shapePath } from '../install/drawn.ts';
 import { agreedHtml } from '../install/record.ts';
 import { escape as e, fixed, path } from '../make/cutfile.ts';
 import { scaleFrom, scaleNote } from '../make/scale.ts';
@@ -43,16 +44,15 @@ const drawnSmall = (job: Job, layer: string): boolean => printsOn(job, layer).ev
 export function colorSvg(job: Job, surface: Surface, layout: SurfaceLayout, room: [number, number] = COLOR_ROOM): string {
   // Tile can run a little past the surface, over the edge of the next.
   const b = reach(surface, layout), w = b.x1 - b.x0, h = b.y1 - b.y0, k = colorScale(job, surface, layout, room), n = (v: number) => fixed(v), out: string[] = [];
-  const all = (p: { outer: Ring; holes: Ring[] }) => [p.outer, ...p.holes].map(r => path(r)).join('');
   out.push(`<path fill="${surface.color}" d="${path(surface.outline)}"/>`);
   for (const { layer, pieces, grouted } of layout.layers) {
-    out.push(`<path fill="${job.materials.find(m => m.id === layer.grout)!.color}" fill-rule="evenodd" d="${grouted.map(all).join('')}"/>`);
+    out.push(`<path fill="${job.materials.find(m => m.id === layer.grout)!.color}" fill-rule="evenodd" d="${grouted.map(shapePath).join('')}"/>`);
     for (const [m, own] of Map.groupBy(pieces, p => p.material)) for (const [step, same] of Map.groupBy(own, p => isGlaze(m) ? glazeStep(p.tile) : shadeOf(p.tile) % STEPS))
-      out.push(`<path fill="${isGlaze(m) ? castHex(m, step) : shade(m.color, (step / (STEPS - 1) - 0.5) * m.variation / 100)}" fill-rule="evenodd" d="${same.map(p => all(p.shape)).join('')}"/>`);
-    for (const [m, own] of Map.groupBy(pieces, p => p.material)) for (const [color, on] of motifFills(m, own) ?? []) out.push(`<path fill="${color}" fill-rule="evenodd" d="${on.map(all).join('')}"/>`);
+      out.push(`<path fill="${isGlaze(m) ? castHex(m, step) : shade(m.color, (step / (STEPS - 1) - 0.5) * m.variation / 100)}" fill-rule="evenodd" d="${same.map(p => shapePath(p.shape)).join('')}"/>`);
+    for (const [m, own] of Map.groupBy(pieces, p => p.material)) for (const [color, on] of motifFills(m, own) ?? []) out.push(`<path fill="${color}" fill-rule="evenodd" d="${on.map(shapePath).join('')}"/>`);
     if (job.prints && drawnSmall(job, layer.id)) out.push(drawn(job, layer.id, `color-${surface.id}`));
   }
-  for (const c of capsOn(job, surface)) out.push(`<path fill="${c.color}" fill-rule="evenodd" stroke="#777" stroke-width="${n(0.15 * k)}" d="${c.shapes.map(all).join('')}"/>`);
+  for (const c of capsOn(job, surface)) out.push(`<path fill="${c.color}" fill-rule="evenodd" stroke="#777" stroke-width="${n(0.15 * k)}" d="${c.shapes.map(shapePath).join('')}"/>`);
   for (const o of surface.openings) out.push(`<path fill="#fff" stroke="#777" stroke-width="${n(0.25 * k)}" d="${path(o.outline)}"/>`);
   out.push(`<path fill="none" stroke="#555" stroke-width="${n(0.35 * k)}" d="${path(surface.outline)}"/>`);
   const pad = 0.5 * k;

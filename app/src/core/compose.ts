@@ -108,6 +108,40 @@ export function besides(l: FieldLayer, m: Material): { by: Point; col: number; r
   return some.flatMap(([x, y]) => [1, -1].map(k => ({ by: [k * (x * cos - y * sin), k * (x * sin + y * cos)] as Point, col: k * x / step[0], row: k * y / step[1] })));
 }
 
+/** Patterns without even steps: columns and rows say nothing there about places. */
+const UNEVEN = ['random-bond', 'pebble', 'four-sizes', 'courses', 'basketweave', 'basketweave-dot'];
+export type Steps = { /** From the middle of a tile to that of the same tile one column on, and one row on (mm on the surface). */ col: Point; row: Point; /** How far every other row lies aside of that, or each row further than the last, for rows of bricks that are not moved by half. */ aside: number; every: boolean; /** Tiles of one column and row that lie otherwise, such as the two legs of a herringbone: the way they point, and how far from the first. */ legs: { lean: number; by: Point }[]; /** The way the first of them points. */ lean: number };
+const mean = (all: Point[]): Point => [0, 1].map(k => all.reduce((t, p) => t + p[k], 0) / all.length) as Point;
+/** How far apart columns and rows lie, read off the tile as it is laid. Null where there are no even steps, or too few tiles to see them. */
+export function stepsOf(job: Job, l: FieldLayer): Steps | null {
+  if (UNEVEN.includes(l.pattern.type)) return null;
+  type At = { r: number; c: number; kind: string; m: Point; lean: number }; const at = new Map<string, At>(), key = (r: number, c: number, kind: string) => `${r}:${c}:${kind}`;
+  for (const p of layoutSurface(job, l.surface).layers.find(x => x.layer.id === l.id)?.pieces ?? []) { const [r, c] = placeOf(l, p.tile), kind = p.tile.split(':').slice(2).join(':'); at.set(key(r, c, kind), { r, c, kind, m: middle(p.whole), lean: lean(p) }); }
+  const all = [...at.values()], by = (r: number, c: number): Point[] => all.flatMap(a => { const b = at.get(key(a.r + r, a.c + c, a.kind)); return b ? [[b.m[0] - a.m[0], b.m[1] - a.m[1]] as Point] : []; });
+  const cols = by(0, 1), rows = by(1, 0), twice = by(2, 0); if (!cols.length || !rows.length) return null;
+  const col = mean(cols), two = twice.length ? mean(twice) : null, one = rows[0];
+  let row = two ? [two[0] / 2, two[1] / 2] as Point : mean(rows), aside = two ? Math.hypot(one[0] - row[0], one[1] - row[1]) : 0, every = false;
+  if (l.pattern.type === 'running-bond') { const wide = Math.hypot(...col), part = (evenOffset(l.pattern.offset) % 1 + 1) % 1, high = stepSize(l.pattern, job.materials.find(m => m.id === l.material)!, l.joint)[1] + l.joint; row = [-col[1] / wide * high, col[0] / wide * high]; aside = part * wide; every = Math.abs(part - 0.5) > 0.005; }
+  if (aside < 0.05) aside = 0;
+  const first = all.find(a => /^(|0|flat|flat:0)$/.test(a.kind)), kinds = first ? [...new Set(all.map(a => a.kind))].filter(k => k !== first.kind) : [];
+  const legs = !first || kinds.length > 2 || first.kind === '0' && l.pattern.type !== 'cubes' ? [] : kinds.flatMap(k => { const pair = all.flatMap(a => { const b = a.kind === first.kind && at.get(key(a.r, a.c, k)); return b ? [{ by: [b.m[0] - a.m[0], b.m[1] - a.m[1]] as Point, lean: b.lean }] : []; })[0]; return pair ? [pair] : []; });
+  return { col, row, aside, every, legs, lean: first?.lean ?? 0 };
+}
+/** The steps in words, short: what a formula with x, y, col or row needs. */
+export function stepsWords(job: Job, l: FieldLayer, unit: number): string | null {
+  const s = stepsOf(job, l); if (!s) return null;
+  const n = (v: number) => `${+(Math.abs(v) / unit).toFixed(2)}`, some = (v: number) => Math.abs(v) / unit >= 0.005, way = ([x, y]: Point) => [some(x) && `x ${x > 0 ? '+' : '-'} ${n(x)}`, some(y) && `y ${y > 0 ? '+' : '-'} ${n(y)}`].filter(Boolean).join(', ') || 'the same place';
+  const row = `${way(s.row)}${s.aside ? s.every ? ` and ${n(s.aside)} aside, further with each row` : `, every other row ${n(s.aside)} aside` : ''}`, herring = /herringbone/.test(l.pattern.type), chevron = l.pattern.type === 'chevron';
+  const upright = herring && Math.abs(s.col[1]) < 1 && some(s.col[0]);
+  return `Steps, middle to middle${unit === 1 ? ' in mm' : ' in inches'}: col + 1 is ${way(s.col)}, row + 1 is ${row}.${upright ? ` Upright columns are ${n(s.col[0] / 2)} wide and lean to one side and the other by turns.` : chevron ? ' Every other column leans the other way.' : ''}${s.legs.length ? ` In one col and row, ${s.legs.map(g => `the tile${g.lean === s.lean ? ' between them' : ` of lean ${g.lean}`} lies at ${way(g.by)}`).join(' and ')} from that of lean ${s.lean}.` : ''}`;
+}
+
+/** Where the middle lies among the columns, in words. `size` and `at` in the units of the formulas. */
+export function middleWords(job: Job, l: FieldLayer | undefined, { x, y, col, row }: NonNullable<Composed['center']>, [w, h]: [number, number], unit: number): string {
+  const n = (v: number) => +v.toFixed(2), from = (c: number) => c < 0 ? `col + ${n(-c)}` : `col - ${n(c)}`, wide = l && stepsOf(job, l)?.col, step = wide && Math.abs(wide[0]) > Math.abs(wide[1]) ? Math.abs(wide[0]) / unit : null, off = step ? (w / 2 - x) / step : 0, joint = Math.abs(Math.abs(off) - 0.5) < 0.05;
+  return `The middle is x ${n(w / 2)}, y ${n(h / 2)}; the tile nearest the middle: x ${n(x)}, y ${n(y)}, col ${col}, row ${row}. A figure that is alike on both sides counts from there: ${joint ? `in this row the middle is the joint beside col ${col}, so abs(${from(col + Math.sign(off) / 2)}), or abs(x - w / 2) in every row` : `abs(${from(col)})${Math.abs(off) > 0.05 ? `, which is ${n(Math.abs(w / 2 - x))} off the middle` : ''}`}. move_tile with “center_on” brings a tile exactly to the middle, or finds the best cuts that keep it alike on both sides (“best”).`;
+}
+
 export function compose(job: Job, c: Composition): Composed {
   if (!c.paint.length && !c.turn) throw new ComposeError('Say what goes where with “paint”, or how the tiles lie with “turn”.');
   const find = (id: string) => { const m = job.materials.find(m => m.id === id); if (!m) throw new ComposeError(`There is no tile “${id}” in this job.${c.tiles && Object.values(c.tiles).includes(id) ? ` It was called “${Object.keys(c.tiles).find(k => c.tiles![k] === id)}”: give another with “tiles”.` : c.tiles && Object.keys(c.tiles).length ? ` Names given here: ${Object.keys(c.tiles).join(', ')}.` : ''}`); return m; }, surface = (id: string): Surface => { const s = job.surfaces.find(s => s.id === id); if (!s) throw new ComposeError(`There is no surface “${id}”. There is: ${job.surfaces.map(s => s.id).join(', ')}.`); return s; };

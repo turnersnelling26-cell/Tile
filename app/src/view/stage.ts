@@ -301,14 +301,21 @@ function standFixture(job: Job, shell: Shell | null, kind: 'toilet' | 'basin', s
   if (!shell) return null;
   // In a bathroom of 5 x 8 ft with a tub nothing is out of the way. There a real toilet or basin may stand before tile in the picture, and then also closer to the door and before the open side of the tub.
   const strict = planOf(job, shell), seen: Plan = { ...strict, sights: [{ at: [1e7, 1e7], sees: [] }] }, close: Plan = { ...seen, ways: strict.ways.map(w => strict.wet && meets(w, strict.wet) ? strict.wet : grown(w, -90)) };
-  for (const p of [strict, seen, close]) { const made = fixtureIn(job, p, p !== strict, kind, size, hung); if (made) return made; }
+  const plan = (x: Surface) => box(x.outline.map(q => strict.into(toRoom(x, q)))), inside = (r: Box, b: Box) => r.x0 > b.x0 - 5 && r.x1 < b.x1 + 5 && r.y0 > b.y0 - 5 && r.y1 < b.y1 + 5;
+  // A small room is drawn deeper than it is, so that one can look into it. What is chosen goes on the floor the job has, where there is place on it.
+  const floors = job.surfaces.filter(x => x.type === 'floor' && !x.wet && Math.abs(x.place.tiltDeg) < 5).map(plan), onFloor = (r: Box) => !floors.length || floors.some(b => inside(r, b));
+  // Without a shower the tiled wall is the one behind the basin, as in a powder room: it stands before the middle of it.
+  const tiled = strict.wet || kind !== 'basin' ? undefined : job.surfaces.filter(x => upright(x) && job.layers.some(l => l.surface === x.id)).sort((x, y) => area([poly(y.outline)]) - area([poly(x.outline)]))[0], behind = tiled && plan(tiled);
+  const middle = (b: Box): Point => [(b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2], apart = (r: Box, b: Box) => { const [m, n] = [middle(r), middle(b)]; return Math.hypot(m[0] - n[0], m[1] - n[1]); };
+  if (behind) for (const p of [seen, close]) { const made = fixtureIn(job, p, true, kind, size, hung, { must: r => onFloor(r) && meets(r, grown(behind, 45)), likes: r => -apart(r, behind) / 100 }); if (made) return made; }
+  for (const where of floors.length ? [{ must: onFloor }, {}] : [{}]) for (const p of [strict, seen, close]) { const made = fixtureIn(job, p, p !== strict, kind, size, hung, where); if (made) return made; }
   return null;
 }
 /** `tight`: a toilet stands as near the tub as it may, so that the basin still finds a place by the door. */
-function fixtureIn(job: Job, p: Plan, tight: boolean, kind: 'toilet' | 'basin', size: Thing['size'], hung: boolean): Thing[] | null {
+function fixtureIn(job: Job, p: Plan, tight: boolean, kind: 'toilet' | 'basin', size: Thing['size'], hung: boolean, where: Pick<Want, 'must' | 'likes'>): Thing[] | null {
   const named = (t: Thing, taken: Thing[]): Thing => ({ ...t, id: newId(t.name, [...job.things, ...taken].map(x => x.id)) });
-  if (kind === 'toilet') { const spot = place(p, { width: Math.max(TOILET, size[0]), body: size[0], deep: size[1], high: size[2], before: BEFORE, overTile: true, ...tight && p.wet ? { likes: (r: Box) => -gap(r, p.wet!) / 100 } : {} }, []); return spot && [named(against(p, spot, 'toilet', size, null), [])]; }
-  const width = Math.max(inches(24), size[0] + inches(6)), deep = Math.max(inches(21), size[1] + inches(5)), low = hung ? inches(34) - TOP : Math.max(inches(20), inches(34) - size[2]), spot = place(p, { width, deep, high: inches(34), before: BEFORE, overTile: true }, []);
+  if (kind === 'toilet') { const spot = place(p, { width: Math.max(TOILET, size[0]), body: size[0], deep: size[1], high: size[2], before: BEFORE, overTile: true, ...where, ...tight && p.wet ? { likes: (r: Box) => -gap(r, p.wet!) / 100 } : {} }, []); return spot && [named(against(p, spot, 'toilet', size, null), [])]; }
+  const width = Math.max(inches(24), size[0] + inches(6)), deep = Math.max(inches(21), size[1] + inches(5)), low = hung ? inches(34) - TOP : Math.max(inches(20), inches(34) - size[2]), spot = place(p, { width, deep, high: inches(34), before: BEFORE, overTile: true, ...where }, []);
   if (!spot) return null;
   const cabinet = named({ ...against(p, spot, 'base-cabinets', [width, deep, low], null, { color: PRESETS.vanity.color }), name: UNDER }, []), back = backOf(cabinet), [x, y, z] = toRoom(back, [(width - size[0]) / 2, hung ? low - size[2] : low], deep - size[1] - inches(hung ? 2 : 1));
   const over = hung ? [named({ ...cabinet, name: COUNTER, kind: 'box', at: { ...cabinet.at, z: tidy(cabinet.at.z + low) }, size: [width, deep, TOP], color: '#efece6', finish: 'satin' }, [cabinet])] : [];

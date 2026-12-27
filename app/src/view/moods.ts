@@ -16,8 +16,10 @@ export const MOODS = {
 } as const satisfies Record<string, { words: string; says: string }>;
 export type Mood = keyof typeof MOODS;
 export const MOOD_IDS = Object.keys(MOODS) as Mood[];
-/** The moods that make sense for a job: out of doors there are no lamps and no window. */
-export const moodsFor = (job: Job): Mood[] => shellOf(job) ? MOOD_IDS : ['day', 'even'];
+/** The moods that make sense for a job: out of doors there are no lamps and no window, and the evening is the last hour of sun. */
+export const moodsFor = (job: Job): Mood[] => shellOf(job) ? MOOD_IDS : ['day', 'evening', 'even'];
+/** Words for a mood where it means something else out of doors. */
+export const moodSays = (job: Job, m: Mood): { words: string; says: string } => m === 'evening' && !shellOf(job) ? { words: 'Last hour of sun', says: 'Low, warm sun and long shadows, as when one sits outside in the evening.' } : m === 'day' && !shellOf(job) ? { words: 'Sun', says: 'A clear day with the sun up.' } : MOODS[m];
 
 /** Lamps are planned to give their part of the room this much light on average (lux), and stand about this far apart (mm). Our own starting values. */
 const EVERY = 1200, WET_EVERY = 900, LENS = 100;
@@ -75,7 +77,7 @@ function metered(job: Job, shell: Shell, l: Lighting, wanted: number): Lighting 
 /** The light of a job in one of the moods. It takes the place of all light the job had. */
 export function moodLight(job: Job, mood: Mood): Lighting {
   const shell = shellOf(job), from = job.lighting.daylightFromDeg;
-  if (!shell) return mood === 'even' ? { daylight: 600, daylightFromDeg: from, brightness: 1, whiteBalance: 6500, lamps: [] } : { ...SUNNY, daylightFromDeg: from, lamps: [] };
+  if (!shell) return mood === 'even' ? { daylight: 600, daylightFromDeg: from, brightness: 1, whiteBalance: 6500, lamps: [] } : mood === 'evening' ? { daylight: 700, daylightFromDeg: from, brightness: 0.75, whiteBalance: 5200, lamps: [] } : { ...SUNNY, daylightFromDeg: from, lamps: [] };
   const turn = intoRoom(shell.turnDeg), shower = wetOf(job, shell), room: Area = { box: shell.box, every: EVERY }, wet: Area | null = shower && { box: shower, every: WET_EVERY }, z = tidy(shell.ceiling);
   const window = shell.walls.some(w => w.window) || job.surfaces.some(s => s.openings.some(o => o.type === 'window')), apart = ([p, q]: Point) => !shower || p < shower.p0 || p > shower.p1 || q < shower.q0 || q > shower.q1;
   let count = 0;

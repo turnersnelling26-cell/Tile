@@ -202,6 +202,9 @@ export async function startServer({ port, jobs, dist, version, idle, onStop, kee
       json(res, { error: e instanceof StoreError ? e.message : `The app could not do that. ${e.message}` }, e instanceof StoreError ? e.status : 500);
     });
   });
+  // Node closes a connection that was quiet for 5 s, and goes by the clock before it looks for what has come in. After a long piece of work, or on a busy PC, it so closed
+  // connections with a question waiting in them, and the MCP tools ended with “fetch failed”. The other side closes its quiet connections by itself.
+  server.keepAliveTimeout = 0;
   await new Promise<void>((done, fail) => { server.once('error', fail); server.listen(port, HOST, done); });
   own = (server.address() as { port: number }).port;
 

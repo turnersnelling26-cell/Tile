@@ -127,10 +127,12 @@ const ALONG = new Matrix4().makeBasis(new Vector3(0, 1, 0), new Vector3(0, 0, 1)
 
 type Part = { name: string; geometry: BufferGeometry; material: MeshPhysicalMaterial; at?: Matrix4 };
 let last: { key: string; parts: Part[] } | null = null;
-/** Draws the yard. It is the same after every change of tile, so the last one is kept: each scene gets copies of its own, which it may throw away, of the same numbers. */
-export function grow(yard: Yard, put: Put, level: (z: number, turnDeg: number) => Matrix4, placed: (s: Surface) => Matrix4, turfed: MeshPhysicalMaterial['map']) {
-  const key = JSON.stringify(yard);
-  if (last?.key !== key) { const parts: Part[] = []; plant(yard, (name, geometry, material, at) => { parts.push({ name, geometry, material, at }); }, level, placed); last = { key, parts }; }
+/** Degrees to either side of a low sun where no tree is planted: its shade would lie over the whole tile, in shapes as large as the leaves are drawn. */
+const CLEARING = 48;
+/** Draws the yard. `sunFrom` is where a low sun stands (degrees, in the room), so that nothing is planted before it. It is the same after every change of tile, so the last one is kept: each scene gets copies of its own, which it may throw away, of the same numbers. */
+export function grow(yard: Yard, put: Put, level: (z: number, turnDeg: number) => Matrix4, placed: (s: Surface) => Matrix4, turfed: MeshPhysicalMaterial['map'], sunFrom: number | null = null) {
+  const key = JSON.stringify([yard, sunFrom]);
+  if (last?.key !== key) { const parts: Part[] = []; plant(yard, (name, geometry, material, at) => { parts.push({ name, geometry, material, at }); }, level, placed, sunFrom); last = { key, parts }; }
   for (const { name, geometry, material, at } of last.parts) {
     const g = new BufferGeometry(), m = material.clone(); for (const [k, a] of Object.entries(geometry.attributes)) g.setAttribute(k, new BufferAttribute(a.array, a.itemSize)); if (geometry.index) g.setIndex(new BufferAttribute(geometry.index.array, 1));
     if (name === LAWN && turfed) { m.map = turfed; m.color.set('#ffffff'); }
@@ -140,7 +142,7 @@ export function grow(yard: Yard, put: Put, level: (z: number, turnDeg: number) =
 const LAWN = 'yard-ground/lawn';
 
 /** Names begin with `yard-`. `level` is where a flat drawing in the yard's own directions lies in the scene. */
-function plant(yard: Yard, put: Put, level: (z: number, turnDeg: number) => Matrix4, placed: (s: Surface) => Matrix4) {
+function plant(yard: Yard, put: Put, level: (z: number, turnDeg: number) => Matrix4, placed: (s: Surface) => Matrix4, sunFrom: number | null) {
   const { held, ground, house: h, door, windows, front, laid, turnDeg, skin, low } = yard, zero = level(0, turnDeg), turn = intoRoom(turnDeg), random = randoms(hash('yard'));
   const wall = { ...newSurface('yard', 'House', 'wall', 1, 1), place: (([x, y]) => ({ x, y, z: 0, turnDeg, tiltDeg: 90 }))(turn.from([0, h.q + BEHIND])) }, face = placed(wall), along = zero.clone().multiply(ALONG);
   const PAINT = skin.color, WHITE = '#f1efe9', trim = () => plain(WHITE, 0.5), top = h.floor + WALL, sill = Math.max(ground + 150, h.floor - 90), lot = { p0: held.p0 - SIDE, p1: held.p1 + SIDE, q0: Math.min(held.q0, h.q) - FRONT };
@@ -228,8 +230,9 @@ function plant(yard: Yard, put: Put, level: (z: number, turnDeg: number) => Matr
   }
   // Trees over the fence and behind the house, and a line of them far off, which hides where the ground ends.
   const crowns = new Heap(), trunks: Solid[] = [], z = ground / 1000, [p0, p1, q0, q1] = [lot.p0, lot.p1, lot.q0, h.q + BODY].map(v => v / 1000);
-  ([[p0 - 3, q1 - 1, 8.5], [p1 + 3.4, q1 + 1.5, 9.5], [p0 - 4, (q0 + q1) / 2, 7], [p1 + 3.6, (q0 + q1) / 2 - 1.5, 7.5], [(p0 + p1) / 2 + 3, q1 + 7, 11], [(p0 + p1) / 2 - 5, q1 + 6, 10], [p0 + 3, q0 - 4, 8], [p1 - 2, q0 - 5, 9]] as const).filter(t => !front || t[1] > q0 + 3).forEach(([p, q, high], i) => tree(crowns, trunks, `tree/${i}`, p, q, z, high, 5400, 0.17));
-  for (let i = 0; i < 30; i++) { const a = i / 30 * 2 * Math.PI, r = 34 + 8 * random(); tree(crowns, trunks, `far/${i}`, (p0 + p1) / 2 + r * Math.cos(a), (q0 + q1) / 2 + r * Math.sin(a), z, 9 + 5 * random(), 1500, 0.55, 0.3); }
+  const mid: Point = [(held.p0 + held.p1) / 2000, (held.q0 + held.q1) / 2000], shades = (p: number, q: number) => { if (sunFrom === null) return false; const [x, y] = turn.from([p - mid[0], q - mid[1]]), o = turn.from([0, 0]), off = Math.atan2(y - o[1], x - o[0]) * 180 / Math.PI - sunFrom; return Math.abs(((off % 360) + 540) % 360 - 180) < CLEARING; };
+  ([[p0 - 3, q1 - 1, 8.5], [p1 + 3.4, q1 + 1.5, 9.5], [p0 - 4, (q0 + q1) / 2, 7], [p1 + 3.6, (q0 + q1) / 2 - 1.5, 7.5], [(p0 + p1) / 2 + 3, q1 + 7, 11], [(p0 + p1) / 2 - 5, q1 + 6, 10], [p0 + 3, q0 - 4, 8], [p1 - 2, q0 - 5, 9]] as const).filter(t => (!front || t[1] > q0 + 3) && !shades(t[0], t[1])).forEach(([p, q, high], i) => tree(crowns, trunks, `tree/${i}`, p, q, z, high, 5400, 0.17));
+  for (let i = 0; i < 30; i++) { const a = i / 30 * 2 * Math.PI, r = 34 + 8 * random(), [p, q] = [(p0 + p1) / 2 + r * Math.cos(a), (q0 + q1) / 2 + r * Math.sin(a)]; if (!shades(p, q)) tree(crowns, trunks, `far/${i}`, p, q, z, 9 + 5 * random(), 1500, 0.55, 0.3); }
   put('yard-plants/crowns', crowns.done(), leafy(0.8), zero);
   put('yard-plants/trunks', solids(trunks, ground - 50, ground + 4200), new MeshPhysicalMaterial({ vertexColors: true, roughness: 0.95 }), zero);
 }

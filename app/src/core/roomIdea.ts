@@ -19,8 +19,8 @@ import { colorGap, groutFor, joining, lab, shortName } from './wear.ts';
 
 export const CARRIES = {
   deep: ['One depth', 'The floor takes the color the wall has at its foot, so the two run into each other and the edge between them disappears.'],
-  calm: ['Quiet ground', 'A soft neutral with a breath of the wall in it lies under foot. The wall alone speaks.'],
-  light: ['Light ground', 'Something as pale as the lightest tone of the wall, or paler, lies under foot, so a small room stays open and the wall stands out.'],
+  calm: ['Quiet ground', 'A soft neutral with a breath of the wall in it lies under foot, so the wall alone speaks.'],
+  light: ['Light ground', 'A floor as pale as the lightest tone of the wall, or paler, keeps a small room open and lets the wall stand out.'],
 } as const;
 export type Carry = keyof typeof CARRIES;
 
@@ -50,6 +50,12 @@ export function leadOf(job: Job, named?: string[]): Lead {
   const tones = [...share].map(([material, share]) => ({ material, share })).sort((a, b) => lab(a.material.color)[0] - lab(b.material.color)[0]), of = (list: typeof seen) => mean(list.map(x => ({ color: x.m.color, n: x.n })));
   const foot = seen.filter(x => x.up <= low + (high - low) * 0.15), most = (m: Material) => foot.reduce((n, x) => n + (x.m === m ? x.n : 0), 0);
   return { surfaces, tones, foot: of(foot), footTile: tones.map(t => t.material).sort((a, b) => most(b) - most(a))[0], mean: of(seen) };
+}
+
+/** What a picture on these walls leaves to be laid: floors, and the niche, curb and bench that are in nobody's composition. Other walls are not in it: whoever composed by hand chose which walls belong to the picture. */
+export function restOf(job: Job, lead: string[]): Surface[] {
+  const { places } = placesOf(job), drawn = (job.composed ?? []).flatMap(covers), small = [...places.wet ?? [], ...places.walls ?? []].filter(s => SMALL.test(s.id) && !(drawn.includes(s.id) && plainField(job, s.id)));
+  return [...places.pan ?? [], ...places.floor ?? [], ...places.hearth ?? [], ...small].filter(s => !lead.includes(s.id));
 }
 
 /** Which metal goes with these colors. Our own judgment: warm metal beside deep or green and blue tile, cool beside pale and gray, black where the wall is black and white. */
@@ -147,5 +153,5 @@ export function carry(start: Job, c: Catalog, way: Carry, lead: Lead = leadOf(st
   return { way, job, places: out, notes };
 }
 
-const PLACE_WORDS: Record<Carried['places'][number]['place'], string> = { pan: 'Shower floor', floor: 'Floor', niche: 'Niche', curb: 'Curb and bench', walls: 'Other walls' };
+export const PLACE_WORDS: Record<Carried['places'][number]['place'], string> = { pan: 'Shower floor', floor: 'Floor', niche: 'Niche', curb: 'Curb and bench', walls: 'Other walls' };
 export const carriedWords = (x: Carried): string[] => [`${CARRIES[x.way][0]} (${x.way}). ${CARRIES[x.way][1]}`, ...x.places.map(p => `  ${PLACE_WORDS[p.place]} (${p.surfaces.join(', ')}): ${p.tile ? `${p.tile.maker ? `${p.tile.maker} ` : ''}${shortName(p.tile)}${p.tile.sku ? `, item ${p.tile.sku}` : ''}, ${p.tile.color}` : 'the tile of the wall, and its picture, run on'}${p.grout ? `; grout ${shortName(p.grout)}` : ''}`), ...x.notes.map(n => `  ${n}`)];

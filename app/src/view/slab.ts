@@ -259,7 +259,7 @@ function colors(m: Faced, px: number, random: () => number): Slab['color'] {
   if (pools) ([[0.55, 0.5, 1], [1.2, 1.3, 0.3], [2.9, 2.7, 0.05]]).forEach(([x, y, s]) => addNoise(part, px, random, count(n * x), count(n * y), s));
   if (pools) for (let i = 0; i < part.length; i++) part[i] = clouds / 100 * Math.min(1, Math.max(0, 0.5 + 0.75 * part[i]));
   else if (clouds && (m.marks || !amount)) {
-    [1, 2, 4, 8, 16].forEach((k, i) => addNoise(part, px, random, count(n * 0.5 * k), count(n * 0.8 * k), 0.6 ** i));
+    [1, 2, 4, 8, 16].forEach((k, i) => { const [x, y] = m.marks ? [0.5, 0.8] : [0.64, 0.64] /* drawn out along the tile, they would look like the grain of wood */; addNoise(part, px, random, count(n * x * k), count(n * y * k), 0.6 ** i); });
     for (let i = 0; i < part.length; i++) part[i] = clouds / 100 * Math.min(1, Math.max(0, 0.4 + 0.7 * part[i]));
   }
   if (amount && m.marks) mark(part, m, px, world, random); else if (amount) veined(part, m, px, world, random);

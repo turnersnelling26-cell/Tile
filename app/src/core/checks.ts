@@ -9,7 +9,7 @@ import { patternLevelProblems } from './repeats.ts';
 import { whyLoose } from './sheets.ts';
 import { cornerProblems } from './sides.ts';
 import { othersOf, stepSize } from './mix.ts';
-import { area, bounds, intersect, offset, poly, rect, rotate, sides, signedArea, smallestRect, type Point, type Poly } from './geometry.ts';
+import { area, bounds, hullOf, intersect, offset, poly, rect, rotate, sides, signedArea, smallestRect, type Point, type Poly } from './geometry.ts';
 import { heatsOf } from './heat.ts';
 import { panelProblems, withoutRows } from './panels.ts';
 import { lowOf, raisedProblems, setTight } from './raised.ts';
@@ -39,6 +39,8 @@ function heel(p: Poly, tile: Poly): boolean {
   const way = Math.sign(signedArea(r)), sides = r.map((a, i) => { const b = r[(i + 1) % 3], long = Math.hypot(b[0] - a[0], b[1] - a[1]), x = (a[0] + b[0]) / 2 + way * (b[1] - a[1]) / long * 0.5, y = (a[1] + b[1]) / 2 - way * (b[0] - a[0]) / long * 0.5; return { long, grown: area(intersect([poly(rect(x - 0.1, y - 0.1, 0.2, 0.2))], [tile])) > 0 }; }).sort((a, b) => b.long - a.long);
   return sides[0].grown && !sides[1].grown && !sides[2].grown;
 }
+/** Whether nothing but straight cuts along walls, ceiling or floor made this piece of its tile: then it is all of the tile that lies inside its own hull. Round a niche or an outlet it is not. */
+const cutStraight = (p: Poly, whole: Poly): boolean => !p.holes.length && area(intersect([poly(hullOf(p.outer))], [whole])) < area([p]) * 1.01 + 2;
 /** True when any part of the piece, such as the leg left beside an outlet, is narrower than `width`. */
 export function isNarrow(drawn: Piece, width: number): boolean {
   if (!drawn.cut || width <= 0 || drawn.material.shape === 'pebble') return false; // along an edge a setter takes another pebble instead of cutting one
@@ -49,7 +51,9 @@ export function isNarrow(drawn: Piece, width: number): boolean {
   // A tile that comes with sharp points, such as a fish scale, is not flagged for having them. Cut down its middle, half a point stays, which is
   // thin a little further up: up to POINT times the thin part of the whole tile there is let through.
   const own = narrowParts([poly(piece.whole)], width);
-  return !own.length || !offset([piece.shape], -width / 2).length || thin.some(p => area([p]) > Math.max(1, POINT * area(own.filter(o => intersect([o], [p]).length))));
+  if (!own.length || !offset([piece.shape], -width / 2).length) return true;
+  // Cut straight across, a scale has a tip at both ends of the cut wherever its rows start. It is thick enough in the middle, and has no leg as beside an outlet.
+  return !cutStraight(piece.shape, poly(piece.whole)) && thin.some(p => area([p]) > Math.max(1, POINT * area(own.filter(o => intersect([o], [p]).length))));
 }
 
 /** The narrowest cut to aim for (mm) when a start is looked for: the user's limit, but for small tile on sheets no more than half a tile, or every cut would count.
@@ -59,11 +63,11 @@ export const leastCut = (job: Job, m: Material): number => m.sheet || m.pack.kin
 const MOSAIC = 9 * 645.16;
 const small = (m: Material): boolean => !!m.sheet || m.pack.kind === 'sheet' || m.size[0] * m.size[1] < MOSAIC && Math.min(...m.size) > 0;
 /** The narrowest cut that is not reported as a problem (mm). For mosaic that is the least which a good start can always reach, whatever the width of the room, because nobody can
- *  put right what no start avoids. Cuts at both ends of a straight row can be brought to half a tile less half a joint. Where every other row starts half a tile on, as hexagons do, moving
+ *  put right what no start avoids. Cuts at both ends of a straight row can be brought to half a tile less half a joint. Where every other row starts half a tile on, as hexagons and scales do, moving
  *  one row moves the other the wrong way, and what is left is half of that again less a joint: a quarter of a tile less three quarters of a joint. */
 export const flagCut = (job: Job, m: Material, layer?: Layer): number => {
   const least = leastCut(job, m), t = Math.min(...m.size), j = m.sheet?.joint ?? (layer?.type === 'field' ? layer.joint : 0), p = layer?.type === 'field' ? layer.pattern : null;
-  return !small(m) ? least : Math.min(least, m.shape === 'round' || m.shape === 'hexagon' || m.sheet?.offset || p?.type === 'running-bond' && p.offset ? t / 4 - 0.75 * j : (t - j) / 2);
+  return !small(m) ? least : Math.min(least, m.shape === 'round' || m.shape === 'hexagon' || m.shape === 'fish-scale' || m.sheet?.offset || p?.type === 'running-bond' && p.offset ? t / 4 - 0.75 * j : (t - j) / 2);
 };
 
 /** The same for a piece of field tile. The dots on a sheet of octagons are cut along with them wherever the wall falls, so they are not judged. */

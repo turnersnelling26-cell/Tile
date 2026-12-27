@@ -7,11 +7,12 @@ import { BARE, cutFrom, inlayOf, isShaped, type Job, type Layer, type Material, 
 import { bounds, crossesItself, intersect, offset, poly, rect, subtract, union, type Point, type Poly } from '../core/geometry.ts';
 import { layoutSurface, type Piece, type SurfaceLayout } from '../core/layout.ts';
 import { SURFACES, surfaceOf, type Build } from '../core/finishes.ts';
+import { coverColor } from '../core/fixtures.ts';
 import { madePanes } from '../core/glassOrder.ts';
 import { endTrim, meetings, miters, reachOf, regionOf, trimsOf, type Outside } from '../core/sides.ts';
 import { crossed, tileable, toRoom, type Vec3 } from '../core/surface.ts';
 import { toScene, type Look } from './camera.ts';
-import { daylight, fixtures, openSky, paneLight, windowGlow } from './light.ts';
+import { daylight, fixtures, openSky, paneLight, windowGlow, type OpenSky } from './light.ts';
 import { BASE, besideFeet, CASING, doorless, doorRing, intoRoom, lookOf, outdoors, shellOf, wallId, type RoomBox, type Shell } from './shell.ts';
 import { grow, hiddenOf, turf, yardOf, type Yard } from './yard.ts';
 import { moodOf } from './moods.ts';
@@ -19,7 +20,7 @@ import { bodyUnder, footOf, type Foot } from './cut.ts';
 import { motifOn } from '../core/motifs.ts';
 import { facePart, onSlab } from '../core/panels.ts';
 import { breathOf, COARSE, fineOf, grain, hash, isGlaze, lightCast, partOf, randoms, toneOf, type Faced, type Skin, type Slab } from './slab.ts';
-import { byHand, calm, clearFront, dress, edgeLook, glazedLook, groutLook, handRim, handTip, metalLook, rimOf, roughOf, wandering } from './finish.ts';
+import { byHand, calm, clearFront, dress, edgeLook, glazedLook, groutLook, handRim, handTip, isBrick, metalLook, rimOf, roughOf, wandering } from './finish.ts';
 import { edgeBelow, shapedSolids } from './shaped.ts';
 import { paintedOn, printedLook } from './printed.ts';
 import { rises, solids, type Solid } from './solid.ts';
@@ -63,13 +64,13 @@ const isInlay = (l: Layer): boolean => !!inlayOf(l);
 /** Each tile's own shade, and its own place on the slab: it is turned with the tile, then moved and turned a little more. */
 function tileSolids(layer: Layer, m: Material, pieces: Piece[], slab: Slab, build: Build, flat: boolean, hand = false): Solid[] {
   const drawn = isInlay(layer), base = slab.color ? [1, 1, 1] : new Color(m.color).toArray(), most = slab.color ? 1 / slab.color.lightest : 1;
-  const glaze = !drawn && isGlaze(m);
+  const glaze = !drawn && isGlaze(m), brick = isBrick(m);
   return pieces.map(({ tile, whole, shape }) => {
     const seed = hash(`${layer.id}:${tile}`), cast = glaze ? lightCast(m, tile) : null, light = 1 + m.variation / 100 * toneOf(layer.id, tile);
     // Held back as a whole: only its strongest color cut off, a pale glaze would turn pink or green.
     const held = cast && slab.color ? Math.min(1, most / Math.max(...cast)) : 1;
     // Handmade glaze differs in tone too: some pieces warmer, some cooler.
-    const warm = build.rim && !build.micro && m.type !== 'glass' ? m.variation / 250 * ((seed >>> 8) % 16 / 7.5 - 1) : 0, color = base.map((v, i) => Math.min(slab.color ? most : 1, v * (cast ? cast[i] * held : light * (1 + warm * (1 - i))))) as [number, number, number], rim = rimOf(color, hand ? handRim(build, seed, m.color) : build, m.color);
+    const warm = brick || build.rim && !build.micro && m.type !== 'glass' ? m.variation / (brick ? 260 : 250) * ((seed >>> 8) % 16 / 7.5 - 1) : 0, color = base.map((v, i) => Math.min(slab.color ? most : 1, v * (cast ? cast[i] * held : light * (1 + warm * (1 - i))))) as [number, number, number], rim = rimOf(color, hand ? handRim(build, seed, m.color) : build, m.color);
     const { turn, u, v } = partOf(m, layer.id, { tile, whole }, drawn), cos = Math.cos(turn), sin = Math.sin(turn), [x0, y0] = whole[0], face = layer.type === 'field' ? facePart(layer, m, whole) : null;
     return { shape, color, ...rim ? { rim } : {}, ...flat ? {} : { tip: hand ? handTip(seed) : tipOf(seed, whole) }, slab: face ? onSlab(face) : { along: [cos, sin], at: ([x, y]) => [u + ((x - x0) * cos + (y - y0) * sin) / 1000, v + ((y - y0) * cos - (x - x0) * sin) / 1000] } };
   });
@@ -131,10 +132,10 @@ const covers = (s: Surface, o: Opening, t: Job['things'][number]): boolean => { 
 /** The opening of a fireplace, as the form names it, and how deep it is drawn (mm), our own starting value. */
 const isFirebox = (o: Opening) => o.type === 'fixture' && /^firebox/.test(o.id), FIREBOX = 450;
 /** Stand-ins for what fills an opening. Doors stay open; windows get a bright pane. */
-function filling(o: Opening, face: number): { low: number; high: number; color: string; roughness: number } | null {
+function filling(o: Opening, face: number, cover: string | null): { low: number; high: number; color: string; roughness: number } | null {
   switch (o.type) {
     case 'outlet': return { low: Math.max(0, face - 0.5), high: face + 5.5, /* the plate, which lies on the tile */ color: '#f4f3ef', roughness: 0.3 };
-    case 'drain': return { low: 0, high: Math.max(face, 1), color: '#8f9396', roughness: 0.25 };
+    case 'drain': return { low: 0, high: Math.max(face, 1), color: cover ?? '#8f9396', roughness: 0.25 };
     case 'fixture': return { low: 0, high: face + 5, color: '#1b1c1e', roughness: 0.15 };
     case 'pipe': return { low: 0, high: 0.5, color: '#2b2c2d', roughness: 0.9 }; // the dark of the hole, which a fitting covers
     case 'obstacle': return { low: 0, high: face + 5, color: '#a9adab', roughness: 0.6 };
@@ -248,7 +249,7 @@ export function* sceneSteps(job: Job, surroundings: boolean, slabPixels: number,
     if (matrix) { mesh.matrixAutoUpdate = false; mesh.matrix.copy(matrix); }
     scene.add(mesh);
   };
-  const yard = surroundings ? yardOf(job) : null, shell = surroundings ? shellOf(job) : null, around = lookOf(job), met = meetings(job), flat = (shapes: Poly[]) => shapes.map(shape => ({ shape }));
+  const yard = surroundings ? yardOf(job) : null, mood = yard && moodOf(job), over: OpenSky = mood === 'even' ? 'even' : mood === 'evening' ? 'low' : 'sun', shell = surroundings ? shellOf(job) : null, around = lookOf(job), met = meetings(job), flat = (shapes: Poly[]) => shapes.map(shape => ({ shape }));
 
   const panes = panesOf(job, shell), only = !!job.lighting.throughWindow && panes.length > 0;
   const glow = windowGlow(job.lighting, only ? { room: insideOfRoom(shell!), panes: panes.reduce((t, p) => t + p.wide * p.high, 0) } : undefined);
@@ -294,7 +295,8 @@ export function* sceneSteps(job: Job, surroundings: boolean, slabPixels: number,
         const own = pieces.filter(p => p.material === m), hand = layer.type === 'field' && !m.motif && byHand(m), ground = m.motif ? { ...m, color: m.motif.colors[0] } : m, { build, slab, look, ease, under: deepest, waits } = dress(ground, slabPixels, textures, texture, later?.had, hand);
         const cut = tileSolids(layer, ground, own, slab, build, !!around.flat, hand), deep = layer.type === 'field' && isShaped(m), under = own.length < CLEAR ? deepest : 0, top = layer.bed + m.thickness, round = Math.min(ease, m.thickness / 4), id = `${s.id}/${layer.id}/tile${layer.type === 'field' && m.id === layer.material ? '' : `/${m.id}`}`;
         // On a floor of small mosaic a wandering side is less than a pixel, and there are thousands.
-        if ((hand || build.name === SURFACES.handmade.name) && !deep && layer.type === 'field' && (hand || own.length < WANDER)) cut.forEach((c, i) => { c.shape = wandering(c.shape, own[i].whole, own[i].tile, undefined, hand, own.length < WANDER); });
+        const uneven = build.name === SURFACES.handmade.name || isBrick(m);
+        if ((hand || uneven) && !deep && layer.type === 'field' && (hand || own.length < WANDER)) cut.forEach((c, i) => { c.shape = wandering(c.shape, own[i].whole, own[i].tile, hand || !isBrick(m) ? undefined : 1.3, hand || isBrick(m), own.length < WANDER); });
         const tiles = deep ? shapedSolids(m, cut.map((c, i) => ({ ...c, whole: own[i].whole, seed: own[i].tile })), layer.bed, top, leaning(layer.edgeJoint)) : solids(cut, layer.bed, top - under, under ? 0.3 : round, leaning(layer.edgeJoint));
         put(id, tiles, look, at);
         if (waits && later && own.length) later.need(waits.m, slabPixels, slab => { waits.wear(slab); return !slab.color || holdBack(tiles, 1 / slab.color.lightest, !build.rim); });
@@ -345,7 +347,7 @@ export function* sceneSteps(job: Job, surroundings: boolean, slabPixels: number,
     }
     for (const o of s.openings) {
       // A sink drawn in its hole takes the place of the stand-in.
-      const deep = insideOf(job, s, o), mantel = o.type === 'obstacle' ? job.things.find(t => t.kind === 'mantel' && covers(s, o, t)) : undefined, stand = mantel || job.things.some(t => t.kind === 'sink' && holeId(t) === o.id) ? null : filling(o, face), p = plateOver(o), hole = flat(intersect([poly(o.type === 'outlet' ? [[p.x0, p.y0], [p.x1, p.y0], [p.x1, p.y1], [p.x0, p.y1]] : o.outline)], [poly(s.outline)])), name = `${s.id}/opening-${o.id}`;
+      const deep = insideOf(job, s, o), mantel = o.type === 'obstacle' ? job.things.find(t => t.kind === 'mantel' && covers(s, o, t)) : undefined, stand = mantel || job.things.some(t => t.kind === 'sink' && holeId(t) === o.id) ? null : filling(o, face, coverColor(job)), p = plateOver(o), hole = flat(intersect([poly(o.type === 'outlet' ? [[p.x0, p.y0], [p.x1, p.y0], [p.x1, p.y1], [p.x0, p.y1]] : o.outline)], [poly(s.outline)])), name = `${s.id}/opening-${o.id}`;
       // With a real inside, a niche needs no stand-in, and a firebox or a pane stands at the back of it.
       const f = !stand || deep === null || o.type === 'drain' ? stand : o.type === 'niche' ? null : { ...stand, low: -deep - 10, high: -deep }, pane = deep ? -deep - 5 : -BEHIND[s.type] + 10;
       // The beam of a mantel is a little shorter than its shelf: a board behind it fills the place left free in the tile.
@@ -379,7 +381,7 @@ export function* sceneSteps(job: Job, surroundings: boolean, slabPixels: number,
     // Under all of it, so nothing is seen through a gap; out of doors, the ground.
     if (yard) {
       yield; const map = texture(turf(COARSE), true); textures.push(map);
-      yield; grow(yard, put, level, placement, map); yield;
+      yield; grow(yard, put, level, placement, map, over === 'low' ? job.lighting.daylightFromDeg : null); yield;
       // What a floor lies on, down to the ground. It keeps behind the faces of steps, which stand in front of it.
       for (const s of job.surfaces) if (s.type === 'floor' && Math.cos(s.place.tiltDeg * Math.PI / 180) > 0.7) put(`${s.id}/slab`, solids(flat(offset([poly(s.outline)], -14)), yard.ground - 60 - Math.max(...s.outline.map(p => toRoom(s, p)[2])), -BEHIND.floor), plain(CONCRETE, 0.95), placement(s));
     } else if (shell?.house) put('floor', solids(flat(shell.house.rooms.flatMap(r => offset([poly(r.ring)], BEHIND.wall))), -10, 0), plain('#9b948a', 0.9), level(low, shell.turnDeg)); // under the rooms and their walls only
@@ -413,7 +415,7 @@ export function* sceneSteps(job: Job, surroundings: boolean, slabPixels: number,
       : clear ? new MeshPhysicalMaterial({ name: 'pane', color: '#ffffff', roughness: 0.01, metalness: 1, opacity: 0.045, transparent: true }) : wood ? wooden(geometry, t.color, roughOf(t.finish), upright) : plain(tint ?? t.color, rough ?? roughOf(t.finish)), at);
   }
 
-  const open = yard ? openSky(job.lighting, moodOf(job) !== 'even') : null, sky = open?.around ?? daylight(job.lighting);
+  const open = yard ? openSky(job.lighting, over) : null, sky = open?.around ?? daylight(job.lighting);
   textures.push(sky);
   // What is past the walls is an even studio grey, not the daylight picture: seen directly, that is a dark void with a bright spot.
   scene.environment = sky;

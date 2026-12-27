@@ -38,6 +38,7 @@ test('a saved job is on the start page, opens from there with its latest changes
   page.setDefaultTimeout(10000);
   assert.equal(await page.getByRole('region', { name: 'Recent jobs' }).count(), 0);
   await page.getByRole('button', { name: 'Open the kitchen backsplash sample' }).click();
+  await page.locator('#save').waitFor(); // until the sample is read, the box for the name is the one of the start page
   await type(page, 'Job name', 'Lake house');
   await save(page);
   await page.getByRole('button', { name: 'Close' }).click();

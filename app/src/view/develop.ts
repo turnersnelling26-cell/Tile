@@ -50,3 +50,47 @@ export function balance(data: Uint8ClampedArray, width: number, white: Develop['
   const spread = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map(v => (v + 0.5) / 16 - 0.5);
   for (let i = 0, n = 0; i < data.length; i += 4, n++) { const d = spread[(n % width & 3) + 4 * (Math.floor(n / width) & 3)]; for (let k = 0; k < 3; k++) data[i + k] = steps[k][data[i + k]] + d; }
 }
+
+/** How much shorter the second exposure is that `glareOf` reads, so that a lamp in a glaze still has its true brightness where the picture itself is only white. */
+export const SHORTER = 1 / 24;
+/** No lens and no eye is clear all through: what is many times brighter than white spreads a little of its light round it. How wide (share of the width of the picture) and how much of the light above white. By eye. */
+const SPREADS: [wide: number, much: number][] = [[0.0035, 0.2], [0.012, 0.15], [0.045, 0.1]], BRIGHTEST = 60;
+/** What a value of the screen was before the tone curve (Khronos neutral), for grays. */
+const before = (v: number): number => v > 0.76 ? 0.0576 / Math.max(0.004, 1 - v) + 0.52 : v < 0.04 ? 0.4 * Math.sqrt(v) : v + 0.04;
+/** Light spread round the brightest points, in cells of `cell` pixels. */
+export type Glare = { w: number; h: number; cell: number; rgb: Float32Array };
+/** Works it out from a picture taken `SHORTER` (RGBA, 0 to 255). Null where nothing is brighter than white, as in most pictures by day. */
+export function glareOf(short: ArrayLike<number>, width: number, height: number): Glare | null {
+  const cell = Math.max(1, Math.round(width / 480)), w = Math.ceil(width / cell), h = Math.ceil(height / cell), over = new Float32Array(w * h * 3), table = Float32Array.from({ length: 256 }, (_, i) => before(toLinear(i / 255)) / SHORTER);
+  let any = false;
+  for (let y = 0, i = 0; y < height; y++) for (let x = 0; x < width; x++, i += 4) {
+    const r = table[short[i]], g = table[short[i + 1]], b = table[short[i + 2]], most = Math.max(r, g, b); if (most <= 1.5) continue;
+    const part = Math.min(BRIGHTEST, most - 1.5) / most / cell / cell, at = 3 * (Math.floor(y / cell) * w + Math.floor(x / cell)); any = true;
+    over[at] += r * part; over[at + 1] += g * part; over[at + 2] += b * part;
+  }
+  if (!any) return null;
+  const rgb = new Float32Array(over.length);
+  for (const [wide, much] of SPREADS) { const soft = blurred(over, w, h, wide * w); for (let i = 0; i < rgb.length; i++) rgb[i] += much * soft[i]; }
+  return { w, h, cell, rgb };
+}
+/** Spread evenly over a box three times, which is near a bell curve of this width, across and then up. */
+function blurred(from: Float32Array, w: number, h: number, sigma: number): Float32Array {
+  const r = Math.max(1, Math.round((Math.sqrt(4 * sigma * sigma + 1) - 1) / 2)), n = 2 * r + 1; let a = from.slice(), b = new Float32Array(a.length);
+  const along = (count: number, step: number, lines: number, next: number) => { for (let l = 0; l < lines; l++) for (let c = 0; c < 3; c++) { const at = l * next + c; let sum = 0; for (let k = 0; k < r && k < count; k++) sum += a[at + k * step]; for (let k = 0; k < count; k++) { if (k + r < count) sum += a[at + (k + r) * step]; if (k > r) sum -= a[at + (k - r - 1) * step]; b[at + k * step] = sum / n; } } [a, b] = [b, a]; };
+  for (let k = 0; k < 3; k++) { along(w, 3, h, 3 * w); along(h, 3 * w, w, 3); }
+  return a;
+}
+/** Lays it over the finished picture (RGBA, 0 to 255, changed in place): what is white stays white. */
+export function addGlare(data: Uint8ClampedArray, width: number, { w, h, cell, rgb }: Glare): void {
+  const table = Float32Array.from({ length: 256 }, (_, i) => toLinear(i / 255)), height = data.length / 4 / width;
+  for (let y = 0, i = 0; y < height; y++) {
+    const v = Math.min(h - 1, Math.max(0, (y + 0.5) / cell - 0.5)), y0 = Math.floor(v), fy = v - y0, low = y0 * w, high = Math.min(h - 1, y0 + 1) * w;
+    for (let x = 0; x < width; x++, i += 4) {
+      const u = Math.min(w - 1, Math.max(0, (x + 0.5) / cell - 0.5)), x0 = Math.floor(u), fx = u - x0, x1 = Math.min(w - 1, x0 + 1);
+      for (let c = 0; c < 3; c++) {
+        const p = rgb[3 * (low + x0) + c], q = rgb[3 * (high + x0) + c], g = (p + (rgb[3 * (low + x1) + c] - p) * fx) * (1 - fy) + (q + (rgb[3 * (high + x1) + c] - q) * fx) * fy;
+        if (g > 0.0005) { const was = table[data[i + c]]; data[i + c] = 255 * toScreen(was + (1 - was) * (1 - Math.exp(-g))); }
+      }
+    }
+  }
+}

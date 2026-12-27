@@ -44,6 +44,13 @@ export function FirstWalls({ job, looked, onPick }: { job: Job; /** The surface 
     <ul>{TILE_FAMILIES.map(f => <li key={f.id}><button aria-label={`${f.name}, ${f.tile}`} onClick={() => onPick(wall, f.id)}><Strip f={f} /><b>{f.name}</b><small>{f.tile.replace(/^\w+ /, '')}</small></button></li>)}</ul></section>;
 }
 
+/** Every tile that lies on a wall now, dark to light, so that a picture made of several is not shown as one color. */
+function colorsNow(job: Job, wall: string): string[] {
+  const on = job.layers.filter((l): l is FieldLayer => l.type === 'field' && l.surface === wall && !l.region), kept = job.composed?.findLast(r => covers(r).includes(wall)), ids = new Set(kept ? tonesOf(kept) : []);
+  if (!ids.size) for (const l of on) { ids.add(l.material); for (const s of l.swaps) ids.add(s.material); }
+  return [...new Set(byLight(job.materials.filter(m => ids.has(m.id))).map(m => m.color))];
+}
+
 /** A picture that is kept already or was chosen by hand stays, with its sliders, when another tile is tried. */
 type Carry = { card: Card | null; /** Something was changed by hand, so going back to the tile that is there does not undo it. */ hand: boolean; values: Record<string, Values> | null; walls: string[] | null; part: Part };
 type Part = 'tile' | 'picture' | 'adjust' | 'walls';
@@ -136,7 +143,7 @@ function Composer({ was: before, job: start, layer, tones: given, ready: begin, 
     {lost && <p className="compose-lost" role="status">{lost}</p>}
     <div className="compose-body" data-part={part}>
       <div className="compose-tile">
-        {what !== 'floor' && !mine && <><h3>Tile</h3><ul className="families" aria-label="Tile in several tones">{!!before.layers.some(l => l.type === 'field' && l.surface === layer.surface) && <li><button aria-pressed={!family} title="The tile that lies there now" onClick={() => { if (family) { onTry(null); onFamily(null); } }}><i className="family-strip" aria-hidden="true"><i style={{ background: before.materials.find(m => m.id === (before.layers.find(l => l.type === 'field' && l.surface === layer.surface) as FieldLayer).material)?.color }} /></i><b>Now</b></button></li>}
+        {what !== 'floor' && !mine && <><h3>Tile</h3><ul className="families" aria-label="Tile in several tones">{!!before.layers.some(l => l.type === 'field' && l.surface === layer.surface) && <li><button aria-pressed={!family} title="The tile that lies there now" onClick={() => { if (family) { onTry(null); onFamily(null); } }}><i className="family-strip" aria-hidden="true">{colorsNow(before, layer.surface).map(c => <i key={c} style={{ background: c }} />)}</i><b>Now</b></button></li>}
           {TILE_FAMILIES.map(f => <li key={f.id}><button aria-pressed={family === f.id} aria-label={`${f.name}, ${f.tile}`} title={f.tile} onClick={() => onFamily(f.id)}><Strip f={f} /><b>{f.name}</b></button></li>)}</ul></>}
       {painted && <div className="compose-tones">
         <h3>{!some && !mine ? 'Thins out into' : 'Tones'}{own.product && !mine && <small>{TILE_FAMILIES.find(f => f.id === family)?.tile ?? `${own.maker} ${tileSeries(catalog.products.find(p => p.id === own.product) ?? { name: own.name } as Product)}`}</small>}

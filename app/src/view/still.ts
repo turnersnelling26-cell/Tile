@@ -4,11 +4,11 @@ import { OIDNDenoiser, WebGPUPathTracer } from 'three-gpu-pathtracer/webgpu';
 import { initUNetFromURL } from 'oidn-webgpu';
 import type { Job } from '../core/job.ts';
 import { photograph, type Look } from './camera.ts';
-import { Frustum, Matrix4, Mesh, type RectAreaLight } from 'three';
+import { type BufferGeometry, Frustum, Matrix4, Mesh, type MeshPhysicalMaterial, type RectAreaLight, type Scene, SpotLight, Vector3 } from 'three';
 import { buildBeside } from './beside.ts';
 import { closedIn, inPicture, openTowards, type Built } from './scene.ts';
-import { balance, develop, readLight } from './develop.ts';
-import { exposure } from './light.ts';
+import { addGlare, balance, develop, glareOf, readLight, SHORTER } from './develop.ts';
+import { exposure, SPILLS } from './light.ts';
 import { litFor } from './moods.ts';
 import { FINE } from './slab.ts';
 
@@ -26,6 +26,8 @@ const INDOORS = 1.6;
 const FILTERED = 0.22;
 /** How much of the light of a whole window gets past its sash and out of its recess. By comparing pictures with those where the panes themselves gave the light. */
 const PAST_SASH = 0.73;
+/** One path brings at most this much light to a point from a lamp (white is about 1). The mirror of a glaze is so sharp that hardly any path meets a lamp in it, and one that did left a white dot: the lamp itself is mirrored by its lens. */
+const BRIGHTEST = 25;
 /** The picture is measured on a copy this many pixels wide. */
 const MEASURED = 300;
 
@@ -66,12 +68,14 @@ export async function renderStill(given: Job, look: Look, options: StillOptions,
     // A window in a wall that is left out goes on lighting the room by it too. Where its wall stands, sash and casing take a part away.
     const there = new Set(built.scene.children.map(o => o.name));
     for (const l of built.scene.userData.windows as (RectAreaLight & { visibleToCameraRays?: boolean })[]) { l.visibleToCameraRays = false; if (there.has(l.userData.pane)) l.intensity *= PAST_SASH; built.scene.add(l); }
+    spill(built.scene);
     for (const o of built.scene.children) if (o instanceof Mesh && o.name.startsWith('thing:') && o.material.transparent) o.material.opacity *= FILTERED;
     if (shut) built.scene.environment = null; else if ((built.scene.userData.windows as unknown[]).length) built.scene.environmentIntensity = 0.3;
     // A room with its ceiling on lets in less daylight than the open one. The camera is set for it, as on any photograph indoors.
     renderer.toneMappingExposure = exposure(job.lighting) * (built.scene.getObjectByName('room-ceiling/plaster') ? INDOORS : 1);
     tracer = new WebGPUPathTracer(renderer);
     tracer.maxBounces = 8;
+    tracer.clampDirect = BRIGHTEST;
     tracer.maxSamples = samples;
     tracer.dynamicLowRes = false;
     tracer.fadeDuration = 0;
@@ -102,6 +106,16 @@ export async function renderStill(given: Job, look: Look, options: StillOptions,
   }
 }
 
+/** Lets the lens of each lamp shine beside its beam as bright as its lamp makes it: that is what glaze mirrors at eye level, and what lights the wall above the beam. What it spills is taken from the beam, so that the lumens stay what they are. */
+function spill(scene: Scene): void {
+  const lenses = scene.children.filter((o): o is Mesh<BufferGeometry, MeshPhysicalMaterial> => o instanceof Mesh && o.name === 'room-ceiling/lens'), at = new Vector3();
+  for (const l of scene.children) if (l instanceof SpotLight) {
+    const lens = lenses.find(o => { at.setFromMatrixPosition(o.matrix); return Math.hypot(at.x - l.position.x, at.z - l.position.z) < 0.01; }), r = (l as { radius?: number }).radius; if (!lens || !r) continue;
+    lens.material.emissive.copy(l.color); lens.material.emissiveIntensity = Math.max(4, SPILLS * l.intensity / (Math.PI * r * r));
+    const half = (1 + Math.cos(l.angle)) / 2; l.intensity *= 1 - Math.min(0.5, SPILLS / 2 / (1 - half));
+  }
+}
+
 /** Stands in for a denoiser where the grain is to stay. */
 const untouched = () => Object.assign(new OIDNDenoiser({ initUNetFromURL, auxWeightsUrl: WEIGHTS }), { update: () => null, _complete: true, reset: () => {} });
 
@@ -112,8 +126,10 @@ async function developed(renderer: WebGPURenderer, tracer: WebGPUPathTracer, can
   // Each is drawn and read in the same turn.
   const picture = copy(...small).image.data; tracer.renderAuxBuffer('albedo'); const colors = copy(...small).image.data;
   const { longer, white } = develop(readLight(picture, colors));
-  renderer.toneMappingExposure *= longer; tracer.renderTo(null);
+  renderer.toneMappingExposure *= longer * SHORTER; tracer.renderTo(null); const glare = glareOf(copy(width, height).image.data, width, height);
+  renderer.toneMappingExposure /= SHORTER; tracer.renderTo(null);
   const { c, pen, image } = copy(width, height);
+  if (glare) addGlare(image.data, width, glare);
   balance(image.data, width, white); pen.putImageData(image, 0, 0);
   return await new Promise((done, fail) => c.toBlob(b => b ? done(b) : fail(new Error('The browser could not make the PNG.')), 'image/png'));
 }

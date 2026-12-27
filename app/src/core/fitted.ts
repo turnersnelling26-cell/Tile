@@ -1,12 +1,12 @@
 // What is put into a wall that is drawn already, and perhaps tiled: a niche or window with its inside, an outlet, a valve, a door. Also changing its
 // size with the inside following, a size that ends at the joints of the tile, and taking it out again.
 import { builder } from './build.ts';
-import { suggestStarts } from './checks.ts';
+import { allStarts, centredStarts, narrowPieces, suggestStarts } from './checks.ts';
 import { alsoOn, isWall } from './courses.ts';
 import { sealAll } from './edges.ts';
 import { area, bounds, intersect, poly, rect, subtract, type Box, type Point, type Poly } from './geometry.ts';
 import { newId, siteWithout, type Edge, type FieldLayer, type Job, type Layer, type Opening, type Surface } from './job.ts';
-import { contains, layerAreas } from './layout.ts';
+import { contains, layerAreas, layoutSurface } from './layout.ts';
 import { insideOf } from './openings.ts';
 import { flangeSize, READY_DEPTH, readyChoices, readyIn, type Ready, type ReadyChoice } from './niches.ts';
 import { ENDS, repeatOf, toMeet, type Axis } from './place.ts';
@@ -240,6 +240,26 @@ export function takeReady(job: Job, c: Catalog, made: string[]): Job {
 export function fillIn(job: Job, surface: string, id: string): Job {
   const wall = findSurface(job, surface), o = wall.openings.find(x => x.id === id)!, gone = new Set(roundOf(o) ? [] : insideOf(wall, o, meetings(job)));
   return withParts({ ...job, surfaces: job.surfaces.flatMap(s => gone.has(s.id) ? [] : s === wall ? [reshape(s, { openings: s.openings.filter(x => x !== o) })] : [s]), layers: job.layers.filter(l => !gone.has(l.surface)), site: gone.size ? siteWithout(job.site, job.surfaces.filter(s => gone.has(s.id))) : job.site }, null);
+}
+
+/** Pieces of tile too narrow to cut well on these surfaces. One that cannot be laid out counts none: the checks name it. */
+export const narrowOn = (job: Job, ids: string[]): number => ids.reduce((n, id) => { try { return n + narrowPieces(job, layoutSurface(job, id)).length; } catch { return n; } }, 0);
+/** The faces inside an opening, by id. */
+export const facesOf = (job: Job, wall: string, id: string): string[] => { const w = findSurface(job, wall), o = w.openings.find(x => x.id === id); return !o || roundOf(o) ? [] : insideOf(w, o, meetings(job)); };
+/** The tile on the faces inside a niche started anew where narrow strips are left on them, as after it got another size. Side to side first, so that its rows go on standing level with those of the wall; other tile than that of the wall has no rows to keep. */
+export function cleanInside(job: Job, wall: string, id: string): Job {
+  const w = findSurface(job, wall), b = bounds([w.openings.find(x => x.id === id)!.outline]), round = tileAt(job, w, [(b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2])?.material;
+  for (const face of facesOf(job, wall, id)) for (const { id: layer } of job.layers.filter(l => l.type === 'field' && !l.region && l.surface === face)) {
+    let bad = narrowOn(job, [face]); if (!bad) break;
+    const l = job.layers.find((x): x is FieldLayer => x.id === layer && x.type === 'field')!, level = l.material === round && Math.abs(findSurface(job, face).place.tiltDeg - 90) < 45, starts = centredStarts(job, l).map(s => s.origin);
+    for (const [x, y] of [...starts.map(([x]): Point => [x, l.origin[1]]), ...level ? [] : [...starts, allStarts(job, l)[0].origin]]) { const next = { ...job, layers: job.layers.map(q => q.id === layer ? { ...l, origin: [tidy(x), tidy(y)] as Point } : q) }, now = narrowOn(next, [face]); if (now < bad) { bad = now; job = next; } }
+  }
+  return job;
+}
+/** An opening and its inside as they were in an earlier state of the same job. */
+export function asBefore(job: Job, was: Job, wall: string, id: string): Job {
+  const ids = new Set(facesOf(was, wall, id)), o = findSurface(was, wall).openings.find(x => x.id === id)!;
+  return { ...job, surfaces: job.surfaces.map(s => s.id === wall ? { ...s, openings: s.openings.map(x => x.id === id ? o : x) } : ids.has(s.id) ? findSurface(was, s.id) : s), layers: job.layers.map(l => ids.has(l.surface) ? was.layers.find(x => x.id === l.id) ?? l : l) };
 }
 
 /** mm: no niche is made lower or narrower than this to end at joints. Our own choice. */

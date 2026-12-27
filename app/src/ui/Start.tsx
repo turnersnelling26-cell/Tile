@@ -80,6 +80,8 @@ export function Start({ home, problem, onOpen, onRate, onScan, onPlan, onWatch }
   useEffect(() => { if (problem) setError(problem); }, [problem]);
   const own = home ? { kept: null } : {};
   const begin = (title: string, how?: Beginning) => onOpen({ job: startedJob(newId(title, []), title, units), file: null, saved: false, begin: how, ...own });
+  /** A name that nobody typed is numbered from the second on. */
+  const free = (title: string) => { const had = new Set([...jobs, ...recent, ...drafts].map(x => x.name.toLowerCase())); let n = 1, name = title; while (had.has(name.toLowerCase())) name = `${title} ${++n}`; return name; };
   const resume = async (d: Draft) => {
     try {
       const job = readJob(d.text), there = home && d.kept ? await openKept(d.kept.id).catch(() => null) : null;
@@ -116,7 +118,7 @@ export function Start({ home, problem, onOpen, onRate, onScan, onPlan, onWatch }
           <select aria-label="Units" value={units} onChange={e => setUnits(e.target.value as Units)}><option value="in">inches</option><option value="mm">millimetres</option></select>
           {name.trim() && <button className="main">Create job</button>}
         </form></div>
-      <div className="spaces">{SPACES.map(([art, title, words, how]) => <button key={art} className="card" onClick={() => begin(name.trim() || title, how)}><SpaceArt kind={art} /><b>{title}</b><small>{words}</small></button>)}</div>
+      <div className="spaces">{SPACES.map(([art, title, words, how]) => <button key={art} className="card" onClick={() => begin(name.trim() || free(title), how)}><SpaceArt kind={art} /><b>{title}</b><small>{words}</small></button>)}</div>
     </section></div>
       {home && <section aria-label="Start from what is there" className="ways-in"><button className="card scan-in" onClick={() => onScan(units)}><Icon name="scan" /><span><b>Scan a room</b><small>Renovating? Start from a phone video of the shower, tub or room that is there</small></span></button>
         <button className="card scan-in" onClick={() => onPlan(units, name.trim())}><Icon name="plan" /><span><b>Start from a floor plan</b><small>Take the rooms off a PDF or picture from the architect or builder</small></span></button>

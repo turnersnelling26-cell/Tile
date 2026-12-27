@@ -7,10 +7,15 @@ import { breathOf, fineOf, hash, randoms, roughSlab, slabOf, type Faced, type Sk
 
 /** Glaze over tile made by hand, for looks only: how much further its face rolls than the relief that is entered, how rough the glaze is, and the same for a dull face. Ours by eye. */
 const ROLLS = 1.9, WET = 0.045, DULL_ROLLS = 1.5;
+/** Under its mirror such a glaze throws a wide soft shine: pinholes, crackle and brush marks too fine to draw. By day it hardly shows, but round a lamp it is the glow over the tiles beside. How rough it is, and how much of the light on the face it takes. By eye. */
+const GLOW = 0.28, GLOWS = 1;
 /** How far such a tile leans at most (slope), how far its sides lie inside their line (mm, and as a share of its short side), and the most tiles of a layer that get this. */
 const LEANS = 0.12, SHORT = 0.9, SHARE = 0.012;
 /** Whether a tile looks made by hand: by its glaze, or, where it is dull, by a face that only rolls, without markings or a pattern (`handmade` in core/looks.ts). */
 export const byHand = (m: Material): boolean => { const s = surfaceOf(m); return s === 'handmade' || m.type === 'tile' && (s === 'matte' || s === 'satin') && !m.bumps && !m.marks && !m.veins.amount && m.relief.height >= 0.6 && m.relief.spacing >= 40; };
+/** Fired brick: dull and mottled, with a face too fine in its relief to roll. Its sides are no straighter than those of hand-made tile, some pieces come redder out of the kiln and some grayer, and fire leaves a trace of sheen (how rough). */
+export const isBrick = (m: Material): boolean => m.type === 'tile' && surfaceOf(m) === 'matte' && !m.bumps && !m.marks && !m.veins.amount && m.veins.clouds > 0 && m.relief.height >= 0.6 && m.relief.spacing < 40;
+const FIRED = 0.52;
 /** The way a tile made by hand leans: most a little, some a lot, so that a window shows on one and is gone on the next. Only the light sees it. */
 export function handTip(seed: number): Point { const r = randoms(seed ^ 0x2f6e2b1), way = r() * 2 * Math.PI, much = LEANS * (0.1 + 0.9 * r() ** 1.5); return [Math.cos(way) * much, Math.sin(way) * much]; }
 /** How its glaze gathers at the edge: hardly on one tile, dark and wide on another, and less on a pale glaze, where it would look like a drawn frame. */
@@ -29,7 +34,7 @@ export const roughOf = (finish: Material['finish']): number => ({ gloss: 0.06, s
 export function dress(m: Material, px: number, textures: DataTexture[], texture: Texture, had?: (m: Faced, px: number) => Slab | null, hand = false): Dressed {
   const build = SURFACES[surfaceOf(m)], faced = facedAs(m, build), done = had ? had(faced, px) : slabOf(faced, px), slab = done ?? roughSlab(faced), look = new MeshPhysicalMaterial({ vertexColors: true, metalness: build.metal }), add = (s: Skin, isColor = false) => { const t = texture(s, isColor); textures.push(t); return t; };
   const breath = add(breathOf(build.vary)), even = 1 / (1 - build.vary / 2); // so that the middle of the patches is the roughness that was asked for
-  look.roughness = Math.min(1, build.rough * even); look.roughnessMap = breath;
+  look.roughness = Math.min(1, (isBrick(m) ? FIRED : build.rough) * even); look.roughnessMap = breath;
   const bump = (bumps: NonNullable<Slab['relief']>) => {
     const map = add(bumps), rolls = bumps.steepest * (hand ? build.coat === null ? DULL_ROLLS : ROLLS : 1), scale = new Vector2(rolls, rolls);
     if (build.coat !== null) { look.clearcoatNormalMap = map; look.clearcoatNormalScale.copy(scale); }
@@ -39,6 +44,7 @@ export function dress(m: Material, px: number, textures: DataTexture[], texture:
   if (build.coat !== null) {
     look.clearcoat = 1; look.clearcoatRoughness = Math.min(1, (hand ? WET : build.coat) * even); look.clearcoatRoughnessMap = breath;
     look.specularIntensity = 0.25; // under a glaze the body meets glass, not air, and hardly shines by itself
+    if (hand) { look.specularIntensity = GLOWS; look.roughness = GLOW * even; }
   }
   wear(slab); if (!slab.relief && build.micro) bump(fineOf(build.micro));
   return { build, slab, look, waits: done ? null : { m: faced, wear }, ease: easeOf(m), under: surfaceOf(m) === 'glass' && !isShaped(m) && m.thickness > 3 ? Math.min(3, m.thickness * 0.5) : 0 };

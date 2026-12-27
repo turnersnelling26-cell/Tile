@@ -11,6 +11,19 @@ import { colorGap, lab } from '../src/core/wear.ts';
 const WIDE = 26;
 type Tone = { m: Material; product: string; item: string };
 
+/** A word without what people leave out or type another way: hyphens, underscores, dots, accents, capitals. */
+export const fold = (s: string): string => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/[^a-z0-9]+/g, '');
+const written = new WeakMap<Catalog, Map<string, string>>();
+/** Words of a search as the makers write them: “d-segni”, “dsegni” and “D’Segni” are all D_Segni, “hydroban” is HYDRO BAN. A word that finds something as it is stays, and so does one that nothing is like. */
+export function asWritten(c: Catalog, words: string): string {
+  let names = written.get(c);
+  if (!names) { names = new Map(); for (const p of c.products) for (const text of [p.maker, p.name, ...p.items.map(i => i.name)]) { const all = text.replace(/[®™©,;()]/g, ' ').split(/\s+/).filter(Boolean); all.forEach((w, i) => { for (const as of [w, `${w} ${all[i + 1] ?? ''}`]) { const f = fold(as); if (f.length > 3 && !names!.has(f)) names!.set(f, as.trim()); } }); } written.set(c, names); }
+  return words.split(/([\s,;]+)/).map(w => {
+    if (fold(w).length < 4 || !/\p{L}/u.test(w) || findProducts(c, { text: w }).length) return w;
+    const parts = w.normalize('NFD').replace(/\p{M}/gu, '').split(/[^A-Za-z0-9]+/).filter(Boolean); return names!.get(fold(w)) ?? (parts.length > 1 && !/\d/.test(w) /* an item number is one word */ ? parts.map(p => asWritten(c, p)).join(' ') : w);
+  }).join('');
+}
+
 /** Where its maker allows a tile, short. Null is what nobody stated. */
 const uses = (m: Material): string => {
   const wet = m.wetAreas === 'yes', say = [wet ? 'wet walls' : m.wetAreas === 'no' ? 'dry walls only' : 'walls (wet use not stated)', m.floors === 'yes' ? 'floors' : m.floors === 'no' ? 'NOT floors' : 'floors not stated', m.floors === 'no' ? null : wet && m.showerFloor === 'yes' ? 'shower floors' : m.showerFloor === 'no' || m.wetAreas === 'no' ? 'NOT shower floors' : m.floors === 'yes' ? 'shower floors not stated' : null];
@@ -19,7 +32,7 @@ const uses = (m: Material): string => {
 const thick = (m: Material): string => m.thickness ? `${formatLength(m.thickness, 'in')} thick` : 'thickness not stated';
 export function tonesText(c: Catalog, words: string, maker?: string): string {
   // The id of a product stands for its name: its series in that shape, size and finish.
-  const named = c.products.find(p => p.id === words.trim()), found = findProducts(c, { text: named?.name ?? words, maker: named?.maker ?? maker }).filter(f => f.product.kind === 'tile' || f.product.kind === 'mosaic'), sets: Tone[][] = [];
+  const named = c.products.find(p => p.id === words.trim()), found = findProducts(c, { text: named?.name ?? asWritten(c, words), maker: named?.maker ?? maker }).filter(f => f.product.kind === 'tile' || f.product.kind === 'mosaic'), sets: Tone[][] = [];
   for (const { product: p } of found.slice(0, 60)) for (const i of p.items) {
     if (!materialType(p, i)) continue; const m = asMaterial(c, p, i, `${p.id}/${i.sku ?? i.name}`); if (hasFace(m)) continue; // a pattern is no tone
     const own = sets.find(s => sameFace(s[0].m, m) && s[0].m.laidAs?.pattern === m.laidAs?.pattern), tone = { m, product: p.id, item: i.name }; if (own) own.push(tone); else sets.push([tone]);

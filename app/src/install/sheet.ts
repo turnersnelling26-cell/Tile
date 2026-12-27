@@ -14,7 +14,8 @@ import { cutSides, onRound, type SurfaceCuts, type TileCut } from '../make/cutli
 import { scaleFrom, usualScales } from '../make/scale.ts';
 import { lightOf, motifFills, motifOn } from '../core/motifs.ts';
 import { roundOf } from '../core/round.ts';
-import { labelPoint, letterOf } from '../make/nest.ts';
+import { letterOf } from '../make/nest.ts';
+import { shapePath, spotOn } from './drawn.ts';
 import type { LevelLine } from './levelLine.ts';
 import { setOut, stations } from './setout.ts';
 
@@ -74,7 +75,7 @@ const LEGIBLE = 1.7;
 /** Where the number of every cut piece goes, and its size (mm on paper): as large as the piece has room for, up to a size that reads well. On a slip of tile
  *  it runs past the edges to stay legible, as long as it does not touch the next number. */
 function numerals(cuts: TileCut[], k: number): { cut: TileCut; at: Point; size: number; /** Larger than its piece. */ past: boolean }[] {
-  const all = cuts.filter(c => !isPanel(c.material)).flatMap(cut => cut.pieces.map(p => ({ cut, ...labelPoint(p.shape), long: String(cut.number).length })));
+  const all = cuts.filter(c => !isPanel(c.material)).flatMap(cut => cut.pieces.map(p => ({ cut, ...spotOn(p.shape), long: String(cut.number).length })));
   return all.map(({ cut, at, room, long }) => {
     const fits = Math.min(2.6, 1.6 * room / k, 3.2 * room / k / long);
     if (fits >= LEGIBLE) return { cut, at, size: fits, past: false };
@@ -118,7 +119,7 @@ export function partSvg(job: Job, surface: Surface, part: Part, leaf: Leaf = USU
 /** The surface as it will be tiled, seen from the front, with everything needed to set it out. With `parts`, it shows where they are. */
 export function surfaceSvg(job: Job, surface: Surface, layout: SurfaceLayout, { cuts, rest = [] }: SurfaceCuts, level: LevelLine | null = null, parts: Part[] = [], leaf: Leaf = USUAL): string {
   const b = bounds([surface.outline]), w = b.x1 - b.x0, h = b.y1 - b.y0, left = LEFT, below = BELOW, spare = SPARE, k = scaleOf(surface, job.units, leaf);
-  const n = (v: number) => fixed(v), all = (p: { outer: Ring; holes: Ring[] }) => [p.outer, ...p.holes].map(r => path(r)).join('');
+  const n = (v: number) => fixed(v), all = shapePath;
   const text = (x: number, y: number, size: number, words: string, more = '') => `<text x="${n(x)}" y="${n(-y)}" font-size="${n(size * k)}" ${more}>${escape(words)}</text>`;
   const middle = 'text-anchor="middle" dominant-baseline="central"', out: string[] = [], /** Names of doorways, over everything else. */ late: string[] = [], kinds = hatched(layout);
 
@@ -166,13 +167,13 @@ export function surfaceSvg(job: Job, surface: Surface, layout: SurfaceLayout, { 
     out.push(text(at[0], at[1], Math.max(size, 0.4), String(c.number), `${middle} data-cut="${c.number}"${past || kinds.some(x => x.style && x.material === c.material) ? ` stroke="#fff" stroke-width="${n(size * k * 0.35)}" stroke-linejoin="round" paint-order="stroke"` : ''}`));
   }
   const panels = layout.layers.flatMap(l => l.pieces.filter(p => isPanel(p.material))), named = panels.length ? panelLabels(job) : null;
-  for (const p of panels) { const label = named!(surface.id, p); if (label) { const { at, room } = labelPoint(p.shape), size = Math.max(LEGIBLE, Math.min(3.2, 1.6 * room / k, 3.2 * room / k / label.length)); out.push(text(at[0], at[1], size, label, `${middle} data-panel="${label}" font-weight="bold" stroke="#fff" stroke-width="${n(size * k * 0.35)}" stroke-linejoin="round" paint-order="stroke"`)); } }
+  for (const p of panels) { const label = named!(surface.id, p); if (label) { const { at, room } = spotOn(p.shape), size = Math.max(LEGIBLE, Math.min(3.2, 1.6 * room / k, 3.2 * room / k / label.length)); out.push(text(at[0], at[1], size, label, `${middle} data-panel="${label}" font-weight="bold" stroke="#fff" stroke-width="${n(size * k * 0.35)}" stroke-linejoin="round" paint-order="stroke"`)); } }
   for (const { piece, label } of rest) if (label) { // the number it has on the sheet of the next room, where there is room for it
-    const { at, room } = labelPoint(piece.shape), size = Math.min(2.2, 1.6 * room / k, 3.2 * room / k / label.length); if (size >= 1) out.push(text(at[0], at[1], size, label, `${middle} data-rest="${label}" fill="#4a5357"`));
+    const { at, room } = spotOn(piece.shape), size = Math.min(2.2, 1.6 * room / k, 3.2 * room / k / label.length); if (size >= 1) out.push(text(at[0], at[1], size, label, `${middle} data-rest="${label}" fill="#4a5357"`));
   }
   // An inlay's pieces have a map of their own; here only its letter.
   for (const { layer, pieces } of layout.layers) if (hasMap(layer) && pieces.length) {
-    const box = bounds(pieces.map(p => p.shape.outer)), [x, y] = layer.type === 'border' ? labelPoint(pieces[0].shape).at : [(box.x0 + box.x1) / 2, (box.y0 + box.y1) / 2];
+    const box = bounds(pieces.map(p => p.shape.outer)), [x, y] = layer.type === 'border' ? spotOn(pieces[0].shape).at : [(box.x0 + box.x1) / 2, (box.y0 + box.y1) / 2];
     out.push(`<circle cx="${n(x)}" cy="${n(-y)}" r="${n(3 * k)}" fill="#fff" stroke="#000" stroke-width="${n(0.3 * k)}"/>`, text(x, y, 3.4, letterOf(job, layer), `${middle} font-weight="700"`));
   }
   // Layout lines run a little past the surface, so they are not taken for joints.

@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import { faults, readCatalog, type Product } from '../src/core/catalog.ts';
 import { describeChanges } from '../src/core/changes.ts';
 import { sceneMark } from '../src/core/marks.ts';
-import { chooseFixtures, doorway, familyOf, finishesOf, fixtureProblems, schedule, startWish, tileOver, type Wish } from '../src/core/fixtures.ts';
+import { chooseFixtures, coverColor, doorway, familyOf, finishesOf, fixtureProblems, schedule, startWish, tileOver, type Wish } from '../src/core/fixtures.ts';
 import { readJob, SCHEMA_VERSION, writeJob, type Job } from '../src/core/job.ts';
 import { itemName, joinCatalog } from '../src/core/products.ts';
 import { roundOf } from '../src/core/round.ts';
@@ -174,4 +174,11 @@ test('another wall for fittings that are drawn already is not taken in silence',
   const job = choose(shower()).job, on = job.surfaces.find(s => s.openings.some(o => o.id.startsWith('for-')))!, other = job.surfaces.find(s => s.type === 'wall' && s.wet && s.id !== on.id && s.outline.length === on.outline.length && s.place.tiltDeg === 90 && /back|left|right/.test(s.id))!;
   const p = choose(job, { wall: other.id }); assert.match(p.warnings.join(' '), new RegExp(`Not moved to ${other.name}: .*shower valve trim on ${on.name}`)); assert.ok(!choose(job, { wall: on.id }).warnings.some(w => /Not moved/.test(w)));
   assert.throws(() => choose(job, { wall: 'nowhere' }), /There is no wet wall/);
+});
+
+test('the drain in a picture has the color of the cover on the buying list', () => {
+  const part = (name: string) => ({ id: 'g', role: 'grate', product: '', name, count: 1 }) as unknown as Job['parts'][number], job = shower(), withCover = (name: string): Job => ({ ...job, parts: [part(name)] });
+  assert.equal(coverColor({ ...job, parts: [] }), null); assert.equal(coverColor(withCover('KERDI-LINE TILE grate, Matte black')), null, 'tile lies in this one');
+  const black = withCover('KERDI-LINE SOLID grate, 3/4 in frame, Matte black, 70-13/16 in'), steel = withCover('KERDI-LINE SOLID grate, 3/4 in frame, Brushed stainless steel, 70-13/16 in');
+  assert.equal(coverColor(black), '#232425'); assert.notEqual(coverColor(steel), coverColor(black)); assert.notEqual(sceneMark(black), sceneMark(steel), 'a picture with the other cover is out of date');
 });

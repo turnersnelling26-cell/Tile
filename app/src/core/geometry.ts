@@ -108,13 +108,17 @@ export function rotate([x, y]: Point, deg: number, about: Point = [0, 0]): Point
   return [about[0] + dx * c - dy * s, about[1] + dx * s + dy * c];
 }
 
-/** The smallest rectangle, turned any way, that a shape fits in. It starts along its long side. */
-export function smallestRect(r: Ring): Ring {
+/** The outline without its hollows, as a string round it would run. */
+export function hullOf(r: Ring): Ring {
   const pts = [...r].sort((a, b) => a[0] - b[0] || a[1] - b[1]), half = (list: Ring) => list.reduce<Ring>((h, p) => {
     while (h.length > 1 && cross(h[h.length - 2], h[h.length - 1], p) <= 0) h.pop();
     return h.push(p), h;
   }, []).slice(0, -1);
-  const hull = [...half(pts), ...half(pts.reverse())];
+  return [...half(pts), ...half(pts.reverse())];
+}
+/** The smallest rectangle, turned any way, that a shape fits in. It starts along its long side. */
+export function smallestRect(r: Ring): Ring {
+  const hull = hullOf(r);
   let best: Ring = hull, least = Infinity;
   hull.forEach((p, i) => { // one side of it always lies along an edge of the hull
     const q = hull[(i + 1) % hull.length], len = Math.hypot(q[0] - p[0], q[1] - p[1]);

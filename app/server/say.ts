@@ -32,6 +32,8 @@ import { raisedNotes, raisedOn, raisedSaid, setTight } from '../src/core/raised.
 import { cutFrom, isShaped, isTile, type FieldLayer, type Job, type Layer, type Material, type Order, type Part, type Recipe } from '../src/core/job.ts';
 import { stripWords, twoStrips } from '../src/core/lay.ts';
 import { cutsLine, edgeCuts } from '../src/core/place.ts';
+import { middle, placeOf, stepsWords } from '../src/core/compose.ts';
+import { layoutSurface } from '../src/core/layout.ts';
 import { amountOfWork, PER_WORDS, priceOf, usualUnit, workIn } from '../src/core/price.ts';
 import { tiledUnder } from '../src/core/inWay.ts';
 import { roundOf } from '../src/core/round.ts';
@@ -294,7 +296,7 @@ export function buying(job: Job): string {
 /** The price as it stands, with what every line is worked out from. */
 export function priced(job: Job): string {
   const work = workIn(job), p = priceOf(job, work), cash = (n: number) => money(n, job.currency), { offer } = job;
-  return ['The price for the client:', ...p.lines.map(l => `- ${l.text}${l.detail ? `, ${l.detail}` : ''}: ${cash(l.amount)}`), ...offer.materials ? [`  Materials cost ${cash(p.cost)}, with ${offer.markupPercent}% added.`] : [], ...p.tax ? [`- Tax, ${offer.taxPercent}% on ${offer.taxOn}: ${cash(p.tax)}`] : [], `Total: ${cash(p.total)}${p.deposit ? `, of which ${cash(p.deposit)} is due when agreed` : ''}`,
+  return ['The price for the client:', ...p.lines.map(l => `- ${l.text}${l.detail ? `, ${l.detail}` : ''}: ${cash(l.amount)}`), ...offer.materials ? [`  Materials cost ${cash(p.cost)}, with ${offer.markupPercent}% added.`] : [], ...p.tax ? [`- Tax, ${offer.taxPercent}% on ${offer.taxOn}: ${cash(p.tax)}`] : [], p.total === 0 && p.missing.length ? 'No total yet: nothing in it has a price. Give the user no amount.' : `Total: ${cash(p.total)}${p.deposit ? `, of which ${cash(p.deposit)} is due when agreed` : ''}`,
     ...p.options.map(o => `- Option, not in the total: ${o.text}${o.detail ? `, ${o.detail}` : ''}: ${cash(o.amount)}`), ...p.missing.length ? [`NOT IN THE PRICE YET: ${p.missing.join(', ')}.`, ...offer.materials && jobTakeoff(job).items.some(i => i.cost === null) ? [TYPE_PRICES] : []] : [], ...p.gaps,
     `Counted in the drawing: ${(Object.keys(work) as (keyof typeof work)[]).filter(k => work[k] > 0).map(k => { const per = usualUnit(k, job.units); return `${k} ${amountOfWork({ id: '', text: '', of: k, count: 0, per, rate: null, optional: false }, work)} ${PER_WORDS[per]}`; }).join(', ') || 'nothing'}.`].join('\n');
 }
@@ -318,6 +320,15 @@ export function raisedLaid(job: Job, layers: string[]): string[] {
   return [...raisedSaid(job, [...new Set(on.flatMap(s => raisedOn(job, s)))]), ...[...notes].map(([n, at]) => `TO SETTLE (${at.length > 3 ? `${at.slice(0, 2).join(', ')} and ${at.length - 2} more` : at.join(', ')}): ${n}`)];
 }
 /** Joints narrower than the makers name, for the layers that were just laid: each once, however many surfaces have it. */
+/** Steps between columns and rows of tile that formulas have to be fitted to, once for each pattern, and the tile in the middle where it is one surface. Bricks and squares say theirs when they are composed. */
+export function stepsLaid(job: Job, layers: string[]): string[] {
+  const all = Map.groupBy(job.layers.filter((l): l is FieldLayer => layers.includes(l.id) && l.type === 'field' && !l.region && !['grid', 'running-bond'].includes(l.pattern.type)), l => JSON.stringify([l.pattern, l.material, l.rotationDeg, l.joint])), unit = job.units === 'in' ? 25.4 : 1, n = (v: number) => +(v / unit).toFixed(2);
+  return [...all.values()].flatMap(([l, ...more]) => {
+    const words = stepsWords(job, l, unit); if (!words) return []; if (more.length) return [`${words} compose says which tile lies in the middle.`];
+    const b = bounds([job.surfaces.find(s => s.id === l.surface)!.outline]), mid = [(b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2], own = layoutSurface(job, l.surface).layers.find(x => x.layer.id === l.id)!.pieces.filter(p => p.material.id === l.material).map(p => ({ p, at: middle(p.whole) })).sort((p, q) => Math.hypot(p.at[0] - mid[0], p.at[1] - mid[1]) - Math.hypot(q.at[0] - mid[0], q.at[1] - mid[1]))[0]; if (!own) return [words];
+    const [row, col] = placeOf(l, own.p.tile); return [`${words} Nearest the middle (x ${n(mid[0] - b.x0)}, y ${n(mid[1] - b.y0)}): x ${n(own.at[0] - b.x0)}, y ${n(own.at[1] - b.y0)}, col ${col}, row ${row}.`];
+  });
+}
 export const jointsLaid = (job: Job, layers: string[]): string[] => [...new Set(job.surfaces.flatMap(s => jointNotes(job, s, catalog().products, layers)))].map(n => `TO DECIDE: ${n}`);
 /** The system warranties of the makers in a build-up, and whether the products chosen are on their lists. */
 export const warrantied = (list: Judged[]): string => list.length ? `\n\nSYSTEM WARRANTIES (only the maker decides whether one applies):\n${list.map(j => `- ${j.doc.maker}, ${j.doc.title}, ${j.doc.length}: ${j.fits ? '' : 'NOT AS CHOSEN. '}${warrantyWords(j)}`).join('\n')}` : '';

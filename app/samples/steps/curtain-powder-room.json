@@ -69,7 +69,7 @@
      "tiles": [
       "o"
      ],
-     "where": "abs(round((x - w / 2) / 1.125)) % 4 == 0 && y > (27 - max(abs(round((x - w / 2) / 1.125)), 9)) / 4 * 6.125 + 2"
+     "where": "abs(round((x - w / 2) / 1.125)) % 4 == 0 && y > (7 + floor((26 - abs(round((x - w / 2) / 1.125))) / 4)) * 6.125 + 2"
     }
    ]
   }
@@ -146,7 +146,7 @@
     {
      "at": "",
      "set": {
-      "notes": "Sample job, made only with the MCP tools: samples/steps/curtain-powder-room.json. Sizes are made up. A curtain of ochre lines parts round the mirror. Every fourth column is a line, and each ends one course lower the further out it hangs, so nothing is cut for the figure. No mat under the floor, because its pieces are smaller than the 2 in the maker of DITRA asks for: the slab has to be sound and free of cracks. Colors are averages of the maker's pictures: order samples. Check every product with its maker before ordering."
+      "notes": "Sample job, made only with the MCP tools: samples/steps/curtain-powder-room.json. Sizes are made up. A curtain of ochre lines parts round the mirror. Every fourth column is a line, and each ends one course lower the further out it hangs, so that the hem rises like an arch round the mirror and nothing is cut for the figure. No mat under the floor, because its pieces are smaller than the 2 in the maker of DITRA asks for: the slab has to be sound and free of cracks. Colors are averages of the maker's pictures: order samples. Check every product with its maker before ordering."
      }
     },
     {

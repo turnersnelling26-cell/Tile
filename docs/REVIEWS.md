@@ -2,6 +2,42 @@
 
 What was looked at with fresh eyes, from which side, and what came of it. Newest first.
 
+## 2026-12-27, end of the night: a second round for three places, three ideas for two more wishes, lamp light in glaze, and seven first sentences
+
+All designers and critics were fresh AIs with only the MCP tools and the guide. No person has judged any of it. 10 is what a leading tile studio would publish. Pictures are in `.autopilot/night/`.
+
+**Three ideas for two new wishes** (369 calls, 14 refused; the designer gave itself 7 to 8.5), three critics, beauty:
+
+| Wish | Design | Critics | Would pay |
+|---|---|---|---|
+| Bathtub wall, old library and jazz | Lines of a record | 6 / 5 / 5 | |
+| | **Green fluted library wall, one gold line** | 7.5 / 8 / 7 | all three |
+| | Bookcase | 5.5 / 6 / 6 | |
+| Kitchen wall, Mexico without cliché, no grey | **Ikat, like a woven shawl** | 6.5 / 7 / 7 | all three, with a change |
+| | Cochineal red | 6 / 7 / 6 | |
+| | Black and green herringbone | 6 / 6 / 6 | |
+
+All three critics called the ideas really different, for both wishes.
+
+**Large shower, patio, shop floor.** First designs (249 calls, 16 refused), then a second round by another designer who had read the critique, then old and new side by side in unknown order. Beauty / answers the wish, two critics for each round:
+
+| Place | First design, alone | First, side by side | Second round, side by side | Chosen |
+|---|---|---|---|---|
+| Large shower, “the hour after sunset” | 6.5 / 7.5, 6.5 / 7.5 | 7 / 7, 8 / 8 | 5 / 5, 5 / 5 | the first, twice, clearly |
+| Patio, light of the bedroom window | 5.5 / 6, 5 / 6 | 6 / 7, 6 / 6 | 7 / 8, 7 / 7 | the second, twice, slightly |
+| Floor of a bread and coffee shop | 6.5 / 7.5, 7 / 8 | 6 / 6, 7.5 / 7.5 | 8 / 8, 5.5 / 6.5 | one each, clearly |
+
+- The new shower lost the glaze that varies and took loud purple and red to get tones between. The shop's woven cloth split the critics: “belongs to this shop alone” and “jagged, gear-like”. Both found its letters too thin.
+- The same design got up to 1.5 points more or less from another critic, so a difference of one point says little; which of two is chosen says more.
+
+**Two rooms of the start page.** Two whole redesigns of the powder room and the kitchen of cubes got 3 to 5.5 against 7.5 for the old ones, and were thrown away. Then only the one change the critic had asked for: the powder room, with shorter lines in an arch round the mirror, got **8 against 5.5** and stays; the kitchen, with a frayed dark edge, got 6.5 against 7, so the old one was put back.
+
+**What to learn from it:** of seven reworked designs two won (one clearly, one slightly), one split the critics and four lost. The one clear win was a single change to a design that was good already; none of the three with new tile or a new figure from the start won clearly. Always lay old and new side by side, and keep the old one when it wins.
+
+**Lamp light in glaze.** 18 pairs in unknown order: the new picture was chosen in 18 of 18 (10 clear, 8 slight). Glossy tile by evening 6.5, brick 6, their weaker sides 4.5 and 3.5. What is left is in `.autopilot/TASKS.md`.
+
+**Seven sentences of `TRY-IT.md`,** one after the other (powder room like a jazz bar, warmer, less busy, floor, cost, what to check, go back): 70 calls, 5 refused. Six were done. The cost could not be given, because no price is in the program, and the AI said so. It found a basin that was put outside the room, a total of $0.00 where nothing had a price, and a list of versions that did not say what had changed; all three are mended (test `asked-plainly`).
+
 ## 2026-12-27, second half of the night: six rooms for the start page, three ideas for a wish, glaze, and Compose by a fresh user
 
 All critics and users were fresh AIs. No person has judged any of it. 10 is what a leading tile studio would publish.

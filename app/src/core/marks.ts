@@ -1,5 +1,6 @@
 // Fingerprints: short texts that change when a design does, so the app can tell that what was approved, or shown in a picture, is
 // no longer what the job says. They find changes; they do not prove that a file was not tampered with.
+import { coverColor } from './fixtures.ts';
 import type { Approval, Artwork, Job, Material, Surface } from './job.ts';
 import { layoutSurface, type SurfaceLayout } from './layout.ts';
 import type { Ring } from './geometry.ts';
@@ -63,7 +64,7 @@ export function sceneMark(job: Job): string {
   // Fields that say nothing are left out, so that pictures from before there were such fields stay up to date. How tile is bought does not show.
   const layers = job.layers.map(({ name: _, ...l }) => l.type !== 'field' ? l.type === 'mosaic' && !l.shades.length ? { ...l, shades: undefined } : l : { ...l, trim: l.trim ?? undefined, mix: l.mix ?? undefined, swaps: l.swaps.length ? l.swaps : undefined, turns: l.turns?.length ? l.turns : undefined, soldAs: undefined }), named = JSON.stringify(layers);
   return fingerprint(JSON.stringify([surfaces, named, job.materials.filter(m => named.includes(`"${m.id}"`)).map(({ name: _, maker: __, ...look }) => [look.id, look.shape, look.size, look.thickness, look.color, look.finish, look.variation, look.veins, look.relief, ...look.point ? [look.point] : [], ...look.marks || look.bumps ? [{ marks: look.marks, bumps: look.bumps }] : [], ...look.surface || look.edge ? [{ surface: look.surface, edge: look.edge }] : [], ...look.motif ? [{ motif: look.motif }] : []]),
-    { ...job.lighting, lamps: job.lighting.lamps.map(({ name: _, ...l }) => l) }, ...job.things.length ? [job.things.map(({ name: _, id: __, part: ___, ...t }) => t)] : [], ...job.room ? [{ room: job.room }] : [], ...job.prints?.length ? [{ prints: printsMark(job, job.layers.map(l => l.id)) }] : [], /* glass made to measure that is drawn (madePanes) */ ...job.glass?.some(shows) ? [{ glass: job.glass.filter(shows).map(g => [g.surface, g.side, g.use, g.height, g.pane, g.from, g.hinge, g.widths?.bottom, g.rim, g.metal]) }] : [], ...capped(job).length ? [{ caps: capped(job) }] : []]));
+    { ...job.lighting, lamps: job.lighting.lamps.map(({ name: _, ...l }) => l) }, ...job.things.length ? [job.things.map(({ name: _, id: __, part: ___, ...t }) => t)] : [], ...job.room ? [{ room: job.room }] : [], ...coverColor(job) ? [{ cover: coverColor(job) }] : [], ...job.prints?.length ? [{ prints: printsMark(job, job.layers.map(l => l.id)) }] : [], /* glass made to measure that is drawn (madePanes) */ ...job.glass?.some(shows) ? [{ glass: job.glass.filter(shows).map(g => [g.surface, g.side, g.use, g.height, g.pane, g.from, g.hinge, g.widths?.bottom, g.rim, g.metal]) }] : [], ...capped(job).length ? [{ caps: capped(job) }] : []]));
 }
 
 export type Standing = { surface: string; name: string; /** new: laid after the approval, or not part of it. broken: it cannot be laid out now. */ state: 'same' | 'changed' | 'gone' | 'new' | 'broken' };
