@@ -21,6 +21,35 @@ test('each kind of change gets plain words and the surfaces it touched', () => {
   const fitted = stepOf('choose_fixtures', { ...full, things: [], parts: [] }, full)!; assert.match(fitted.words, /^Chose the fittings in dark bronze: /);
   assert.equal(stepOf('undo', full, bare)!.words, 'Took the last step back');
   assert.equal(where(full.surfaces.filter(s => s.name === 'Shower back wall')), 'the shower back wall');
+  const named = (name: string) => where([{ ...full.surfaces[0], name }]); assert.deepEqual(['Shower niche, right', 'Shower niche, back', 'Shower curb, top'].map(named), ['the right side of the niche', 'the back of the niche', 'the top of the curb']);
+  const grout = { ...full.materials.find(m => m.type === 'grout')!, id: 'new-grout', name: 'Prism Ultimate Performance Grout, #115 Platinum' };
+  assert.equal(stepOf('change_look', full, { ...full, materials: [...full.materials, grout], layers: full.layers.map(l => l.type === 'field' && walls.includes(l) ? { ...l, grout: grout.id } : l) })!.words, 'Changed the grout to Platinum');
+});
+
+test('art is told by its kinds, and the plain tile beside it on its own', () => {
+  const said = (sample: string) => { const j = readJob(readFileSync(new URL(`../samples/${sample}.json`, import.meta.url), 'utf8')); return stepOf('stone_art', { ...j, layers: [] }, j)!.words; };
+  assert.equal(said('entryway'), 'Laid a picture in cut stone and a border on the entry floor'); assert.equal(said('rose-wall-bath'), 'Laid a picture in cut stone on the bath back wall, and tile on the bath floor');
+});
+
+test('the second round on a wall says that it is one', () => {
+  const folder = mkdtempSync(join(tmpdir(), 'tile-steps-'));
+  try {
+    const store = new Store(folder), steps = new Steps(store), { id } = store.create(writeJob(empty), 'mcp:1'), tiles = full.materials.filter(m => m.type === 'tile'), wall = full.layers.find(l => l.type === 'field')!, plain: Job = { ...bare, layers: [wall] }, round = (tile: string): Job => ({ ...plain, layers: [{ ...wall, swaps: [{ tile, material: tiles.find(m => m.id !== (wall as { material: string }).material)!.id }] } as typeof wall] });
+    const said = [round('0:0'), round('0:1'), round('0:2')].map((j, i, all) => steps.add(id, 'compose', String(i), all[i - 1] ?? plain, j)!.words); assert.match(said[0], /^Composed /); assert.deepEqual(said.slice(1), [1, 2].map(() => said[0].replace('Composed', 'Reworked')));
+  } finally { rmSync(folder, { recursive: true, force: true }); }
+});
+
+test('a niche that grows, tile that comes back and small work on edges are told as what one sees', () => {
+  const niche = full.surfaces.find(s => s.openings.some(o => o.type === 'niche'))!, grown = copy(full); for (const o of grown.surfaces.find(s => s.id === niche.id)!.openings) if (o.type === 'niche') { const x = Math.min(...o.outline.map(p => p[0])); o.outline = o.outline.map(([a, b]) => [x + (a - x) * 1.5, b]); }
+  assert.equal(stepOf('put_in_wall', full, grown)!.words, 'Made the niche larger'); assert.equal(stepOf('put_in_wall', grown, full)!.words, 'Made the niche smaller');
+  const floor = full.surfaces.find(s => s.type === 'floor' && full.layers.some(l => l.surface === s.id))!; assert.equal(stepOf('undo', { ...full, layers: full.layers.filter(l => l.surface !== floor.id) }, full)!.words, `Brought back the tile of before on ${where([floor])}`);
+  const folder = mkdtempSync(join(tmpdir(), 'tile-steps-'));
+  try {
+    const store = new Store(folder), steps = new Steps(store), { id } = store.create(writeJob(full), 'mcp:1'), walls = full.surfaces.filter(s => s.type === 'wall' && full.layers.some(l => l.surface === s.id && l.type === 'field')).slice(0, 3);
+    let now = full; for (const [i, w] of walls.entries()) { const next: Job = { ...now, layers: now.layers.map(l => l.type === 'field' && l.surface === w.id ? { ...l, origin: [l.origin[0] + 5, l.origin[1]] as [number, number] } : l) }; steps.add(id, 'move_tile', String(i), now, next); now = next; }
+    const list = steps.list(id); assert.equal(list.length, 1); assert.match(list[0].words, /^Refined the cuts and edges of /); assert.deepEqual(new Set(list[0].surfaces), new Set(walls.map(w => w.id)));
+    steps.why(id, 'The floor next.'); const next: Job = { ...now, layers: now.layers.map(l => l.type === 'field' && l.surface === walls[0].id ? { ...l, origin: [0, 0] as [number, number] } : l) }; steps.add(id, 'move_tile', '9', now, next); assert.equal(steps.list(id).length, 2, 'what has a reason of its own stays a step of its own');
+  } finally { rmSync(folder, { recursive: true, force: true }); }
 });
 
 test('what a customer must not read is no step', () => {

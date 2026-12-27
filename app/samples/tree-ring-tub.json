@@ -22137,11 +22137,68 @@
     }
   ],
   "lighting": {
-    "daylight": 420,
+    "daylight": 20,
     "daylightFromDeg": -60,
-    "brightness": 2.3,
-    "whiteBalance": 4900,
-    "lamps": []
+    "brightness": 2.1,
+    "whiteBalance": 4000,
+    "lamps": [
+      {
+        "id": "mood-1",
+        "name": "Ceiling light 1",
+        "at": {
+          "x": 762,
+          "y": -4062.8,
+          "z": 2438.4
+        },
+        "size": [100, 100],
+        "turnDeg": 0,
+        "lumens": 566,
+        "kelvin": 4000,
+        "beam": 110
+      },
+      {
+        "id": "mood-2",
+        "name": "Ceiling light 2",
+        "at": {
+          "x": 762,
+          "y": -2902,
+          "z": 2438.4
+        },
+        "size": [100, 100],
+        "turnDeg": 0,
+        "lumens": 566,
+        "kelvin": 4000,
+        "beam": 110
+      },
+      {
+        "id": "mood-3",
+        "name": "Ceiling light 3",
+        "at": {
+          "x": 762,
+          "y": -1741.2,
+          "z": 2438.4
+        },
+        "size": [100, 100],
+        "turnDeg": 0,
+        "lumens": 566,
+        "kelvin": 4000,
+        "beam": 110
+      },
+      {
+        "id": "mood-4",
+        "name": "Ceiling light 4",
+        "at": {
+          "x": 762,
+          "y": -580.4,
+          "z": 2438.4
+        },
+        "size": [100, 100],
+        "turnDeg": 0,
+        "lumens": 566,
+        "kelvin": 4000,
+        "beam": 110
+      }
+    ]
   },
   "things": [
     {

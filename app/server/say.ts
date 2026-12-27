@@ -302,10 +302,16 @@ export function buying(job: Job): string {
     ...failed.length ? [`Not counted, because of a problem to fix first: ${failed.join(', ')}.`] : [], ...gaps, ...undecided ? [undecided] : [], ...cabinetTile(job), ...items.some(p => p.cost === null && !p.material.price) || parts.some(p => p.cost === null) ? [TYPE_PRICES] : [], leftOut(job)].join('\n');
 }
 
+/** A small area charged as whole boxes, at least two fifths more than is laid, said at the price. */
+function wholeBoxes(job: Job): string[] {
+  const own = jobTakeoff(job).items.flatMap(p => { const { type, pack, size, shape } = p.material, box = pack.area ?? (pack.pieces && shape === 'rectangle' ? pack.pieces * size[0] * size[1] : 0); return type === 'tile' && pack.kind === 'box' && p.packs && p.cost && box ? [{ p, box }] : []; }); if (!own.length) return [];
+  const laid = new Map<string, number>(); for (const s of job.surfaces) for (const l of tryLayout(job, s).layout?.layers ?? []) for (const x of l.pieces) laid.set(x.material.id, (laid.get(x.material.id) ?? 0) + x.area);
+  return own.flatMap(({ p, box }) => { const used = laid.get(p.material.id) ?? 0; return used && p.packs! * box > 1.4 * used ? [`  Charged by the whole box: ${p.material.name}, ${formatArea(used, job.units)} laid, ${plural(p.packs!, 'box')} of ${formatArea(box, job.units)}.`] : []; });
+}
 /** The price as it stands, with what every line is worked out from. */
 export function priced(job: Job): string {
   const work = workIn(job), p = priceOf(job, work), cash = (n: number) => money(n, job.currency), { offer } = job;
-  return ['The price for the client:', ...p.lines.map(l => `- ${l.text}${l.detail ? `, ${l.detail}` : ''}: ${cash(l.amount)}`), ...offer.materials ? [`  Materials cost ${cash(p.cost)}, with ${offer.markupPercent}% added.`] : [], ...p.tax ? [`- Tax, ${offer.taxPercent}% on ${offer.taxOn}: ${cash(p.tax)}`] : [], p.total === 0 && p.missing.length ? 'No total yet: nothing in it has a price. Give the user no amount.' : `Total: ${cash(p.total)}${p.deposit ? `, of which ${cash(p.deposit)} is due when agreed` : ''}`,
+  return ['The price for the client:', ...p.lines.map(l => `- ${l.text}${l.detail ? `, ${l.detail}` : ''}: ${cash(l.amount)}`), ...offer.materials ? [`  Materials cost ${cash(p.cost)}, with ${offer.markupPercent}% added.`, ...wholeBoxes(job)] : [], ...p.tax ? [`- Tax, ${offer.taxPercent}% on ${offer.taxOn}: ${cash(p.tax)}`] : [], p.total === 0 && p.missing.length ? 'No total yet: nothing in it has a price. Give the user no amount.' : `Total: ${cash(p.total)}${p.deposit ? `, of which ${cash(p.deposit)} is due when agreed` : ''}`,
     ...p.options.map(o => `- Option, not in the total: ${o.text}${o.detail ? `, ${o.detail}` : ''}: ${cash(o.amount)}`), ...p.missing.length ? [`NOT IN THE PRICE YET: ${p.missing.join(', ')}.`, ...offer.materials && jobTakeoff(job).items.some(i => i.cost === null) ? [TYPE_PRICES] : []] : [], ...p.gaps,
     `Counted in the drawing: ${(Object.keys(work) as (keyof typeof work)[]).filter(k => work[k] > 0).map(k => { const per = usualUnit(k, job.units); return `${k} ${amountOfWork({ id: '', text: '', of: k, count: 0, per, rate: null, optional: false }, work)} ${PER_WORDS[per]}`; }).join(', ') || 'nothing'}.`].join('\n');
 }

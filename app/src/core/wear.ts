@@ -76,6 +76,12 @@ const telling = (s: string) => s.toLowerCase().match(/[a-z]{3,}|\d+ ?x ?\d+/g)?.
 /** A layer that was named after its tile gets the name of the new one; a name somebody gave it stays. */
 const renamed = (name: string, old: Material, tile: Material): string => { const was = telling(old.name); return old !== tile && telling(name).some(w => was.includes(w)) ? shortName(tile) : name; };
 
+/** Layers named after the tile they had get the name of the one that took its place, however that came about; a name that somebody gave stays. */
+export function namedNow(was: Job, now: Job): Job {
+  const layers = now.layers.map(l => { const had = l.type === 'field' && was.layers.find(x => x.id === l.id); if (!had || had.type !== 'field' || had.name !== l.name || l.type !== 'field') return l; const old = was.materials.find(m => m.id === had.material), tile = now.materials.find(m => m.id === l.material); return old && tile && old.name !== tile.name ? { ...l, name: renamed(l.name, old, tile) } : l; });
+  return layers.some((l, i) => l.name !== now.layers[i].name) ? { ...now, layers } : now;
+}
+
 /** Changes the tile, pattern or grout of layers of field tile. Where the size or pattern changes, each is started again where the fewest narrow cuts are
  *  left (`settle: false` keeps the old start, which is quicker and good enough to look at), and rows meet round the corners. Throws, in words, when it cannot be laid. */
 export function wear(start: Job, ids: string[], what: Wear, settle = true): Worn {

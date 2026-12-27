@@ -7,6 +7,7 @@ import { straightOn, wholeRoom, type Look } from '../view/camera.ts';
 import { LiveView } from '../view/live.ts';
 import { lastStep, listJobs, openKept, pictureUrl, stepsOf, versionText, watch, type Step } from './home.ts';
 import { Icon, Mark } from './icons.tsx';
+import WatchMade from './WatchMade.tsx';
 import './watch.css';
 
 /** Milliseconds at normal speed: the way to a wall and back, the landing of its tile, and a moment to look at it. */
@@ -23,8 +24,8 @@ function towards(job: Job, ids: string[], aspect: number): Look {
   const mix = (a: Look['from'], b: Look['from'], k: number) => ({ x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k, z: a.z + (b.z - a.z) * k });
   if (!on.length) return whole;
   const main = on.reduce((a, b) => size(b) > size(a) ? b : a), big = on.filter(s => size(s) > size(main) / 3);
-  // Round several walls there is no better place than the entrance: one step nearer.
-  if (big.length > 2) return { ...whole, from: mix(whole.from, whole.to, 0.12) };
+  // Round several walls, or for a wall and a floor at once, there is no better place than the entrance: one step nearer.
+  if (big.length > 2 || new Set(big.map(s => s.type)).size > 1) return { ...whole, from: mix(whole.from, whole.to, 0.12) };
   const s = straightOn(main, aspect), to = mix(whole.to, s.to, 0.8);
   return { from: mix(mix(whole.from, s.from, 0.4), to, 0.12), to, fovDeg: whole.fovDeg + (s.fovDeg - whole.fovDeg) * 0.4 };
 }
@@ -35,16 +36,15 @@ export default function Watch({ replay, onClose }: { /** The job to play again, 
   const canvas = useRef<HTMLCanvasElement>(null), view = useRef<LiveView | null>(null), page = useRef<HTMLElement>(null), list = useRef<HTMLOListElement>(null);
   const [mode, setMode] = useState<Mode>(replay ? { live: false, id: replay, playing: true, ended: false } : { live: true }), [name, setName] = useState(''), [steps, setSteps] = useState<Step[]>([]), [at, setAt] = useState<number | null>(null);
   const [caption, setCaption] = useState<{ words: string; why?: string } | null>(null), [doing, setDoing] = useState(''), [busy, setBusy] = useState(false), [quiet, setQuiet] = useState(false), [seen, setSeen] = useState(false), [problem, setProblem] = useState('');
-  const [free, setFree] = useState(false), [speed, setSpeed] = useState<number>(1), [picking, setPicking] = useState(false), [elsewhere, setElsewhere] = useState(false);
+  const [room, setRoom] = useState<Job | null>(null), [free, setFree] = useState(false), [speed, setSpeed] = useState<number>(1), [picking, setPicking] = useState(false), [elsewhere, setElsewhere] = useState(false);
   // What the running film reads while it runs, so that a press counts at once.
   const now = useRef({ free, speed, playing: true, live: !replay }), turn = useRef(0), shown = useRef<string | null>(null), job = useRef<Job | null>(null), current = useRef<string | null>(null), next = useRef<Step | null>(null), running = useRef(false), sign = useRef(0);
   now.current.free = free; now.current.speed = speed; now.current.live = mode.live; now.current.playing = mode.live || mode.playing;
 
   /** One step before the eyes: to the place, the change, a moment, and back. */
   const play = async (j: Job, id: string, step: Step | null, mine: number, hurry: () => boolean) => {
-    const v = view.current; if (!v || !j.surfaces.length) { if (shown.current !== id) { shown.current = null; setSeen(false); } return; }
+    job.current = j; setRoom(j); const v = view.current; if (!v || !j.surfaces.length) { if (shown.current !== id) { shown.current = null; setSeen(false); } return; }
     const first = shown.current !== id, pace = now.current.speed, calm = still(), follow = () => !now.current.free && turn.current === mine;
-    job.current = j;
     if (first) { setSeen(false); await wait(calm ? 0 : 250); if (turn.current !== mine) return; v.look(wholeRoom(j, v.aspect)); }
     else if (step && follow()) { const to = towards(j, step.surfaces, v.aspect); if (calm) v.look(to); else v.glide(to, GO / pace); }
     const built = v.show(j, true, step && !calm ? { order: step.arrives, ms: LAND / pace, surfaces: step.surfaces } : undefined, first);
@@ -79,7 +79,7 @@ export default function Watch({ replay, onClose }: { /** The job to play again, 
     } catch (e) { if (turn.current === mine) { running.current = false; setProblem((e as Error).message); } }
   };
   const goLive = () => { turn.current++; running.current = false; now.current.live = true; setMode({ live: true }); setElsewhere(false); setFree(false); window.history.replaceState(null, '', '#watch'); void lastStep().then(l => { if (l && Date.now() - Date.parse(l.at) < RECENT) void turnTo(l.id); else rest(); }, e => setProblem((e as Error).message)); };
-  const rest = () => { shown.current = current.current = null; setSeen(false); setSteps([]); setCaption(null); setName(''); setAt(null); };
+  const rest = () => { shown.current = current.current = null; setSeen(false); setSteps([]); setRoom(null); setCaption(null); setName(''); setAt(null); };
 
   /** Plays the steps of a job from one of them on. */
   const film = async (id: string, from = 0) => {
@@ -109,6 +109,8 @@ export default function Watch({ replay, onClose }: { /** The job to play again, 
       if (t.type === 'doing') { setDoing(t.words); return; }
       if (t.type !== 'step' && t.type !== 'why' && t.type !== 'show') { if (t.type === 'removed' && t.id === current.current && now.current.live) { turn.current++; rest(); } return; }
       if (!now.current.live) { setElsewhere(true); return; }
+      // The AI may try something in a job of its own: what is on screen stays until there is a room to see in the other.
+      if (current.current && t.id !== current.current && !(t.type === 'step' && t.step.surfaces.length)) return;
       if (t.id !== current.current) { void turnTo(t.id).then(() => { if (t.type === 'why') setCaption({ words: t.words }); }); return; }
       if (t.type === 'why') setCaption({ words: t.words });
       if (t.type === 'step') {
@@ -133,6 +135,7 @@ export default function Watch({ replay, onClose }: { /** The job to play again, 
       <button onClick={onClose}>Close</button></header>
     <div className="scene">
       <canvas ref={canvas} aria-label="The room in 3D" onPointerDown={() => { if (shown.current) { setFree(true); now.current.free = true; } }} onWheel={() => { if (shown.current) { view.current?.look(view.current.current()); setFree(true); now.current.free = true; } }} />
+      {!empty && !seen && <p className="coming">{job.current?.surfaces.length ? 'The room is being built' : 'An empty sheet. The room comes first.'}</p>}
       {empty && <Waiting picking={picking} onPick={setPicking} onPlay={id => void film(id)} />}
       {!empty && <div className="hands">
         {free ? <button className="main" onClick={back}>{mode.live ? 'Follow again' : 'Back to the film'}</button> : <button onClick={() => { view.current?.look(view.current.current()); setFree(true); }}><Icon name="round" />Look round freely</button>}
@@ -142,6 +145,7 @@ export default function Watch({ replay, onClose }: { /** The job to play again, 
     {empty && problem && <p className="problem" role="alert">{problem}</p>}
     {!empty && <aside aria-label="Steps"><h2>{mode.live ? 'So far' : 'How it was made'}<span>{steps.length}</span></h2>
       <ol ref={list}>{steps.map((s, i) => <li key={s.n} aria-current={s.n === at || undefined}>{mode.live ? <Line s={s} /> : <button className="bare" title="Go on from here" onClick={() => void film(mode.id, i)}><Line s={s} /></button>}</li>)}</ol>
+      <WatchMade job={room} />
       <div className="film">{mode.live ? !busy && steps.length > 1 && <button onClick={() => void film(current.current!)}><Icon name="history" />Play it from the start</button> : <>
         {mode.ended ? <button className="main" onClick={() => void film(mode.id)}>Play again</button> : <button className="main" onClick={() => setMode({ ...mode, playing: !mode.playing })}>{mode.playing ? 'Pause' : 'Go on'}</button>}
         <span role="group" aria-label="Speed">{SPEEDS.map(s => <button key={s} aria-pressed={speed === s} onClick={() => setSpeed(s)}>{s}×</button>)}</span>

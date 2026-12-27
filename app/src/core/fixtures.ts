@@ -91,6 +91,14 @@ export function calledFor(job: Job, w = workGroups(job)): SlotId[] {
   if (out.has('hand-shower')) withHand(out);
   return SLOT_IDS.filter(id => out.has(id));
 }
+/** Places that got another metal than the one asked for, because the catalog has nothing there in it. */
+export const offFinish = (plan: FixturePlan, finish: Family): FixtureLine[] => plan.lines.filter(l => l.product && !l.skipped && !slotOf(l.slot).own && (f => f !== null && f !== finish)(familyOf(l.finish)));
+/** Where something is not to be had in the metal asked for: the metals in which every place can be filled, with the trim that leads each, and whether leaving the hand shower out is enough. */
+export function wholeSets(start: Job, c: Catalog, wish: Wish): { sets: { family: Family; lead: string }[]; noHand: boolean } {
+  const whole = (w: Wish) => { const plan = chooseFixtures(start, c, { ...w, picks: [] }); return !offFinish(plan, w.finish).length && plan.lines.every(l => l.product || l.inBox || l.skipped || l.slot === 'shower-door') ? plan : null; };
+  return { sets: (Object.keys(FAMILIES) as Family[]).filter(f => f !== wish.finish && f !== 'white').flatMap(family => { const p = whole({ ...wish, finish: family })?.lines.find(l => l.product && !slotOf(l.slot).own)?.product; return p ? [{ family, lead: `${p.maker} ${p.name}` }] : []; }),
+    noHand: !wish.without.includes('hand-shower') && !!whole({ ...wish, without: [...wish.without, 'hand-shower'] }) };
+}
 /** The choices as they stand in the job, to open them again. */
 export function startWish(job: Job): Wish {
   const mine = job.parts.filter(p => p.fixture), called = calledFor(job), metal = mine.filter(p => !slotOf(p.fixture!.slot as SlotId)?.own).map(p => familyOf(p.fixture!.finish)).find(f => f) ?? null, slots = new Set(mine.map(p => p.fixture!.slot as SlotId)), boxed = inBoxOf(mine);

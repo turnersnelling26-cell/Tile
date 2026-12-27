@@ -269,23 +269,29 @@ const LEAST = 150;
 export const NEARBY = { share: 1 / 3, shift: [inches(4), inches(6.25)] as [number, number] };
 /** The size nearest to what an opening has, whose sides all lie at joints of the tile, so that whole tile goes round it. `across` and `up` are false where the pattern has no even rows that way, or where nothing
  *  fits; `turns`: at its left and right (or above and below, with tile stood up) more than one row of an offset pattern ends, so that whole tile and cuts take turns there: an opening that fits between two studs is not made wider than that. Null when neither way can be done. */
-export function toWhole(job: Job, l: FieldLayer, id: string, /** How much larger or smaller it may get, as a part of its size, and how far its middle may go, side to side and up or down (mm). */ may: { share: number; shift: [number, number] } = { share: Infinity, shift: [Infinity, Infinity] }, /** The area of the tile, where it is known: it stays the same wherever the tile starts. */ known?: Poly[]): { box: Box; across: boolean; up: boolean; turns: boolean } | null {
+export function toWhole(...a: Parameters<typeof wholeSizes>): { box: Box; across: boolean; up: boolean; turns: boolean } | null { const to = wholeSizes(...a); if (!to) return null; const { other, ...own } = to; return own; }
+/** `off`: how far its middle would go (mm). */
+type Other = { size: number; off: number };
+/** The same, with the nearest size on the other side of what it has, larger or smaller, where that fits too (mm). */
+export function wholeSizes(job: Job, l: FieldLayer, id: string, /** How much larger or smaller it may get, as a part of its size, and how far its middle may go, side to side and up or down (mm). */ may: { share: number; shift: [number, number] } = { share: Infinity, shift: [Infinity, Infinity] }, /** The area of the tile, where it is known: it stays the same wherever the tile starts. */ known?: Poly[]): { box: Box; across: boolean; up: boolean; turns: boolean; other?: { across?: Other; up?: Other } } | null {
   const wall = findSurface(job, l.surface), o = wall.openings.find(x => x.id === id), r = repeatOf(job, l), room = known ?? layerAreas(job, l.surface).get(l)?.room, meet = r && room && toMeet(wall, l, room, true).find(m => m.opening.id === id);
   if (!o || !r || !meet) return null;
-  const b = bounds([o.outline]), box: Box = { ...b }, clear = (job.build?.studs ?? inches(16)) - STUD, did: [boolean, boolean] = [false, false], along = (Math.round(l.rotationDeg / 90) % 2 ? 1 : 0) as Axis; let turns = false;
+  const b = bounds([o.outline]), box: Box = { ...b }, clear = (job.build?.studs ?? inches(16)) - STUD, did: [boolean, boolean] = [false, false], other: { across?: Other; up?: Other } = {}, along = (Math.round(l.rotationDeg / 90) % 2 ? 1 : 0) as Axis; let turns = false;
   // Its height first: that decides beside which rows it lies.
   for (const axis of [1 - along, along] as Axis[]) {
     if (!r.even[axis]) continue;
     const [lo, hi] = (axis ? ['y0', 'y1'] : ['x0', 'x1']) as [keyof Box, keyof Box], step = r.step[axis], span = b[hi] - b[lo], most = axis === 0 && span <= clear + 0.5 ? clear + 0.5 : Infinity;
     const near = (from: number, at: number) => { const d = (((at - from) % step) + step) % step; return [d - 2 * step, d - step, d, d + step].map(n => Math.abs(n) < 0.05 ? 0 : n); };
     const [cl, ch] = (axis ? ['x0', 'x1'] : ['y0', 'y1']) as [keyof Box, keyof Box], lows = lowsOf(l, r, axis, meet.box[cl] + box[cl] - b[cl], meet.box[ch] + box[ch] - b[ch]);
-    const best = lows.flatMap(low => near(meet.box[lo], low + r.tile[axis])).flatMap(p => lows.flatMap(low => near(meet.box[hi], low)).map(q => [p, q])).filter(([p, q]) => {
+    const all = lows.flatMap(low => near(meet.box[lo], low + r.tile[axis])).flatMap(p => lows.flatMap(low => near(meet.box[hi], low)).map(q => [p, q])).filter(([p, q]) => {
       const now = { ...box, [lo]: b[lo] + p, [hi]: b[hi] + q }, long = span + q - p;
       return Math.abs(long - span) <= span * may.share && Math.abs(p + q) / 2 <= may.shift[axis] && long >= Math.min(LEAST, span) && long <= most && whyNot(wall, rect(now.x0, now.y0, now.x1 - now.x0, now.y1 - now.y0), id) === null;
-    }).sort((x, y) => Math.abs(x[0]) + Math.abs(x[1]) - Math.abs(y[0]) - Math.abs(y[1]))[0];
+    // The size nearest to what it has, smaller or larger; of the places for that size the nearest.
+    }).map(([p, q]) => ({ p, q, by: Math.round(2 * (q - p)) / 2, shift: Math.abs(p + q) })).sort((x, y) => Math.abs(x.by) - Math.abs(y.by) || x.shift - y.shift), best = all.length ? [all[0].p, all[0].q] : null, next = best && all[0].by ? all.find(x => x.by && Math.sign(x.by) !== Math.sign(all[0].by)) : undefined;
+    if (next) other[axis ? 'up' : 'across'] = { size: tidy(span + next.q - next.p), off: next.shift / 2 };
     if (best) { box[lo] = tidy(b[lo] + best[0]); box[hi] = tidy(b[hi] + best[1]); did[axis] = true; if (lows.length > 1) turns = true; }
   }
-  return did[0] || did[1] ? { box, across: did[0], up: did[1], turns } : null;
+  return did[0] || did[1] ? { box, across: did[0], up: did[1], turns, ...Object.keys(other).length ? { other } : {} } : null;
 }
 
 export type Distance = { end: 'left' | 'right' | 'bottom' | 'top'; from: Point; to: Point; length: number };

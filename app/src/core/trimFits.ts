@@ -1,8 +1,9 @@
 // Edge trim of the catalog that goes with a tile: each profile in each finish once, in the lowest height that is not under the tile.
 import type { Item, Product } from './catalog.ts';
-import { isTile, type Job, type Surface } from './job.ts';
+import { cutFrom, isTile, type Job, type Material, type Surface } from './job.ts';
 import { lengthMm } from './catalog.ts';
 import type { Catalog } from './products.ts';
+import { lowOf } from './raised.ts';
 
 /** mm a profile may be lower than the tile, and higher: mortar evens out what is left. Makers sell the 6 mm size as 1/4 in, which is 0.35 mm more, so that much is no difference. */
 export const TRIM_UNDER = 0.36, TRIM_OVER = 3.2;
@@ -11,6 +12,12 @@ export type TrimFit = { p: Product; i: Item; /** mm */ high: number };
 export function trimHeight(job: Job, s: Surface): number {
   const ids = job.layers.flatMap(l => l.surface === s.id && (l.type === 'field' || l.type === 'border') ? l.type === 'field' ? [l.material] : l.fill.type === 'tile' ? [l.fill.material] : l.fill.stones.map(x => x.material) : []);
   return Math.max(0, ...job.materials.filter(m => isTile(m) && ids.includes(m.id)).map(m => m.thickness));
+}
+/** The tile laid in a job that a profile of this height goes with, and that it does not, where the profile may lie; the usual heights of its finish that go with the second. */
+export function trimAgainst(job: Job, p: Product, i: Item): { fits: Material[]; not: Material[]; heights: Item[] } {
+  const high = i.thickness ? lengthMm(i.thickness) : 0, laid = new Set(job.layers.flatMap(l => l.type === 'field' && !(p.floors === 'no' && job.surfaces.find(s => s.id === l.surface)?.type === 'floor') ? cutFrom(l) : [])), tiles = p.kind === 'edge-profile' && high ? job.materials.filter(m => isTile(m) && laid.has(m.id)) : [];
+  const goes = (n: number, m: Material) => n >= lowOf(m) - TRIM_UNDER && n <= m.thickness + TRIM_OVER, not = tiles.filter(m => !goes(high, m)), finish = i.name.split(', ')[0];
+  return { fits: tiles.filter(m => goes(high, m)), not, heights: p.items.filter(x => x.name.split(', ')[0] === finish && x.thickness && not.some(m => goes(lengthMm(x.thickness!), m)) && !/ length$/.test(x.name)) };
 }
 /** What fits, one of each profile first and then its other finishes, so that the first dozen shows the whole range. `words`: only what says all of them. */
 export function trimFits(c: Catalog, thick: number, floor: boolean, words = ''): TrimFit[] {

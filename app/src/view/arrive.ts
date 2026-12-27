@@ -1,4 +1,5 @@
 // Lets what is new in a room arrive before the eyes of someone who watches: tile lands on its wall one after the other, in an order that shows the idea, and fittings grow into their place.
+// What lay there before stays until the new tile is upon it, so a wall that is composed anew is never bare.
 // The graphics card moves the tile. Each knows only when its turn is, so a wall of thousands costs no more than one that stands still.
 import { Box3, BufferAttribute, Color, Matrix4, Mesh, type MeshPhysicalMaterial, Vector3 } from 'three/webgpu';
 import { attribute, positionLocal, uniform, varying, vec3 } from 'three/tsl';
@@ -16,6 +17,8 @@ type Piece = Built['layouts'] extends Map<string, infer L> ? L extends { layers:
 
 /** How much of the whole time one tile takes to land, and how far off the wall it starts (metres). */
 const LANDS = 0.22, OFF = 0.11;
+/** So far on its way, a new tile is a few millimetres off the old one, which goes then. */
+const COVERS = 0.62;
 /** A tile that is there. Its place counts and not its number: moved tile has landed anew. */
 const mark = (surface: string, layer: string, p: Piece) => { const b = bounds([p.shape.outer]); return `${surface}/${layer}/${p.material.id}/${p.turn ?? 0}/${[b.x0, b.y0, b.x1, b.y1].map(Math.round).join()}`; };
 const thingMark = (t: Job['things'][number]) => `${t.id}/${t.kind}/${t.part ?? ''}/${t.color}/${t.size.map(Math.round).join()}`;
@@ -30,7 +33,8 @@ export class Arrival {
   readonly #things: { mesh: Mesh; to: Matrix4; mid: Vector3; from: number }[] = [];
   readonly #last: MeshPhysicalMaterial[] = [];
   /** How many tiles are on their way. */ tiles = 0;
-  constructor({ scene, layouts }: Built, job: Job, was: Was | null, { order, ms, surfaces }: Arriving, spent = 0) {
+  /** Tile of the last room that stands in this one until it is covered. */ readonly stays: Mesh[] = [];
+  constructor({ scene, layouts }: Built, job: Job, was: Was | null, { order, ms, surfaces }: Arriving, spent = 0, last: { built: Built; job: Job } | null = null) {
     this.#ms = ms; this.#spent = spent;
     const colors = new Map<string, number>(), light = (p: Piece) => { let l = colors.get(p.material.id); if (l === undefined) { const { r, g, b } = new Color(p.material.color); colors.set(p.material.id, l = Math.sqrt(0.21 * r + 0.72 * g + 0.07 * b)); } return l; };
     const lie = job.surfaces.flatMap(s => (layouts.get(s.id)?.layers ?? []).map(({ layer, pieces }) => ({ s, layer, pieces: pieces.map(p => {
@@ -41,14 +45,25 @@ export class Arrival {
     const coming = lie.flatMap(l => l.pieces.filter(p => p.new)); this.tiles = coming.length;
     const range = (of: number[]) => { let a = Infinity, b = -Infinity; for (const v of of) { a = Math.min(a, v); b = Math.max(b, v); } return (v: number) => b - a > 1e-6 ? (v - a) / (b - a) : 0; };
     const high = range(coming.map(c => c.up)), tone = range(coming.map(c => light(c.p)));
-    const meshes = scene.children.filter((o): o is Mesh => o instanceof Mesh);
+    const meshes = scene.children.filter((o): o is Mesh => o instanceof Mesh), due = new Map<string, { at: [number, number]; turn: number }[]>(), there = new Set<string>();
     if (coming.length) for (const { s, layer, pieces } of lie) {
       if (!pieces.some(p => p.new)) continue;
       const turn = pieces.map(c => { if (!c.new) return -1; const up = high(c.up), chance = hash(c.p.tile) % 97 / 97; return Math.min(1, Math.max(0, (order === 'tone' ? tone(light(c.p)) * 0.62 + up * 0.3 : up * 0.92) + chance * 0.08)); });
-      const near = nearest(pieces.map(p => p.at));
-      for (const mesh of meshes) if (mesh.name.startsWith(`${s.id}/${layer.id}/tile`)) this.#wear(mesh, near, turn);
+      const near = nearest(pieces.map(p => p.at)), all = due.get(s.id) ?? []; due.set(s.id, all); pieces.forEach((c, i) => { all.push({ at: c.at, turn: turn[i] }); if (!c.new) there.add(mark(s.id, layer.id, c.p)); });
+      for (const mesh of meshes) if (mesh.name.startsWith(`${s.id}/${layer.id}/tile`)) this.#wear(mesh, near, turn, true);
         // How a joint rises to its tile is no thicker than a hair, and in the air it would look like scratches.
         else if (mesh.name === `${s.id}/${layer.id}/hollow`) { const m = mesh.material as MeshPhysicalMaterial; m.visible = false; this.#last.push(m); }
+    }
+    if (last) for (const [id, all] of due) {
+      const s = job.surfaces.find(s => s.id === id)!, old = last.job.surfaces.find(s => s.id === id); if (!old || JSON.stringify([old.place, old.outline]) !== JSON.stringify([s.place, s.outline])) continue;
+      const next = nearest(all.map(a => a.at));
+      for (const { layer, pieces } of last.built.layouts.get(id)?.layers ?? []) {
+        // What lies in the new room too is shown there.
+        const mids = pieces.map(p => { const b = bounds([p.shape.outer]); return [(b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2] as [number, number]; }), turn = pieces.map((p, i) => there.has(mark(id, layer.id, p)) ? -1 : Math.max(0, all[next(...mids[i])].turn));
+        if (turn.every(t => t < 0)) continue;
+        const near = nearest(mids);
+        for (const mesh of [...last.built.scene.children]) if (mesh instanceof Mesh && mesh.name.startsWith(`${id}/${layer.id}/tile`)) { this.#wear(mesh, near, turn, false); this.stays.push(mesh); }
+      }
     }
     if (was) job.things.filter(t => !was.things.has(thingMark(t))).forEach((t, i) => {
       const own = meshes.filter(m => m.name.startsWith(`thing:${t.id}/`)), box = new Box3(); for (const m of own) box.expandByObject(m);
@@ -68,8 +83,8 @@ export class Arrival {
       mesh.matrix.makeTranslation(mid.x, mid.y + (1 - size) * 0.12, mid.z).scale(new Vector3(size, size, size)).multiply(new Matrix4().makeTranslation(-mid.x, -mid.y, -mid.z)).multiply(to); mesh.matrixWorldNeedsUpdate = true;
     }
   }
-  /** Tells every corner of a mesh when its tile lands. */
-  #wear(mesh: Mesh, near: (x: number, y: number) => number, turn: number[]) {
+  /** Tells every corner of a mesh when its tile lands, or when it is covered. */
+  #wear(mesh: Mesh, near: (x: number, y: number) => number, turn: number[], comes: boolean) {
     const g = mesh.geometry, at = g.getAttribute('position'), n = at.count, times = new Float32Array(n), starts = STARTS.get(g) ?? [];
     starts.forEach((from, i) => {
       const to = starts[i + 1] ?? n; if (to <= from) return;
@@ -79,8 +94,9 @@ export class Arrival {
     g.setAttribute('lands', new BufferAttribute(times, 1));
     const when = attribute<'float'>('lands', 'float'), way = this.#now.sub(when.mul(1 - LANDS)).div(LANDS).clamp(0, 1), left = way.oneMinus(), here = when.lessThan(0);
     const look = mesh.material as MeshPhysicalMaterial & { positionNode?: unknown; maskNode?: unknown };
-    look.positionNode = positionLocal.add(vec3(0, 0, here.select(0, left.mul(left).mul(left).mul(OFF))));
-    look.maskNode = varying(here.select(1, way)).greaterThan(0.001);
+    if (comes) look.positionNode = positionLocal.add(vec3(0, 0, here.select(0, left.mul(left).mul(left).mul(OFF))));
+    else look.positionNode = positionLocal;
+    look.maskNode = comes ? varying(here.select(1, way)).greaterThan(0.001) : varying(here.select(1, way)).lessThan(COVERS);
     look.needsUpdate = true;
   }
 }

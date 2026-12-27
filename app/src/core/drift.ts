@@ -29,6 +29,8 @@ export const driftFor = (job: Job, surfaces?: string[]) => job.layers.find((l): 
 /** The three diamonds of a cube stay or go together. */
 const groupOf = (l: FieldLayer, key: string) => l.pattern.type === 'cubes' ? key.split(':').slice(0, 2).join(':') : key;
 const plain = ({ kept, ...l }: FieldLayer): FieldLayer => ({ ...l, region: kept ? kept.region : l.region });
+/** One tile again on these walls: all of the first one is back, and the second that was laid for it is gone. */
+export const undrifted = (job: Job, surfaces: string[]): Job => { const on = new Set(job.layers.flatMap(l => isField(l) && l.kept && surfaces.includes(l.surface) ? [l.surface] : [])); return { ...job, layers: job.layers.flatMap(l => !isField(l) || !on.has(l.surface) ? [l] : l.kept ? [plain(l)] : l.name === 'Second tile' ? [] : [l]) }; };
 
 /** What the formula says at a place of a wall, and the walls it speaks of. */
 function placed(job: Job, d: Drift) {

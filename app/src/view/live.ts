@@ -97,6 +97,8 @@ export class LiveView {
   /** What is new since the last room, still landing in this one; and what the room now being built is compared with. */
   #arrival: Arrival | null = null;
   #from: { was: Was | null; how: Arriving; spent: number } | null = null;
+  /** The last room, whose tile stays until the new is upon it. */
+  #leaving: { built: Built; job: Job; stays: Mesh[]; turn: number } | null = null;
   #landed: (() => void)[] = [];
   #came: (() => void)[] = [];
   /** The camera on its way to another place. */
@@ -157,7 +159,9 @@ export class LiveView {
     return built.failed;
   }
   #put(built: Built, job: Job) {
-    const old = this.#built;
+    const old = this.#built, was = this.#job;
+    // The same room may be put twice, when its stone is there: what is leaving is still that of before.
+    const leaves = this.#leaving?.turn === this.#turn; if (!leaves) { this.#gone(); if (old && was && this.#from?.was && this.#from.spent < this.#from.how.ms) this.#leaving = { built: old, job: was, stays: [], turn: this.#turn }; }
     this.#built = built; this.#coming = null; for (const go of this.#came.splice(0)) go();
     // What is being dragged goes on from where it is held, in the new room.
     if (this.#drag) { const d = this.#drag; d.meshes = (built.scene.children.filter(o => o instanceof Mesh && o.name.startsWith(`thing:${d.t.id}/`)) as Mesh[]).map(mesh => ({ mesh, was: mesh.matrix.clone() })); this.#carry(); }
@@ -175,16 +179,18 @@ export class LiveView {
     this.#outline();
     // What was let go is built now; what is still held stays in sight, before the new room.
     if (this.#ghost) { if (this.#handing) this.#built.scene.add(...this.#ghost.meshes); else this.#lay(null); }
-    old?.dispose();
+    if (old !== this.#leaving?.built) old?.dispose();
     this.draw();
     if (this.#onFoot && !this.walking) this.walk(true); // asked for before there was a room to walk in
   }
 
   #arrive(built: Built, job: Job) {
-    const f = this.#from; this.#arrival = f && new Arrival(built, job, f.was, f.how, f.spent);
+    const f = this.#from, l = this.#leaving; if (l?.stays.length) l.built.scene.add(...l.stays);
+    this.#arrival = f && new Arrival(built, job, f.was, f.how, f.spent, l); if (l && this.#arrival) { l.stays = this.#arrival.stays; if (l.stays.length) built.scene.add(...l.stays); }
     if (this.#arrival?.any && !this.#arrival.done) this.canvas.dataset.arriving = '1'; else this.#settle();
   }
-  #settle() { this.#arrival = null; delete this.canvas.dataset.arriving; for (const go of this.#landed.splice(0)) go(); }
+  #gone() { const l = this.#leaving; this.#leaving = null; if (l) { if (l.stays.length) l.built.scene.add(...l.stays); l.built.dispose(); } }
+  #settle() { this.#arrival = null; this.#gone(); delete this.canvas.dataset.arriving; for (const go of this.#landed.splice(0)) go(); }
   /** When the room asked for last can be seen, though its stone may still be coming. */
   appeared(): Promise<void> { return this.#coming ? new Promise(go => this.#came.push(go)) : Promise.resolve(); }
   /** When all that was new has landed. */
@@ -441,7 +447,7 @@ export class LiveView {
     this.canvas.removeEventListener('pointerup', this.#drop);
     this.canvas.removeEventListener('pointercancel', this.#cancel);
     this.#controls.dispose();
-    this.#lay(null); this.#built?.dispose();
+    this.#lay(null); this.#gone(); this.#built?.dispose();
     this.#shaded?.pipeline.dispose(); this.#mirrors.dispose();
     if (this.#ready) this.#renderer.dispose();
   }

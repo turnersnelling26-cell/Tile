@@ -9,6 +9,7 @@ import { formatLength, type Units } from '../core/units.ts';
 import { oldList, PER_NAMES } from '../core/brand.ts';
 import { money, plural } from '../core/words.ts';
 import { useCatalog } from './catalog.ts';
+import { ColorSwatches } from './ComposeColor.tsx';
 import { Choice, NumberInput, Row, TextInput } from './fields.tsx';
 import { ListsPart, useLists } from './ListsPart.tsx';
 import { LIKENESS, tileLookOf } from '../core/looks.ts';
@@ -19,8 +20,6 @@ import { UpToDate, useKeeper, waiting } from './UpToDate.tsx';
 /** Nobody asks of a trowel whether it suits wet areas. */
 const HAND = ['spacer', 'leveling', 'trowel', 'blade', 'bit', 'tool'];
 const SUITS = [['wet', 'Wet areas'], ['floors', 'Floors'], ['exterior', 'Outdoors']] as const, ANSWER = { yes: 'Yes', no: 'No', unknown: 'Not stated' } as const;
-/** Colors people name most for tile, to begin from. Any other comes from the color field beside them. */
-const BEGIN = [['White', '#f1efe9'], ['Cream', '#e6dac0'], ['Sand', '#cdb796'], ['Clay', '#b5714f'], ['Rust', '#8c4a30'], ['Ochre', '#c08a3c'], ['Blush', '#d9b3a6'], ['Sage', '#a3ac91'], ['Forest', '#2f4a3a'], ['Teal', '#2f6f75'], ['Sky', '#a5bfcd'], ['Navy', '#26364f'], ['Grey', '#9a9a96'], ['Black', '#26272a']] as const;
 /** Cards shown before "Show more". */
 const PAGE = 48;
 /** Which shelf holds what a material could be replaced by. */
@@ -57,8 +56,7 @@ export function CatalogView({ job, onEdit, replace, onClose }: { job: Job; onEdi
         {shelf === 'profiles' && tiles.length > 0 && <Choice label="Height to match" value={match} options={[['', 'Any height'], ...tiles.map(m => [m.id, `For ${m.name} (${formatLength(m.thickness, job.units)})`] as const)]} onChange={setMatch} />}
       </div>
       {shelf === 'tile' && <div className="by-color" role="group" aria-label="By color">
-        <span>By color</span>{BEGIN.map(([name, hex]) => <button key={hex} className="bare swatch" title={name} aria-label={name} aria-pressed={color === hex} style={{ background: hex }} onClick={() => { setColor(color === hex ? '' : hex); setShown(PAGE); setOpen(''); }} />)}
-        <label className="any" title="Any color"><input type="color" aria-label="Any color" value={color || '#8a9a7b'} onChange={e => { setColor(e.target.value); setShown(PAGE); setOpen(''); }} />Any color</label>
+        <span>By color</span><ColorSwatches color={color} onColor={c => { setColor(c); setShown(PAGE); setOpen(''); }} />
         {color && <button className="bare" onClick={() => { setColor(''); setOpen(''); }}>Every color</button>}
       </div>}
       {replace && <p className="hint">Choosing a real product for <b>{replace.name}</b>.</p>}

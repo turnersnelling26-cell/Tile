@@ -2,7 +2,7 @@
 // Nothing here needs a browser, so tests can measure it.
 import { plateOver } from '../core/boxes.ts';
 import { capsOn } from '../core/caps.ts';
-import { Box3, BufferAttribute, BufferGeometry, Color, DataTexture, type DirectionalLight, Frustum, LinearFilter, LinearMipmapLinearFilter, Matrix4, Mesh, MeshPhysicalMaterial, RepeatWrapping, RGBAFormat, Scene, SRGBColorSpace, Vector3 } from 'three';
+import { Box3, BufferAttribute, BufferGeometry, Color, DataTexture, type DirectionalLight, FrontSide, Frustum, LinearFilter, LinearMipmapLinearFilter, Matrix4, Mesh, MeshPhysicalMaterial, RepeatWrapping, RGBAFormat, Scene, SRGBColorSpace, Vector3 } from 'three';
 import { BARE, cutFrom, inlayOf, isShaped, type Job, type Layer, type Material, type Opening, type RoomLook, type Surface } from '../core/job.ts';
 import { bounds, crossesItself, intersect, offset, poly, rect, subtract, union, type Point, type Poly } from '../core/geometry.ts';
 import { layoutSurface, type Piece, type SurfaceLayout } from '../core/layout.ts';
@@ -139,6 +139,7 @@ const insideOf = (job: Job, s: Surface, o: Opening): number | null => {
 /** Whether a mantel hangs in the opening that was left for it. */
 const covers = (s: Surface, o: Opening, t: Job['things'][number]): boolean => { const b = bounds([o.outline]), [x, y, off] = onSurface(s, toRoom(backOf(t), [t.size[0] / 2, t.size[2] / 2])); return Math.abs(off) < 50 && x > b.x0 && x < b.x1 && y > b.y0 && y < b.y1; };
 /** The opening of a fireplace, as the form names it, and how deep it is drawn (mm), our own starting value. */
+const FIREBRICK = 3; /** (mm) */
 const isFirebox = (o: Opening) => o.type === 'fixture' && /^firebox/.test(o.id), FIREBOX = 450;
 /** Stand-ins for what fills an opening. Doors stay open; windows get a bright pane. */
 function filling(o: Opening, face: number, cover: string | null): { low: number; high: number; color: string; roughness: number } | null {
@@ -382,6 +383,8 @@ export function* sceneSteps(job: Job, surroundings: boolean, slabPixels: number,
         const to = -FIREBOX, ring = o.outline, wall = subtract(offset([poly(ring)], 40), offset([poly(ring)], -4)), soot = () => plain('#3a332d', 0.95);
         put(`${name}/sides`, solids(flat(wall), to, 2), soot(), at); put(name, solids(flat([poly(ring)]), to - 20, to), plain('#2a2521', 0.95), at);
       } else if (f) put(name, solids(hole, f.low, f.high, 1), plain(f.color, f.roughness), at);
+      // Sides and top of a firebox can be tiled, but nobody tiles the floor one burns on: that is firebrick, out to the face of the tile.
+      if (f && deep !== null && isFirebox(o)) { const b = bounds([o.outline]); put(`${name}/floor`, solids(flat([poly(rect(b.x0, b.y0, b.x1 - b.x0, FIREBRICK))]), -deep, 0), plain('#6d625a', 0.95), at); }
       if (o.type === 'window') put(name, solids(seenThrough(hole.map(h => h.shape), bounds([o.outline])), pane, pane + 5), paneLook(), at);
     }
     const painted = shell?.beside.get(s.id), foot = surroundings && s.type === 'wall' && !crossed(job, s) ? footOf(job, s, base, painted ?? [], s.openings.filter(o => o.type === 'door').map(o => o.outline), !!shell, BEHIND.wall) : null;
@@ -489,6 +492,13 @@ export function inPicture(mesh: Mesh, seen: Frustum): boolean {
     if (part.length) return true;
   }
   return false;
+}
+/** What of a wall that is left out faces the room, or of the ceiling: seen from behind it is not there, but a mirror and the light in the room still meet it. Null for what has no such side. For pictures: the path tracer passes the back of a face that has only a front. */
+export function innerFace(mesh: Mesh<BufferGeometry, MeshPhysicalMaterial>): Mesh<BufferGeometry, MeshPhysicalMaterial> | null {
+  const g = mesh.geometry, n = g.getAttribute('normal'), index = g.index!, way = mesh.name.startsWith('room-ceiling') ? -1 : 1, own: number[] = [];
+  for (let i = 0; i < index.count; i += 3) { const t = [0, 1, 2].map(k => index.getX(i + k)); if (t.every(k => n.getZ(k) * way > 0.9)) own.push(...t); }
+  if (!own.length) return null;
+  const face = new Mesh(g.clone().setIndex(own), mesh.material.clone()); face.name = `inner:${mesh.name}`; face.material.side = FrontSide; face.matrixAutoUpdate = false; face.matrix.copy(mesh.matrix); face.updateMatrixWorld(true); return face;
 }
 /** Whether the room still closes round the camera: nothing is left out but walls that stand inside it. Then no light gets in but through its windows. */
 export function closedIn(scene: Scene): boolean {

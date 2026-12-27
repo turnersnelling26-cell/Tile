@@ -1,6 +1,7 @@
 // The panels beside the drawing: the few settings of most jobs in sight, the rest folded with a line that says what is in it, and a list of surfaces that can be scanned.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { readJob, writeJob } from '../src/core/job.ts';
 import { rect } from '../src/core/geometry.ts';
 import { inches } from '../src/core/units.ts';
@@ -55,10 +56,13 @@ test('an area whose sides cross stands open with what is wrong', async () => {
 });
 
 test('13 surfaces can be scanned: size, tile, problems, also closed and for a screen reader', async () => {
-  const page = await fresh(); await page.getByRole('button', { name: /walk-in shower sample/ }).click();
+  // The sample, with the tile of its left wall moved so that a strip of 1/4 in is left in the corner.
+  const sample = readJob(readFileSync(new URL('../samples/walk-in-shower.json', import.meta.url), 'utf8')), wall = sample.surfaces.find(s => s.name === 'Shower left wall')!.id, long = (id: string) => sample.materials.find(m => m.id === id)!.size[0];
+  const sliver = { ...sample, layers: sample.layers.map(l => l.type === 'field' && l.surface === wall ? { ...l, origin: [6 - long(l.material), l.origin[1]] as [number, number] } : l) };
+  const page = await fresh(); await page.evaluate(t => (window as any).store('job.json', t), writeJob(sliver)); await page.getByRole('button', { name: 'Open a job file' }).click();
   const list = page.locator('.surfaces'), row = (name: string) => list.getByRole('button', { name, exact: true }); await list.locator('li').first().waitFor(); assert.equal(await list.locator('li').count(), 13);
   assert.ok((await list.boundingBox())!.height <= 450, 'the list leaves room for the details'); assert.match(await row('Shower floor').innerText(), /White matte 2 in hexagon\s+51 × 42/);
-  // The left wall comes with cuts that are too narrow; that is known without opening it.
+  // The left wall has cuts that are too narrow; that is known without opening it.
   await row('Shower left wall').locator('.flag').waitFor(); const told = await row('Shower left wall').evaluate(e => document.getElementById(e.getAttribute('aria-describedby')!)!.textContent!); assert.match(told, /^42 × 91 in\. .+\. \d+ problems?$/);
   const group = list.locator('details > summary'); assert.ok(!await group.locator('.flag').isVisible()); await group.click(); await group.locator('.flag').waitFor(); await group.click();
   // Seen from its own drawing it is the same number.

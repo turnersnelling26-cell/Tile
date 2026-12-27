@@ -187,9 +187,9 @@ export function bestWords({ moved, rows, rest }: Best, units: Job['units']): str
 
 /** Heights in one row that are tried. */
 const HEIGHTS = 8;
-export type Middle = { origin: Point; /** What lies on the middle, side to side and up and down. */ across: 'tile' | 'joint'; /** `free`: neither, where no straight row says what alike would be. */ up: 'tile' | 'joint' | 'free'; /** Narrow pieces, the same with a sliver counting three times, and the smallest cut at an edge (mm), Infinity without any. */ narrow: number; bad: number; least: number };
+export type Middle = { origin: Point; /** What lies on the middle, side to side and up and down. */ across: 'tile' | 'joint'; /** `free`: neither, where no straight row says what alike would be. `kept`: where it was. */ up: 'tile' | 'joint' | 'free' | 'kept'; /** Narrow pieces, the same with a sliver counting three times, and the smallest cut at an edge (mm), Infinity without any. */ narrow: number; bad: number; least: number };
 /** The starts that keep a wall alike on both sides, a tile or a joint in the middle each way, the one with the fewest narrow pieces and then the largest cuts first. */
-export function middleStarts(job: Job, l: FieldLayer): Middle[] {
+export function middleStarts(job: Job, l: FieldLayer, /** Up and down it stays, as at the back of a niche whose rows go on at its sides. */ level = false): Middle[] {
   const own = layoutSurface(job, l.surface).layers.find(x => x.layer.id === l.id)!, all = roomBox(own.room); if (!all || !own.pieces.length) return [];
   const r = repeatOf(job, l), b = closedUp(job, l, all), mid: Point = [(b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2], m = job.materials.find(x => x.id === l.material)!, steps = stepsOf(job, l), ways = ['tile', 'joint'] as const;
   const mine = own.pieces.filter(p => p.material.id === l.material), near = (mine.length ? mine : own.pieces).map(p => middle(p.whole)).sort((p, q) => Math.hypot(p[0] - mid[0], p[1] - mid[1]) - Math.hypot(q[0] - mid[0], q[1] - mid[1]))[0];
@@ -199,13 +199,14 @@ export function middleStarts(job: Job, l: FieldLayer): Middle[] {
   const look = (across: 'tile' | 'joint', up: Middle['up'], y: number): Middle => {
     const origin: Point = [at(0, across), y], next = { ...l, origin }, now = { ...job, layers: job.layers.map(x => x === l ? next : x) }, { narrow, slivers } = tryAt(job, l)({ name: '', origin }), laid = layoutSurface(now, l.surface).layers.find(x => x.layer.id === l.id)!;
     return { origin, across, up, narrow, bad: narrow + 2 * slivers, least: Math.min(Infinity, ...edgeCuts(now, next, laid.room, laid.pieces).filter(c => !c.opening && !c.full).flatMap(c => c.sizes)) };
-  }, first = (p: Middle, q: Middle) => p.bad - q.bad || q.least - p.least, all4 = ways.flatMap(across => ways.map(up => look(across, up, at(1, up)))).sort(first);
+  }, first = (p: Middle, q: Middle) => p.bad - q.bad || q.least - p.least; if (level) return ways.map(across => look(across, 'kept', l.origin[1])).sort(first);
+  const all4 = ways.flatMap(across => ways.map(up => look(across, up, at(1, up)))).sort(first);
   // Herringbone, scales and the like look no more even with a tile in the middle of their height than without, so other heights are tried where narrow pieces are left.
   if (r || !all4[0].narrow) return all4;
   return [...all4, ...ways.flatMap(across => Array.from({ length: HEIGHTS - 1 }, (_, k) => look(across, 'free', tidy(at(1, 'tile') + 2 * far(1) * (k + 1) / HEIGHTS))))].sort(first);
 }
 /** Which of them was taken, in words. */
 export function middleSaid([best, ...rest]: Middle[], units: Job['units']): string {
-  const cut = (m: Middle) => `${m.least === Infinity ? 'no cut at an edge' : `smallest cut at an edge ${formatLength(Math.round(m.least / 1.5875) * 1.5875, units)}`}${m.narrow ? `, ${m.narrow} narrow ${m.narrow === 1 ? 'piece' : 'pieces'}` : ', nothing narrow'}`, way = (m: Middle) => `${m.across} side to side, ${m.up === 'free' ? 'and the height with the best cuts' : `${m.up} up and down`}`, next = rest.find(m => m.across !== best.across);
+  const cut = (m: Middle) => `${m.least === Infinity ? 'no cut at an edge' : `smallest cut at an edge ${formatLength(Math.round(m.least / 1.5875) * 1.5875, units)}`}${m.narrow ? `, ${m.narrow} narrow ${m.narrow === 1 ? 'piece' : 'pieces'}` : ', nothing narrow'}`, way = (m: Middle) => `${m.across} side to side, ${m.up === 'free' ? 'and the height with the best cuts' : m.up === 'kept' ? 'its height as it was, so that its rows still meet those at the sides' : `${m.up} up and down`}`, next = rest.find(m => m.across !== best.across);
   return `On the middle: ${way(best)}; ${cut(best)}.${next ? ` The best with a ${next.across} there side to side: ${cut(next)}.` : ''} Of the starts that keep both sides alike this leaves the best cuts.`;
 }

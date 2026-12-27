@@ -5,6 +5,8 @@ import { bounds, rect, type Box, type Point, type Ring } from './geometry.ts';
 import { pebbleAt } from './pebble.ts';
 import { cubeSide, laid, triangle } from './tileShape.ts';
 
+/** From one block of a basketweave to the next (mm). */
+export const basketSide = ([w, h]: [number, number], joint: number): number => { const L = Math.max(w, h) + joint, S = Math.min(w, h) + joint; return Math.max(L, Math.max(1, Math.round(L / S)) * S); };
 export type Tile = {
   key: string; ring: Ring; cell: Ring;
   /** Which tile of the pattern it is: 0 for its main one, 1 for the first of `others`, and so on. */ role: number;
@@ -101,7 +103,7 @@ export function patternTiles(pattern: Pattern, size: [number, number], joint: nu
     }
     case 'basketweave': {
       const long = Math.max(w, h), short = Math.min(w, h), L = long + joint, S = short + joint;
-      const n = Math.max(1, Math.round(L / S)), side = Math.max(L, n * S), cell = side / n;
+      const n = Math.max(1, Math.round(L / S)), side = basketSide([w, h], joint), cell = side / n;
       const [r0, r1] = span(box.y0, box.y1, side), [c0, c1] = span(box.x0, box.x1, side);
       for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) for (let i = 0; i < n; i++) {
         if ((r + c) % 2 === 0) add(`${r}:${c}:${i}`, c * side, r * side + i * cell, side, cell, long, short, r, c);
@@ -109,8 +111,9 @@ export function patternTiles(pattern: Pattern, size: [number, number], joint: nu
       }
       // Real tiles rarely fit a square block exactly with even joints. Say so instead of hiding it.
       const ends = side - long, sides = cell - short;
+      const fits = n > 1 ? (long - n * short) / (n - 1) : 0; // with this joint a block is a square
       const note = Math.abs(ends - sides) < 0.05 ? null
-        : `${n} of these tiles side by side do not match one tile's length, so the joints are uneven: ${len(sides)} between long sides and ${len(ends)} at tile ends.`;
+        : `${n} of these tiles side by side do not match one tile's length, so the joints are uneven: ${len(sides)} between long sides and ${len(ends)} at tile ends.${fits >= 1 && fits <= 10 ? ` A joint of ${len(fits)} fits.` : ''}`;
       return { tiles, note };
     }
     case 'basketweave-dot': {

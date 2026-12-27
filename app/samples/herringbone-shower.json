@@ -1584,6 +1584,55 @@
       "joints": [1.5875, 12.7]
     },
     {
+      "id": "daltile-vl67-12-x-24",
+      "name": "Volume 1.0, matte, Naval, 12 x 24",
+      "maker": "Daltile",
+      "type": "tile",
+      "shape": "rectangle",
+      "size": [609.6, 304.8],
+      "point": 0,
+      "thickness": 7.9375,
+      "color": "#536771",
+      "finish": "matte",
+      "variation": 4,
+      "veins": {
+        "amount": 24,
+        "clouds": 40,
+        "spacing": 230,
+        "color": "#738892"
+      },
+      "relief": {
+        "height": 0,
+        "spacing": 40
+      },
+      "wetAreas": "yes",
+      "floors": "yes",
+      "exterior": "yes",
+      "dcof": null,
+      "spread": {
+        "size": null,
+        "bow": null
+      },
+      "sheet": null,
+      "clay": null,
+      "grain": "any",
+      "verified": false,
+      "source": "Daltile Volume 1.0, product pages of its colors, this one first, https://www.daltile.com/products/concrete-look/volume-1-0/botanical, read 2026-12-24",
+      "pack": {
+        "kind": "box",
+        "pieces": null,
+        "area": null,
+        "litres": null
+      },
+      "price": null,
+      "marks": "trowel",
+      "surface": "matte",
+      "finishWords": "matte",
+      "sku": "VL67 12 x 24",
+      "product": "daltile-volume-1-0-matte",
+      "showerFloor": "no"
+    },
+    {
       "id": "daltile-d050hex2mt",
       "name": "Keystones, matte, hexagon mosaic, 2, Mottled Medium Brown, 2 in mosaic",
       "maker": "Daltile",
@@ -2715,8 +2764,8 @@
       "kind": "glass-slider",
       "at": {
         "x": 1512.8875,
-        "y": -995.171086,
-        "z": 175.988327
+        "y": -995.139342,
+        "z": 177.575509
       },
       "size": [
         1501.775,

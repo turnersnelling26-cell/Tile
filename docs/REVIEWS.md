@@ -2,6 +2,33 @@
 
 What was looked at with fresh eyes, from which side, and what came of it. Newest first.
 
+## 2026-12-27, morning: a white bathroom, an orchard kitchen, a couple who disagree, and somebody who watched
+
+Designers, client's assistant and critics were fresh AIs; critics saw pictures only, without names, each in another order. No person has judged any of it. Pictures are in `.autopilot/night/`.
+
+**Three ideas for each of two new wishes**, three critics (art director, interior designer, magazine editor), beauty:
+
+| Wish and design | Critics | Would pay |
+|---|---|---|
+| White bathroom “prove my sister wrong”: white star and cross drawn by copper grout, clay niche and floor (Constellaire) | 7.5 / 8 / 7.5 | yes, yes, with a centered niche |
+| White bathroom: one white relief tile in blocks turned by 90°, brass (Mythology wave crest) | 7 / 7.5 / 8 | with smaller blocks, yes, yes |
+| White bathroom: pairs of blue-green stripes | 5 / 5 / 5 | no, three times: “locker room” |
+| Orchard kitchen: green pickets, lively glaze (Miramo) | 7 / 7 / 6.5 | yes, and twice with warmer, honey pieces in it |
+| Orchard kitchen: olive ribbed basketweave (Remedy) | 6.5 / 6.5 / 7 | with one change, three times |
+| Orchard kitchen: rust panel behind the range, striped sides | 5 / 5 / 5 | no, and twice with a change: “1970s” |
+
+- All three called both sets really different ideas. The white bathroom is the best set of three so far, and two of its designs could be sold as they are to two critics each. That is two wishes in a row; for the kitchen every critic wanted late summer to be warmer.
+- What lifted the two white baths: one idea, one tile, nothing sprinkled. Relief alone or grout alone carries the wall. Both are in the guide now.
+- Named most often as weak: grout that stands out too much on a light tile, a niche that cuts through a pattern, stripes at an even step.
+- **The kitchen changed as they had asked, and it lost.** No picket in the catalog comes in honey or olive, so the designer took olive herringbone with two shafts of honey tile (Artcrafted Fern, Cotto Revival Pollen Crackle). Three other critics: new 5.5 / 5.5 / 5.5, old 6.5 / 6.5 / 6.5, the old one chosen three times, and all three would now sell it as it is. The honey stood in hard blocks like a bar chart, without a tone between; all three called it the better idea. Wanted: single honey pieces that thicken to one side.
+- Effort: 262 and 282 calls, 17 and 10 refused, 16 and 21 minutes. The designers graded themselves 7, 7, 6.5 and 8, 8, 7: close to the critics for the first time.
+
+**A couple who disagree** (she wants a forest at night, he wants it bright; six messages in plain words; fourth AI for this): five carried out in full, the cost with amounts and no prices, because none are in the program. 197 calls (counting 6 lost to the fault below), 6 refused, 18.5 minutes. It corrected itself once (one stud to cut was three) and told the client plainly that it liked its first design better. The critics did not agree: first design 6.5 / 7.5 / 6, last 7 / 6.5 / 7, two of three chose the last. Six small cuts stayed in `check_job`; the client was told of one.
+
+**Somebody who only watched** (45 moments out of 16 minutes of that real run, no other knowledge): told the idea, the tile, the floor that changed and came back, the longer niche and his and her end rightly. Guessed the rest; did not learn which design won. Found broken: a black screen when the AI opened a scratch job, walls bare again while they were composed anew, “moved the tile so that the cuts fall well” over a niche that had doubled, the same planning step six times. All four are mended (tests `steps`, `arrive`, `watch-ui`). Still wanted: an end with both designs and the choice, who asked for a change, before and after, a version of two minutes.
+
+**A slip in the trials:** for less than a minute at 7:21 one of our own edits kept the server from starting, and the client’s assistant and one designer lost some calls by it.
+
 ## 2026-12-27, sunrise: the light of Lisbon, a client who changes her mind, a navy fireplace, and brick that looks like brick
 
 Designers and critics were fresh AIs; critics saw pictures only, without names, each in another order. No person has judged any of it. 10 is what the best tile studio would publish. Pictures are in `.autopilot/night/`.

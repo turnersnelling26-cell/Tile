@@ -1,6 +1,6 @@
 // One picture over whole walls, made by hand: tones of the laid tile and a ready composition, both chosen by picture, with a few sliders. It writes the same recipe as an AI does through MCP (core/readyCompositions.ts), and
 // opens one that an AI wrote. Until Keep everything is only tried on.
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { covers, WAYS } from '../core/compose.ts';
 import type { FieldLayer, Job, Material } from '../core/job.ts';
 import { sameFace } from '../core/mix.ts';
@@ -14,6 +14,9 @@ import { useCatalog } from './catalog.ts';
 import { Icon } from './icons.tsx';
 import { Look } from './LookPick.tsx';
 import type { Answer, Ask, Item } from './ComposeWallWorker.ts';
+import { middleFor } from './ComposeByColor.ts';
+import { NO_SEARCH, TileByColor, type Search } from './ComposeColor.tsx';
+import { SecondTile, type SecondSet } from './ComposeSecond.tsx';
 import './ComposeWall.css';
 
 /** A color that is in the job, or one of the catalog that is taken into it when it is used. */
@@ -37,11 +40,13 @@ const shortNames = (names: string[]) => { const [first] = names[0].split(' '); r
 
 /** Its tones side by side, as they stand in the box. */
 const Strip = ({ f }: { f: Family }) => <i className="family-strip" data-figure={f.ready === 'figures' ? '' : undefined} aria-hidden="true">{f.tones.map(([, c]) => <i key={c} style={{ background: c }} />)}</i>;
+/** In place of the name of a ready color: begin with a color of one's own. */ const BY_COLOR = 'by-color';
 /** Where nothing is tiled yet: one press on a color lays it on the walls and opens it composed. */
 export function FirstWalls({ job, looked, onPick }: { job: Job; /** The surface that is open. */ looked: string | null; onPick: (wall: string, family: string) => void }) {
   const wall = wallToStart(job, looked); if (!wall) return null;
   return <section className="first-walls" aria-label="Compose the walls"><header><h2>Compose the walls</h2><p>Real tile in several tones. Press a color to see it in the room.</p></header>
-    <ul>{TILE_FAMILIES.map(f => <li key={f.id}><button aria-label={`${f.name}, ${f.tile}`} onClick={() => onPick(wall, f.id)}><Strip f={f} /><b>{f.name}</b><small>{f.tile.replace(/^\w+ /, '')}</small></button></li>)}</ul></section>;
+    <ul>{TILE_FAMILIES.map(f => <li key={f.id}><button aria-label={`${f.name}, ${f.tile}`} onClick={() => onPick(wall, f.id)}><Strip f={f} /><b>{f.name}</b><small>{f.tile.replace(/^\w+ /, '')}</small></button></li>)}
+      <li><button aria-label="By color, find tile by its color" onClick={() => onPick(wall, BY_COLOR)}><i className="family-strip any-strip" aria-hidden="true" /><b>By color</b><small>Pick any color, see the tile</small></button></li></ul></section>;
 }
 
 /** Every tile that lies on a wall now, dark to light, so that a picture made of several is not shown as one color. */
@@ -55,15 +60,24 @@ function colorsNow(job: Job, wall: string): string[] {
 type Carry = { card: Card | null; /** Something was changed by hand, so going back to the tile that is there does not undo it. */ hand: boolean; values: Record<string, Values> | null; walls: string[] | null; part: Part };
 type Part = 'tile' | 'picture' | 'adjust' | 'walls';
 const PARTS: [Part, string][] = [['tile', 'Tile'], ['picture', 'Picture'], ['adjust', 'Adjust'], ['walls', 'Walls']];
-type Props = { job: Job; /** The tile that is there; null on a wall that is bare. */ layer: FieldLayer | null; wall: string; /** The tile to begin with, in place of what is there. */ family: string | null; /** The job with what is tried on, or null for the job as it is. */ onTry: (job: Job | null) => void; onKeep: (job: Job, words: string) => void; onClose: () => void; /** Opens the pictures of tile, for one that comes in more colors. */ onTile: () => void };
+type Props = { job: Job; /** The tile that is there; null on a wall that is bare. */ layer: FieldLayer | null; wall: string; /** The tile to begin with, in place of what is there: the name of a ready color, or BY_COLOR. */ family: string | null; /** The job with what is tried on, or null for the job as it is. */ onTry: (job: Job | null) => void; onKeep: (job: Job, words: string) => void; onClose: () => void; /** Opens the pictures of tile, for one that comes in more colors. */ onTile: () => void };
 export function ComposeWall(props: Props) {
-  const { catalog, problem } = useCatalog(), { job, layer, wall } = props, [family, setFamily] = useState(props.family ?? (layer ? null : TILE_FAMILIES[0].id)), carry = useRef<Carry>({ card: null, hand: false, values: null, walls: null, part: 'picture' });
-  const begun = useMemo(() => { const f = TILE_FAMILIES.find(f => f.id === family); if (!f) return layer && { job, layer, tones: null, ready: null }; if (!catalog) return null; try { return { ...layFamily(job, catalog, f, wall), ready: f.ready }; } catch (e) { return (e as Error).message; } }, [job, layer, wall, family, !!catalog]);
+  const { catalog, problem } = useCatalog(), { job, layer, wall } = props, [family, setFamily] = useState<Family | null>(props.family === BY_COLOR ? null : TILE_FAMILIES.find(f => f.id === props.family) ?? (layer ? null : TILE_FAMILIES[0])), carry = useRef<Carry>({ card: null, hand: false, values: null, walls: null, part: 'picture' });
+  // Tile found by its color stays among the ready ones while others are tried.
+  const [finding, setFinding] = useState(props.family === BY_COLOR), search = useRef<Search>(NO_SEARCH), [found, setFound] = useState<Family | null>(null), wet = !!job.surfaces.find(s => s.id === wall)?.wet, find = (f: Family) => { const c = carry.current; if (!c.card) c.values = { ...c.values, fade: { ...c.values?.fade, middle: middleFor(f) } }; setFound(f); setFamily(f); };
+  const begun = useMemo(() => { const f = family; if (!f) return layer && { job, layer, tones: null, ready: null }; if (!catalog) return null; try { return { ...layFamily(job, catalog, f, wall), ready: f.ready }; } catch (e) { return (e as Error).message; } }, [job, layer, wall, family, !!catalog]);
+  const color = catalog && finding && <TileByColor catalog={catalog} wet={wet} search={search} chosen={family} onPick={find} onDone={begun && typeof begun !== 'string' ? () => setFinding(false) : null} />;
+  if (color && (!begun || typeof begun === 'string')) return <Bare onClose={props.onClose} problem={typeof begun === 'string' ? begun : null}>{color}</Bare>;
   if (!catalog || !begun || typeof begun === 'string') return <section className="picks compose-wall" aria-label="Compose"><p className="empty">{typeof begun === 'string' ? begun : problem ? `The catalog could not be read. ${problem}` : 'Loading the catalog'}</p></section>;
-  return <Composer key={family ?? ''} {...props} {...begun} was={job} family={family} catalog={catalog} carry={carry.current} onFamily={setFamily} />;
+  return <Composer key={family?.id ?? ''} {...props} {...begun} was={job} family={family} found={found} catalog={catalog} carry={carry.current} onFamily={setFamily} finding={color || null} onFinding={setFinding} />;
+}
+/** The tray while there is no tile yet: only the colors. */
+function Bare({ problem, onClose, children }: { problem: string | null; onClose: () => void; children: ReactNode }) {
+  useEffect(() => { const key = (e: KeyboardEvent) => { if (e.key === 'Escape' && !document.querySelector('dialog[open]')) { e.stopPropagation(); onClose(); } }; addEventListener('keydown', key, true); return () => removeEventListener('keydown', key, true); });
+  return <section className="picks compose-wall" aria-label="Compose"><div className="picks-bar"><h2>Tile by color</h2><span className="gap" /><span className="compose-end"><button onClick={onClose}>Cancel</button></span></div>{problem && <p className="problem" role="alert">{problem}</p>}{children}</section>;
 }
 
-function Composer({ was: before, job: start, layer, tones: given, ready: begin, family, catalog, carry, onFamily, onTry, onKeep, onClose, onTile }: Omit<Props, 'layer'> & { /** The job as it was before any of this. */ was: Job; layer: FieldLayer; /** Ids of the tones of the family. */ tones: string[] | null; /** The composition it is opened with. */ ready: string | null; catalog: Catalog; carry: Carry; onFamily: (id: string | null) => void }) {
+function Composer({ was: before, job: start, layer, tones: given, ready: begin, family, found, catalog, carry, finding, onFinding, onFamily, onTry, onKeep, onClose, onTile }: Omit<Props, 'layer' | 'family'> & { /** The tile that is tried on in place of what lies there. */ family: Family | null; /** The one that was found by its color. */ found: Family | null; /** The colors, while tile is looked for by them: they take the place of all below the bar. */ finding: ReactNode; onFinding: (on: boolean) => void; /** The job as it was before any of this. */ was: Job; layer: FieldLayer; /** Ids of the tones of the family. */ tones: string[] | null; /** The composition it is opened with. */ ready: string | null; catalog: Catalog; carry: Carry; onFamily: (f: Family | null) => void }) {
   const { job: laidOut, row, on } = useMemo(() => wallsToCompose(start, layer), [start, layer]);
   // Tile that is new here starts where it leaves the largest cuts. Tile that was there stays put until it is asked to move.
   const [to, setTo] = useState<Cuts['to']>(() => family ? cutsOf(laidOut, on)?.to ?? {} : {}), job = useMemo(() => movedTo(laidOut, to), [laidOut, to]);
@@ -106,7 +120,6 @@ function Composer({ was: before, job: start, layer, tones: given, ready: begin, 
     return { ...ready.job, materials: ready.job.materials.filter(m => before.materials.includes(m) || told.includes(JSON.stringify(m.id)) || m.type !== own.type), layers: [...old.filter(l => !its.has(l.surface)), ...ready.job.layers.filter(l => its.has(l.surface)).map(l => by.get(l.id) ?? l)], composed: fits.composed };
   }, [fits]);
   useEffect(() => { if (result && touched) onTry(result); }, [result, touched]);
-  useEffect(() => { const key = (e: KeyboardEvent) => { if (e.key === 'Escape' && !document.querySelector('dialog[open]')) { e.stopPropagation(); if (open !== null) setOpen(null); else onClose(); } }; addEventListener('keydown', key, true); return () => removeEventListener('keydown', key, true); });
 
   // The cuts, a moment after the wall has been shown.
   const [cuts, setCuts] = useState<{ of: Job; is: Cuts | null } | null>(null); useEffect(() => { const t = setTimeout(() => setCuts({ of: job, is: cutsOf(job, walls) }), 40); return () => clearTimeout(t); }, [job, walls]);
@@ -127,26 +140,32 @@ function Composer({ was: before, job: start, layer, tones: given, ready: begin, 
   const box = useRef<HTMLElement>(null);
   // On a phone the rows are pushed along: what is chosen comes into sight.
   useEffect(() => { for (const b of box.current?.querySelectorAll(':is(.families, .compose-pictures) button[aria-pressed=true]') ?? []) { const ul = b.closest('ul')!, r = b.getBoundingClientRect(), u = ul.getBoundingClientRect(); if (ul.scrollWidth > ul.clientWidth && (r.left < u.left || r.right > u.right)) ul.scrollLeft += r.left - u.left - (u.width - r.width) / 2; } }, [part, chosen, pool]);
+  // A second tile comes last, over the picture as it is then. Without one the picture is as it was.
+  const [second, setSecond] = useState<Job | null>(null), chosenLine = useRef<SecondSet>(null), [changed, setChanged] = useState<{ job: Job; words: string } | null>(null), over = mine ? began.own!.surfaces : walls, change = () => { setOpen(null); setSecond(touched && result ? result : before); }, leave = () => { setSecond(null); setChanged(null); onTry(touched ? result : null); };
+  const into = second && <SecondTile catalog={catalog} job={second} layer={layer} walls={over} tones={shown.map(t => t.m.color)} set={chosenLine} onBack={leave} onJob={(job, words) => { setChanged(job && { job, words }); onTry(job ?? second); }} />, away = finding || into;
+  const further = what !== 'floor' && (second || result || before.layers.includes(layer)) && <button className="compose-further" disabled={touched && !result} title="One tile changes into another along a line" onClick={change}><span>Add a second tile</span><Icon name="back" /></button>;
+  useEffect(() => { const key = (e: KeyboardEvent) => { if (e.key === 'Escape' && !document.querySelector('dialog[open]')) { e.stopPropagation(); if (finding) onFinding(false); else if (second) leave(); else if (open !== null) setOpen(null); else onClose(); } }; addEventListener('keydown', key, true); return () => removeEventListener('keydown', key, true); });
   // What opened it may be hidden now (phone), so the keyboard goes on from here.
-  useEffect(() => { box.current?.focus({ preventScroll: true }); }, []);
+  const looking = !!away; useEffect(() => { if (!looking) box.current?.focus({ preventScroll: true }); }, [looking]);
   const pick = (x: Card | { key: string }) => { if (x.key !== chosen) { setTouched(x.key !== OWN || ownTones !== began.ownTones); setOpen(null); setChosen(x.key); carry.card = 'r' in x ? x : null; carry.hand = 'r' in x; if (x.key === OWN && ownTones === began.ownTones) onTry(null); } };
   return <section ref={box} tabIndex={-1} className="picks compose-wall" aria-label={`Compose this ${what}`}>
     <div className="picks-bar">
-      <h2>{mine ? 'Change the picture' : row.length > 1 ? 'One picture over' : `Compose this ${what}`}</h2>
+      <h2>{finding ? 'Tile by color' : second ? 'One tile into another' : mine ? 'Change the picture' : row.length > 1 ? 'One picture over' : `Compose this ${what}`}</h2>
       <div className="compose-parts" role="tablist" aria-label="What to change">{PARTS.filter(([p]) => p !== 'walls' || row.length > 1 && !mine).map(([p, words]) => <button key={p} role="tab" aria-selected={part === p} onClick={() => setPart(p)}>{words}</button>)}</div>
-      {row.length > 1 && !mine && <div className="compose-walls" data-now={part === 'walls' ? '' : undefined} role="group" aria-label="Walls in the picture">{row.map((id, i) => { const bare = !before.layers.some(l => l.surface === id); return <button key={id} aria-pressed={walls.includes(id)} title={walls.includes(id) ? bare ? 'Leave this wall bare' : 'Leave this wall as it is' : bare ? 'Lay the tile on this wall too, and let the picture run on over it' : 'Let the picture run on over this wall'} onClick={() => wall(id)}>{walls.includes(id) && <Icon name="good" />}{shortNames(row.map(name))[i]}</button>; })}</div>}
+      {row.length > 1 && !mine && !away && <div className="compose-walls" data-now={part === 'walls' ? '' : undefined} role="group" aria-label="Walls in the picture">{row.map((id, i) => { const bare = !before.layers.some(l => l.surface === id); return <button key={id} aria-pressed={walls.includes(id)} title={walls.includes(id) ? bare ? 'Leave this wall bare' : 'Leave this wall as it is' : bare ? 'Lay the tile on this wall too, and let the picture run on over it' : 'Let the picture run on over this wall'} onClick={() => wall(id)}>{walls.includes(id) && <Icon name="good" />}{shortNames(row.map(name))[i]}</button>; })}</div>}
       <span className="gap" />
-      {cut && <span className="compose-cuts" data-narrow={cut.narrow ? '' : undefined} role="status">{gains ? <><Icon name="warn" /><span>Cuts down to {inch(cut.was)}</span><button title="Moves the tile to where its narrowest cuts are as wide as they can be. The picture is worked out again on it." onClick={() => { setTouched(true); setTo(t => ({ ...t, ...cut.to })); }}>Move the tile: {inch(cut.now)}</button></>
+      {cut && !second && <span className="compose-cuts" data-narrow={cut.narrow ? '' : undefined} role="status">{gains ? <><Icon name="warn" /><span>Cuts down to {inch(cut.was)}</span><button title="Moves the tile to where its narrowest cuts are as wide as they can be. The picture is worked out again on it." onClick={() => { setTouched(true); setTo(t => ({ ...t, ...cut.to })); }}>Move the tile: {inch(cut.now)}</button></>
         : cut.narrow ? <span title="No other start of this tile leaves wider ones">Smallest cut {inch(cut.was)}, the widest it can be here</span> : <><Icon name="good" /><span>No cut under {inch(cut.was)}</span></>}</span>}
-      <span className="compose-end"><button onClick={onClose}>Cancel</button><button className="main" disabled={!result || !touched} onClick={() => onKeep(result!, `${mine ? 'The picture' : card!.name} is laid over ${(mine ? began.own!.surfaces : walls).map(name).join(', ')}.`)}>Keep</button></span></div>
+      <span className="compose-end"><button onClick={onClose}>Cancel</button><button className="main" disabled={second ? !changed : !result || !touched} onClick={() => changed ? onKeep(changed.job, changed.words) : onKeep(result!, `${mine ? 'The picture' : card!.name} is laid over ${(mine ? began.own!.surfaces : walls).map(name).join(', ')}.`)}>Keep</button></span></div>
     {now && 'failed' in now.answer && <p className="problem" role="alert">{now.answer.failed}</p>}
-    {lost && <p className="compose-lost" role="status">{lost}</p>}
-    <div className="compose-body" data-part={part}>
+    {lost && !away && <p className="compose-lost" role="status">{lost}</p>}
+    {away || <div className="compose-body" data-part={part}>
       <div className="compose-tile">
         {what !== 'floor' && !mine && <><h3>Tile</h3><ul className="families" aria-label="Tile in several tones">{!!before.layers.some(l => l.type === 'field' && l.surface === layer.surface) && <li><button aria-pressed={!family} title="The tile that lies there now" onClick={() => { if (family) { onTry(null); onFamily(null); } }}><i className="family-strip" aria-hidden="true">{colorsNow(before, layer.surface).map(c => <i key={c} style={{ background: c }} />)}</i><b>Now</b></button></li>}
-          {TILE_FAMILIES.map(f => <li key={f.id}><button aria-pressed={family === f.id} aria-label={`${f.name}, ${f.tile}`} title={f.tile} onClick={() => onFamily(f.id)}><Strip f={f} /><b>{f.name}</b></button></li>)}</ul></>}
+          <li><button aria-label="By color, find tile by its color" title="Find tile by its color" onClick={() => onFinding(true)}><i className="family-strip any-strip" aria-hidden="true" /><b>By color</b></button></li>
+          {[...found ? [found] : [], ...TILE_FAMILIES].map(f => <li key={f.id}><button aria-pressed={family?.id === f.id} aria-label={`${f.name}, ${f.tile}`} title={f.tile} onClick={() => onFamily(f)}><Strip f={f} /><b>{f.name}</b></button></li>)}</ul></>}
       {painted && <div className="compose-tones">
-        <h3>{!some && !mine ? 'Thins out into' : 'Tones'}{own.product && !mine && <small>{TILE_FAMILIES.find(f => f.id === family)?.tile ?? `${own.maker} ${tileSeries(catalog.products.find(p => p.id === own.product) ?? { name: own.name } as Product)}`}</small>}
+        <h3>{!some && !mine ? 'Thins out into' : 'Tones'}{own.product && !mine && <small>{family?.tile ?? `${own.maker} ${tileSeries(catalog.products.find(p => p.id === own.product) ?? { name: own.name } as Product)}`}</small>}
           {some && shown.length < MOST && free.length > 0 && <button className="bare" aria-label="Add a tone" title="Add a tone" aria-expanded={open === 'add'} onClick={() => setOpen(open === 'add' ? null : 'add')}><Icon name="plus" /></button>}
           {shown.length > 1 && <button className="bare" aria-label="Turn round" title="Light and dark change places" onClick={turnRound}><span aria-hidden="true">⇄</span></button>}</h3>
         <div role="group" aria-label={!some && !mine ? 'The plain tile it can thin out into' : up ? 'Tones, from dark to light' : 'Tones, from light to dark'}>{shown.map((t, i) => <button key={t.key} className="tone" aria-expanded={open === i} aria-label={label(t, i)} title={`${short(t.m)}. Press to change it`} onClick={() => setOpen(open === i ? null : i)}><Look m={t.m} /><span>{short(t.m)}</span></button>)}</div>
@@ -156,12 +175,12 @@ function Composer({ was: before, job: start, layer, tones: given, ready: begin, 
       <div className="compose-choice">
         <ul className="compose-pictures" aria-label="Compositions" data-tall={walls.length < 2 && what === 'floor' ? '' : undefined}>{[...began.own ? [{ key: OWN, name: 'Its own picture', says: 'As it was composed for this job.' }] : [], ...usable].map(x => <li key={x.key}><button aria-pressed={chosen === x.key} title={x.says} onClick={() => pick(x)}>
           <span className="compose-face">{made[x.key]?.url && <img src={made[x.key].url} alt="" />}</span><b>{x.name}</b></button></li>)}</ul>
-        {mine ? <div className="compose-sliders"><p>This picture was composed for this job with rules of its own, so it has no sliders. Its tiles can be changed above. Another composition takes its place.</p></div>
+        {mine ? <div className="compose-sliders"><p>This picture was composed for this job with rules of its own, so it has no sliders. Its tiles can be changed above. Another composition takes its place.</p>{further}</div>
           : r && usable.includes(card!) && <div className="compose-sliders" key={r.id}><p>{r.says}{coarse && r.id !== 'figures' && ' This tile is large for a picture: smaller tile shows it better.'}</p>
             {r.sliders(laid).filter(s => s.id !== 'thin' || laid.faced && tones.length).map(s => s.dice ? <button key={s.id} onClick={() => set({ [s.id]: values[r.id][s.id] % s.max + 1 })}>{s.name}</button>
               : s.steps ? null
-              : <label key={s.id}><span>{s.name}{s.ends && <small>{s.ends[0]} to {s.ends[1]}</small>}</span><input type="range" aria-label={s.name} min={s.min} max={s.max} step={s.step} value={values[r.id][s.id]} onChange={e => set({ [s.id]: Number(e.target.value) })} /></label>)}</div>}
+              : <label key={s.id}><span>{s.name}{s.ends && <small>{s.ends[0]} to {s.ends[1]}</small>}</span><input type="range" aria-label={s.name} min={s.min} max={s.max} step={s.step} value={values[r.id][s.id]} onChange={e => set({ [s.id]: Number(e.target.value) })} /></label>)}{further}</div>}
       </div>
-    </div>
+    </div>}
   </section>;
 }

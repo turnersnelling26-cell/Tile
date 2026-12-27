@@ -6,8 +6,8 @@ import type { Job } from '../core/job.ts';
 import { photograph, type Look } from './camera.ts';
 import { type BufferGeometry, Frustum, Matrix4, Mesh, type MeshPhysicalMaterial, type RectAreaLight, type Scene, SpotLight, Vector3 } from 'three';
 import { buildBeside } from './beside.ts';
-import { closedIn, inPicture, openTowards, type Built } from './scene.ts';
-import { addGlare, balance, develop, glareOf, readLight, SHORTER } from './develop.ts';
+import { closedIn, innerFace, inPicture, openTowards, type Built } from './scene.ts';
+import { addGlare, balance, brightest, develop, glareOf, readLight, SHORTER, THIRD } from './develop.ts';
 import { exposure, SPILLS } from './light.ts';
 import { frost, tileOf, undarken, unveil } from './finish.ts';
 import { litFor } from './moods.ts';
@@ -33,6 +33,11 @@ const BRIGHTEST = 25;
 const MEASURED = 300;
 
 export const canRender = () => 'gpu' in navigator;
+
+/** Light for a camera set below this (kelvin) is meant to be warm, as in the evening, and some of that stays in the picture. */
+const WARM = 3400;
+/** With more daylight than this (lux) that does not come in at the windows, the room is lit through the walls that are left out. */
+const OPEN = 300;
 
 /** Draws into `canvas` as it goes and returns the finished PNG, or null when stopped. */
 export async function renderStill(given: Job, look: Look, options: StillOptions, surroundings: boolean, canvas: HTMLCanvasElement,
@@ -63,7 +68,10 @@ export async function renderStill(given: Job, look: Look, options: StillOptions,
     // the room stays shut, if the camera stands in it, and no other light gets in. A wall left out inside the room, as the side of a shower, opens nothing.
     const shut = (built.scene.userData.windows as unknown[]).length > 0 && closedIn(built.scene);
     const seen = new Frustum().setFromProjectionMatrix(new Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
-    for (const o of built.scene.children) if (!shut && o instanceof Mesh && /^room-|\/plain-/.test(o.name) && !inPicture(o, seen)) o.visible = false;
+    // A mirror in the picture shows what lies behind the camera. With walls taken away that was the void, black in the evening. There they stand again, for all but the camera, and the room is lit by its own lamps and windows.
+    const mirrored = job.lighting.lamps.length + (built.scene.userData.windows as unknown[]).length > 0 && job.lighting.daylight < OPEN && !!built.scene.userData.shell && built.scene.children.some(o => o instanceof Mesh && o.visible && o.material.name === 'mirror' && inPicture(o, seen));
+    if (mirrored) built.scene.add(...built.scene.children.flatMap(o => { const face = o instanceof Mesh && !o.visible && !/^(cut:|thing:)/.test(o.name) ? innerFace(o) : null; return face ? [face] : []; }));
+    else for (const o of built.scene.children) if (!shut && o instanceof Mesh && /^room-|\/plain-/.test(o.name) && !inPicture(o, seen)) o.visible = false;
     for (const o of [...built.scene.children]) if (o instanceof Mesh && !o.visible) { built.scene.remove(o); o.geometry.dispose(); o.material.dispose(); }
     // Daylight comes from a lamp in each window that the camera does not see: it looks past it at the view outside, which would be burnt out if it had to light the room.
     // A window in a wall that is left out goes on lighting the room by it too. Where its wall stands, sash and casing take a part away.
@@ -72,7 +80,7 @@ export async function renderStill(given: Job, look: Look, options: StillOptions,
     spill(built.scene);
     for (const o of built.scene.children) if (o instanceof Mesh && o.name.startsWith('thing:') && o.material.transparent) o.material.opacity *= FILTERED;
     for (const o of built.scene.children) if (o instanceof Mesh) { const color = tileOf(job, o.name); if (color) unveil(o.material, color); undarken(o, job); } // each has a look of its own
-    if (shut) built.scene.environment = null; else if ((built.scene.userData.windows as unknown[]).length) built.scene.environmentIntensity = 0.3;
+    if (shut || mirrored) built.scene.environment = null; else if ((built.scene.userData.windows as unknown[]).length) built.scene.environmentIntensity = 0.3;
     // A room with its ceiling on lets in less daylight than the open one. The camera is set for it, as on any photograph indoors.
     renderer.toneMappingExposure = exposure(job.lighting) * (built.scene.getObjectByName('room-ceiling/plaster') ? INDOORS : 1);
     tracer = new WebGPUPathTracer(renderer);
@@ -93,7 +101,7 @@ export async function renderStill(given: Job, look: Look, options: StillOptions,
     while (!signal.aborted) {
       tracer.renderSample();
       // The picture must be read in the same turn it was drawn in: the browser clears it afterwards.
-      if (tracer.complete) return await developed(renderer, tracer, canvas);
+      if (tracer.complete) return await developed(renderer, tracer, canvas, !!built.scene.userData.shell && job.lighting.whiteBalance >= WARM);
       await backend.device.queue.onSubmittedWorkDone(); // also keeps going when the window is hidden
       await new Promise(next => setTimeout(next));
       if (failed) throw new Error(`The picture was stopped: ${failed}.`);
@@ -125,12 +133,12 @@ const GLARES = 55;
 const untouched = () => Object.assign(new OIDNDenoiser({ initUNetFromURL, auxWeightsUrl: WEIGHTS }), { update: () => null, _complete: true, reset: () => {} });
 
 /** The finished picture as a PNG, set for white and brightness by what stands in it (develop.ts). */
-async function developed(renderer: WebGPURenderer, tracer: WebGPUPathTracer, canvas: HTMLCanvasElement): Promise<Blob> {
+async function developed(renderer: WebGPURenderer, tracer: WebGPUPathTracer, canvas: HTMLCanvasElement, plain: boolean): Promise<Blob> {
   const { width, height } = canvas, small = [Math.min(width, MEASURED), Math.max(1, Math.round(height * Math.min(1, MEASURED / width)))] as const;
   const copy = (w: number, h: number) => { const c = Object.assign(document.createElement('canvas'), { width: w, height: h }), pen = c.getContext('2d', { willReadFrequently: true })!; pen.imageSmoothingQuality = 'high'; pen.drawImage(canvas, 0, 0, w, h); return { c, pen, image: pen.getImageData(0, 0, w, h) }; };
   // Each is drawn and read in the same turn.
   const picture = copy(...small).image.data; tracer.renderAuxBuffer('albedo'); const colors = copy(...small).image.data;
-  const { longer, white } = develop(readLight(picture, colors));
+  const { longer, white } = develop(readLight(picture, colors), { plain, bright: brightest(picture, colors), third: brightest(picture, colors, THIRD) });
   renderer.toneMappingExposure *= longer * SHORTER; tracer.renderTo(null); const glare = glareOf(copy(width, height).image.data, width, height);
   renderer.toneMappingExposure /= SHORTER; tracer.renderTo(null);
   const { c, pen, image } = copy(width, height);

@@ -14,9 +14,9 @@ import { photo, wholeRoom, type Look } from './camera.ts';
 import { doorRing, intoRoom, lookOf, outdoors, shellOf, type Shell, type SideName } from './shell.ts';
 import { yardOf, type Yard } from './yard.ts';
 
-export type RoomKind = 'bath' | 'laundry' | 'mudroom' | 'kitchen' | 'entry' | 'patio';
+export type RoomKind = 'bath' | 'laundry' | 'mudroom' | 'kitchen' | 'entry' | 'shop' | 'patio';
 /** What a name says, the first that fits. */
-const NAMED: [RegExp, RoomKind][] = [[/\bbath|\bpowder|\btoilet|\bwc\b|\bshower/i, 'bath'], [/\blaundry|\butility/i, 'laundry'], [/\bmud ?room|\bboot ?room/i, 'mudroom'], [/\bkitchen|\bpantry/i, 'kitchen'], [/\bentry|\bentrance|\bfoyer|\bvestibule|\bhall/i, 'entry']];
+const NAMED: [RegExp, RoomKind][] = [[/\bbath|\brest ?room|\bpowder|\btoilet|\bwc\b|\bshower/i, 'bath'], [/\bshop\b|\brestaurant|\bcaf[eé]|\bbistro|\bdiner\b|\bbakery|\bstore\b|\bstorefront|\bsalon\b|\blobby|\boffice|\bhotel|\bretail|\bshowroom/i, 'shop'], [/\blaundry|\butility/i, 'laundry'], [/\bmud ?room|\bboot ?room/i, 'mudroom'], [/\bkitchen|\bpantry/i, 'kitchen'], [/\bentry|\bentrance|\bfoyer|\bvestibule|\bhall/i, 'entry']];
 /** What kind of room a job is in: by what stands in it, then by the names of its surfaces, the largest first, then by its own. Null when nothing says it. */
 export function roomKind(job: Job): RoomKind | null {
   if (outdoors(job)) return 'patio';
@@ -237,7 +237,8 @@ export function furniture(job: Job, shell: Shell): Thing[] {
     for (const m of mantel.slice(0, 1)) if (m.size[0] > 900 && m.size[1] > 130) { const by = Math.min(1, (m.size[1] - 10) / sizeOf('vase')[0], (shell.ceiling - m.at.z - m.size[2]) * 0.6 / sizeOf('vase')[2]); if (by > 0.4) put(onTop('vase', backOf(m), m.size[0] * 0.12, m.size[2], (m.size[1] - sizeOf('vase')[1] * by) / 2, by)); }
   } else if (kind === 'kitchen') cook();
   else if (kind === 'mudroom') { if (!has('mud-bench', 'bench')) for (const w of [60, 48, 36]) if (stand('mud-bench', [inches(w), ...sizeOf('mud-bench').slice(1)] as Thing['size'], { before: BEFORE })) break; }
-  else if (!has('bench')) { const b = stand('bench', sizeOf('bench'), { extra: true, likes: (_, s) => shell.walls.some(w => w.name === s.side) ? 0.5 : 0 }); if (b && !has('mirror')) mirror(b); }
+  // A shop or restaurant is not fitted out like a home: what stands in it the client brings, so there is only a plant.
+  else if (kind !== 'shop' && !has('bench')) { const b = stand('bench', sizeOf('bench'), { extra: true, likes: (_, s) => shell.walls.some(w => w.name === s.side) ? 0.5 : 0 }); if (b && !has('mirror')) mirror(b); }
   if (!has('plant') && !kitchen && kind !== 'kitchen' && Math.min(lengthOf(shell, 'back'), lengthOf(shell, 'left')) > NO_PLANT) for (const by of [1, 0.75]) { const size = sizeOf('plant').map(n => n * by) as Thing['size']; if (stand('plant', size, { extra: true, likes: (_, s) => -Math.min(s.x, lengthOf(shell, s.side) - s.x - s.width) / 1500 })) break; }
   return named(made);
 

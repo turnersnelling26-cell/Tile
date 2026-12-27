@@ -28,7 +28,8 @@ export function aim(camera: PerspectiveCamera, look: Look, aspect: number) {
   camera.position.copy(toScene([look.from.x, look.from.y, look.from.z]));
   camera.fov = look.fovDeg;
   camera.aspect = aspect;
-  camera.near = 0.02;
+  // From far away nothing stands close before the camera, and with a near plane that close, tile and the grout a hair below it can no longer be told apart: a large floor from above was striped with bands of its grout.
+  const far = Math.hypot(look.to.x - look.from.x, look.to.y - look.from.y, look.to.z - look.from.z) / 1000; camera.near = far > 5 ? far / 50 : 0.02;
   camera.far = 200;
   camera.lookAt(toScene([look.to.x, look.to.y, look.to.z]));
   camera.updateProjectionMatrix();
@@ -57,7 +58,9 @@ const xyz = ([x, y, z]: Vec3) => ({ x, y, z });
 /** Square on to a surface, with all of it in the picture. */
 export function straightOn(s: Surface, aspect: number): Look {
   const b = bounds([s.outline]), w = b.x1 - b.x0, h = b.y1 - b.y0, fovDeg = 30, half = Math.tan(fovDeg * Math.PI / 360);
-  const away = Math.max(h / 2 / half, w / 2 / (half * aspect)) * 1.08, u = (b.x0 + b.x1) / 2, v = (b.y0 + b.y1) / 2;
+  const reach = (across: number, up: number) => Math.max(up / 2 / half, across / 2 / (half * aspect)) * 1.08, u = (b.x0 + b.x1) / 2, v = (b.y0 + b.y1) / 2;
+  // A floor has no up: a wide one in an upright picture, as when three are compared, is seen turned, or it would be a strip across it.
+  const away = reach(w, h), turned = reach(h, w); if (Math.abs(Math.cos(s.place.tiltDeg * Math.PI / 180)) > 0.9 && turned < away * 0.85) return { from: xyz(toRoom(s, [u - turned * 1e-4, v], turned)), to: xyz(toRoom(s, [u, v])), fovDeg };
   // A hair below square, so that looking down at a floor still has an up: the top of the floor's drawing.
   return { from: xyz(toRoom(s, [u, v - away * 1e-4], away)), to: xyz(toRoom(s, [u, v])), fovDeg };
 }
@@ -178,8 +181,10 @@ const lies = (s: Surface) => Math.cos(s.place.tiltDeg * Math.PI / 180) > 0.9;
 
 /** One of those places, or null where the job has nothing to show from there. */
 export function photo(job: Job, shot: Shot, aspect: number): Look | null {
-  const tiled = job.surfaces.filter(s => job.layers.some(l => l.surface === s.id)), size = (s: Surface) => area([poly(s.outline)]), biggest = (of: Surface[]) => [...of].sort((a, b) => size(b) - size(a))[0] as Surface | undefined;
-  const shell = shellOf(job), wall = biggest(tiled.filter(uprightWall)), camera = new PerspectiveCamera();
+  const laid = job.surfaces.filter(s => job.layers.some(l => l.surface === s.id)), size = (s: Surface) => area([poly(s.outline)]), biggest = (of: Surface[]) => [...of].sort((a, b) => size(b) - size(a))[0] as Surface | undefined;
+  // Walls with nothing on them yet are looked at as they are, for choices of tile are compared there: in a job where nothing is laid, and in a shower or tub, whose walls will be. Beside a floor other bare walls are paint. A niche may be in another wall than the largest.
+  const tiled = shot === 'floor' || laid.some(uprightWall) || flightsOf(job).length ? laid : [...laid, ...job.surfaces.filter(s => uprightWall(s) && (!laid.length || s.wet))], walls = tiled.filter(uprightWall), main = biggest(walls), hollow = (s?: Surface) => !!s?.openings.some(o => o.type === 'niche');
+  const shell = shellOf(job), wall = shot === 'close' && !hollow(main) ? biggest(walls.filter(hollow)) ?? main : main, camera = new PerspectiveCamera();
   const fits = (l: Look, points: Vec3[], fill: number) => { aim(camera, l, aspect); return points.every(p => { const q = toScene(p).project(camera); return q.z < 1 && Math.max(Math.abs(q.x), Math.abs(q.y)) < fill; }); };
   const turned = ([x, y]: number[], deg: number) => { const c = Math.cos(deg * Math.PI / 180), n = Math.sin(deg * Math.PI / 180); return [x * c - y * n, x * n + y * c]; };
   /** How far one can step back in a direction before the wall of the room. */

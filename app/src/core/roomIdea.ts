@@ -5,7 +5,7 @@ import { FAR as COLOR_FAR, CHIPS, PLAIN_CHIPS, WIDE_FLOOR, candidates, placesOf,
 import type { Item, Product } from './catalog.ts';
 import { itemName, listPartPrice, tileSeries, useProduct, type Catalog } from './products.ts';
 import { groutLineFor, sealantToMatch } from './grouts.ts';
-import { MAT_LEAST } from './checks.ts';
+import { makersJoint, MAT_LEAST } from './checks.ts';
 import { driftedFrom, middle, recipeFor, recompose, covers } from './compose.ts';
 import { FAMILIES, familyOf, withHandles, type Family } from './fixtures.ts';
 import { bounds } from './geometry.ts';
@@ -60,12 +60,12 @@ export function restOf(job: Job, lead: string[]): Surface[] {
   return [...places.pan ?? [], ...places.floor ?? [], ...places.hearth ?? [], ...small].filter(s => !lead.includes(s.id));
 }
 
-/** Which metal goes with these colors. Our own judgment: warm metal beside deep or green and blue tile, cool beside pale and gray, black where the wall is black and white. */
+/** Which metal goes with these colors. Our own judgment: warm metal beside deep, warm or green and blue tile, cool beside pale and gray, black where the wall is black and white. */
 export function metalFor(lead: Lead): { family: Family; why: string } {
   // The strongest color that covers a good part of the wall decides, not the gray that all of them make together.
   const color = lead.tones.filter(t => t.share > 0.15).flatMap(t => colorsOf(t.material)).sort((a, b) => chroma(b) - chroma(a))[0] ?? lead.mean, [l, a, b] = lab(color), dark = lead.tones.some(t => lab(t.material.color)[0] < 30 && t.share > 0.08);
-  if (chroma(color) < 9) return dark ? lab(lead.mean)[0] < 45 ? { family: 'brass', why: 'the one warm thing beside dark tile without a color' } : { family: 'black', why: 'it picks up the dark tone of the wall' } : { family: 'nickel', why: 'soft and gray beside pale tile without a color' };
-  if (b > 0 && a > -4) return l < 55 ? { family: 'bronze', why: 'dark and warm like the tile' } : { family: 'black', why: 'a thin dark line beside warm, light tile' };
+  if (chroma(color) < 9) return dark ? lab(lead.mean)[0] < 45 ? { family: 'brass', why: 'the one warm thing beside dark tile without a color' } : lab(lead.mean)[2] > 4.5 ? { family: 'bronze', why: 'it picks up the dark tone of the wall and is as warm' } : { family: 'black', why: 'it picks up the dark tone of the wall' } : { family: 'nickel', why: 'soft and gray beside pale tile without a color' };
+  if (b > 0 && a > -4) return l < 55 ? { family: 'bronze', why: 'dark and warm like the tile' } : { family: 'brass', why: 'warm like the tile' };
   return l < 62 ? { family: 'brass', why: 'warm against deep green or blue' } : { family: 'nickel', why: 'cool and soft beside a pale, cool wall' };
 }
 
@@ -153,22 +153,27 @@ export function carry(start: Job, c: Catalog, way: Carry, lead: Lead = leadOf(st
     out.push({ place, surfaces: on.map(s => s.id), tile: m, grout: job.materials.find(g => g.id === grout)!, off: found.off, pick: found.x.m.id });
   };
   /** The tile of the wall, laid as on the wall. On a strip no wider than a brick is long (curb, sides of a niche) bricks lie in one row, as setters do it: offset or in herringbone they would be scraps. */
-  const own = (on: Surface[], m: Material) => {
+  const own = (on: Surface[], m: Material, set?: { grout: string; joint: number }) => {
     const strip = (s: Surface) => { const b = bounds([s.outline]), w = b.x1 - b.x0, h = b.y1 - b.y0; return { narrow: Math.min(w, h), up: h < w }; }, long = Math.max(...m.size), short = Math.min(...m.size), single = (s: Surface) => m.shape === 'rectangle' && long > short * 1.2 && !m.sheet && !/niche-back/.test(s.id) && strip(s).narrow < long;
     // Faces of one curb lie alike: across all of them as soon as one is wider than the brick, or it would need a sliver beside it.
     const across = on.some(s => single(s) && strip(s).narrow > short + 1);
     for (const s of on) {
-      const upright = strip(s).up === across, r = cover(job, s, m, { grout: base.grout, joint: base.joint, ...single(s) ? { pattern: 'grid' as const, turned: (m.size[0] > m.size[1]) === upright ? 90 : 0 } : { turned: base.rotationDeg, pattern: base.pattern.type, ...'offset' in base.pattern ? { offset: base.pattern.offset } : {} } });
+      const upright = strip(s).up === across, r = cover(job, s, m, { grout: base.grout, joint: base.joint, ...set, ...single(s) ? { pattern: 'grid' as const, turned: (m.size[0] > m.size[1]) === upright ? 90 : 0 } : { turned: base.rotationDeg, pattern: base.pattern.type, ...'offset' in base.pattern ? { offset: base.pattern.offset } : {} } });
       job = r.job; laid.push(r.id);
     }
   };
   // What is set into the wall belongs to it: the picture runs on over it. What stands at its foot is its last row, in one color: a stray tile there looks like a mistake.
   // A niche that is in somebody's composition already was thought about: it stays, also where the wall was moved a little since.
   const drawn = (start.composed ?? []).flatMap(covers), set = small.filter(s => /niche|shelf/i.test(s.id)), inWall = set.filter(s => !drawn.includes(s.id) || !plainField(start, s.id)), atFoot = small.filter(s => !set.includes(s)), told = lead.tones.length > 1;
+  /** A curb as smooth as one stone: strips as wide as its widest face, sawn from large floor tile in the color at the foot of the wall. Rounds and hexagons are scraps on its edges. */
+  const curb = atFoot.filter(s => /curb/i.test(s.id)), chips = (m: Material) => m.shape === 'hexagon' || m.shape === 'round', across = Math.max(0, ...curb.map(s => { const b = bounds([s.outline]); return Math.min(b.x1 - b.x0, b.y1 - b.y0); })), slab = () => curb.length ? look(curb, lead.foot, x => x.m.shape === 'rectangle' && x.m.floors === 'yes' && !x.small && x.wide * 25.4 >= across - 3 && x.long > 23, true) : null;
+  const laySlab = (x: Cand, off: number) => { const made = useProduct(job, c, x.p, x.i); job = made.job; const m = job.materials.find(m => m.id === made.id)!, joint = Math.max(inches(1 / 8), makersJoint(x.p, false) ?? 0), grout = grouted(m, joint); own(curb, m, { grout, joint }); out.push({ place: 'curb', surfaces: curb.map(s => s.id), tile: m, grout: job.materials.find(g => g.id === grout)!, off, pick: x.m.id }); notes.push(`The curb is one strip wide, sawn from this tile. In one piece without joints it is a slab from a stone shop: ask for its price.`); };
+  /** What stands at the foot in this tile, the curb apart where the tile is not for it. */
+  const foot = (m: Material): Surface[] => { const x = chips(m) ? slab() : null; if (!x) return atFoot; laySlab(x.x, x.off); return atFoot.filter(s => !curb.includes(s)); };
   if (!leave.includes('small')) {
     if (inWall.length) { own(inWall, tile); out.push({ place: 'niche', surfaces: inWall.map(s => s.id), tile: told && picture ? null : tile, grout: null, off: 0, pick: null }); }
     // Tile that its maker keeps off floors does not go on a curb one steps on: there the shower floor runs up over it (below).
-    if (atFoot.length && lead.footTile.floors !== 'no') { own(atFoot, lead.footTile); out.push({ place: 'curb', surfaces: atFoot.map(s => s.id), tile: lead.footTile, grout: null, off: 0, pick: null }); }
+    if (atFoot.length && lead.footTile.floors !== 'no') { const on = foot(lead.footTile); if (on.length) { own(on, lead.footTile); out.push({ place: 'curb', surfaces: on.map(s => s.id), tile: lead.footTile, grout: null, off: 0, pick: null }); } }
   }
   if (walls.length && !leave.includes('walls')) {
     // The other walls step back: one plain tone, light, of the same tile.
@@ -185,7 +190,7 @@ export function carry(start: Job, c: Catalog, way: Carry, lead: Lead = leadOf(st
   if (atFoot.length && lead.footTile.floors === 'no' && !leave.includes('small')) {
     const pan = (places.pan ?? []).map(s => plainField(job, s.id)).find(l => !!l), m = pan && job.materials.find(m => m.id === pan.material);
     if (!pan || !m || m.floors === 'no') notes.push(`${tileWords(lead.footTile)} is for walls only, so ${atFoot.map(s => s.name).join(', ')} stays as it is until the shower floor has tile.`);
-    else { for (const s of atFoot) { const r = cover(job, s, m, { grout: pan.grout, joint: pan.joint }); job = r.job; laid.push(r.id); } out.push({ place: 'curb', surfaces: atFoot.map(s => s.id), tile: m, grout: null, off: 0, pick: null }); notes.push(`${tileWords(lead.footTile)} is for walls only, so the tile of the shower floor goes over the curb.`); }
+    else { const on = foot(m); for (const s of on) { const r = cover(job, s, m, { grout: pan.grout, joint: pan.joint }); job = r.job; laid.push(r.id); } if (on.length) { out.push({ place: 'curb', surfaces: on.map(s => s.id), tile: m, grout: null, off: 0, pick: null }); notes.push(`${tileWords(lead.footTile)} is for walls only, so the tile of the shower floor goes over ${on.length < atFoot.length ? on.map(s => s.name).join(', ') : 'the curb'}.`); } }
   }
   if (laid.length) { const keep = laid.filter(id => job.layers.some(l => l.id === id)); job = joining(job, keep); }
   const had = picture ? recipeFor(job, lead.surfaces) : null;

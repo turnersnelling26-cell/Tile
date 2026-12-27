@@ -10,7 +10,7 @@ import { patternLevelProblems } from './repeats.ts';
 import { whyLoose } from './sheets.ts';
 import { cornerProblems } from './sides.ts';
 import { othersOf, stepSize } from './mix.ts';
-import { area, bounds, hullOf, intersect, offset, poly, rect, rotate, sides, signedArea, smallestRect, type Point, type Poly } from './geometry.ts';
+import { area, bounds, hullOf, intersect, offset, poly, rect, rotate, sides, signedArea, smallestRect, union, type Point, type Poly } from './geometry.ts';
 import { heatsOf } from './heat.ts';
 import { panelProblems, withoutRows } from './panels.ts';
 import { lowOf, raisedProblems, setTight } from './raised.ts';
@@ -82,6 +82,12 @@ function slanted(p: Piece, layer: Layer): boolean {
   if (!p.cut || layer.type !== 'field') return false;
   const way = ([a, b]: Point, [c, d]: Point) => ((Math.atan2(d - b, c - a) * 180 / Math.PI - layer.rotationDeg) % 180 + 180) % 180, off = (u: number, v: number) => Math.min(Math.abs(u - v), 180 - Math.abs(u - v)), r = p.shape.outer, own = [0, 90, ...p.whole.map((q, i) => way(q, p.whole[(i + 1) % p.whole.length]))];
   return r.length <= p.whole.length + 4 /* not round a hole */ && r.some((q, i) => { const to = r[(i + 1) % r.length]; return Math.hypot(to[0] - q[0], to[1] - q[1]) > 3 && own.every(o => off(way(q, to), o) > 3); });
+}
+/** The tile as it was before the holes for pipes and the valve were drilled: a hole is no narrow cut, and its plate covers what is left beside it (the drawing still shows it, and pipes.ts moves the pipe). The same piece where none touches it. */
+function undrilled(s: Surface, layer: Layer, p: Piece): Piece {
+  const by = 'edgeJoint' in layer ? layer.edgeJoint : 0, b = bounds([p.whole]), holes = s.openings.filter(o => o.type === 'pipe').flatMap(o => { const c = bounds([o.outline]); return c.x0 < b.x1 + by && c.x1 > b.x0 - by && c.y0 < b.y1 + by && c.y1 > b.y0 - by ? offset([poly(o.outline)], by + 0.1) : []; });
+  const gone = holes.length ? intersect(holes, [poly(p.whole)]) : []; if (area(gone) < 0.5) return p;
+  const shape = union([p.shape, ...gone]).sort((x, y) => area([y]) - area([x]))[0]; return { ...p, shape, area: area([shape]) };
 }
 /** The pieces of a surface that have a part too narrow to cut. Inlay goes by the shop limit of its own layer. */
 export const narrowPieces = (job: Job, layout: SurfaceLayout, least: typeof flagCut = flagCut, joined = acrossDoors(job)): Piece[] => layout.layers.flatMap(({ layer, pieces }) => {
@@ -177,7 +183,7 @@ const matProblems = (job: Job, surface: Surface, layout: SurfaceLayout | null): 
 /** Everything to settle on a surface before it is cut or laid, in words for the user. The layout is null when it could not be made. */
 export function openProblems(job: Job, surface: Surface, layout: SurfaceLayout | null, narrow: Piece[]): string[] {
   const red = new Set(narrow), thin = { field: 0, inlay: 0 }, level = tooLevel(job, surface);
-  for (const l of layout?.layers ?? []) thin[inlayOf(l.layer) ? 'inlay' : 'field'] += l.pieces.filter(p => red.has(p)).length;
+  for (const l of layout?.layers ?? []) thin[inlayOf(l.layer) ? 'inlay' : 'field'] += l.pieces.filter(p => { if (!red.has(p)) return false; const q = undrilled(surface, l.layer, p); return q === p || tooNarrow(job, l.layer, q); }).length;
   return [...surfaceProblems(surface), ...thinProblems(job, surface), ...(level ? [level] : []), ...cornerProblems(job, surface), ...withoutRows(layout) ? [] : courseProblems(job, surface), ...throughProblems(job, surface), ...overlapProblems(job, surface), ...patternLevelProblems(job, surface), ...movementProblems(job, surface, layout), ...fillProblems(job, surface), ...matProblems(job, surface, layout), ...trimProblems(job, surface), ...raisedProblems(job, surface, layout), ...panelProblems(job, surface, layout), ...doorProblems(job, surface), ...fittingProblems(job, surface), ...fixtureProblems(job).filter(x => x.surface === surface.id).map(x => x.text),
     ...(thin.field ? [`${thin.field} cut ${thin.field === 1 ? 'piece has' : 'pieces have'} a part narrower than ${formatLength(job.rules.minPiece, job.units)}${layout!.layers.some(l => l.pieces.some(p => red.has(p) && flagCut(job, p.material, l.layer) < job.rules.minPiece)) ? ', or half a tile for mosaic (a quarter where every other row is offset)' : ''} (red).`] : []), ...(thin.inlay ? [`${thin.inlay} inlay ${thin.inlay === 1 ? 'piece has' : 'pieces have'} a part narrower than the shop's limit (red).`] : []),
     ...(layout ? [...levelProblems(job, layout), ...inlayProblems(layout)] : []), ...(layout?.layers.flatMap(l => l.pieces.length ? l.note ? [`${l.layer.name}: ${l.note}`] : [] : [`${l.layer.name} has nowhere to go: its area is off the surface or covered by other tile.`]) ?? [])];

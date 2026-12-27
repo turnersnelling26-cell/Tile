@@ -86,13 +86,19 @@ export function moodLight(job: Job, mood: Mood): Lighting {
   const over = (a: Area | null, lux: number, kelvin: number, beam: number, name: string) => { if (!a) return []; const at = a === room ? grid(a).filter(apart) : grid(a); return cans(at.map(p => turn.from(p)), lux * sizeOf(a.box) / grid(a).length, kelvin, beam, name); };
   const base = { daylightFromDeg: from, ...window ? { throughWindow: true } : {} }; // in a room without one, daylight comes from behind the camera
   const set = (l: Omit<Lighting, 'brightness'>, wanted: number) => metered(job, shell, { ...l, brightness: 1 }, wanted);
+  // An inside bath or powder room has no daylight at all, at noon neither: there its lights are on.
+  if (mood === 'day' && !window) return lightsOn();
   switch (mood) {
-    case 'day': return set({ ...base, daylight: window ? 230 : 420, whiteBalance: 4900, lamps: [...over(wet, 420, 4800, 80, 'Shower light'), ...underCabinets(job, 250, 4800)] }, 290);
+    case 'day': return set({ ...base, daylight: 230, whiteBalance: 4900, lamps: [...over(wet, 420, 4800, 80, 'Shower light'), ...underCabinets(job, 250, 4800)] }, 290);
     case 'evening': return set({ ...base, daylight: 6, whiteBalance: 2950, lamps: [...over(wet, 420, 2900, 60, 'Shower light'), ...over(room, 200, 2900, 70, 'Recessed light'), ...underCabinets(job, 350, 2900)] }, 260);
     case 'graze': return set({ ...base, daylight: 45, whiteBalance: 3150, lamps: [...cans(alongWall(job, shell.ceiling), 420, 3200, 36, 'Wall light'), ...over(room, 90, 3000, 80, 'Recessed light'), ...underCabinets(job, 350, 3200)] }, 230);
     case 'even': return set({ daylight: 420, daylightFromDeg: from, whiteBalance: 5500, lamps: [...shower ? [panel(turn.from([(shower.p0 + shower.p1) / 2, (shower.q0 + shower.q1) / 2]), z, sizeOf(shower) * 350, 'Shower light', 'mood-a')] : [], panel(turn.from([(shell.box.p0 + shell.box.p1) / 2, (shell.box.q0 + shell.box.q1) / 2]), z, sizeOf(shell.box) * 250, 'Room light', 'mood-b')] }, 270);
   }
+  /** Lamps that throw their light wide, up the walls too, as a ceiling light and the one over a mirror do, and a camera set to their color, so that white comes out white. */
+  function lightsOn(): Lighting { return set({ ...base, daylight: 20, whiteBalance: ON, lamps: [...over(wet, 420, ON, WIDE, 'Shower light'), ...over(room, 320, ON, WIDE, 'Ceiling light'), ...underCabinets(job, 250, ON)] }, 330); }
 }
+/** Color (kelvin) and beam (degrees) of the lights in a room without a window. Our own. */
+const ON = 4000, WIDE = 110;
 const panel = ([x, y]: Point, z: number, lumens: number, name: string, id: string): Lamp => ({ id, name, at: { x: tidy(x), y: tidy(y), z }, size: [900, 600], turnDeg: 0, lumens: Math.round(lumens), kelvin: 5500 });
 
 /** Whether a picture would come out dark: a room with walls on all sides, tiled or painted, without a window or a lamp in the job. A bathroom without a window has its light on. */
@@ -102,8 +108,8 @@ export function unlit(job: Job): boolean {
   for (const s of job.surfaces) if (shell.outer.has(s.id)) { const r = bounds([s.outline.map(p => to(toRoom(s, p)))]), near = (n: number, m: number) => Math.abs(n - m) < 300; if (r.y1 - r.y0 < 60) closed.add(near(r.y0, b.q0) ? 'front' : 'back'); else if (r.x1 - r.x0 < 60) closed.add(near(r.x0, b.p0) ? 'left' : 'right'); }
   return closed.size === 4;
 }
-/** The job as it is lit for a picture: with its own light, or, where that would be none at all, with lamps in the ceiling. */
-export const litFor = (job: Job): Job => unlit(job) ? { ...job, lighting: moodLight(job, 'evening') } : job;
+/** The job as it is lit for a picture: with its own light, or, where that would be none at all, with the lights on. */
+export const litFor = (job: Job): Job => unlit(job) ? { ...job, lighting: moodLight(job, 'day') } : job;
 
 /** Which mood the light of a job is, if it is one. */
 export const moodOf = (job: Job): Mood | null => moodsFor(job).find(m => JSON.stringify(sorted(moodLight(job, m))) === JSON.stringify(sorted(job.lighting))) ?? null;
