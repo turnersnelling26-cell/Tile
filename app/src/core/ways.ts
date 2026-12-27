@@ -1,5 +1,6 @@
 // "My usual": how a contractor builds, kept once under a name and put into any job. A way holds choices, never amounts: which system, boards, trowels, grout line, trim,
 // spacers and waste. What depends on the drawing (sizes, colors, how many) is chosen again for each job, so a way learned from a white shower also does for a dark floor.
+import { TRIM_OVER, TRIM_UNDER } from './trimFits.ts';
 import { workGroups } from './amounts.ts';
 import { assemble, BASE_WORDS, BOARDS, FLOOR_WORDS, groutOf, NOTCH_WORDS, PAN_WORDS, startBuild, type Plan } from './assembly.ts';
 import { lengthMm, type Item } from './catalog.ts';
@@ -120,7 +121,7 @@ function putTrim(start: Job, c: Catalog, trim: NonNullable<Way['trim']>): { job:
   /** The lowest height that is not under the tile. */
   const fit = (tiles: Material[]): { id: string; wide: number } | null => {
     const thick = Math.max(0, ...tiles.map(t => t.thickness)); if (!thick) return null;
-    const i = p.items.filter(x => finishOf(x) === trim.finish && x.thickness && lengthMm(x.thickness) >= thick - 0.3 && lengthMm(x.thickness) <= thick + 3.2).sort((a, b) => lengthMm(a.thickness!) - lengthMm(b.thickness!) || Number(/ length$/.test(a.name)) - Number(/ length$/.test(b.name)))[0]; // the usual length before special ones
+    const i = p.items.filter(x => finishOf(x) === trim.finish && x.thickness && lengthMm(x.thickness) >= thick - TRIM_UNDER && lengthMm(x.thickness) <= thick + TRIM_OVER).sort((a, b) => lengthMm(a.thickness!) - lengthMm(b.thickness!) || Number(/ length$/.test(a.name)) - Number(/ length$/.test(b.name)))[0]; // the usual length before special ones
     if (!i) { open.add(`Trim: ${p.name}, ${trim.finish.toLowerCase()}, has no height for tile ${len(thick)} thick.`); return null; }
     const put = useProduct(job, c, p, i); job = put.job; used.set(itemName(p, i), (used.get(itemName(p, i)) ?? 0) + 1);
     return { id: put.id, wide: shows(i) };

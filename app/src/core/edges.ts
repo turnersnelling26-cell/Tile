@@ -57,6 +57,15 @@ export function sealAll(job: Job, sealant: string, alike = false): Surface[] {
   return now.surfaces;
 }
 
+/** mm over the floor of its room: tile that starts higher than this stands on a counter, a sink or a ledge, and not on a floor that is not drawn. */
+const ON_COUNTER = 500;
+/** The foot of a tiled wall that stands on a counter gets this sealant where nobody has said how it ends: the counter is in no drawing, and that joint is the first one to crack when it is grouted. */
+export function sealCounter(job: Job, sealant: string): { job: Job; on: string[] } {
+  const all = meetings(job), low = Math.min(0, ...job.surfaces.map(s => s.place.z)), on: string[] = [];
+  const surfaces = job.surfaces.map(s => { if (s.type !== 'wall' || Math.abs(s.place.tiltDeg - 90) > 10) return s; let now = s; for (const x of sidesOf(s)) { if (x.inward[1] < 0.9 || s.place.z + Math.min(x.a[1], x.b[1]) < low + ON_COUNTER || !undecidedEdge(job, x, all)) continue; now = { ...now, edges: withEdge({ ...x, surface: now }, { sealant }) }; if (!on.includes(s.name)) on.push(s.name); } return now; });
+  return on.length ? { job: { ...job, surfaces }, on } : { job, on };
+}
+
 /** The gaps between the tile and a side, or the tile of the next surface where it stops there: length and width, and how deep each is
  *  to the back of the tile (mm). */
 export function gapsAt(job: Job, side: Side, layout: SurfaceLayout): { length: number; width: number; depth: number }[] {

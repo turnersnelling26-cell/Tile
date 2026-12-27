@@ -23,8 +23,8 @@ function plane(ring: Ring, a: [Point, number], b: [Point, number], c: [Point, nu
   return { ring, below: ([x, y]) => a[1] + ((x - a[0][0]) * up[0] + (y - a[0][1]) * up[1]) / up[2], normal: () => up, steps: false };
 }
 
-/** The facets of one whole tile. `seed` sets the stones of stacked stone apart from tile to tile. */
-export function facetsOf(m: Form, whole: Ring, seed: string): Facet[] {
+/** The facets of one whole tile. `seed` sets the stones of stacked stone apart from tile to tile, and `turn` (degrees) is how far a tile that comes onto itself was turned, its ribs with it. */
+export function facetsOf(m: Form, whole: Ring, seed: string, turn = 0): Facet[] {
   const deep = depthOf(m), r = signedArea(whole) > 0 ? whole : whole.toReversed();
   const sides = r.map((p, i) => { const q = r[(i + 1) % r.length]; return [q[0] - p[0], q[1] - p[1]] as Point; }), long = sides.reduce((a, s) => Math.hypot(...s) > Math.hypot(...a) + 0.01 ? s : a);
   if (m.bumps === 'bevel' || m.bumps === 'cushion' || m.bumps === 'pyramid') {
@@ -44,7 +44,7 @@ export function facetsOf(m: Form, whole: Ring, seed: string): Facet[] {
     return share === 1 ? slopes : [...slopes, { ring: top, below: () => 0, normal: () => [0, 0, 1], steps: false }];
   }
   // The others run along the tile: u along its long side, v across it.
-  const l = Math.hypot(...long), [cu, su] = [long[0] / l, long[1] / l], uv = r.map(([x, y]) => [x * cu + y * su, y * cu - x * su]), u0 = Math.min(...uv.map(p => p[0])), u1 = Math.max(...uv.map(p => p[0])), v0 = Math.min(...uv.map(p => p[1])), v1 = Math.max(...uv.map(p => p[1]));
+  const l = Math.hypot(...long), by = turn * Math.PI / 180, [cu, su] = turn ? [(long[0] * Math.cos(by) - long[1] * Math.sin(by)) / l, (long[0] * Math.sin(by) + long[1] * Math.cos(by)) / l] : [long[0] / l, long[1] / l], uv = r.map(([x, y]) => [x * cu + y * su, y * cu - x * su]), u0 = Math.min(...uv.map(p => p[0])), u1 = Math.max(...uv.map(p => p[0])), v0 = Math.min(...uv.map(p => p[1])), v1 = Math.max(...uv.map(p => p[1]));
   const at = (u: number, v: number): Point => [u * cu - v * su, u * su + v * cu], across = ([x, y]: Point) => y * cu - x * su, box = (a: number, b: number, c: number, d: number): Ring => [at(a, c), at(b, c), at(b, d), at(a, d)];
   if (m.bumps === 'ledger') {
     const random = randoms(hash(seed)), out: Facet[] = [];
@@ -88,18 +88,18 @@ const anticlockwise = (r: Ring): Ring => signedArea(r) > 0 ? r : r.toReversed();
 const convex = (r: Ring): boolean => r.every((p, i) => { const q = r[(i + 1) % r.length], s = r[(i + 2) % r.length]; return (q[0] - p[0]) * (s[1] - q[1]) - (q[1] - p[1]) * (s[0] - q[0]) > -1e-3; });
 
 /** The facets of a piece that is cut from a tile, each cut to the piece. */
-export function pieceFacets(m: Form, whole: Ring, shape: Poly, seed: string): { ring: Ring; /** Where a hole is drilled right through it. */ holes: Ring[]; facet: Facet }[] {
+export function pieceFacets(m: Form, whole: Ring, shape: Poly, seed: string, turn = 0): { ring: Ring; /** Where a hole is drilled right through it. */ holes: Ring[]; facet: Facet }[] {
   const outer = anticlockwise(shape.outer), easy = !shape.holes.length && convex(outer);
-  return facetsOf(m, whole, seed).flatMap(facet => {
+  return facetsOf(m, whole, seed, turn).flatMap(facet => {
     const own = anticlockwise(facet.ring), parts = easy ? [{ outer: clip(own, outer), holes: [] }] : intersect([{ outer: own, holes: [] }], [shape]);
     return parts.map(p => ({ ring: anticlockwise(p.outer), holes: p.holes.map(h => anticlockwise(h).toReversed()), facet })).filter(p => p.ring.length > 2 && signedArea(p.ring) > 0.01);
   });
 }
 
 /** One mesh of all pieces of a material, from `low` up to its highest points at `high` (mm off the wall). The front is not eased: its form catches the light. */
-export function shapedSolids(m: Form, items: (Solid & { whole: Ring; seed: string })[], low: number, high: number, lean?: (p: Point, z: number) => Point): BufferGeometry {
+export function shapedSolids(m: Form, items: (Solid & { whole: Ring; seed: string; turn?: number })[], low: number, high: number, lean?: (p: Point, z: number) => Point): BufferGeometry {
   const position: number[] = [], normal: number[] = [], uv: number[] = [], colors: number[] = [], tangent: number[] = [], index: number[] = [], starts: number[] = [];
-  for (const { shape, whole, seed, color, slab } of items) {
+  for (const { shape, whole, seed, turn, color, slab } of items) {
     starts.push(position.length / 3);
     const vertex = (p: Point, z: number, n: readonly number[], tone = 1, along = slab?.along) => {
       const [x, y] = lean ? lean(p, z) : p; position.push(x / 1000, y / 1000, z / 1000); normal.push(n[0], n[1], n[2]);
@@ -107,7 +107,7 @@ export function shapedSolids(m: Form, items: (Solid & { whole: Ring; seed: strin
       return position.length / 3 - 1;
     };
     const edges = [shape.outer, ...shape.holes].flatMap(r => r.map((p, i) => [p, r[(i + 1) % r.length]] as const)), on = (p: Point, [a, b]: readonly [Point, Point]) => { const l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return Math.abs((p[0] - a[0]) * (b[1] - a[1]) - (p[1] - a[1]) * (b[0] - a[0])) / l < 0.02; };
-    for (const { ring, holes, facet } of pieceFacets(m, whole, shape, seed)) {
+    for (const { ring, holes, facet } of pieceFacets(m, whole, shape, seed, turn)) {
       const front = [ring, ...holes].flat().map(p => vertex(p, high - facet.below(p), facet.normal(p), facet.tone));
       if (!holes.length && convex(ring)) for (let i = 1; i < front.length - 1; i++) index.push(front[0], front[i], front[i + 1]);
       else {

@@ -4,7 +4,7 @@
   "id": "sample-cube-kitchen",
   "name": "Sample: cube kitchen",
   "client": "",
-  "notes": "Sample job, made only with the MCP tools: samples/steps/cube-kitchen.json. Sizes are made up. Behind the range every cube has a dark side, a middle side and a light top. Along one sweeping line the sides turn white one after the other, and past it the white cubes end along their own outlines and the same white goes on as plain upright tile, in the same grout. The setter lays the cubes first and cuts the upright tile round them. The two tiles are not equally thick, so one is bedded thicker. The tile behind the hood is counted. Colors are averages of the maker's pictures: order samples. Check every product with its maker before ordering.",
+  "notes": "Sample job, made only with the MCP tools: samples/steps/cube-kitchen.json. Sizes are made up. Behind the range every cube has a dark side, a middle side and a light top. Along one sweeping line the sides turn white one after the other, and past it the cubes go on in white alone, into the corner by the window: one tile, one grout and one idea. The tile behind the hood is counted. Colors are averages of the maker's pictures: order samples. Check every product with its maker before ordering.",
   "units": "in",
   "currency": "$",
   "rules": {
@@ -492,15 +492,15 @@
       }
     },
     {
-      "id": "custom-building-products-pg11517t",
-      "name": "Prism Ultimate Performance Grout, #115 Platinum",
+      "id": "custom-building-products-pg54417t",
+      "name": "Prism Ultimate Performance Grout, #544 Rolling Fog",
       "maker": "Custom Building Products",
       "type": "grout",
       "shape": "none",
       "size": [0, 0],
       "point": 0,
       "thickness": 0,
-      "color": "#c0bab4",
+      "color": "#cfc6bd",
       "finish": "matte",
       "variation": 0,
       "veins": {
@@ -533,7 +533,7 @@
         "litres": 6.3
       },
       "price": null,
-      "sku": "PG11517T",
+      "sku": "PG54417T",
       "product": "custom-prism",
       "joints": [1.5875, 12.7]
     },
@@ -691,99 +691,6 @@
       }
     },
     {
-      "id": "daltile-0190-2-x-8",
-      "name": "Color Wheel Linear, glossy, Arctic White, 2 x 8",
-      "maker": "Daltile",
-      "type": "tile",
-      "shape": "rectangle",
-      "size": [203.2, 50.8],
-      "point": 0,
-      "thickness": 7.9375,
-      "color": "#f5f0ea",
-      "finish": "gloss",
-      "variation": 1.5,
-      "veins": {
-        "amount": 0,
-        "clouds": 0,
-        "spacing": 60,
-        "color": "#cdc9c3"
-      },
-      "relief": {
-        "height": 0,
-        "spacing": 40
-      },
-      "wetAreas": "yes",
-      "floors": "no",
-      "exterior": "unknown",
-      "dcof": null,
-      "spread": {
-        "size": null,
-        "bow": null
-      },
-      "sheet": null,
-      "clay": null,
-      "grain": "any",
-      "verified": false,
-      "source": "Daltile Color Wheel Linear, product pages of its colors, this one first, https://www.daltile.com/products/wall/color-wheel-linear/architectural-gray, read 2026-12-24. It gives no thickness: 5/16 in is assumed",
-      "pack": {
-        "kind": "box",
-        "pieces": null,
-        "area": null,
-        "litres": null
-      },
-      "price": null,
-      "surface": "glazed",
-      "finishWords": "glossy",
-      "sku": "0190 2 x 8",
-      "product": "daltile-color-wheel-linear-glossy"
-    },
-    {
-      "id": "schluter-seta50w",
-      "name": "ALL-SET, White, 50 lb",
-      "maker": "Schluter",
-      "type": "mortar",
-      "shape": "none",
-      "size": [0, 0],
-      "point": 0,
-      "thickness": 0,
-      "color": "#efefeb",
-      "finish": "matte",
-      "variation": 0,
-      "veins": {
-        "amount": 0,
-        "clouds": 0,
-        "spacing": 60,
-        "color": "#8a8d90"
-      },
-      "relief": {
-        "height": 0,
-        "spacing": 40
-      },
-      "wetAreas": "yes",
-      "floors": "yes",
-      "exterior": "yes",
-      "dcof": null,
-      "spread": {
-        "size": null,
-        "bow": null
-      },
-      "sheet": null,
-      "clay": null,
-      "grain": "any",
-      "verified": false,
-      "source": "Schluter Illustrated Price List USA (2023-04-01), page 176, https://cdn.shopify.com/s/files/1/0418/4267/1782/files/Schluter_Price_List_USA.pdf, read 2026-12-24",
-      "pack": {
-        "kind": "bag",
-        "pieces": null,
-        "area": 3716121.6,
-        "litres": null
-      },
-      "price": null,
-      "sku": "SETA50W",
-      "product": "schluter-all-set",
-      "packFor": "1/4 x 3/8 in trowel, tile over DITRA or DITRA-HEAT"
-    },
-    {
       "id": "schluter-seta50g",
       "name": "ALL-SET, Grey, 50 lb",
       "maker": "Schluter",
@@ -830,15 +737,15 @@
       "packFor": "1/4 x 1/4 in trowel, tile over DITRA or DITRA-HEAT"
     },
     {
-      "id": "custom-building-products-ccsc115",
-      "name": "Commercial 100% Silicone Sealant, #115 Platinum",
+      "id": "custom-building-products-ccsc544",
+      "name": "Commercial 100% Silicone Sealant, #544 Rolling Fog",
       "maker": "Custom Building Products",
       "type": "sealant",
       "shape": "none",
       "size": [0, 0],
       "point": 0,
       "thickness": 0,
-      "color": "#c0bab4",
+      "color": "#cfc6bd",
       "finish": "matte",
       "variation": 0,
       "veins": {
@@ -871,50 +778,21 @@
         "litres": 0.3
       },
       "price": null,
-      "sku": "CCSC115",
+      "sku": "CCSC544",
       "product": "custom-silicone"
     }
   ],
   "layers": [
     {
       "type": "field",
-      "id": "kitchen-back-wall-tile-2",
-      "name": "Second tile",
-      "surface": "kitchen-back-wall",
-      "region": null,
-      "material": "daltile-0190-2-x-8",
-      "grout": "custom-building-products-pg11517t",
-      "mortar": "schluter-seta50w",
-      "bed": 3.175,
-      "pattern": {
-        "type": "running-bond",
-        "offset": 0.5
-      },
-      "joint": 3.175,
-      "edgeJoint": 3.175,
-      "trim": null,
-      "groutRecess": 1,
-      "origin": [137.58333333333334, 35.98333333333333],
-      "rotationDeg": 90,
-      "mix": null,
-      "soldAs": null,
-      "swaps": []
-    },
-    {
-      "type": "field",
       "id": "kitchen-back-wall-tile",
       "name": "Field tile",
       "surface": "kitchen-back-wall",
-      "region": [
-        [0, 0],
-        [3378.2, 0],
-        [3378.2, 1524],
-        [0, 1524]
-      ],
+      "region": null,
       "material": "daltile-1469-2-x-3-3d-cube",
-      "grout": "custom-building-products-pg11517t",
+      "grout": "custom-building-products-pg54417t",
       "mortar": "schluter-seta50g",
-      "bed": 4.7625,
+      "bed": 3.175,
       "pattern": {
         "type": "cubes",
         "others": [
@@ -6641,7 +6519,7 @@
         },
         {
           "tile": "13:37:2",
-          "material": "daltile-0148-2-x-3-3d-cube"
+          "material": "daltile-0190-2-x-3-3d-cube"
         },
         {
           "tile": "13:38:0",
@@ -6653,7 +6531,7 @@
         },
         {
           "tile": "13:38:2",
-          "material": "daltile-0148-2-x-3-3d-cube"
+          "material": "daltile-0190-2-x-3-3d-cube"
         },
         {
           "tile": "13:39:0",
@@ -6665,7 +6543,7 @@
         },
         {
           "tile": "13:39:2",
-          "material": "daltile-0148-2-x-3-3d-cube"
+          "material": "daltile-0190-2-x-3-3d-cube"
         },
         {
           "tile": "13:40:0",
@@ -7025,7 +6903,7 @@
         },
         {
           "tile": "14:34:2",
-          "material": "daltile-0148-2-x-3-3d-cube"
+          "material": "daltile-0190-2-x-3-3d-cube"
         },
         {
           "tile": "14:35:0",
@@ -7037,7 +6915,7 @@
         },
         {
           "tile": "14:35:2",
-          "material": "daltile-0148-2-x-3-3d-cube"
+          "material": "daltile-0190-2-x-3-3d-cube"
         },
         {
           "tile": "14:36:0",
@@ -7049,7 +6927,7 @@
         },
         {
           "tile": "14:36:2",
-          "material": "daltile-0148-2-x-3-3d-cube"
+          "material": "daltile-0190-2-x-3-3d-cube"
         },
         {
           "tile": "14:37:0",
@@ -7061,7 +6939,7 @@
         },
         {
           "tile": "14:37:2",
-          "material": "daltile-0148-2-x-3-3d-cube"
+          "material": "daltile-0190-2-x-3-3d-cube"
         },
         {
           "tile": "14:38:0",
@@ -7073,7 +6951,7 @@
         },
         {
           "tile": "14:38:2",
-          "material": "daltile-0148-2-x-3-3d-cube"
+          "material": "daltile-0190-2-x-3-3d-cube"
         },
         {
           "tile": "14:39:0",
@@ -7085,7 +6963,7 @@
         },
         {
           "tile": "14:39:2",
-          "material": "daltile-0148-2-x-3-3d-cube"
+          "material": "daltile-0190-2-x-3-3d-cube"
         },
         {
           "tile": "14:40:0",
@@ -7097,7 +6975,7 @@
         },
         {
           "tile": "14:40:2",
-          "material": "daltile-0148-2-x-3-3d-cube"
+          "material": "daltile-0190-2-x-3-3d-cube"
         },
         {
           "tile": "15:-1:0",
@@ -7433,7 +7311,7 @@
         },
         {
           "tile": "15:32:2",
-          "material": "daltile-0148-2-x-3-3d-cube"
+          "material": "daltile-0190-2-x-3-3d-cube"
         },
         {
           "tile": "15:33:0",
@@ -7445,7 +7323,7 @@
         },
         {
           "tile": "15:33:2",
-          "material": "daltile-0148-2-x-3-3d-cube"
+          "material": "daltile-0190-2-x-3-3d-cube"
         },
         {
           "tile": "15:34:0",
@@ -7457,7 +7335,7 @@
         },
         {
           "tile": "15:34:2",
-          "material": "daltile-0148-2-x-3-3d-cube"
+          "material": "daltile-0190-2-x-3-3d-cube"
         },
         {
           "tile": "15:35:0",
@@ -7469,7 +7347,7 @@
         },
         {
           "tile": "15:35:2",
-          "material": "daltile-0148-2-x-3-3d-cube"
+          "material": "daltile-0190-2-x-3-3d-cube"
         },
         {
           "tile": "15:36:0",
@@ -7481,7 +7359,7 @@
         },
         {
           "tile": "15:36:2",
-          "material": "daltile-0148-2-x-3-3d-cube"
+          "material": "daltile-0190-2-x-3-3d-cube"
         },
         {
           "tile": "15:37:0",
@@ -7493,7 +7371,7 @@
         },
         {
           "tile": "15:37:2",
-          "material": "daltile-0148-2-x-3-3d-cube"
+          "material": "daltile-0190-2-x-3-3d-cube"
         },
         {
           "tile": "15:38:0",
@@ -7505,7 +7383,7 @@
         },
         {
           "tile": "15:38:2",
-          "material": "daltile-0148-2-x-3-3d-cube"
+          "material": "daltile-0190-2-x-3-3d-cube"
         },
         {
           "tile": "15:39:0",
@@ -7517,7 +7395,7 @@
         },
         {
           "tile": "15:39:2",
-          "material": "daltile-0148-2-x-3-3d-cube"
+          "material": "daltile-0190-2-x-3-3d-cube"
         },
         {
           "tile": "15:40:0",
@@ -7841,7 +7719,7 @@
         },
         {
           "tile": "16:31:2",
-          "material": "daltile-0148-2-x-3-3d-cube"
+          "material": "daltile-0190-2-x-3-3d-cube"
         },
         {
           "tile": "16:32:0",
@@ -7853,7 +7731,7 @@
         },
         {
           "tile": "16:32:2",
-          "material": "daltile-0148-2-x-3-3d-cube"
+          "material": "daltile-0190-2-x-3-3d-cube"
         },
         {
           "tile": "16:33:0",
@@ -7865,7 +7743,7 @@
         },
         {
           "tile": "16:33:2",
-          "material": "daltile-0148-2-x-3-3d-cube"
+          "material": "daltile-0190-2-x-3-3d-cube"
         },
         {
           "tile": "16:34:0",
@@ -7877,7 +7755,7 @@
         },
         {
           "tile": "16:34:2",
-          "material": "daltile-0148-2-x-3-3d-cube"
+          "material": "daltile-0190-2-x-3-3d-cube"
         },
         {
           "tile": "16:35:0",
@@ -7889,7 +7767,7 @@
         },
         {
           "tile": "16:35:2",
-          "material": "daltile-0148-2-x-3-3d-cube"
+          "material": "daltile-0190-2-x-3-3d-cube"
         },
         {
           "tile": "16:36:0",
@@ -7901,7 +7779,7 @@
         },
         {
           "tile": "16:36:2",
-          "material": "daltile-0148-2-x-3-3d-cube"
+          "material": "daltile-0190-2-x-3-3d-cube"
         },
         {
           "tile": "16:37:0",
@@ -7913,7 +7791,7 @@
         },
         {
           "tile": "16:37:2",
-          "material": "daltile-0169-2-x-3-3d-cube"
+          "material": "daltile-0190-2-x-3-3d-cube"
         },
         {
           "tile": "16:38:0",
@@ -7921,11 +7799,11 @@
         },
         {
           "tile": "16:38:1",
-          "material": "daltile-0148-2-x-3-3d-cube"
+          "material": "daltile-0190-2-x-3-3d-cube"
         },
         {
           "tile": "16:38:2",
-          "material": "daltile-0169-2-x-3-3d-cube"
+          "material": "daltile-0190-2-x-3-3d-cube"
         },
         {
           "tile": "16:39:0",
@@ -7933,11 +7811,11 @@
         },
         {
           "tile": "16:39:1",
-          "material": "daltile-0148-2-x-3-3d-cube"
+          "material": "daltile-0190-2-x-3-3d-cube"
         },
         {
           "tile": "16:39:2",
-          "material": "daltile-0169-2-x-3-3d-cube"
+          "material": "daltile-0190-2-x-3-3d-cube"
         },
         {
           "tile": "16:40:0",
@@ -7945,11 +7823,11 @@
         },
         {
           "tile": "16:40:1",
-          "material": "daltile-0148-2-x-3-3d-cube"
+          "material": "daltile-0190-2-x-3-3d-cube"
         },
         {
           "tile": "16:40:2",
-          "material": "daltile-0169-2-x-3-3d-cube"
+          "material": "daltile-0190-2-x-3-3d-cube"
         },
         {
           "tile": "17:-1:0",
@@ -8273,7 +8151,7 @@
         },
         {
           "tile": "17:31:2",
-          "material": "daltile-0148-2-x-3-3d-cube"
+          "material": "daltile-0190-2-x-3-3d-cube"
         },
         {
           "tile": "17:32:0",
@@ -8285,7 +8163,7 @@
         },
         {
           "tile": "17:32:2",
-          "material": "daltile-0148-2-x-3-3d-cube"
+          "material": "daltile-0190-2-x-3-3d-cube"
         },
         {
           "tile": "17:33:0",
@@ -8297,7 +8175,7 @@
         },
         {
           "tile": "17:33:2",
-          "material": "daltile-0148-2-x-3-3d-cube"
+          "material": "daltile-0190-2-x-3-3d-cube"
         },
         {
           "tile": "17:34:0",
@@ -8309,7 +8187,7 @@
         },
         {
           "tile": "17:34:2",
-          "material": "daltile-0169-2-x-3-3d-cube"
+          "material": "daltile-0190-2-x-3-3d-cube"
         },
         {
           "tile": "17:35:0",
@@ -8317,11 +8195,11 @@
         },
         {
           "tile": "17:35:1",
-          "material": "daltile-0148-2-x-3-3d-cube"
+          "material": "daltile-0190-2-x-3-3d-cube"
         },
         {
           "tile": "17:35:2",
-          "material": "daltile-0169-2-x-3-3d-cube"
+          "material": "daltile-0190-2-x-3-3d-cube"
         },
         {
           "tile": "17:36:0",
@@ -8329,11 +8207,11 @@
         },
         {
           "tile": "17:36:1",
-          "material": "daltile-0148-2-x-3-3d-cube"
+          "material": "daltile-0190-2-x-3-3d-cube"
         },
         {
           "tile": "17:36:2",
-          "material": "daltile-0169-2-x-3-3d-cube"
+          "material": "daltile-0190-2-x-3-3d-cube"
         },
         {
           "tile": "17:37:0",
@@ -8341,11 +8219,11 @@
         },
         {
           "tile": "17:37:1",
-          "material": "daltile-0148-2-x-3-3d-cube"
+          "material": "daltile-0190-2-x-3-3d-cube"
         },
         {
           "tile": "17:37:2",
-          "material": "daltile-0169-2-x-3-3d-cube"
+          "material": "daltile-0190-2-x-3-3d-cube"
         },
         {
           "tile": "17:38:0",
@@ -8353,11 +8231,11 @@
         },
         {
           "tile": "17:38:1",
-          "material": "daltile-0148-2-x-3-3d-cube"
+          "material": "daltile-0190-2-x-3-3d-cube"
         },
         {
           "tile": "17:38:2",
-          "material": "daltile-0169-2-x-3-3d-cube"
+          "material": "daltile-0190-2-x-3-3d-cube"
         },
         {
           "tile": "17:39:0",
@@ -8365,11 +8243,11 @@
         },
         {
           "tile": "17:39:1",
-          "material": "daltile-0148-2-x-3-3d-cube"
+          "material": "daltile-0190-2-x-3-3d-cube"
         },
         {
           "tile": "17:39:2",
-          "material": "daltile-0169-2-x-3-3d-cube"
+          "material": "daltile-0190-2-x-3-3d-cube"
         },
         {
           "tile": "17:40:0",
@@ -8377,7 +8255,7 @@
         },
         {
           "tile": "17:40:1",
-          "material": "daltile-0148-2-x-3-3d-cube"
+          "material": "daltile-0190-2-x-3-3d-cube"
         },
         {
           "tile": "18:0:0",
@@ -8693,7 +8571,7 @@
         },
         {
           "tile": "18:31:2",
-          "material": "daltile-0148-2-x-3-3d-cube"
+          "material": "daltile-0190-2-x-3-3d-cube"
         },
         {
           "tile": "18:32:0",
@@ -8705,7 +8583,7 @@
         },
         {
           "tile": "18:32:2",
-          "material": "daltile-0148-2-x-3-3d-cube"
+          "material": "daltile-0190-2-x-3-3d-cube"
         },
         {
           "tile": "18:33:0",
@@ -8717,7 +8595,7 @@
         },
         {
           "tile": "18:33:2",
-          "material": "daltile-0148-2-x-3-3d-cube"
+          "material": "daltile-0190-2-x-3-3d-cube"
         },
         {
           "tile": "18:34:0",
@@ -8725,11 +8603,11 @@
         },
         {
           "tile": "18:34:1",
-          "material": "daltile-0148-2-x-3-3d-cube"
+          "material": "daltile-0190-2-x-3-3d-cube"
         },
         {
           "tile": "18:34:2",
-          "material": "daltile-0169-2-x-3-3d-cube"
+          "material": "daltile-0190-2-x-3-3d-cube"
         },
         {
           "tile": "18:35:0",
@@ -8737,11 +8615,11 @@
         },
         {
           "tile": "18:35:1",
-          "material": "daltile-0148-2-x-3-3d-cube"
+          "material": "daltile-0190-2-x-3-3d-cube"
         },
         {
           "tile": "18:35:2",
-          "material": "daltile-0169-2-x-3-3d-cube"
+          "material": "daltile-0190-2-x-3-3d-cube"
         },
         {
           "tile": "18:36:0",
@@ -8749,11 +8627,11 @@
         },
         {
           "tile": "18:36:1",
-          "material": "daltile-0148-2-x-3-3d-cube"
+          "material": "daltile-0190-2-x-3-3d-cube"
         },
         {
           "tile": "18:36:2",
-          "material": "daltile-0169-2-x-3-3d-cube"
+          "material": "daltile-0190-2-x-3-3d-cube"
         },
         {
           "tile": "18:37:0",
@@ -8761,11 +8639,11 @@
         },
         {
           "tile": "18:37:1",
-          "material": "daltile-0148-2-x-3-3d-cube"
+          "material": "daltile-0190-2-x-3-3d-cube"
         },
         {
           "tile": "18:37:2",
-          "material": "daltile-0169-2-x-3-3d-cube"
+          "material": "daltile-0190-2-x-3-3d-cube"
         },
         {
           "tile": "18:38:0",
@@ -8773,11 +8651,11 @@
         },
         {
           "tile": "18:38:1",
-          "material": "daltile-0148-2-x-3-3d-cube"
+          "material": "daltile-0190-2-x-3-3d-cube"
         },
         {
           "tile": "18:38:2",
-          "material": "daltile-0169-2-x-3-3d-cube"
+          "material": "daltile-0190-2-x-3-3d-cube"
         },
         {
           "tile": "18:39:0",
@@ -8785,11 +8663,11 @@
         },
         {
           "tile": "18:39:1",
-          "material": "daltile-0148-2-x-3-3d-cube"
+          "material": "daltile-0190-2-x-3-3d-cube"
         },
         {
           "tile": "18:39:2",
-          "material": "daltile-0169-2-x-3-3d-cube"
+          "material": "daltile-0190-2-x-3-3d-cube"
         },
         {
           "tile": "18:40:0",
@@ -8797,11 +8675,11 @@
         },
         {
           "tile": "18:40:1",
-          "material": "daltile-0148-2-x-3-3d-cube"
+          "material": "daltile-0190-2-x-3-3d-cube"
         },
         {
           "tile": "18:40:2",
-          "material": "daltile-0169-2-x-3-3d-cube"
+          "material": "daltile-0190-2-x-3-3d-cube"
         },
         {
           "tile": "19:-1:0",
@@ -9125,7 +9003,7 @@
         },
         {
           "tile": "19:31:2",
-          "material": "daltile-0148-2-x-3-3d-cube"
+          "material": "daltile-0190-2-x-3-3d-cube"
         },
         {
           "tile": "19:32:0",
@@ -9137,7 +9015,7 @@
         },
         {
           "tile": "19:32:2",
-          "material": "daltile-0148-2-x-3-3d-cube"
+          "material": "daltile-0190-2-x-3-3d-cube"
         },
         {
           "tile": "19:33:0",
@@ -9149,7 +9027,7 @@
         },
         {
           "tile": "19:33:2",
-          "material": "daltile-0169-2-x-3-3d-cube"
+          "material": "daltile-0190-2-x-3-3d-cube"
         },
         {
           "tile": "19:34:0",
@@ -9157,11 +9035,11 @@
         },
         {
           "tile": "19:34:1",
-          "material": "daltile-0148-2-x-3-3d-cube"
+          "material": "daltile-0190-2-x-3-3d-cube"
         },
         {
           "tile": "19:34:2",
-          "material": "daltile-0169-2-x-3-3d-cube"
+          "material": "daltile-0190-2-x-3-3d-cube"
         },
         {
           "tile": "19:35:0",
@@ -9169,11 +9047,11 @@
         },
         {
           "tile": "19:35:1",
-          "material": "daltile-0148-2-x-3-3d-cube"
+          "material": "daltile-0190-2-x-3-3d-cube"
         },
         {
           "tile": "19:35:2",
-          "material": "daltile-0169-2-x-3-3d-cube"
+          "material": "daltile-0190-2-x-3-3d-cube"
         },
         {
           "tile": "19:36:0",
@@ -9181,39 +9059,55 @@
         },
         {
           "tile": "19:36:1",
-          "material": "daltile-0148-2-x-3-3d-cube"
+          "material": "daltile-0190-2-x-3-3d-cube"
+        },
+        {
+          "tile": "19:36:2",
+          "material": "daltile-0190-2-x-3-3d-cube"
         },
         {
           "tile": "19:37:0",
-          "material": "daltile-0148-2-x-3-3d-cube"
+          "material": "daltile-0190-2-x-3-3d-cube"
         },
         {
           "tile": "19:37:1",
-          "material": "daltile-0148-2-x-3-3d-cube"
+          "material": "daltile-0190-2-x-3-3d-cube"
+        },
+        {
+          "tile": "19:37:2",
+          "material": "daltile-0190-2-x-3-3d-cube"
         },
         {
           "tile": "19:38:0",
-          "material": "daltile-0148-2-x-3-3d-cube"
+          "material": "daltile-0190-2-x-3-3d-cube"
         },
         {
           "tile": "19:38:1",
-          "material": "daltile-0169-2-x-3-3d-cube"
+          "material": "daltile-0190-2-x-3-3d-cube"
+        },
+        {
+          "tile": "19:38:2",
+          "material": "daltile-0190-2-x-3-3d-cube"
         },
         {
           "tile": "19:39:0",
-          "material": "daltile-0148-2-x-3-3d-cube"
+          "material": "daltile-0190-2-x-3-3d-cube"
         },
         {
           "tile": "19:39:1",
-          "material": "daltile-0169-2-x-3-3d-cube"
+          "material": "daltile-0190-2-x-3-3d-cube"
+        },
+        {
+          "tile": "19:39:2",
+          "material": "daltile-0190-2-x-3-3d-cube"
         },
         {
           "tile": "19:40:0",
-          "material": "daltile-0148-2-x-3-3d-cube"
+          "material": "daltile-0190-2-x-3-3d-cube"
         },
         {
           "tile": "19:40:1",
-          "material": "daltile-0169-2-x-3-3d-cube"
+          "material": "daltile-0190-2-x-3-3d-cube"
         },
         {
           "tile": "20:0:0",
@@ -9541,7 +9435,7 @@
         },
         {
           "tile": "20:32:2",
-          "material": "daltile-0148-2-x-3-3d-cube"
+          "material": "daltile-0190-2-x-3-3d-cube"
         },
         {
           "tile": "20:33:0",
@@ -9553,7 +9447,7 @@
         },
         {
           "tile": "20:33:2",
-          "material": "daltile-0148-2-x-3-3d-cube"
+          "material": "daltile-0190-2-x-3-3d-cube"
         },
         {
           "tile": "20:34:0",
@@ -9565,7 +9459,7 @@
         },
         {
           "tile": "20:34:2",
-          "material": "daltile-0169-2-x-3-3d-cube"
+          "material": "daltile-0190-2-x-3-3d-cube"
         },
         {
           "tile": "20:35:0",
@@ -9573,11 +9467,11 @@
         },
         {
           "tile": "20:35:1",
-          "material": "daltile-0148-2-x-3-3d-cube"
+          "material": "daltile-0190-2-x-3-3d-cube"
         },
         {
           "tile": "20:35:2",
-          "material": "daltile-0169-2-x-3-3d-cube"
+          "material": "daltile-0190-2-x-3-3d-cube"
         },
         {
           "tile": "20:36:0",
@@ -9585,11 +9479,11 @@
         },
         {
           "tile": "20:36:1",
-          "material": "daltile-0148-2-x-3-3d-cube"
+          "material": "daltile-0190-2-x-3-3d-cube"
         },
         {
           "tile": "20:36:2",
-          "material": "daltile-0169-2-x-3-3d-cube"
+          "material": "daltile-0190-2-x-3-3d-cube"
         },
         {
           "tile": "20:37:0",
@@ -9597,31 +9491,47 @@
         },
         {
           "tile": "20:37:1",
-          "material": "daltile-0148-2-x-3-3d-cube"
+          "material": "daltile-0190-2-x-3-3d-cube"
+        },
+        {
+          "tile": "20:37:2",
+          "material": "daltile-0190-2-x-3-3d-cube"
         },
         {
           "tile": "20:38:0",
-          "material": "daltile-0148-2-x-3-3d-cube"
+          "material": "daltile-0190-2-x-3-3d-cube"
         },
         {
           "tile": "20:38:1",
-          "material": "daltile-0169-2-x-3-3d-cube"
+          "material": "daltile-0190-2-x-3-3d-cube"
+        },
+        {
+          "tile": "20:38:2",
+          "material": "daltile-0190-2-x-3-3d-cube"
         },
         {
           "tile": "20:39:0",
-          "material": "daltile-0148-2-x-3-3d-cube"
+          "material": "daltile-0190-2-x-3-3d-cube"
         },
         {
           "tile": "20:39:1",
-          "material": "daltile-0169-2-x-3-3d-cube"
+          "material": "daltile-0190-2-x-3-3d-cube"
+        },
+        {
+          "tile": "20:39:2",
+          "material": "daltile-0190-2-x-3-3d-cube"
         },
         {
           "tile": "20:40:0",
-          "material": "daltile-0148-2-x-3-3d-cube"
+          "material": "daltile-0190-2-x-3-3d-cube"
         },
         {
           "tile": "20:40:1",
-          "material": "daltile-0169-2-x-3-3d-cube"
+          "material": "daltile-0190-2-x-3-3d-cube"
+        },
+        {
+          "tile": "20:40:2",
+          "material": "daltile-0190-2-x-3-3d-cube"
         },
         {
           "tile": "21:0:1",
@@ -9809,7 +9719,7 @@
         },
         {
           "tile": "21:31:2",
-          "material": "daltile-0148-2-x-3-3d-cube"
+          "material": "daltile-0190-2-x-3-3d-cube"
         },
         {
           "tile": "21:32:1",
@@ -9817,7 +9727,7 @@
         },
         {
           "tile": "21:32:2",
-          "material": "daltile-0148-2-x-3-3d-cube"
+          "material": "daltile-0190-2-x-3-3d-cube"
         },
         {
           "tile": "21:33:1",
@@ -9825,7 +9735,7 @@
         },
         {
           "tile": "21:33:2",
-          "material": "daltile-0148-2-x-3-3d-cube"
+          "material": "daltile-0190-2-x-3-3d-cube"
         },
         {
           "tile": "21:34:1",
@@ -9833,561 +9743,53 @@
         },
         {
           "tile": "21:34:2",
-          "material": "daltile-0169-2-x-3-3d-cube"
+          "material": "daltile-0190-2-x-3-3d-cube"
         },
         {
           "tile": "21:35:1",
-          "material": "daltile-0148-2-x-3-3d-cube"
+          "material": "daltile-0190-2-x-3-3d-cube"
         },
         {
           "tile": "21:35:2",
-          "material": "daltile-0169-2-x-3-3d-cube"
+          "material": "daltile-0190-2-x-3-3d-cube"
         },
         {
           "tile": "21:36:1",
-          "material": "daltile-0148-2-x-3-3d-cube"
+          "material": "daltile-0190-2-x-3-3d-cube"
         },
         {
           "tile": "21:36:2",
-          "material": "daltile-0169-2-x-3-3d-cube"
+          "material": "daltile-0190-2-x-3-3d-cube"
         },
         {
           "tile": "21:37:1",
-          "material": "daltile-0169-2-x-3-3d-cube"
+          "material": "daltile-0190-2-x-3-3d-cube"
+        },
+        {
+          "tile": "21:37:2",
+          "material": "daltile-0190-2-x-3-3d-cube"
         },
         {
           "tile": "21:38:1",
-          "material": "daltile-0169-2-x-3-3d-cube"
+          "material": "daltile-0190-2-x-3-3d-cube"
+        },
+        {
+          "tile": "21:38:2",
+          "material": "daltile-0190-2-x-3-3d-cube"
         },
         {
           "tile": "21:39:1",
-          "material": "daltile-0169-2-x-3-3d-cube"
+          "material": "daltile-0190-2-x-3-3d-cube"
+        },
+        {
+          "tile": "21:39:2",
+          "material": "daltile-0190-2-x-3-3d-cube"
         },
         {
           "tile": "21:40:1",
-          "material": "daltile-0169-2-x-3-3d-cube"
+          "material": "daltile-0190-2-x-3-3d-cube"
         }
-      ],
-      "kept": {
-        "surfaces": [
-          "kitchen-back-wall"
-        ],
-        "where": "above(edge) < 0",
-        "unit": 25.4,
-        "seed": 1,
-        "omit": [
-          "7:40:0",
-          "7:40:1",
-          "8:34:0",
-          "8:34:1",
-          "8:34:2",
-          "8:35:0",
-          "8:35:1",
-          "8:35:2",
-          "8:36:0",
-          "8:36:1",
-          "8:36:2",
-          "8:37:0",
-          "8:37:1",
-          "8:37:2",
-          "8:38:0",
-          "8:38:1",
-          "8:38:2",
-          "8:39:0",
-          "8:39:1",
-          "8:39:2",
-          "8:40:0",
-          "8:40:1",
-          "8:40:2",
-          "9:32:0",
-          "9:32:1",
-          "9:32:2",
-          "9:33:0",
-          "9:33:1",
-          "9:33:2",
-          "9:34:0",
-          "9:34:1",
-          "9:34:2",
-          "9:35:0",
-          "9:35:1",
-          "9:35:2",
-          "9:36:0",
-          "9:36:1",
-          "9:36:2",
-          "9:37:0",
-          "9:37:1",
-          "9:37:2",
-          "9:38:0",
-          "9:38:1",
-          "9:38:2",
-          "9:39:0",
-          "9:39:1",
-          "9:39:2",
-          "9:40:0",
-          "9:40:1",
-          "10:30:0",
-          "10:30:1",
-          "10:30:2",
-          "10:31:0",
-          "10:31:1",
-          "10:31:2",
-          "10:32:0",
-          "10:32:1",
-          "10:32:2",
-          "10:33:0",
-          "10:33:1",
-          "10:33:2",
-          "10:34:0",
-          "10:34:1",
-          "10:34:2",
-          "10:35:0",
-          "10:35:1",
-          "10:35:2",
-          "10:36:0",
-          "10:36:1",
-          "10:36:2",
-          "10:37:0",
-          "10:37:1",
-          "10:37:2",
-          "10:38:0",
-          "10:38:1",
-          "10:38:2",
-          "10:39:0",
-          "10:39:1",
-          "10:39:2",
-          "10:40:0",
-          "10:40:1",
-          "10:40:2",
-          "11:28:0",
-          "11:28:1",
-          "11:28:2",
-          "11:29:0",
-          "11:29:1",
-          "11:29:2",
-          "11:30:0",
-          "11:30:1",
-          "11:30:2",
-          "11:31:0",
-          "11:31:1",
-          "11:31:2",
-          "11:32:0",
-          "11:32:1",
-          "11:32:2",
-          "11:33:0",
-          "11:33:1",
-          "11:33:2",
-          "11:34:0",
-          "11:34:1",
-          "11:34:2",
-          "11:35:0",
-          "11:35:1",
-          "11:35:2",
-          "11:36:0",
-          "11:36:1",
-          "11:36:2",
-          "11:37:0",
-          "11:37:1",
-          "11:37:2",
-          "11:38:0",
-          "11:38:1",
-          "11:38:2",
-          "11:39:0",
-          "11:39:1",
-          "11:39:2",
-          "11:40:0",
-          "11:40:1",
-          "12:28:0",
-          "12:28:1",
-          "12:28:2",
-          "12:29:0",
-          "12:29:1",
-          "12:29:2",
-          "12:30:0",
-          "12:30:1",
-          "12:30:2",
-          "12:31:0",
-          "12:31:1",
-          "12:31:2",
-          "12:32:0",
-          "12:32:1",
-          "12:32:2",
-          "12:33:0",
-          "12:33:1",
-          "12:33:2",
-          "12:34:0",
-          "12:34:1",
-          "12:34:2",
-          "12:35:0",
-          "12:35:1",
-          "12:35:2",
-          "12:36:0",
-          "12:36:1",
-          "12:36:2",
-          "12:37:0",
-          "12:37:1",
-          "12:37:2",
-          "12:38:0",
-          "12:38:1",
-          "12:38:2",
-          "12:39:0",
-          "12:39:1",
-          "12:39:2",
-          "12:40:0",
-          "12:40:1",
-          "12:40:2",
-          "13:27:0",
-          "13:27:1",
-          "13:27:2",
-          "13:28:0",
-          "13:28:1",
-          "13:28:2",
-          "13:29:0",
-          "13:29:1",
-          "13:29:2",
-          "13:30:0",
-          "13:30:1",
-          "13:30:2",
-          "13:31:0",
-          "13:31:1",
-          "13:31:2",
-          "13:32:0",
-          "13:32:1",
-          "13:32:2",
-          "13:33:0",
-          "13:33:1",
-          "13:33:2",
-          "13:34:0",
-          "13:34:1",
-          "13:34:2",
-          "13:35:0",
-          "13:35:1",
-          "13:35:2",
-          "13:36:0",
-          "13:36:1",
-          "13:36:2",
-          "13:37:0",
-          "13:37:1",
-          "13:37:2",
-          "13:38:0",
-          "13:38:1",
-          "13:38:2",
-          "13:39:0",
-          "13:39:1",
-          "13:39:2",
-          "13:40:0",
-          "13:40:1",
-          "14:28:0",
-          "14:28:1",
-          "14:28:2",
-          "14:29:0",
-          "14:29:1",
-          "14:29:2",
-          "14:30:0",
-          "14:30:1",
-          "14:30:2",
-          "14:31:0",
-          "14:31:1",
-          "14:31:2",
-          "14:32:0",
-          "14:32:1",
-          "14:32:2",
-          "14:33:0",
-          "14:33:1",
-          "14:33:2",
-          "14:34:0",
-          "14:34:1",
-          "14:34:2",
-          "14:35:0",
-          "14:35:1",
-          "14:35:2",
-          "14:36:0",
-          "14:36:1",
-          "14:36:2",
-          "14:37:0",
-          "14:37:1",
-          "14:37:2",
-          "14:38:0",
-          "14:38:1",
-          "14:38:2",
-          "14:39:0",
-          "14:39:1",
-          "14:39:2",
-          "14:40:0",
-          "14:40:1",
-          "14:40:2",
-          "15:28:0",
-          "15:28:1",
-          "15:28:2",
-          "15:29:0",
-          "15:29:1",
-          "15:29:2",
-          "15:30:0",
-          "15:30:1",
-          "15:30:2",
-          "15:31:0",
-          "15:31:1",
-          "15:31:2",
-          "15:32:0",
-          "15:32:1",
-          "15:32:2",
-          "15:33:0",
-          "15:33:1",
-          "15:33:2",
-          "15:34:0",
-          "15:34:1",
-          "15:34:2",
-          "15:35:0",
-          "15:35:1",
-          "15:35:2",
-          "15:36:0",
-          "15:36:1",
-          "15:36:2",
-          "15:37:0",
-          "15:37:1",
-          "15:37:2",
-          "15:38:0",
-          "15:38:1",
-          "15:38:2",
-          "15:39:0",
-          "15:39:1",
-          "15:39:2",
-          "15:40:0",
-          "15:40:1",
-          "16:28:0",
-          "16:28:1",
-          "16:28:2",
-          "16:29:0",
-          "16:29:1",
-          "16:29:2",
-          "16:30:0",
-          "16:30:1",
-          "16:30:2",
-          "16:31:0",
-          "16:31:1",
-          "16:31:2",
-          "16:32:0",
-          "16:32:1",
-          "16:32:2",
-          "16:33:0",
-          "16:33:1",
-          "16:33:2",
-          "16:34:0",
-          "16:34:1",
-          "16:34:2",
-          "16:35:0",
-          "16:35:1",
-          "16:35:2",
-          "16:36:0",
-          "16:36:1",
-          "16:36:2",
-          "16:37:0",
-          "16:37:1",
-          "16:37:2",
-          "16:38:0",
-          "16:38:1",
-          "16:38:2",
-          "16:39:0",
-          "16:39:1",
-          "16:39:2",
-          "16:40:0",
-          "16:40:1",
-          "16:40:2",
-          "17:28:0",
-          "17:28:1",
-          "17:28:2",
-          "17:29:0",
-          "17:29:1",
-          "17:29:2",
-          "17:30:0",
-          "17:30:1",
-          "17:30:2",
-          "17:31:0",
-          "17:31:1",
-          "17:31:2",
-          "17:32:0",
-          "17:32:1",
-          "17:32:2",
-          "17:33:0",
-          "17:33:1",
-          "17:33:2",
-          "17:34:0",
-          "17:34:1",
-          "17:34:2",
-          "17:35:0",
-          "17:35:1",
-          "17:35:2",
-          "17:36:0",
-          "17:36:1",
-          "17:36:2",
-          "17:37:0",
-          "17:37:1",
-          "17:37:2",
-          "17:38:0",
-          "17:38:1",
-          "17:38:2",
-          "17:39:0",
-          "17:39:1",
-          "17:39:2",
-          "17:40:0",
-          "17:40:1",
-          "18:28:0",
-          "18:28:1",
-          "18:28:2",
-          "18:29:0",
-          "18:29:1",
-          "18:29:2",
-          "18:30:0",
-          "18:30:1",
-          "18:30:2",
-          "18:31:0",
-          "18:31:1",
-          "18:31:2",
-          "18:32:0",
-          "18:32:1",
-          "18:32:2",
-          "18:33:0",
-          "18:33:1",
-          "18:33:2",
-          "18:34:0",
-          "18:34:1",
-          "18:34:2",
-          "18:35:0",
-          "18:35:1",
-          "18:35:2",
-          "18:36:0",
-          "18:36:1",
-          "18:36:2",
-          "18:37:0",
-          "18:37:1",
-          "18:37:2",
-          "18:38:0",
-          "18:38:1",
-          "18:38:2",
-          "18:39:0",
-          "18:39:1",
-          "18:39:2",
-          "18:40:0",
-          "18:40:1",
-          "18:40:2",
-          "19:27:0",
-          "19:27:1",
-          "19:27:2",
-          "19:28:0",
-          "19:28:1",
-          "19:28:2",
-          "19:29:0",
-          "19:29:1",
-          "19:29:2",
-          "19:30:0",
-          "19:30:1",
-          "19:30:2",
-          "19:31:0",
-          "19:31:1",
-          "19:31:2",
-          "19:32:0",
-          "19:32:1",
-          "19:32:2",
-          "19:33:0",
-          "19:33:1",
-          "19:33:2",
-          "19:34:0",
-          "19:34:1",
-          "19:34:2",
-          "19:35:0",
-          "19:35:1",
-          "19:35:2",
-          "19:36:0",
-          "19:36:1",
-          "19:36:2",
-          "19:37:0",
-          "19:37:1",
-          "19:37:2",
-          "19:38:0",
-          "19:38:1",
-          "19:38:2",
-          "19:39:0",
-          "19:39:1",
-          "19:39:2",
-          "19:40:0",
-          "19:40:1",
-          "20:28:0",
-          "20:28:1",
-          "20:28:2",
-          "20:29:0",
-          "20:29:1",
-          "20:29:2",
-          "20:30:0",
-          "20:30:1",
-          "20:30:2",
-          "20:31:0",
-          "20:31:1",
-          "20:31:2",
-          "20:32:0",
-          "20:32:1",
-          "20:32:2",
-          "20:33:0",
-          "20:33:1",
-          "20:33:2",
-          "20:34:0",
-          "20:34:1",
-          "20:34:2",
-          "20:35:0",
-          "20:35:1",
-          "20:35:2",
-          "20:36:0",
-          "20:36:1",
-          "20:36:2",
-          "20:37:0",
-          "20:37:1",
-          "20:37:2",
-          "20:38:0",
-          "20:38:1",
-          "20:38:2",
-          "20:39:0",
-          "20:39:1",
-          "20:39:2",
-          "20:40:0",
-          "20:40:1",
-          "20:40:2",
-          "21:28:1",
-          "21:28:2",
-          "21:29:1",
-          "21:29:2",
-          "21:30:1",
-          "21:30:2",
-          "21:31:1",
-          "21:31:2",
-          "21:32:1",
-          "21:32:2",
-          "21:33:1",
-          "21:33:2",
-          "21:34:1",
-          "21:34:2",
-          "21:35:1",
-          "21:35:2",
-          "21:36:1",
-          "21:36:2",
-          "21:37:1",
-          "21:37:2",
-          "21:38:1",
-          "21:38:2",
-          "21:39:1",
-          "21:39:2",
-          "21:40:1"
-        ],
-        "region": null,
-        "shapes": {
-          "edge": {
-            "line": [
-              [90.4, 65],
-              [86.4, 49],
-              [92.4, 35],
-              [108.4, 25],
-              [138.4, 19]
-            ]
-          }
-        }
-      }
+      ]
     }
   ],
   "stock": [],
@@ -10427,7 +9829,7 @@
   "lighting": {
     "daylight": 230,
     "daylightFromDeg": -60,
-    "brightness": 0.79,
+    "brightness": 1.02,
     "whiteBalance": 4900,
     "lamps": [],
     "throughWindow": true
@@ -10619,6 +10021,12 @@
           ],
           "tone": "min(1, (lean < 30) * 0.7 + (lean > 90) * 0.35 + smooth(-40, -6, -to(edge)))",
           "spread": 0
+        },
+        {
+          "tiles": [
+            "white"
+          ],
+          "where": "above(edge) > 0"
         }
       ],
       "unit": 25.4,

@@ -31,7 +31,7 @@
    "pattern": "cubes",
    "grout": {
     "product": "custom-prism",
-    "item": "#115 Platinum"
+    "item": "#544 Rolling Fog"
    }
   }
  ],
@@ -76,52 +76,14 @@
      ],
      "tone": "min(1, (lean < 30) * 0.7 + (lean > 90) * 0.35 + smooth(-40, -6, -to(edge)))",
      "spread": 0
-    }
-   ],
-   "shapes": {
-    "edge": {
-     "line": [
-      [
-       90.4,
-       65
-      ],
-      [
-       86.4,
-       49
-      ],
-      [
-       92.4,
-       35
-      ],
-      [
-       108.4,
-       25
-      ],
-      [
-       138.4,
-       19
-      ]
-     ]
-    }
-   }
-  }
- ],
- [
-  "drift_tile",
-  {
-   "surfaces": [
-    "kitchen-back-wall"
-   ],
-   "where": "above(edge) < 0",
-   "into": {
-    "tile": {
-     "product": "daltile-color-wheel-linear-glossy",
-     "item": "Arctic White, 2 x 8"
     },
-    "pattern": "running-bond",
-    "grout": "custom-building-products-pg11517t",
-    "turned": 90
-   },
+    {
+     "tiles": [
+      "white"
+     ],
+     "where": "above(edge) > 0"
+    }
+   ],
    "shapes": {
     "edge": {
      "line": [
@@ -164,13 +126,7 @@
     {
      "at": "",
      "set": {
-      "notes": "Sample job, made only with the MCP tools: samples/steps/cube-kitchen.json. Sizes are made up. Behind the range every cube has a dark side, a middle side and a light top. Along one sweeping line the sides turn white one after the other, and past it the white cubes end along their own outlines and the same white goes on as plain upright tile, in the same grout. The setter lays the cubes first and cuts the upright tile round them. The two tiles are not equally thick, so one is bedded thicker. The tile behind the hood is counted. Colors are averages of the maker's pictures: order samples. Check every product with its maker before ordering."
-     }
-    },
-    {
-     "at": "layers/kitchen-back-wall-tile",
-     "set": {
-      "bed": "3/16 in"
+      "notes": "Sample job, made only with the MCP tools: samples/steps/cube-kitchen.json. Sizes are made up. Behind the range every cube has a dark side, a middle side and a light top. Along one sweeping line the sides turn white one after the other, and past it the cubes go on in white alone, into the corner by the window: one tile, one grout and one idea. The tile behind the hood is counted. Colors are averages of the maker's pictures: order samples. Check every product with its maker before ordering."
      }
     },
     {

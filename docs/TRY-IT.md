@@ -6,6 +6,7 @@ For whoever tries it the first time. It takes one evening, no typing of sizes in
 1. Double-click `Tile.cmd`. The start page opens.
 2. Connect Claude once, as `MCP.md` says under “Connect it once”.
 3. On the start page press **Watch the AI work**. Put that window on the second screen, or beside Claude. It opens the job by itself.
+4. Only if you want to hear costs: tell Claude where one price list lies on this PC (PDF, Excel or CSV, such as the one from your Daltile showroom): “Read my price list, it is at C:\Lists\daltile.xlsx.” It shows how it read the columns before it keeps them. No prices come with the program, and it never makes one up.
 
 ## Say what you want
 Write as you would to a colleague: what it should feel like, the few sizes you know, one thing you do not want. Leave out product names if you have none in mind.
@@ -25,6 +26,7 @@ Say it in your own words, one or two things at a time:
 - “What does the tile cost?” It only knows prices you have entered, and says so.
 - “What do I have to watch out for before I order?”
 - “Go back to the one before.”
+- “Keep the wall as it is now, but give me the floor from before.”
 
 ## When something is wrong
 - **It built something you did not mean:** say so. **Undo** in the Tile window takes its changes back too.

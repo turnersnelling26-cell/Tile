@@ -142,7 +142,7 @@ export function findProducts({ products }: Catalog, q: Query): Found[] {
     if (kinds && !kinds.includes(product.kind) || q.maker && product.maker !== q.maker || q.suits?.some(k => product[k] !== 'yes')) return [];
     // A product that its maker rules out for steam is no answer to a search for it.
     const steam = steamHit(words, product.id); if (steam === 'no') return [];
-    let items = q.height === undefined ? product.items : product.items.filter(i => i.thickness !== null && lengthMm(i.thickness) > q.height! - 0.3 && lengthMm(i.thickness) <= q.height! + 2);
+    let items = q.height === undefined ? product.items : product.items.filter(i => i.thickness !== null && lengthMm(i.thickness) > q.height! - 0.36 && lengthMm(i.thickness) <= q.height! + 2);
     if (!items.length) return [];
     // A whole item number wins over everything else.
     const exact = /\d/.test(code) && code.length > 2 ? items.filter(i => i.sku && tight(i.sku) === code) : [];

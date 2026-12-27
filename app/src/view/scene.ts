@@ -315,7 +315,7 @@ export function* sceneSteps(job: Job, surroundings: boolean, slabPixels: number,
         // On a floor of small mosaic a wandering side is less than a pixel, and there are thousands.
         const uneven = build.name === SURFACES.handmade.name || isBrick(ground);
         if ((hand || uneven) && !deep && layer.type === 'field' && (hand || own.length < WANDER)) cut.forEach((c, i) => { c.shape = wandering(c.shape, own[i].whole, own[i].tile, hand || !isBrick(ground) ? undefined : 1.3, hand || isBrick(ground), own.length < WANDER); });
-        const tiles = deep ? shapedSolids(m, cut.map((c, i) => ({ ...c, whole: own[i].whole, seed: own[i].tile })), layer.bed, top, leaning(layer.edgeJoint)) : solids(cut, layer.bed, top - under, under ? 0.3 : round, leaning(layer.edgeJoint));
+        const tiles = deep ? shapedSolids(m, cut.map((c, i) => ({ ...c, whole: own[i].whole, seed: own[i].tile, turn: own[i].turn })), layer.bed, top, leaning(layer.edgeJoint)) : solids(cut, layer.bed, top - under, under ? 0.3 : round, leaning(layer.edgeJoint));
         put(id, tiles, look, at);
         if (waits && later && own.length) later.need(waits.m, slabPixels, slab => { waits.wear(slab); return !slab.color || holdBack(tiles, 1 / slab.color.lightest, !build.rim); });
         if (under) { sunk = Math.max(sunk, under); seen.push(...own.map(p => p.shape)); }
@@ -332,7 +332,7 @@ export function* sceneSteps(job: Job, surroundings: boolean, slabPixels: number,
         if (shown?.length) {
           const face = printedLook(look, print!, textures), solid = tileSolids(layer, m, shown, slab, build, !!around.flat).map((c, i) => { const t = 1 + m.variation / 100 * toneOf(layer.id, shown[i].tile); return { ...c, rim: undefined, color: (isGlaze(m) ? lightCast(m, shown[i].tile) : [t, t, t]).map(v => Math.min(1, v)) as [number, number, number], slab: { along: [1, 0] as Point, at: ([x, y]: Point): Point => [x / 1000, y / 1000] } }; });
           if (hand) calm(face, build);
-          put(`${id}/printed`, deep ? shapedSolids(m, solid.map((c, i) => ({ ...c, whole: shown[i].whole, seed: shown[i].tile })), layer.bed, top, leaning(layer.edgeJoint)) : solids(solid, layer.bed, top, round, leaning(layer.edgeJoint)), face, at);
+          put(`${id}/printed`, deep ? shapedSolids(m, solid.map((c, i) => ({ ...c, whole: shown[i].whole, seed: shown[i].tile, turn: shown[i].turn })), layer.bed, top, leaning(layer.edgeJoint)) : solids(solid, layer.bed, top, round, leaning(layer.edgeJoint)), face, at);
           yield;
         }
       }

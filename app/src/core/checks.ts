@@ -1,4 +1,5 @@
 // Looks for pieces that are too narrow to cut or that would look poor, and for a better place to start the pattern.
+import { TRIM_UNDER } from './trimFits.ts';
 import { cutFrom, inlayOf, isTile, settingOf, type FieldLayer, type Job, type Layer, type Material, type Surface } from './job.ts';
 import { movementProblems } from './edges.ts';
 import { courseProblems } from './courses.ts';
@@ -144,7 +145,7 @@ export function trimProblems(job: Job, surface: Surface): string[] {
   const shown = [...fields.flatMap(l => l.trim ? [{ id: l.trim.strip, tiles: [l.material] }] : []), ...surface.edges.filter(e => e.free || typeof e.laps === 'number' && e.laps > 0).flatMap(e => e.strips.map(id => ({ id, tiles: fields.map(l => l.material) })))];
   return [...new Set(shown.flatMap(({ id, tiles }) => {
     const trim = find(id), all = tiles.flatMap(t => find(t) ?? []);
-    if (!trim?.product || !trim.thickness || trim.thickness < 1 /* a sealing band, not a profile */ || !all.length || all.some(t => trim.thickness >= lowOf(t) - 0.3 /* a raised face: raisedNotes gives both heights */ && trim.thickness <= t.thickness + 3.2)) return [];
+    if (!trim?.product || !trim.thickness || trim.thickness < 1 /* a sealing band, not a profile */ || !all.length || all.some(t => trim.thickness >= lowOf(t) - TRIM_UNDER /* a raised face: raisedNotes gives both heights */ && trim.thickness <= t.thickness + 3.2)) return [];
     const t = all[0], low = trim.thickness < t.thickness;
     return [`${trim.name} is ${len(trim.thickness)} high and ${t.name} is ${len(t.thickness)} thick, so the ${low ? 'edge of the tile would stand out above it' : 'trim would stand out above the tile'}. Choose the ${low ? 'next height up' : 'height that goes with the tile'}.`];
   }))];

@@ -31,7 +31,7 @@ const SAME: Record<string, string> = { grey: 'gray', greys: 'gray', grays: 'gray
 const MEANT: Record<string, string> = {
   sage: '#9fae96', olive: '#7d7a55', moss: '#76805f', eucalyptus: '#93a59a', mint: '#c9dccd', seafoam: '#bcd3c6', aqua: '#a3c4c1', teal: '#4f7d80', turquoise: '#6fb0ae', navy: '#2f4263', indigo: '#3d4a6b', denim: '#5d7389', sky: '#a9c2d6',
   terracotta: '#a2644a', rust: '#96553a', clay: '#a87860', blush: '#dcbfb1', pink: '#dcb0a8', rose: '#cf9f95', peach: '#e6c3a4', coral: '#d08a72', burgundy: '#6e3a3c', plum: '#66475a', lavender: '#b9b0c2', lilac: '#c3b8cb',
-  'off-white': '#ece6da', linen: '#e3d9c8', sand: '#c9b08f', sandy: '#c9b08f', putty: '#c6b295', greige: '#b9ada0', mushroom: '#b7a795', stone: '#aaa195', concrete: '#9c9a95', graphite: '#45474a', slate: '#6f7a80', ink: '#2c3038', oat: '#d6cab4', honey: '#c8a063', ochre: '#bd8d46', mustard: '#bf9a45', caramel: '#a9794f',
+  'off-white': '#ece6da', linen: '#e3d9c8', sand: '#c9b08f', sandy: '#c9b08f', putty: '#c6b295', greige: '#b9ada0', mushroom: '#b7a795', stone: '#aaa195', concrete: '#9c9a95', graphite: '#45474a', slate: '#6f7a80', ink: '#2c3038', oat: '#d6cab4', honey: '#c8a063', gold: '#b8924f', golden: '#b8924f', amber: '#b9853f', copper: '#a86b4a', bronze: '#7d6246', ochre: '#bd8d46', mustard: '#bf9a45', caramel: '#a9794f',
 };
 /** Words for a tone, which name no color by themselves. */
 const TONE = new Set(['light', 'medium', 'dark', 'warm', 'cool', 'neutral']);

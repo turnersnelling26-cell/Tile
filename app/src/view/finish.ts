@@ -2,7 +2,7 @@
 import { Color, MeshPhysicalMaterial, SRGBColorSpace, Vector2, type DataTexture } from 'three';
 import { easeOf, isSanded, SURFACES, surfaceOf, type Build } from '../core/finishes.ts';
 import { signedArea, type Point, type Poly, type Ring } from '../core/geometry.ts';
-import { isShaped, type Material } from '../core/job.ts';
+import { isShaped, type Job, type Material } from '../core/job.ts';
 import { breathOf, fineOf, hash, randoms, roughSlab, slabOf, type Faced, type Skin, type Slab } from './slab.ts';
 
 /** Glaze over tile made by hand, for looks only: how much further its face rolls than the relief that is entered, how rough the glaze is, and the same for a dull face. Ours by eye. */
@@ -50,6 +50,25 @@ export function dress(m: Material, px: number, textures: DataTexture[], texture:
   }
   wear(slab); if (!slab.relief && build.micro) bump(fineOf(build.micro));
   return { build, slab, look, waits: done ? null : { m: faced, wear }, ease: easeOf(m), under: surfaceOf(m) === 'glass' && !isShaped(m) && m.thickness > 3 ? Math.min(3, m.thickness * 0.5) : 0 };
+}
+
+/** What a photographer's filter leaves of the shine on a glaze: of its mirror, and of the light its body throws back under it, and how much wider the mirror of a hand-made one then spreads, so that a lamp in it is no hard shard.
+ *  Mirror and soft shine each send back as much as a whole glaze does (4% from the front), so a pale room was laid twice over the tile, which took a third to half of the color out of a deep petrol. By eye, and by measure beside the same tile without any shine. */
+const MIRRORS = 0.85, UNDER = 0.13, SPREAD = 1.3;
+/** Tile lighter than this (share of the light it sends back) keeps all its shine, for a veil does not show there and the lamp in it is what says gloss; darker than the first, the filter is turned all the way. */
+const DEEP = 0.2, PALE = 0.5;
+/** Turns that filter for a glaze over this color. For realistic pictures only: the live view was not judged with it. What has no glaze stays as it is. */
+export function unveil(look: MeshPhysicalMaterial, color: string): void {
+  if (!look.clearcoat) return;
+  const { r, g, b } = new Color(color), turned = Math.min(1, Math.max(0, (PALE - (0.2126 * r + 0.7152 * g + 0.0722 * b)) / (PALE - DEEP))), to = (from: number, by: number) => from + (by - from) * turned;
+  if (look.clearcoatRoughness < 0.07) look.clearcoatRoughness *= to(1, SPREAD);
+  look.clearcoat *= to(1, MIRRORS); look.specularIntensity = to(look.specularIntensity, Math.min(look.specularIntensity, UNDER));
+}
+/** The color of the tile in a mesh, from its name (scene.ts): surface/layer/tile, then the material where it is not the first of its layer. Null for anything else. */
+export function tileOf(job: Pick<Job, 'layers' | 'materials'>, name: string): string | null {
+  const [, layer, what, id] = name.split('/'); if (what !== 'tile') return null;
+  const of = job.layers.find(l => l.id === layer), m = job.materials.find(m => m.id === id) ?? job.materials.find(m => of && 'material' in of && m.id === of.material);
+  return m?.color ?? null;
 }
 
 /** What is printed on such a tile is drawn as on any other. */

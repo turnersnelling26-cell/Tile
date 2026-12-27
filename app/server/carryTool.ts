@@ -6,8 +6,10 @@ import { CARRIES, carriedWords, carry, leadOf, metalOf, type Carry, type Place }
 import { shortName } from '../src/core/wear.ts';
 import { compared } from './compare.ts';
 import type { Eyes } from './eyes.ts';
+import { PerspectiveCamera } from 'three';
 import { bounds } from '../src/core/geometry.ts';
-import { photo, type Look } from '../src/view/camera.ts';
+import { toRoom } from '../src/core/surface.ts';
+import { aim, photo, toScene, type Look } from '../src/view/camera.ts';
 
 const WAYS = Object.keys(CARRIES) as [Carry, ...Carry[]], PLACES = ['pan', 'floor', 'small', 'walls'] as const satisfies readonly Place[];
 export const carryShape = {
@@ -29,10 +31,16 @@ export async function showCarried(job: Job, c: Catalog, eyes: Eyes, a: CarryAsk)
   const lead = leadOf(job, a.surfaces), all = WAYS.map(way => carry(job, c, way, lead, a.leave)), jpeg = await together(eyes, all.map(x => ({ title: CARRIES[x.way][0], job: x.job })));
   return { jpeg, text: [seen(lead), ...all.map((x, i) => `${'ABC'[i]}. ${carriedWords(x).join('\n')}`), metal(job, lead), 'Nothing is changed yet. To lay one: the same call with “take”.'].join('\n\n') };
 }
+/** The narrowest view from there that still holds every tiled wall and the floor of the shower, so that the design fills the picture and not the ceiling. A room floor may run out of it: one stands on it. */
+export function closest(job: Job, l: Look, aspect: number): Look {
+  const camera = new PerspectiveCamera(), points = job.surfaces.filter(s => (s.type === 'wall' || s.wet) && job.layers.some(l => l.surface === s.id)).flatMap(s => s.outline.map(p => toRoom(s, p)));
+  if (points.length) for (let fovDeg = 34; fovDeg < l.fovDeg; fovDeg += 1) { aim(camera, { ...l, fovDeg }, aspect); if (points.every(p => { const q = toScene(p).project(camera); return q.z < 1 && Math.max(Math.abs(q.x), Math.abs(q.y)) < 0.97; })) return { ...l, fovDeg }; }
+  return l;
+}
 /** Two to four rooms in one picture, each seen as one stands in the door: like the front of a photographer, but from eye height and looking down enough that shower floor, curb and floor are in it. */
 export async function together(eyes: Eyes, rooms: { title: string; job: Job }[], what: '3d' | 'picture' = '3d'): Promise<Buffer> {
   const job = rooms[0].job, wide = job.surfaces.some(s => s.type === 'wall' && job.layers.some(l => l.surface === s.id) && (b => b.x1 - b.x0 > 1.6 * (b.y1 - b.y0))(bounds([s.outline]))), size = wide ? { width: 1100, height: 1650 } : rooms.length === 3 ? { width: 1800, height: 1180 } : { width: 1400, height: 1500 };
   const aspect = wide ? 2 : rooms.length === 3 ? size.width / 3 / (size.height * 0.75) : rooms.length === 2 ? size.width / 2 / (size.height * 0.75) : size.width / size.height, l = photo(job, 'front', aspect), low = Math.min(...job.surfaces.map(s => s.place.z)), floors = job.surfaces.some(s => s.type === 'floor' && job.layers.some(l => l.surface === s.id));
-  const look: Look | null = l && floors ? { from: { ...l.from, z: low + 1650 }, to: { ...l.to, z: low + 850 }, fovDeg: Math.max(l.fovDeg, 74) } : l;
+  const look = l && floors ? closest(job, { from: { ...l.from, z: low + 1650 }, to: { ...l.to, z: low + 850 }, fovDeg: 74 }, aspect) : l;
   return (await compared(eyes, rooms.map(r => ({ ...r, parts: [], said: [] })), { what, ...size, ...look ? { look } : {} }, wide)).jpeg;
 }

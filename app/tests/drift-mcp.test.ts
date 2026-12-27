@@ -27,3 +27,10 @@ test('drift_tile makes a free edge, fills it with another tile, does it again, a
   const two = await layers(); assert.equal(two.length, 2); assert.equal(two[0].material, 'white-gloss-3x6'); await good('drift_tile', { job: 'wall', again: true }); assert.deepEqual((await layers())[1].kept, two[1].kept);
   await good('lay_tile', { job: 'wall', surfaces: [wall], tile: 'white-gloss-3x6' }); assert.equal((await layers()).length, 1, 'tile laid anew takes the place of both');
 });
+test('drift_tile names “tidy” when narrow pieces come out, and with it moves the line and says so', async () => {
+  const wall = 'backsplash-back-wall', narrow = async () => Number(/(\d+) cut pieces? ha(?:s|ve) a part narrower/.exec(await good('check_job', { job: 'wall' }))?.[1] ?? 0); await good('lay_tile', { job: 'wall', surfaces: [wall], tile: 'white-hex-2', pattern: 'hexagon' });
+  const plain = await good('drift_tile', { job: 'wall', surfaces: [wall], where: 'y < 6 + x / 6', into: { tile: 'white-gloss-3x6' } }), before = await narrow(); assert.ok(before > 0); assert.match(plain, /too narrow to cut well\. Call drift_tile once more with "again": true, "tidy": true/);
+  assert.match((await call('drift_tile', { job: 'wall', again: true, tidy_within: '1 in' })).text, /goes with "tidy": true/);
+  const tidy = await good('drift_tile', { job: 'wall', again: true, tidy: true, tidy_within: '1 1/2 in' }), after = await narrow(); assert.match(tidy, new RegExp(`Tidy: ${before} narrow pieces?`)); assert.match(tidy, new RegExp(`${after} narrow pieces?.* now\\.`)); assert.ok(after < before, `${before} to ${after}`); assert.match(tidy, after ? /None of the places tried is clean\. Left:/ : /0 narrow pieces/);
+  const kept = (await layers())[1].kept; await good('drift_tile', { job: 'wall', again: true }); assert.deepEqual((await layers())[1].kept, kept, 'the same once more keeps what was found');
+});

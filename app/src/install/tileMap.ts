@@ -6,6 +6,7 @@ import { contains, type LayerPieces, type Piece } from '../core/layout.ts';
 import { HEX_FROM, hasFace, motifFills } from '../core/motifs.ts';
 import { sheetLines } from '../core/sheets.ts';
 import { handSheets, type HandSheet } from '../core/takeoff.ts';
+import { formatLength } from '../core/units.ts';
 import { plural } from '../core/words.ts';
 import { escape as e, fixed as n, path } from '../make/cutfile.ts';
 import { ringPath, shapePath, spotOn } from './drawn.ts';
@@ -112,6 +113,11 @@ function uprightLine(m: TileMap): { x: number; left: number; right: number } | n
 }
 /** How far up the level line is. */
 const levelUp = (m: TileMap): number | null => m.level && m.level.line.a.at[1] - bounds([m.surface.outline]).y0;
+/** The same heights in words, for whoever has no picture: “How far up the bottom edge of a row is …: 1 at 0 in, 2 at 3 1/4 in”. Empty where rows have none. */
+export function rowHeights(m: TileMap, rows: Row[]): string[] {
+  const up = heightsOf(m), own = rows.filter(r => up.has(r.row)); if (!own.length) return [];
+  return [`How far up the bottom edge of each row is, from the lowest point of ${m.surface.name}: ${own.map(r => `row ${rowName(r.row)} at ${formatLength(up.get(r.row)!, m.units)}`).join(', ')}.${own.length < rows.length ? ' A row that is not named is cut at the bottom, or its tiles do not stand on one height.' : ''}`];
+}
 /** What is left free at the right of the drawing (mm): room for the heights where there are any. */
 const rightOf = (m: TileMap): number => m.level || heightsOf(m).size ? 16 : REST;
 /** Heights and row numbers closer than this (mm on paper) would touch: then only every fifth row has them. */

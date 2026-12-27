@@ -4,8 +4,8 @@ import { isTile, type Job, type Surface } from './job.ts';
 import { lengthMm } from './catalog.ts';
 import type { Catalog } from './products.ts';
 
-/** mm a profile may be lower than the tile, and higher: mortar evens out what is left (the same limits as for the usual trim, ways.ts). */
-export const TRIM_UNDER = 0.3, TRIM_OVER = 3.2;
+/** mm a profile may be lower than the tile, and higher: mortar evens out what is left. Makers sell the 6 mm size as 1/4 in, which is 0.35 mm more, so that much is no difference. */
+export const TRIM_UNDER = 0.36, TRIM_OVER = 3.2;
 export type TrimFit = { p: Product; i: Item; /** mm */ high: number };
 /** The thickest tile laid on a surface, which its trim has to reach; 0 where nothing is laid. */
 export function trimHeight(job: Job, s: Surface): number {

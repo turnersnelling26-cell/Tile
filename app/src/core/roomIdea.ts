@@ -7,7 +7,7 @@ import { itemName, listPartPrice, tileSeries, useProduct, type Catalog } from '.
 import { groutLineFor, sealantToMatch } from './grouts.ts';
 import { MAT_LEAST } from './checks.ts';
 import { driftedFrom, middle, recipeFor, recompose, covers } from './compose.ts';
-import { FAMILIES, familyOf, type Family } from './fixtures.ts';
+import { FAMILIES, familyOf, withHandles, type Family } from './fixtures.ts';
 import { bounds } from './geometry.ts';
 import type { FieldLayer, Job, Material, Surface } from './job.ts';
 import { cover } from './lay.ts';
@@ -99,7 +99,7 @@ export function inMetal(start: Job, c: Catalog, family: Family): { job: Job; sai
     // Worked out again, the build-up keeps it.
     if (part.role && job.build) job = { ...job, build: { ...job.build, picks: [...job.build.picks.filter(k => k.role !== part.role), { role: part.role, product: x.p.id, item: next.sku ?? next.name }] } };
   }
-  return { job, said: [...new Set(said.values())] };
+  return { job: withHandles(job, family), said: [...new Set(said.values())] };
 }
 
 export type Place = 'pan' | 'floor' | 'small' | 'walls';

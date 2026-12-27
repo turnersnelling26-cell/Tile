@@ -2,6 +2,40 @@
 
 What was looked at with fresh eyes, from which side, and what came of it. Newest first.
 
+## 2026-12-27, before sunrise: sun in a dark shower, a kitchen fade that got simpler, a fireplace, and glaze without a gray film
+
+All designers and critics were fresh AIs; the critics saw pictures only, in different orders and without names. No person has judged any of it. 10 is what a leading tile studio would publish. Pictures are in `.autopilot/night/`.
+
+**Three ideas for one new wish** (“small, dark guest bath, no window at the shower; as if the sun had come in; no yellow walls, nothing childish”; about 327 calls, 3 refused; the designer gave itself 6.5, 7.5, 8), three critics, beauty:
+
+| Design | Critics | Would pay |
+|---|---|---|
+| Shafts of light: white courses at 60° across blush tile | 7 / 5.5 / 6.5 | all three, with another color than pink |
+| The open door: a clay-red panel in a white room | 5.5 / 5.5 / 5.5 | with a change, one of them only “maybe” |
+| The screen: terracotta star and cross, white above | 6.5 / 7 / 7 | all three, with more white |
+
+All three called the ideas different in composition; two found the second and third close in color. Two chose the shafts, one the screen.
+
+**Changing just what the critics had named, then old against new** (three other critics each time):
+
+| Place | Old | New | Chosen |
+|---|---|---|---|
+| Shower, blush with rays, against one broad beam on clay | 5.5 / 6.5 / 6.5 | 6 / 5.5 / 5 | the old one by two: the thin rays were missed, the brown was heavy |
+| Shower, blush with rays, against clay with rays | 5 / 5 / 4.5 | 6.5 / 6.5 / 6 | the new one, three times; still wanted: a lighter, warmer clay |
+| Kitchen, cubes into upright white tile, against a green trellis with finials | 7 / 7 / 7.5 | 5 / 5 / 5.5 | the old one, three times, clearly |
+| Kitchen, cubes into upright white tile, against white cubes into the corner | 4.5 / 5 / 4.5 | 6.5 / 7 / 6.5 | the new one, three times, clearly |
+| Fireplace, pale tile, against oxblood flutes with a gold line | 4.5 / 5.5 / 5 | 6 / 4.5 / 6.5 | the new one by two; nobody liked the line |
+| Fireplace, gold line against none | 4.5 / 4 / 5 | 6 / 5.5 / 6 | the new one, three times; wanted: something to discover, no yellow in the firebox |
+
+- **The same picture got 7 and 4.5 within minutes** (cubes into upright tile), beside a weaker and beside a better one. A single grade says little; only the choice between two does.
+- All six critics saw the change from cubes to plain tile as “the tile ran out”. The start page now has the kitchen without it, in one tile, with a somewhat paler grout because all three had asked for it. **The paler grout is not graded.** White grout was tried and taken back: the white tile then looked like bare wall.
+- The clay used is a real one with a strong play of shade, so its dark pieces look muddy by lamplight. A paler sand was tried and looked gray.
+- Designers still grade themselves 1 to 2.5 points too high.
+
+**Glaze without a gray film.** Strong colors lay under a milky gray in realistic pictures. Two causes, found by switching parts off: hand-made glaze sent back the room twice, and the shower door mirrored the window as a gray sheet. Color strength (C/L) of petrol tile by day on the side wall 0.54 → 0.70, on the back wall 0.33 → 0.50 (without any shine: 0.76 and 0.68). Three critics, 14 pairs each, “which looks more like real tile”: new 22, old 12, no difference 8. They missed small lamp glints in the powder room (three of three) and the faint window on white tile. The setting they saw was the softer one of two; the one kept has more of the glints, and **was not shown to critics**. Still wrong: lamps break into hard shards, thin white lines at tile edges seen at a slant, gray clouds in white tile, a mirrored window too even from tile to tile, brick.
+
+**Text an AI has to read before it starts:** the arguments of all 68 tools 180,994 → 172,412 characters, the descriptions 46,788 (`app/tools/tool-size.ts`). The long sentence about lengths now stands once, in the introduction.
+
 ## 2026-12-27, early morning: a cube kitchen, a bar with bass strings, an entry with a frame, and two more wishes
 
 All designers and critics were fresh AIs; the critics saw pictures only, in different orders. No person has judged any of it. 10 is what a leading tile studio would publish. Pictures are in `.autopilot/night/`.

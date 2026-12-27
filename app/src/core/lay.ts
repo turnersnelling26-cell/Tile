@@ -29,7 +29,10 @@ export function cover(job: Job, s: Surface, tile: Material, a: Cover): { job: Jo
   // New field tile goes behind the inlays and borders already on the surface, and an accent in front.
   const first = kept.findIndex(x => x.surface === s.id), list: Layer[] = front || first < 0 ? [...kept, l] : [...kept.slice(0, first), l, ...kept.slice(first)];
   let next: Job = { ...job, materials: [...job.materials, ...made.added], layers: list };
-  if (a.start !== 'corner') { const [best] = startsFor(next, l), at = l; l = { ...l, origin: [tidy(best.origin[0]), tidy(best.origin[1])] }; next = { ...next, layers: next.layers.map(x => x === at ? l : x) }; }
+  // The same size laid the same way as the field round it goes on in its joints; a start of its own would leave them a little apart.
+  const size = (id: string) => next.materials.find(m => m.id === id)!, field = a.region && kept.findLast((x): x is FieldLayer => x.type === 'field' && x.surface === s.id && !x.region && JSON.stringify([x.pattern, x.joint, x.rotationDeg, size(x.material).shape]) === JSON.stringify([l.pattern, l.joint, l.rotationDeg, tile.shape]) && size(x.material).size.every((n, i) => Math.abs(n - tile.size[i]) < 1));
+  if (field) { const at = l; l = { ...l, origin: field.origin }; next = { ...next, layers: next.layers.map(x => x === at ? l : x) }; }
+  else if (a.start !== 'corner') { const [best] = startsFor(next, l), at = l; l = { ...l, origin: [tidy(best.origin[0]), tidy(best.origin[1])] }; next = { ...next, layers: next.layers.map(x => x === at ? l : x) }; }
   return { job: next, id: l.id, added: made.added };
 }
 

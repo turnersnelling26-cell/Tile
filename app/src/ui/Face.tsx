@@ -75,12 +75,12 @@ const TONES = [0, 0.8, -0.8, 0.35, -0.4];
 
 const outline = (rings: Ring[]): string => rings.map(r => `M${r.map(([x, y]) => `${x.toFixed(2)} ${(-y).toFixed(2)}`).join('L')}Z`).join('');
 /** Light and shade of faces with a true depth, facet by facet, over whatever they are filled with. Points with y up, drawn with y down. */
-export function ReliefShade({ m, pieces, px }: { m: Pick<Material, 'bumps' | 'relief' | 'thickness'>; pieces: Pick<Piece, 'tile' | 'whole' | 'shape'>[]; px: number }) {
+export function ReliefShade({ m, pieces, px }: { m: Pick<Material, 'bumps' | 'relief' | 'thickness'>; pieces: Pick<Piece, 'tile' | 'whole' | 'shape' | 'turn'>[]; px: number }) {
   const shaped = isShaped(m) && m.relief.spacing / px > 1.5, paths = useMemo(() => {
     const by = new Map<number, string[]>(); if (!shaped) return by;
-    for (const p of pieces) for (const { ring, holes, facet } of pieceFacets(m, p.whole, p.shape, p.tile)) { const s = shadeOf(facet, ring); if (s) (by.get(s) ?? by.set(s, []).get(s)!).push(outline([ring, ...holes])); }
+    for (const p of pieces) for (const { ring, holes, facet } of pieceFacets(m, p.whole, p.shape, p.tile, p.turn)) { const s = shadeOf(facet, ring); if (s) (by.get(s) ?? by.set(s, []).get(s)!).push(outline([ring, ...holes])); }
     return by;
-  }, [shaped, m, pieces]), edges = useMemo(() => shaped && m.bumps === 'ledger' ? pieces.flatMap(p => pieceFacets(m, p.whole, p.shape, p.tile).map(({ ring, holes }) => outline([ring, ...holes]))).join('') : '', [shaped, m, pieces]);
+  }, [shaped, m, pieces]), edges = useMemo(() => shaped && m.bumps === 'ledger' ? pieces.flatMap(p => pieceFacets(m, p.whole, p.shape, p.tile, p.turn).map(({ ring, holes }) => outline([ring, ...holes]))).join('') : '', [shaped, m, pieces]);
   return <>{[...paths].map(([s, d]) => <path key={s} d={d.join('')} fill={s > 0 ? '#fff' : '#000'} opacity={Math.abs(s) * (s > 0 ? 0.75 : 0.6)} stroke="none" fillRule="evenodd" shapeRendering="crispEdges" />)}{edges && <path d={edges} fill="none" stroke="#000" strokeOpacity={0.45} strokeWidth={Math.max(px, m.relief.height * 0.12)} />}</>;
 }
 

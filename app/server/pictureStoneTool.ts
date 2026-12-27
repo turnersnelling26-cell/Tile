@@ -13,7 +13,7 @@ import { colorGap } from '../src/core/wear.ts';
 import { artReport, putArt } from './art.ts';
 import { RIGHTS } from './prints.ts';
 
-const length = z.union([z.string(), z.number()]).describe('A length, such as "5\' 3 1/2\\"", "60 in" or "1524 mm". A bare number is in the units of the job.');
+const length = z.union([z.string(), z.number()]).describe('Such as "60 in", "5\' 3 1/2\\"" or "1524 mm"');
 export const pictureStoneShape = {
   job: z.string().describe('Id of the job'), surface: z.string().describe('Id of the surface it is laid on'),
   file: z.string().optional().describe('Whole path of the picture on this PC: PNG, JPEG, WebP or SVG'), svg: z.string().optional().describe('Or a flat SVG drawing of your own, <svg viewBox="0 0 60 36">…</svg>: filled shapes without shading, shadows or text'),

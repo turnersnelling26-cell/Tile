@@ -7879,7 +7879,8 @@
       ],
       "turnDeg": 0,
       "color": "#2b1d16",
-      "finish": "satin"
+      "finish": "satin",
+      "metal": "#b9975b"
     },
     {
       "id": "countertop",

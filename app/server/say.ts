@@ -256,6 +256,7 @@ function settledByBuild(job: Job, points: { surface: string; text: string }[]): 
   } catch { return none; } // it cannot be built up as it is, so everything is listed
 }
 
+const few = (all: string[]) => all.length > 3 ? `${all.slice(0, 3).join(', ')} and ${all.length - 3} more` : all.join(', ');
 export function checked(job: Job): string {
   const all = job.surfaces.map(s => ({ s, f: findings(job, s) })), { gaps } = jobTakeoff(job), points = [...all.flatMap(({ s, f }) => [...f.later, ...f.wrong].map(text => ({ surface: s.id, text }))), ...gaps.map(text => ({ surface: '', text }))], settled = settledByBuild(job, points), first = points.filter(p => settled.has(`${p.surface}/${p.text}`));
   const lines: string[] = [], unsure = new Map<string, string[]>(), bareOnes: string[] = [];
@@ -278,7 +279,9 @@ export function checked(job: Job): string {
   if (loose.length) lines.push('Fixtures', ...loose.map(x => `  PROBLEM: ${x.text}`));
   const missing = gaps.filter(g => !settled.has(`/${g}`));
   if (missing.length) lines.push('Missing from the buying list', ...missing.map(g => `  ${g}`));
-  return !job.surfaces.length ? 'The job has no surfaces yet.' : lines.length ? `${plural(wrong, 'problem')}.\n${lines.join('\n')}` : 'Nothing found to correct.';
+  // “0 problems” is about the drawing. What nobody can order yet is said in the same breath, or it is read as finished.
+  const fields = JSON.stringify(job.layers.flatMap(l => l.type === 'field' ? [l.joint ? l : { ...l, grout: '' }] : [])), made_up = job.materials.filter(m => !m.product && !m.sku && fields.includes(JSON.stringify(m.id))), open = [...first.length ? ['what goes behind the tile (build_up)'] : [], ...missing.length ? [`${plural(missing.length, 'thing')} missing from the buying list, below`] : [], ...made_up.length ? [`${few(made_up.map(m => m.id))} ${made_up.length === 1 ? 'is a stand-in, not a product' : 'are stand-ins, not products'} one can buy (find_products, change_look)`] : []], ready = open.length ? ` NOT READY TO ORDER: ${open.join('; ')}.` : '';
+  return !job.surfaces.length ? 'The job has no surfaces yet.' : lines.length ? `${plural(wrong, 'problem')}.${ready}\n${lines.join('\n')}` : `Nothing found to correct.${ready}`;
 }
 
 /** How a program types in what the user pays. Only said where something on the list has no price. */

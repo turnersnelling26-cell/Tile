@@ -25,6 +25,7 @@ test('a composed shower can be read out row by row, and seen as the setter gets 
   const list = await good('tile_map', { job: 'bath' }); for (const s of surfaces) assert.ok(list.text.includes(`(${s})`)); assert.equal(list.picture, undefined);
   const map = await good('tile_map', { job: 'bath', surface: surfaces[1] }), rows = [...map.text.matchAll(/^Row (−?\d+) \((\d+)\): (.*)$/gm)], job = readJob((await app.read('bath')).text), pieces = layoutSurface(job, surfaces[1]).layers.find(l => l.layer.type === 'field')!.pieces;
   assert.ok(map.picture && Buffer.from(map.picture, 'base64').length > 50000); assert.equal(rows.reduce((n, r) => n + +r[2], 0), new Set(pieces.map(p => p.tile)).size); assert.match(map.text, /^A = .*Zellige/m);
+  const said = /^How far up the bottom edge of each row is, .*: (row .*)\.$/m.exec(map.text)!, up = [...said[1].matchAll(/row (−?\d+) at ([^,]+)/g)]; assert.ok(up.length >= rows.length - 2); assert.match(up[1][2], /in$/);
   for (const [, , n, said] of rows) assert.equal([...said.matchAll(/(\d+)[A-Z]/g)].reduce((t, m) => t + +m[1], 0), +n);
   assert.equal([...(await good('tile_map', { job: 'bath', surface: surfaces[1], rows: [2, 3], picture: false })).text.matchAll(/^Row \d+ \(/gm)].length, 2); assert.ok((await call('tile_map', { job: 'bath', surface: 'nowhere' })).failed);
 });

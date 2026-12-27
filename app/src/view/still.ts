@@ -9,6 +9,7 @@ import { buildBeside } from './beside.ts';
 import { closedIn, inPicture, openTowards, type Built } from './scene.ts';
 import { addGlare, balance, develop, glareOf, readLight, SHORTER } from './develop.ts';
 import { exposure, SPILLS } from './light.ts';
+import { tileOf, unveil } from './finish.ts';
 import { litFor } from './moods.ts';
 import { FINE } from './slab.ts';
 
@@ -22,8 +23,8 @@ const WEIGHTS = `${import.meta.env.BASE_URL}oidn/rt_hdr_alb_nrm.tza`;
 /** How much longer the exposure is under a ceiling. Judged by eye, so that a picture is about as light as the live view. */
 const INDOORS = 1.6;
 
-/** A photographer turns a filter before the lens until the glass of a shower hardly mirrors the window, or a white sheet of it lies over the tile. This much of the mirroring is left. */
-const FILTERED = 0.22;
+/** A photographer turns a filter before the lens until the glass of a shower hardly mirrors the window, or a white sheet of it lies over the tile. This much of the mirroring is left: with four times as much a window stood in the door as a gray sheet, brighter than a deep color behind it. */
+const FILTERED = 0.06;
 /** How much of the light of a whole window gets past its sash and out of its recess. By comparing pictures with those where the panes themselves gave the light. */
 const PAST_SASH = 0.73;
 /** One path brings at most this much light to a point from a lamp (white is about 1). The mirror of a glaze is so sharp that hardly any path meets a lamp in it, and one that did left a white dot: the lamp itself is mirrored by its lens. */
@@ -70,6 +71,7 @@ export async function renderStill(given: Job, look: Look, options: StillOptions,
     for (const l of built.scene.userData.windows as (RectAreaLight & { visibleToCameraRays?: boolean })[]) { l.visibleToCameraRays = false; if (there.has(l.userData.pane)) l.intensity *= PAST_SASH; built.scene.add(l); }
     spill(built.scene);
     for (const o of built.scene.children) if (o instanceof Mesh && o.name.startsWith('thing:') && o.material.transparent) o.material.opacity *= FILTERED;
+    for (const o of built.scene.children) if (o instanceof Mesh) { const color = tileOf(job, o.name); if (color) unveil(o.material, color); } // each has a look of its own
     if (shut) built.scene.environment = null; else if ((built.scene.userData.windows as unknown[]).length) built.scene.environmentIntensity = 0.3;
     // A room with its ceiling on lets in less daylight than the open one. The camera is set for it, as on any photograph indoors.
     renderer.toneMappingExposure = exposure(job.lighting) * (built.scene.getObjectByName('room-ceiling/plaster') ? INDOORS : 1);

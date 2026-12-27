@@ -51,8 +51,8 @@ export type Way = 'level' | 'upright' | 'both' | 'slanted';
 /** Which way the ribs, waves or courses of a tile run as it lies: along its long side, or along its first one when it is square, as they are drawn. Null for a face without a direction. */
 export function wayOf(m: Material, layout: SurfaceLayout | null): Way | null {
   if (!LINES.includes(m.bumps ?? '')) return null;
-  const ways = new Set(raisedPieces(layout).filter(p => p.material === m).map(({ whole }) => {
-    const long = whole.map((a, i): Point => { const b = whole[(i + 1) % whole.length]; return [Math.abs(b[0] - a[0]), Math.abs(b[1] - a[1])]; }).reduce((a, b) => Math.hypot(...b) > Math.hypot(...a) + 0.01 ? b : a);
+  const ways = new Set(raisedPieces(layout).filter(p => p.material === m).map(({ whole, turn = 0 }) => {
+    const by = turn * Math.PI / 180, spun = ([x, y]: Point): Point => [x * Math.cos(by) - y * Math.sin(by), x * Math.sin(by) + y * Math.cos(by)], long = whole.map((a, i): Point => { const b = whole[(i + 1) % whole.length]; return spun([b[0] - a[0], b[1] - a[1]]).map(Math.abs) as Point; }).reduce((a, b) => Math.hypot(...b) > Math.hypot(...a) + 0.01 ? b : a);
     return long[1] < 0.02 * long[0] ? 'level' : long[0] < 0.02 * long[1] ? 'upright' : 'slanted';
   }));
   return !ways.size ? null : ways.size === 1 ? [...ways][0] : ways.has('slanted') ? 'slanted' : 'both';

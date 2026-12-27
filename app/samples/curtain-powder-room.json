@@ -2181,7 +2181,8 @@
       ],
       "turnDeg": 0,
       "color": "#6a432b",
-      "finish": "satin"
+      "finish": "satin",
+      "metal": "#b9975b"
     },
     {
       "id": "counter-over-the-basin",
