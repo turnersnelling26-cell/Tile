@@ -195,13 +195,13 @@ function worked(job: Job, c: Composition): Composed {
   const turns = c.turn?.map((t, i) => { const way = Object.hasOwn(WAYS, t.turn.trim()) ? WAYS[t.turn.trim()] : null; if (!way && /^\s*[a-z]+(-[a-z]+)*\s*$/i.test(t.turn) && !(NAMES as readonly string[]).includes(t.turn.trim())) throw new ComposeError(`There is no arrangement “${t.turn}”. There is: ${Object.keys(WAYS).join(', ')}; or a formula such as "mod(col + row, 2)".`); return { ...t, way, name: t.turn.trim(), formula: way ? null : read(t.turn), where: t.where === undefined ? null : read(t.where), seed: t.seed ?? 11 * i + 3, fits: false }; }) ?? null;
   let turned = 0, faces = false, stiff: { layer: FieldLayer; m: Material; type: string; n: number } | null = null, first: { at: Point; step: [number, number]; type: string } | null = null;
   let center: Composed['center'] = null, off = Infinity;
-  const count = new Map<string, number>(), said: string[] = [], used = new Set<string>(), layers = new Map<string, FieldLayer>();
+  const count = new Map<string, number>(), said: string[] = [], used = new Set<string>(), layers = new Map<string, FieldLayer>(), strange = new Map<string, Set<Material>>();
   for (const id of [...c.surfaces, ...c.along ?? []]) {
     const s = surface(id), wall = c.surfaces.indexOf(id), mine = job.layers.filter((l): l is FieldLayer => l.type === 'field' && l.surface === id); if (!mine.length) { said.push(`${s.name}: no field tile is laid there, so it was left out.`); continue; }
     const plain = { ...job, layers: job.layers.map(l => steps.length && mine.includes(l as FieldLayer) ? { ...l, swaps: [], mix: null } as FieldLayer : l) };
     // A layer that ends along its own tiles (drift.ts) is colored as if all of it lay there, so that tiles that come back have their color.
     const every = (l: FieldLayer) => layoutSurface({ ...plain, layers: plain.layers.map(x => { if (x !== l) return x; const { kept, ...more } = l; return { ...more, region: kept!.region }; }) }, id).layers.find(x => x.layer.id === l.id)!.pieces, laid = layoutSurface(plain, id).layers.map(x => x.layer.type === 'field' && x.layer.kept ? { ...x, pieces: every(x.layer) } : x);
-    let nth = 0;
+    let nth = 0, suited = false; const seenHere = new Set<Material>();
     // A part laid in front of the wall in a tile of its own is meant as it is: a path, a panel, a band.
     const accent = (l: FieldLayer) => !!l.region && !l.kept && mine.some(x => !x.region || x.kept), left = mine.filter(accent); if (left.length) said.push(`${s.name}: ${left.map(l => l.id).join(', ')} is laid only on a part, in front of the rest, and keeps its own tile. To make it part of the picture, take it out and paint that part here instead.`);
     for (const l of laid) {
@@ -221,7 +221,7 @@ function worked(job: Job, c: Composition): Composed {
         if (p.material.id === l.layer.material) { const far = Math.hypot(x - w / c.unit / 2, y - h / c.unit / 2); if (far < off - 1e-6) { off = far; center = { x, y, col, row }; } }
         let now = p.material;
         for (const [n, st] of steps.entries()) {
-          const fits = st.tiles.filter(t => sameFace(t, p.material)); if (!fits.length) continue;
+          const fits = st.tiles.filter(t => sameFace(t, p.material)); if (!fits.length) { seenHere.add(p.material); continue; } suited = true;
           if (st.where) { const v = st.where(scope); if (!(v > 0) || v < 1 && chance(key, st.seed + 5000 + n) >= v) continue; }
           const t = st.tone(scope); if (!Number.isFinite(t)) throw new ComposeError(`A tone gave no number at ${x.toFixed(1)} across, ${y.toFixed(1)} up.`);
           const step = Math.floor(Math.min(1, Math.max(0, t)) * (fits.length - 1) + 0.5 + (chance(key, st.seed) - 0.5) * st.spread); now = fits[Math.min(fits.length - 1, Math.max(0, step))];
@@ -240,12 +240,15 @@ function worked(job: Job, c: Composition): Composed {
       const { turns: had, ...plainly } = l.layer, own = job.layers.find(x => x.id === l.layer.id) as FieldLayer, next: FieldLayer = { ...plainly, ...steps.length ? { mix: null, swaps } : { mix: own.mix, swaps: own.swaps } }, now = turns ? lie : had;
       layers.set(l.layer.id, onlyFitting(now?.length ? { ...next, turns: now } : next, find));
     }
+    if (!suited && seenHere.size) strange.set(s.name, seenHere);
   }
   if (!layers.size) throw new ComposeError('No field tile is laid on these walls yet. Lay it first, with the shape and pattern of the design.');
   // Tile that cannot lie there at all is told apart from a tone that never comes, and first of all: whoever composes with it has to begin elsewhere.
   const faces0 = [...new Set([...layers.values()].flatMap(l => job.layers.find((x): x is FieldLayer => x.id === l.id)!).flatMap(l => [l.material, ...l.pattern.type === 'star-cross' || 'others' in l.pattern ? (l.pattern as { others: string[] }).others : []]))].map(find), inches = (m: Material) => `${m.size.map(v => +(v / 25.4).toFixed(2)).join(' x ')} in (${m.size.map(v => +v.toFixed(1)).join(' x ')} mm)`;
   const lost = [...new Set(steps.flatMap(s => s.tiles))].filter(m => !used.has(m.id)), alien = lost.filter(m => !faces0.some(f => sameFace(f, m)));
   if (alien.length && faces0.length) said.unshift(`NOT LAID: ${alien.map(m => `${m.name} (${m.id}) is ${m.shape === faces0[0].shape ? '' : `${m.shape}, `}${inches(m)}`).join('; ')}. The tile that lies there, ${faces0[0].name}, is ${faces0[0].shape === alien[0].shape ? '' : `${faces0[0].shape}, `}${inches(faces0[0])}. Tiles share a pattern only when shape and real size are the same within 1 mm, whatever size their names say, so ${alien.length > 1 ? 'they were' : 'it was'} left out of the picture and the count. Take colors of the series that lies there (find_products with “tones” gives them all), or lay the whole wall anew with the other series and compose with its colors.`);
+  // Another tile on one of the surfaces, such as a niche lined with a mosaic, takes none of these colors, and the count above does not show it.
+  if (strange.size && [...strange.keys()].length < layers.size) said.push(`NOT COLORED: ${[...strange].map(([name, ms]) => `${name} (${[...ms].map(m => m.name).join('; ')})`).join('; ')}. The tile there has another shape or size than every color of this composition, so it stays as it is. To make it part of the picture, lay the tile of the wall there first, then compose again; otherwise leave it out of “surfaces” and “with”.`);
   if (lost.length) said.push(`Not used anywhere: ${lost.map(m => m.name).join('; ')}. It has another size or shape than the tile laid there, or its tone never comes.`);
   for (const t of turns ?? []) if (!t.fits && stiff) { const { layer, m, type, n } = stiff as { layer: FieldLayer; m: Material; type: string; n: number }, can = Object.keys(WAYS).filter(k => WAYS[k].step({ c: 0, r: 0, n, key: '', seed: 0, m, type }) !== null); throw new ComposeError(`${t.way ? `“${t.name}” is for ${t.way.for}` : 'A turn needs a tile that comes onto itself when turned'}; here lies ${m.name}, ${m.shape}, in ${type} (${layer.surface}). ${n > 1 ? `With it: ${can.join(', ')}, or a formula from 0 to ${n - 1}` : 'It has only one way to lie'}. Or lay another tile or pattern with lay_tile.`); }
   if (turned && !faces) said.push('None of these tiles has a pattern on its face, so turning them shows nothing. Turning is for patterned tile (half-and-half, quarter circle, stripes) and veined stone.');

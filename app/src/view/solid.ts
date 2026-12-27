@@ -104,7 +104,7 @@ export function solids(items: Solid[], low: number, high: number, ease = 0, lean
 
 /** What fills a joint sinks between two tiles and rises to meet each: a narrow slope round every piece, from its side at `high` down to `low` at `wide` (mm) from it. `on` says where one may be. */
 export function rises(shapes: Poly[], low: number, high: number, wide: number, on: (p: Point) => boolean, lean?: (p: Point, z: number) => Point): BufferGeometry {
-  const position: number[] = [], normal: number[] = [], uv: number[] = [], tangent: number[] = [], index: number[] = [], tip = 0.55; // how far it leans at the tile, more than it truly does so that a pixel shows it
+  const position: number[] = [], normal: number[] = [], uv: number[] = [], tangent: number[] = [], index: number[] = [], tip = 0.2; // how far it leans at the tile, about as far as it truly does: any further, one side of every joint is a thin white line and the other a black one
   for (const shape of shapes) for (const [ring, way] of [[shape.outer, true] as const, ...shape.holes.map(h => [h, false] as const)]) {
     const r = clean(ring, way); if (r.length < 3) continue;
     const out = outward(r), far = inset(r, out, -wide); if (!far) continue;

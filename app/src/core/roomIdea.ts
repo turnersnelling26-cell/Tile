@@ -117,7 +117,7 @@ function aims(way: Carry, lead: Lead): { pan: string; floor: string } {
 }
 
 /** Lays the rest of the room to go with the wall. The wall itself stays as it is, and so does whatever has an inlay, mosaic or border. */
-export function carry(start: Job, c: Catalog, way: Carry, lead: Lead = leadOf(start), leave: Place[] = []): Carried {
+export function carry(start: Job, c: Catalog, way: Carry, lead: Lead = leadOf(start), leave: Place[] = [], /** Shapes that are not wanted, whatever goes with the wall. */ without: Material['shape'][] = []): Carried {
   const { places } = placesOf(start), mine = new Set(lead.surfaces), rest = (list?: Surface[]) => (list ?? []).filter(s => !mine.has(s.id)), base = plainField(start, lead.surfaces[0])!, tile = start.materials.find(m => m.id === base.material)!, aim = aims(way, lead), all = candidates(c), notes: string[] = [], out: Carried['places'] = [];
   // A wall that was laid anew since it was composed is taken as it lies: its old picture must not come back over it.
   const picture = !!recipeFor(start, lead.surfaces) && !driftedFrom(start)?.surfaces.some(id => mine.has(id));
@@ -133,7 +133,7 @@ export function carry(start: Job, c: Catalog, way: Carry, lead: Lead = leadOf(st
   const look = (on: Surface[], want: string, fits: (x: Cand) => boolean, floor: boolean, /** Its shape should be seen: tile of the series of the wall and hexagons before squares. */ shaped = false): { x: Cand; off: number } | null => {
     const mats = on.flatMap(s => s.waterproofing).flatMap(id => MAT_LEAST[start.materials.find(m => m.id === id)?.product ?? ''] ?? []), least = Math.max(0, ...mats) - 3 /* sold by its nominal size, as in checks.ts */; let best: { x: Cand; off: number } | null = null, lowest = Infinity; const strong = chroma(want);
     for (const x of all) {
-      const kin = shaped && x.series === leadSeries; if (Math.min(...x.m.size) < least || !CALM.includes(x.kind) && !kin || !fits(x) || !MATTE(x) || !suits(start, on, x)) continue;
+      if (without.includes(x.m.shape)) continue; const kin = shaped && x.series === leadSeries; if (Math.min(...x.m.size) < least || !CALM.includes(x.kind) && !kin || !fits(x) || !MATTE(x) || !suits(start, on, x)) continue;
       const off = colorGap(want, x.m.color), spread = photographed(colorKey(x.p, x.i))?.spread ?? 0;
       // Restless tile competes with the wall, and a hue the wall does not have shows at once.
       const [, a, b] = lab(want), [, p, q] = lab(x.m.color),

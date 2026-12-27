@@ -1,12 +1,15 @@
 // Turns what a finish is made of (core/finishes.ts) into a material both renderers draw the same way: polish, a glaze as a clear layer of its own, sheen, metal, glass and grit.
-import { Color, MeshPhysicalMaterial, SRGBColorSpace, Vector2, type DataTexture } from 'three';
+import { BufferAttribute, type BufferGeometry, Color, DataTexture, LinearFilter, type Mesh, MeshPhysicalMaterial, RGBAFormat, SRGBColorSpace, Vector2, Vector3 } from 'three';
 import { easeOf, isSanded, SURFACES, surfaceOf, type Build } from '../core/finishes.ts';
 import { signedArea, type Point, type Poly, type Ring } from '../core/geometry.ts';
 import { isShaped, type Job, type Material } from '../core/job.ts';
 import { breathOf, fineOf, hash, randoms, roughSlab, slabOf, type Faced, type Skin, type Slab } from './slab.ts';
 
 /** Glaze over tile made by hand, for looks only: how much further its face rolls than the relief that is entered, how rough the glaze is, and the same for a dull face. Ours by eye. */
-const ROLLS = 1.9, WET = 0.045, DULL_ROLLS = 1.5;
+const ROLLS = 1.9, WET = 0.07, DULL_ROLLS = 1.5;
+/** On pale tile that glaze stays crisp: with soft glints and even shades a white wall looked washed out (blind critics, 5 to 1). */
+const WET_PALE = 0.045;
+const wetOf = (color: string): number => WET + (WET_PALE - WET) * Math.min(1, Math.max(0, (paleness(color) - DEEP) / (PALE - DEEP)));
 /** Under its mirror such a glaze throws a wide soft shine: pinholes, crackle and brush marks too fine to draw. By day it hardly shows, but round a lamp it is the glow over the tiles beside. How rough it is, and how much of the light on the face it takes. By eye. */
 const GLOW = 0.28, GLOWS = 1;
 /** How far such a tile leans at most (slope), how far its sides lie inside their line (mm, and as a share of its short side), and the most tiles of a layer that get this. */
@@ -17,7 +20,7 @@ export const byHand = (m: Material): boolean => { const s = surfaceOf(m); return
 export const isBrick = (m: Material): boolean => m.type === 'tile' && surfaceOf(m) === 'matte' && !m.bumps && !m.marks && !m.veins.amount && m.veins.clouds > 0 && m.relief.height >= 0.6 && m.relief.spacing < 40;
 /** Brick as jobs made before 27 Dec 2026 keep it, with a trace of veins along each piece that reads as wood grain, most of all in herringbone: drawn as it is chosen today (`faceOf` in core/looks.ts). */
 export const firedClay = (m: Material): Material => m.type === 'tile' && !m.bumps && !m.marks && m.veins.amount > 0 && m.veins.amount < 25 && m.veins.spacing === 38 && m.relief.height === 0.8 && m.relief.spacing === 14 ? { ...m, veins: { ...m.veins, amount: 0, spacing: 44 }, relief: { height: 0.8, spacing: 17 } } : m;
-const FIRED = 0.52;
+const FIRED = 0.52, FIRED_ROLLS = 1.8;
 /** The way a tile made by hand leans: most a little, some a lot, so that a window shows on one and is gone on the next. Only the light sees it. */
 export function handTip(seed: number): Point { const r = randoms(seed ^ 0x2f6e2b1), way = r() * 2 * Math.PI, much = LEANS * (0.1 + 0.9 * r() ** 1.5); return [Math.cos(way) * much, Math.sin(way) * much]; }
 /** How its glaze gathers at the edge: hardly on one tile, dark and wide on another, and less on a pale glaze, where it would look like a drawn frame. */
@@ -38,13 +41,13 @@ export function dress(m: Material, px: number, textures: DataTexture[], texture:
   const breath = add(breathOf(build.vary)), even = 1 / (1 - build.vary / 2); // so that the middle of the patches is the roughness that was asked for
   look.roughness = Math.min(1, (isBrick(m) ? FIRED : build.rough) * even); look.roughnessMap = breath;
   const bump = (bumps: NonNullable<Slab['relief']>) => {
-    const map = add(bumps), rolls = bumps.steepest * (hand ? build.coat === null ? DULL_ROLLS : ROLLS : 1), scale = new Vector2(rolls, rolls);
+    const map = add(bumps), rolls = bumps.steepest * (isBrick(m) ? FIRED_ROLLS : hand ? build.coat === null ? DULL_ROLLS : ROLLS : 1), scale = new Vector2(rolls, rolls);
     if (build.coat !== null) { look.clearcoatNormalMap = map; look.clearcoatNormalScale.copy(scale); }
     // Orange peel is in the glaze only; everything else is in the face itself.
     if (build.micro !== 'peel' || slab.relief) { look.normalMap = map; look.normalScale.copy(scale); }
   }, wear = (slab: Slab) => { if (slab.color) look.map = add(slab.color, true); if (slab.relief) bump(slab.relief); };
   if (build.coat !== null) {
-    look.clearcoat = 1; look.clearcoatRoughness = Math.min(1, (hand ? WET : build.coat) * even); look.clearcoatRoughnessMap = breath;
+    look.clearcoat = 1; look.clearcoatRoughness = Math.min(1, (hand ? wetOf(m.color) : build.coat) * even); look.clearcoatRoughnessMap = breath;
     look.specularIntensity = 0.25; // under a glaze the body meets glass, not air, and hardly shines by itself
     if (hand) { look.specularIntensity = GLOWS; look.roughness = GLOW * even; }
   }
@@ -54,15 +57,29 @@ export function dress(m: Material, px: number, textures: DataTexture[], texture:
 
 /** What a photographer's filter leaves of the shine on a glaze: of its mirror, and of the light its body throws back under it, and how much wider the mirror of a hand-made one then spreads, so that a lamp in it is no hard shard.
  *  Mirror and soft shine each send back as much as a whole glaze does (4% from the front), so a pale room was laid twice over the tile, which took a third to half of the color out of a deep petrol. By eye, and by measure beside the same tile without any shine. */
-const MIRRORS = 0.85, UNDER = 0.13, SPREAD = 1.3;
+const MIRRORS = 0.85, UNDER = 0.13, SPREAD = 1.4;
 /** Tile lighter than this (share of the light it sends back) keeps all its shine, for a veil does not show there and the lamp in it is what says gloss; darker than the first, the filter is turned all the way. */
 const DEEP = 0.2, PALE = 0.5;
+function paleness(color: string): number { const { r, g, b } = new Color(color); return 0.2126 * r + 0.7152 * g + 0.0722 * b; }
 /** Turns that filter for a glaze over this color. For realistic pictures only: the live view was not judged with it. What has no glaze stays as it is. */
 export function unveil(look: MeshPhysicalMaterial, color: string): void {
   if (!look.clearcoat) return;
-  const { r, g, b } = new Color(color), turned = Math.min(1, Math.max(0, (PALE - (0.2126 * r + 0.7152 * g + 0.0722 * b)) / (PALE - DEEP))), to = (from: number, by: number) => from + (by - from) * turned;
-  if (look.clearcoatRoughness < 0.07) look.clearcoatRoughness *= to(1, SPREAD);
+  const turned = Math.min(1, Math.max(0, (PALE - paleness(color)) / (PALE - DEEP))), to = (from: number, by: number) => from + (by - from) * turned;
+  if (look.specularIntensity >= GLOWS) look.clearcoatRoughness *= to(1, SPREAD);
   look.clearcoat *= to(1, MIRRORS); look.specularIntensity = to(look.specularIntensity, Math.min(look.specularIntensity, UNDER));
+}
+/** The tone curve of a picture takes a layer of shine off everything (Khronos neutral, 4%), which dull and dark things such as charcoal grout and brown brick do not have: they came out nearly black, and brown turned orange. This is the color
+ *  (as light) that comes out as the one asked for, in the light a tiled wall usually has in a picture. */
+const ON_WALL = 0.62, SHINES = 0.02;
+export function undarkened(c: readonly number[]): number[] {
+  const low = Math.min(...c), want = ON_WALL * low, more = Math.max(0, ((want < 0.04 ? 0.4 * Math.sqrt(want) : want + 0.04) - SHINES) / ON_WALL - low); return c.map(v => Math.min(1, v + more));
+}
+/** Gives the grout, the sealant and the brick of a picture that color, by the name of their mesh. */
+export function undarken(o: Mesh<BufferGeometry, MeshPhysicalMaterial>, job: Pick<Job, 'layers' | 'materials'>): void {
+  const [, layer, what, id] = o.name.split('/'), look = o.material;
+  if (what === 'grout' || what === 'hollow' || what === 'bed') look.color.setRGB(...undarkened(look.color.toArray()) as [number, number, number]);
+  else if (what === 'edge') { const c = o.geometry.getAttribute('color'); for (let i = 0; c && i < c.count; i++) c.setXYZ(i, ...undarkened([c.getX(i), c.getY(i), c.getZ(i)]) as [number, number, number]); }
+  else if (what === 'tile') { const of = job.layers.find(l => l.id === layer), m = job.materials.find(m => m.id === (id ?? (of && 'material' in of ? of.material : ''))); if (!m || !isBrick(firedClay(m))) return; const own = new Color(m.color).toArray(), by = undarkened(own); look.color.setRGB(...own.map((v, i) => by[i] / Math.max(v, 0.01)) as [number, number, number]); }
 }
 /** The color of the tile in a mesh, from its name (scene.ts): surface/layer/tile, then the material where it is not the first of its layer. Null for anything else. */
 export function tileOf(job: Pick<Job, 'layers' | 'materials'>, name: string): string | null {
@@ -97,6 +114,17 @@ export function sheetMetal(color: string): MeshPhysicalMaterial {
 }
 /** The edge of a sheet of glass, where one looks through a hand's width of it: deeper in color than the sheet is held to be, and polished. */
 export const edgeLook = (color: string): MeshPhysicalMaterial => { const c = new Color(color); c.multiplyScalar(0.6); return new MeshPhysicalMaterial({ color: c, roughness: 0.06 }); };
+
+/** How bright the rim of a lens is, as a share of its middle: behind frosted glass the light sits in the middle. Evenly bright to the rim, its mirror image in a rolling glaze had edges as hard as cut paper. By eye. */
+const RIM = 0.06, FROSTED = 128;
+/** Lets a lens of radius `r` (metres) fade toward its rim. */
+export function frost(lens: Mesh<BufferGeometry, MeshPhysicalMaterial>, r: number): void {
+  const data = new Uint8Array(FROSTED * FROSTED * 4).fill(255);
+  for (let j = 0, i = 0; j < FROSTED; j++) for (let k = 0; k < FROSTED; k++, i += 4) { const d = Math.min(1, Math.hypot((k + 0.5) / FROSTED - 0.5, (j + 0.5) / FROSTED - 0.5) * 2); data[i] = data[i + 1] = data[i + 2] = Math.round(255 * (RIM + (1 - RIM) * Math.cos(d * Math.PI / 2))); }
+  const map = new DataTexture(data, FROSTED, FROSTED, RGBAFormat); map.minFilter = map.magFilter = LinearFilter; map.needsUpdate = true; lens.material.emissiveMap = map;
+  const g = lens.geometry, p = g.getAttribute('position'); g.computeBoundingBox(); const mid = g.boundingBox!.getCenter(new Vector3());
+  g.setAttribute('uv', new BufferAttribute(Float32Array.from({ length: p.count * 2 }, (_, i) => 0.5 + ((i % 2 ? p.getY(i >> 1) - mid.y : p.getX(i >> 1) - mid.x)) / r / 2), 2));
+}
 
 /** Sealant is smooth, but tooled and dusted by hand it hardly mirrors: any shinier, the sun turns a black joint white. */
 export const sealantLook = (color: string | null): MeshPhysicalMaterial => new MeshPhysicalMaterial({ color: color ?? '#ffffff', vertexColors: color === null, roughness: 0.8, specularIntensity: 0.5 });

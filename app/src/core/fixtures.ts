@@ -196,11 +196,14 @@ export function chooseFixtures(start: Job, c: Catalog, wish: Wish, stand: Stand 
     // Without a curb nobody knows how wide the opening is, so no ready glass is put on the list unasked.
     const bare = slot === 'shower-door' && !door && !start.things.some(t => drawsAs(t, slot, start));
     if (bare && !mine) { lines.push({ ...base, product: null, item: null, finish: '', why: '', check: base.skipped ? '' : NO_CURB, source: '', others }); if (!base.skipped) notes.push(`Glass: ${NO_CURB}`); continue; }
+    // Drawn at the width of the opening, a door that is not made for it would show glass nobody sells, and be ordered.
+    const none = slot === 'shower-door' && !!door && !mine && !fits && opening(own.p) === 2;
+    if (none) { const check = `${NO_GLASS} The opening is about ${about8(door!.width)} between finished walls. So none is put on the list or drawn. An open shower with one fixed sheet is made the same way.`; lines.push({ ...base, product: null, item: null, finish: '', why: '', check: base.skipped ? '' : check, source: '', others }); if (!base.skipped) notes.push(`Glass: ${check}`); continue; }
     const { p, i } = own, f = p.fit, several = finishesOf(i.name).length > 1, finish = !s.own && finishIn(i, wish.finish) || finishesOf(i.name)[0] || p.name, off = !s.own && familyOf(finish) !== wish.finish, checks: string[] = [];
     if (off && !mine) checks.push(`Not found in ${FAMILIES[wish.finish].toLowerCase()}: this one is ${finish}.`);
     if (i.sku === null) checks.push('No item number was found for it.');
     if (slot === 'shower-door' && door) { const o = mmPair(f?.opening); checks.push(!o ? `Its sheet gives no opening. Yours is about ${about8(door.width)} between finished walls.` : opening(p) === 2 ? `It fits openings from ${len(o[0])} to ${len(o[1])}, and yours is about ${about8(door.width)}.` : `Measure the opening when the tile is on: it is about ${about8(door.width)} in the drawing.`); }
-    if (slot === 'shower-door' && door && opening(p) === 2 && !fits) checks.push('No ready glass in the catalog fits: have a glass shop make it to measure.');
+    if (slot === 'shower-door' && door && opening(p) === 2 && !fits) checks.push(NO_GLASS);
     if (bare) checks.push('It is on the list and not drawn: without a curb the app does not know where it stands. Draw the glass at its place, and measure the opening when the tile is on.');
     const rim = high(p) !== null && tubGap(high(p)!, foot!) ? `It is ${len(high(p)!)} high, and the tile starts ${about8(foot!)} above the floor. Take another tub, or draw the tile from the rim of this one.` : ''; if (rim) checks.push(rim);
     if (place) {
@@ -282,6 +285,7 @@ export function chooseFixtures(start: Job, c: Catalog, wish: Wish, stand: Stand 
   return { job, lines, warnings, notes, more: SLOT_IDS.filter(s => !wanted.includes(s) && !slotOf(s).behind && c.products.some(p => slotOf(s).kinds.includes(p.kind) && suits(s, p))) };
 }
 
+const NO_GLASS = 'No ready glass in the catalog fits: have a glass shop make it to measure.';
 const NO_CURB = 'There is no curb to stand it on, so its opening is not known and no ready glass is put on the list. Have a glass shop measure the entrance when the tile is on and make it, or choose a ready screen yourself.';
 /** What a basin without a place of its own is stood on. */
 export const UNDER = 'Cabinet under the basin', COUNTER = 'Counter over the basin';

@@ -9,7 +9,7 @@ import { buildBeside } from './beside.ts';
 import { closedIn, inPicture, openTowards, type Built } from './scene.ts';
 import { addGlare, balance, develop, glareOf, readLight, SHORTER } from './develop.ts';
 import { exposure, SPILLS } from './light.ts';
-import { tileOf, unveil } from './finish.ts';
+import { frost, tileOf, undarken, unveil } from './finish.ts';
 import { litFor } from './moods.ts';
 import { FINE } from './slab.ts';
 
@@ -71,7 +71,7 @@ export async function renderStill(given: Job, look: Look, options: StillOptions,
     for (const l of built.scene.userData.windows as (RectAreaLight & { visibleToCameraRays?: boolean })[]) { l.visibleToCameraRays = false; if (there.has(l.userData.pane)) l.intensity *= PAST_SASH; built.scene.add(l); }
     spill(built.scene);
     for (const o of built.scene.children) if (o instanceof Mesh && o.name.startsWith('thing:') && o.material.transparent) o.material.opacity *= FILTERED;
-    for (const o of built.scene.children) if (o instanceof Mesh) { const color = tileOf(job, o.name); if (color) unveil(o.material, color); } // each has a look of its own
+    for (const o of built.scene.children) if (o instanceof Mesh) { const color = tileOf(job, o.name); if (color) unveil(o.material, color); undarken(o, job); } // each has a look of its own
     if (shut) built.scene.environment = null; else if ((built.scene.userData.windows as unknown[]).length) built.scene.environmentIntensity = 0.3;
     // A room with its ceiling on lets in less daylight than the open one. The camera is set for it, as on any photograph indoors.
     renderer.toneMappingExposure = exposure(job.lighting) * (built.scene.getObjectByName('room-ceiling/plaster') ? INDOORS : 1);
@@ -108,15 +108,18 @@ export async function renderStill(given: Job, look: Look, options: StillOptions,
   }
 }
 
-/** Lets the lens of each lamp shine beside its beam as bright as its lamp makes it: that is what glaze mirrors at eye level, and what lights the wall above the beam. What it spills is taken from the beam, so that the lumens stay what they are. */
+/** Lets the lens of each lamp shine beside its beam as bright as its lamp makes it: that is what glaze mirrors at eye level, and what lights the wall above the beam. What it spills is taken from the beam, so that no light is made up; a lens that fades or is capped gives back a little less. */
 function spill(scene: Scene): void {
   const lenses = scene.children.filter((o): o is Mesh<BufferGeometry, MeshPhysicalMaterial> => o instanceof Mesh && o.name === 'room-ceiling/lens'), at = new Vector3();
   for (const l of scene.children) if (l instanceof SpotLight) {
     const lens = lenses.find(o => { at.setFromMatrixPosition(o.matrix); return Math.hypot(at.x - l.position.x, at.z - l.position.z) < 0.01; }), r = (l as { radius?: number }).radius; if (!lens || !r) continue;
-    lens.material.emissive.copy(l.color); lens.material.emissiveIntensity = Math.max(4, SPILLS * l.intensity / (Math.PI * r * r));
+    lens.material.emissive.copy(l.color); lens.material.emissiveIntensity = Math.max(4, SPILLS * l.intensity / (Math.PI * r * r)); lens.material.emissiveIntensity = Math.min(GLARES, lens.material.emissiveIntensity); frost(lens, r);
     const half = (1 + Math.cos(l.angle)) / 2; l.intensity *= 1 - Math.min(0.5, SPILLS / 2 / (1 - half));
   }
 }
+
+/** No lens is brighter than this (white is 1): a strong lamp in the evening was still white from edge to edge in a glaze, which sends back about a twentieth of it. By eye. */
+const GLARES = 55;
 
 /** Stands in for a denoiser where the grain is to stay. */
 const untouched = () => Object.assign(new OIDNDenoiser({ initUNetFromURL, auxWeightsUrl: WEIGHTS }), { update: () => null, _complete: true, reset: () => {} });

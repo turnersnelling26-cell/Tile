@@ -5,14 +5,14 @@ import { bounds } from '../core/geometry.ts';
 import { readJob, type Job } from '../core/job.ts';
 import { straightOn, wholeRoom, type Look } from '../view/camera.ts';
 import { LiveView } from '../view/live.ts';
-import { lastStep, listJobs, openKept, stepsOf, versionText, watch, type Step } from './home.ts';
+import { lastStep, listJobs, openKept, pictureUrl, stepsOf, versionText, watch, type Step } from './home.ts';
 import { Icon, Mark } from './icons.tsx';
 import './watch.css';
 
 /** Milliseconds at normal speed: the way to a wall and back, the landing of its tile, and a moment to look at it. */
 const GO = 1500, LAND = 2700, REST = 1300;
 /** So long after its last sign the AI is taken to be at work, and a job counts as the present one. */
-const BUSY = 90_000, RECENT = 15 * 60_000;
+const BUSY = 90_000, QUIET = 40_000, RECENT = 15 * 60_000;
 const SPEEDS = [1, 2, 4] as const;
 const wait = (ms: number) => new Promise<void>(done => setTimeout(done, ms));
 const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -34,7 +34,7 @@ type Mode = { live: true } | { live: false; id: string; playing: boolean; ended:
 export default function Watch({ replay, onClose }: { /** The job to play again, or null to follow the AI. */ replay: string | null; onClose: () => void }) {
   const canvas = useRef<HTMLCanvasElement>(null), view = useRef<LiveView | null>(null), page = useRef<HTMLElement>(null), list = useRef<HTMLOListElement>(null);
   const [mode, setMode] = useState<Mode>(replay ? { live: false, id: replay, playing: true, ended: false } : { live: true }), [name, setName] = useState(''), [steps, setSteps] = useState<Step[]>([]), [at, setAt] = useState<number | null>(null);
-  const [caption, setCaption] = useState<{ words: string; why?: string } | null>(null), [doing, setDoing] = useState(''), [busy, setBusy] = useState(false), [seen, setSeen] = useState(false), [problem, setProblem] = useState('');
+  const [caption, setCaption] = useState<{ words: string; why?: string } | null>(null), [doing, setDoing] = useState(''), [busy, setBusy] = useState(false), [quiet, setQuiet] = useState(false), [seen, setSeen] = useState(false), [problem, setProblem] = useState('');
   const [free, setFree] = useState(false), [speed, setSpeed] = useState<number>(1), [picking, setPicking] = useState(false), [elsewhere, setElsewhere] = useState(false);
   // What the running film reads while it runs, so that a press counts at once.
   const now = useRef({ free, speed, playing: true, live: !replay }), turn = useRef(0), shown = useRef<string | null>(null), job = useRef<Job | null>(null), current = useRef<string | null>(null), next = useRef<Step | null>(null), running = useRef(false), sign = useRef(0);
@@ -105,7 +105,7 @@ export default function Watch({ replay, onClose }: { /** The job to play again, 
     view.current = new LiveView(canvas.current!, e => setProblem(`The 3D view could not start. ${e.message}`));
     if (replay) void film(replay); else goLive();
     const stop = watch(t => {
-      if (t.type === 'doing' || t.type === 'step' || t.type === 'why') { sign.current = Date.now(); setBusy(true); }
+      if (t.type === 'doing' || t.type === 'step' || t.type === 'why') { sign.current = Date.now(); setBusy(true); setQuiet(false); }
       if (t.type === 'doing') { setDoing(t.words); return; }
       if (t.type !== 'step' && t.type !== 'why' && t.type !== 'show') { if (t.type === 'removed' && t.id === current.current && now.current.live) { turn.current++; rest(); } return; }
       if (!now.current.live) { setElsewhere(true); return; }
@@ -116,7 +116,7 @@ export default function Watch({ replay, onClose }: { /** The job to play again, 
         next.current = { ...t.step, surfaces: [...new Set([...next.current?.surfaces ?? [], ...t.step.surfaces])] }; void follow();
       }
     });
-    const clock = setInterval(() => { if (Date.now() - sign.current > BUSY) { setBusy(false); setDoing(''); } }, 5000);
+    const clock = setInterval(() => { setQuiet(Date.now() - sign.current > QUIET); if (Date.now() - sign.current > BUSY) { setBusy(false); setDoing(''); } }, 5000);
     // A room that was fitted to a wide window is cut off in a narrow one.
     const size = new ResizeObserver(() => { const v = view.current; if (v && job.current && shown.current && !now.current.free && !running.current) v.look(wholeRoom(job.current, v.aspect)); }); size.observe(canvas.current!);
     return () => { turn.current++; stop(); clearInterval(clock); size.disconnect(); view.current?.close(); view.current = null; };
@@ -127,7 +127,7 @@ export default function Watch({ replay, onClose }: { /** The job to play again, 
   const empty = !name, atWork = mode.live && busy;
   return <main className="watch" ref={page} data-seen={seen || undefined}>
     <header><Mark /><b>{name || 'Tile'}</b>
-      <span className={`state${atWork ? ' on' : ''}`} role="status">{mode.live ? atWork ? <><i />{doing || 'Thinking about the next step'}</> : empty ? '' : 'Resting' : 'Replay'}</span>
+      <span className={`state${atWork ? ' on' : ''}`} role="status">{mode.live ? atWork ? <><i />{doing || (quiet ? 'Thinking, or done for now' : 'Thinking about the next step')}</> : empty ? '' : 'Resting' : 'Replay'}</span>
       {elsewhere && !mode.live && <button className="main" onClick={goLive}>The AI is at work: watch it live</button>}
       <button onClick={() => { if (document.fullscreenElement) void document.exitFullscreen(); else void page.current?.requestFullscreen?.().catch(() => {}); }}><Icon name="fit" /><span>Full screen</span></button>
       <button onClick={onClose}>Close</button></header>
@@ -153,17 +153,19 @@ const Line = ({ s }: { s: Step }) => <span><time dateTime={s.at}>{new Date(s.at)
 /** Upright tile in five glazes that lay themselves, dark at the foot and light at the top. Made by rule, so it is the same every time. */
 const GLAZE = ['#12313c', '#1d4a55', '#34707a', '#6d9fa2', '#b9cfca'];
 const WALL = Array.from({ length: 9 }, (_, r) => Array.from({ length: 34 }, (_, c) => { const n = (r * 7919 + c * 104729 + r * c * 31) % 97, tone = Math.max(0, Math.min(4, Math.round((r + n / 97 * 2.4 - 1.2) * 0.55))); return { x: c * 40, y: 900 - (r + 1) * 120 + (c % 2) * 60, tone, late: r * 0.5 + n / 97 * 0.9 }; })).flat();
+type Made = { id: string; name: string; steps: number; picture: string | null | undefined; day: string };
+/** A customer may be looking on, so the names of other people’s jobs are only shown when they are asked for. */
 function Waiting({ picking, onPick, onPlay }: { picking: boolean; onPick: (on: boolean) => void; onPlay: (id: string) => void }) {
-  const [made, setMade] = useState<{ id: string; name: string; steps: number }[] | null>(null);
+  const [made, setMade] = useState<Made[] | null>(null), [named, setNamed] = useState(false);
   useEffect(() => {
     if (!picking) return; let on = true;
     // One after the other: a folder of hundreds of jobs would otherwise be asked for at once.
-    void (async () => { const out: { id: string; name: string; steps: number }[] = []; for (const j of (await listJobs().catch(() => [])).slice(0, 40)) { const n = (await stepsOf(j.id).catch(() => [])).length; if (!on) return; if (n > 1) out.push({ id: j.id, name: j.name, steps: n }); } setMade(out); })();
+    void (async () => { const out: Made[] = []; for (const j of (await listJobs().catch(() => [])).slice(0, 40)) { const n = await stepsOf(j.id).catch(() => []); if (!on) return; if (n.length > 1) out.push({ id: j.id, name: j.name, steps: n.length, picture: pictureUrl(j), day: new Date(n.at(-1)!.at).toLocaleDateString(undefined, { month: 'long', day: 'numeric' }) }); } setMade(out); })();
     return () => { on = false; };
   }, [picking]);
   return <section className="waiting" aria-label="Waiting">
     <svg viewBox="0 0 1360 900" preserveAspectRatio="xMidYMax slice" aria-hidden="true">{WALL.map(t => <rect key={`${t.x} ${t.y}`} x={t.x + 1} y={t.y + 1} width="38" height="118" rx="1.500" fill={GLAZE[t.tone]} style={{ animationDelay: `${t.late.toFixed(2)}s` }} />)}</svg>
     <div><h1>The wall is ready.</h1><p>As soon as the AI begins to design, the room opens here by itself and you can follow every step.</p>
-      {!picking ? <button onClick={() => onPick(true)}><Icon name="history" />See how a design was made</button> : made === null ? <p>Looking for designs</p> : made.length ? <ul>{made.map(j => <li key={j.id}><button onClick={() => onPlay(j.id)}><b>{j.name}</b><small>{j.steps} steps</small></button></li>)}</ul> : <p>No design with steps is kept yet. They are kept from the first design the AI makes.</p>}</div>
+      {!picking ? <button onClick={() => onPick(true)}><Icon name="history" />See how a design was made</button> : made === null ? <p>Looking for designs</p> : made.length ? <><ul>{made.map(j => <li key={j.id}><button onClick={() => onPlay(j.id)}>{j.picture ? <img src={j.picture} alt="" /> : <i />}<b>{named ? j.name : `Design of ${j.day}`}</b><small>{j.steps} steps</small></button></li>)}</ul>{!named && <button className="bare" onClick={() => setNamed(true)}>Show the names of the jobs</button>}</> : <p>No design with steps is kept yet. They are kept from the first design the AI makes.</p>}</div>
   </section>;
 }

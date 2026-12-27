@@ -331,6 +331,8 @@ const lighting = obj({
 export const ROOM_FLOORS = ['oak', 'walnut', 'concrete', 'stone'] as const;
 /** The front of the house drawn behind a patio or steps. Without a color it takes a usual one for its kind (`HOUSE_COLORS` in view/yard.ts). */
 export const HOUSE_WALLS = ['siding', 'brick', 'stucco', 'stone'] as const;
+/** The paint of a room for which none was chosen. */
+export const USUAL_PAINT = '#ebe8e1';
 const roomLook = obj({ paint: color, floor: oneOf(...ROOM_FLOORS), ceiling: nullable(num(1800, 12000)) }, { house: obj({ wall: oneOf(...HOUSE_WALLS) }, { color }), /** Every tile lies dead level with the next. Left out, each is tipped by a hair, as tile set by hand is (`tipOf` in view/scene.ts). */ flat: bool,
   /** Furniture, towels and plants are drawn in the room, worked out from it (view/stage.ts). They are in no list. */ furnished: bool,
   /** The side walls of the room stand where the tiled wall ends, as in a kitchen or powder room tiled from corner to corner. Left out, the wall runs on bare past the tile. */ snug: bool });

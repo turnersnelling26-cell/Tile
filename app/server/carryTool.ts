@@ -16,6 +16,7 @@ export const carryShape = {
   surfaces: z.array(z.string()).min(1).optional().describe('The walls or floor that speak. Left out: the last composition, or the largest tiled wall and those in the same tile'),
   take: z.enum(WAYS).optional().describe('Lays this way. Left out: nothing is changed, and all three come side by side in one picture'),
   leave: z.array(z.enum(PLACES)).optional().describe('Places that stay as they are. pan: shower floor; floor: of the room, and a hearth; small: niche, curb, bench; walls: the other tiled walls'),
+  without: z.array(z.enum(['hexagon', 'round', 'rectangle'])).optional().describe('Shapes that the client does not want, such as ["hexagon"]; nothing in them is offered. Give the same again with “take”'),
 };
 export type CarryAsk = { [K in keyof typeof carryShape]?: z.infer<(typeof carryShape)[K]> };
 export const CARRY_SAYS = `One idea for the whole room: takes the wall that speaks (composed, or just laid) and gives the shower floor, floor, niche, curb, bench and other tiled walls tile from the catalog that goes with it, by its real colors and by what its maker allows there. Three ways: ${WAYS.map(k => `${k} (${CARRIES[k][1]})`).join(' ')} The picture runs on into the niche; curb and bench take the color at its foot. It also names the metal that goes with the wall, and taking a way gives the metal edge trim and drain grate already in the job that finish where their maker sells the same thing in it. Use it right after compose or lay_tile on the wall, look at the three, and take one; then change a single place with lay_tile where your eye says so. Replaces the field tile that lies in those places; anything with an inlay, mosaic or border stays. Undo takes it back in one step.`;
@@ -24,11 +25,11 @@ const metal = (job: Job, lead: ReturnType<typeof leadOf>) => { const { family, w
 const seen = (lead: ReturnType<typeof leadOf>) => `The wall, dark to light: ${lead.tones.map(t => `${shortName(t.material)} ${t.material.color} ${Math.round(t.share * 100)}%`).join('; ')}. At its foot it is ${lead.foot}.`;
 
 export function takeCarried(job: Job, c: Catalog, a: CarryAsk & { take: Carry }): { job: Job; text: string } {
-  const lead = leadOf(job, a.surfaces), made = carry(job, c, a.take, lead, a.leave);
+  const lead = leadOf(job, a.surfaces), made = carry(job, c, a.take, lead, a.leave, a.without);
   return { job: made.job, text: [seen(lead), 'Laid:', ...carriedWords(made), metal(job, lead), 'Look at it from the entrance now. Run build_up next, or again if it was done already.'].join('\n') };
 }
 export async function showCarried(job: Job, c: Catalog, eyes: Eyes, a: CarryAsk): Promise<{ jpeg: Buffer; text: string }> {
-  const lead = leadOf(job, a.surfaces), all = WAYS.map(way => carry(job, c, way, lead, a.leave)), jpeg = await together(eyes, all.map(x => ({ title: CARRIES[x.way][0], job: x.job })));
+  const lead = leadOf(job, a.surfaces), all = WAYS.map(way => carry(job, c, way, lead, a.leave, a.without)), jpeg = await together(eyes, all.map(x => ({ title: CARRIES[x.way][0], job: x.job })));
   return { jpeg, text: [seen(lead), ...all.map((x, i) => `${'ABC'[i]}. ${carriedWords(x).join('\n')}`), metal(job, lead), 'Nothing is changed yet. To lay one: the same call with “take”.'].join('\n\n') };
 }
 /** The narrowest view from there that still holds every tiled wall and the floor of the shower, so that the design fills the picture and not the ceiling. A room floor may run out of it: one stands on it. */

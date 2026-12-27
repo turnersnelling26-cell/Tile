@@ -2,6 +2,44 @@
 
 What was looked at with fresh eyes, from which side, and what came of it. Newest first.
 
+## 2026-12-27, sunrise: the light of Lisbon, a client who changes her mind, a navy fireplace, and brick that looks like brick
+
+Designers and critics were fresh AIs; critics saw pictures only, without names, each in another order. No person has judged any of it. 10 is what the best tile studio would publish. Pictures are in `.autopilot/night/`.
+
+**Three ideas for one new wish** (“our big shower should have the light of Lisbon, no blue and white”; about 250 calls, 8 refused; the designer gave itself 7, 7.5, 7), three critics:
+
+| Design | Beauty | Answers the wish | Would pay |
+|---|---|---|---|
+| One beam of sun: white at 45° across taupe zellige | 6.5 / 6 / 7 | partly / partly / yes | with a warmer ground, all three |
+| Bottle green, fluted, drawn by light | 6.5 / 6.5 / 6.5 | no, three times | one, for another client |
+| Honey below, white above | 6 / 6.5 / 5.5 | yes / yes / partly | with a clearer, lighter yellow, all three |
+
+All three called them really different ideas. None was worth paying for as it was. Two chose the honey one, one the beam.
+
+**Changing what the critics had named, then old against new** (three other critics):
+
+| Place | Old | New | Chosen |
+|---|---|---|---|
+| Beam of sun, taupe against warm caramel (Daltile Nu Bare) | 5 / 5 / 4.5 | 7 / 6.5 / 7 | the new one, three times, clearly |
+| Mother's shower, its light tile creamy gray against pure white | 7 / 7.5 / 7 | 6.5 / 7 / 6.5 | the old one, three times: the white turned cold |
+| Fireplace, oxblood flutes against navy, matte with glossy peaks | 5.5 / 6.5 / 5.5 | 7 / 6 / 7 | the navy one by two; the third found it patchy. Wanted: less brass |
+
+- All three wanted a warm curb under the beam in place of the gray-looking hexagons. It has one now (a terracotta slab); **that last version is not graded.**
+- The warm ground was found with the new search by color. It is in another series, with another tile size.
+
+**A client who changes her mind** (a mother who loves gardens; seven messages in plain words; third AI for this): all seven carried out in about 14 minutes with about 206 calls, 12 refused; the cost was given with what is missing in it. Critics on her first shower (green meadow rising to the bench, honey niche): **7.5 / 7 / 8**, called the best of the seven pictures by two of them; on the last, after “warmer” and “calmer”: 6.5 / 5.5 / 7. So the changes she asked for were made and the design lost by them, and the AI did not say so. Its worst fault: the valve hung 43 1/2 in from the bench and no tool said a word. They do now.
+
+**Brick, joints and lamps in realistic pictures.** 11 pairs, three critics, “which looks more like real tile”:
+
+| Tile | New | Old | No difference |
+|---|---|---|---|
+| Brick and matte clay (sand in the face, joints no longer black) | 12 | 0 | 0 |
+| Petrol zellige by day and evening (softer lamps) | 4 | 2 | 0 |
+| Three start-page rooms | 4 | 3 | 2 |
+| White zellige (evener shades, softer mirror) | 1 | 5 | 0 |
+
+White tile therefore has its old shades and its crisp mirror back; that was compared by its maker only. The start-page and finish pictures are made anew. Left: a white core in strong evening lamps, thin light lines in white tile on side walls, a window mirrored too evenly.
+
 ## 2026-12-27, before sunrise: sun in a dark shower, a kitchen fade that got simpler, a fireplace, and glaze without a gray film
 
 All designers and critics were fresh AIs; the critics saw pictures only, in different orders and without names. No person has judged any of it. 10 is what a leading tile studio would publish. Pictures are in `.autopilot/night/`.

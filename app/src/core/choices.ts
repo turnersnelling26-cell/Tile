@@ -1,10 +1,10 @@
 // Several designs of one space, for the client to choose from: another tile, layout, system or set of fixtures, each with its own price and picture.
 //
 // One choice is open, and it is the job itself, so everything else in the app works on it without knowing of the others. The others are kept whole, as the
-// text of a job file. What belongs to the job and not to a design is there once: client, rates and conditions, limits, views, light, pictures, approvals,
+// text of a job file. The paint of the walls goes with the design; the room itself (its floor, ceiling, house) is one. What belongs to the job and not to a design is there once: client, rates and conditions, limits, views, light, pictures, approvals,
 // change orders, invoices and the site record. What a product costs is the same in all of them.
 import { area, bounds } from './geometry.ts';
-import { checkJob, cutFrom, newId, newOffer, newRecords, newSite, readJob, type Choice, type Job, type Material, type Part, type Site, type Surface } from './job.ts';
+import { checkJob, cutFrom, newId, newOffer, newRecords, newSite, readJob, USUAL_PAINT, type Choice, type Job, type Material, type Part, type Site, type Surface } from './job.ts';
 import { sceneMark } from './marks.ts';
 import { FormatError } from './schema.ts';
 import { patternWords, SYSTEM_NAMES } from './words.ts';
@@ -56,6 +56,11 @@ export function designJob(job: Job, change: (design: Job) => Job, has: (design: 
   }) };
 }
 
+/** The room round the job as it is, in the paint of another design: a paint is chosen beside the tile. */
+function paintedFor(now: Job['room'], design: Job['room']): Job['room'] {
+  const paint = design?.paint ?? USUAL_PAINT; return paint === (now?.paint ?? USUAL_PAINT) ? now : { ...(now ?? design!), paint };
+}
+
 // ---- Opening, adding, taking away ----
 const find = (job: Job, id: string): Choice => { const c = job.choices?.find(c => c.id === id); if (!c) throw new FormatError(`There is no choice “${id}”. ${job.choices ? `There are: ${job.choices.map(c => c.id).join(', ')}.` : 'This job has one design only.'}`); return c; };
 
@@ -64,7 +69,7 @@ export function openChoice(job: Job, id: string): Job {
   const to = find(job, id);
   if (id === job.openChoice) return job;
   const design = withPrices(readJob(to.design), job), { goes, stays } = splitSite(job.site, design), own = Object.fromEntries(DESIGN.map(k => [k, design[k]])) as Pick<Job, typeof DESIGN[number]>;
-  return { ...job, ...own, site: joinSite(goes, design.site), openChoice: id, choices: job.choices!.map(c => {
+  return { ...job, ...own, room: paintedFor(job.room, design.room), site: joinSite(goes, design.site), openChoice: id, choices: job.choices!.map(c => {
     if (c.id === id) return { ...c, design: '' };
     if (c.id === job.openChoice) return { ...c, design: keep(job, stays) };
     const was = readJob(c.design), now = withPrices(was, job); // a price entered here must not be forgotten there

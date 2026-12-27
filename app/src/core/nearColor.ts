@@ -1,0 +1,32 @@
+// Tile by its color over the whole catalog: a designer who has a color in mind does not know which series has it, and its maker calls it “Reef” or “Destiny”.
+import type { Item, Product } from './catalog.ts';
+import { colorKey, colorSaid, photographed } from './looks.ts';
+import { materialType, tileSeries, type Found } from './products.ts';
+import { colorGap, lab } from './wear.ts';
+
+/** As a hex color: “#5f7f63” itself, or the words “pale sage”, “dark moss green”. Null when no word is a color. */
+export function wantedColor(words: string): { color: string; said: string } | null {
+  const hex = /^#?([0-9a-f]{6})$/i.exec(words.trim()); if (hex) return { color: `#${hex[1].toLowerCase()}`, said: '' };
+  const said = colorSaid(words); return said && { color: said.color, said: said.words };
+}
+export type Near = { product: Product; /** One color in every size it is sold in. */ items: Item[]; color: string; gap: number; /** Read from its maker's picture, not worked out from its name. */ read: boolean };
+/** Light or dark counts for less than hue: a tile a little paler is still the color asked for, one that is greener is not. Our own judgment. */
+const apart = (want: string, has: string): number => { const [p, q] = [lab(want), lab(has)]; return Math.hypot((p[0] - q[0]) * 0.7, p[1] - q[1], p[2] - q[2]); };
+/** What was found, by nearness of its color. No series fills the list: each gives `each` colors at most. Blends, which are no one color, are left out. */
+export function byColor(found: Found[], want: string, each = 2): Near[] {
+  const all: (Near & { rank: number })[] = [];
+  for (const { product, items } of found) {
+    if (product.kind !== 'tile' && product.kind !== 'mosaic') continue;
+    const colors = new Map<string, Near & { rank: number }>();
+    for (const i of items) {
+      if (!i.color || !materialType(product, i)) continue; const seen = photographed(colorKey(product, i)); if (seen?.mixed) continue;
+      const key = i.name.split(',')[0], had = colors.get(key); if (had) { had.items.push(i); continue; }
+      colors.set(key, { product, items: [i], color: i.color, gap: colorGap(want, i.color), read: !!seen, rank: apart(want, i.color) + (seen ? 0 : 4) });
+    }
+    all.push(...colors.values());
+  }
+  const series = new Map<string, Set<string>>();
+  return all.sort((a, b) => a.rank - b.rank || Number(b.read) - Number(a.read)).filter(n => { const key = `${n.product.maker}/${tileSeries(n.product)}`, had = series.get(key) ?? new Set(), color = n.items[0].name.split(',')[0]; series.set(key, had); if (had.has(color) || had.size >= each) return false; had.add(color); return true; }).map(({ rank, ...n }) => n);
+}
+/** How near a color is, as a designer would say it (CIE 1976). Our own words. */
+export const howNear = (gap: number): string => gap < 5 ? 'the same to the eye' : gap < 11 ? 'close' : gap < 20 ? 'a neighbor' : 'far off';

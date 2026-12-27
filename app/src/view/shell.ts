@@ -2,7 +2,7 @@
 // the job. Nothing here is measured, bought or listed. It is worked out from the job itself, so it always fits: a tiled wall runs on in paint, a
 // shower open at the front becomes an alcove in the wall of a larger room, and a side with nothing on it gets a plain wall further out.
 import { area, bounds, intersect, poly, rect, subtract, type Box, type Point, type Poly, type Ring } from '../core/geometry.ts';
-import { BARE, cutFrom, type Doorway, type Job, type RoomLook, type Surface } from '../core/job.ts';
+import { BARE, cutFrom, USUAL_PAINT, type Doorway, type Job, type RoomLook, type Surface } from '../core/job.ts';
 import { newSurface } from '../core/starter.ts';
 import { toRoom, type Vec3 } from '../core/surface.ts';
 import { backOf } from '../core/things.ts';
@@ -54,7 +54,7 @@ export type Shell = {
   /** Floor of the room, in its own directions, without what the job lays. */ floor: Poly[]; /** Dry floors of the job that nothing is laid on while something else is tiled: they show the floor of the room. */ plain: { id: string; ring: Ring }[];
 };
 
-export const lookOf = (job: Job): RoomLook => ({ paint: '#ebe8e1', floor: job.surfaces.some(s => s.wet) ? 'stone' : 'oak', ceiling: null, ...job.room });
+export const lookOf = (job: Job): RoomLook => ({ paint: USUAL_PAINT, floor: job.surfaces.some(s => s.wet) ? 'stone' : 'oak', ceiling: null, ...job.room });
 /** A job out of doors stands on the ground under the sky, not in a room. */
 export const outdoors = (job: Job): boolean => job.surfaces.length > 0 && standsOut(job, job.surfaces).every(s => s.outdoors);
 

@@ -5,7 +5,8 @@ import { readFileSync } from 'node:fs';
 import { approve, backTo, changesSince } from '../src/core/approve.ts';
 import { describeChanges } from '../src/core/changes.ts';
 import { addChoice, changeChoice, designs, openChoice, openName, otherPictures, removeChoice, settleOn, sizesApart, takeSizes, traits } from '../src/core/choices.ts';
-import { readJob, writeJob, type Job, type Material } from '../src/core/job.ts';
+import { readJob, USUAL_PAINT, writeJob, type Job, type Material } from '../src/core/job.ts';
+import { lookOf } from '../src/view/shell.ts';
 import { sceneMark } from '../src/core/marks.ts';
 import { mergeJobs } from '../src/core/merge.ts';
 import { priceOf } from '../src/core/price.ts';
@@ -117,4 +118,12 @@ test('files from before there were choices open unchanged, and broken ones are r
   assert.throws(() => readJob(JSON.stringify({ ...two, openChoice: 'x' })), /openChoice/); assert.throws(() => readJob(JSON.stringify({ ...two, choices: two.choices.map((c: object) => ({ ...c, design: '' })) })), /design/);
   // A real shower with everything in it, there and back.
   const shower = addChoice(now); assert.deepEqual(plain(openChoice(openChoice(shower, 'choice-1'), 'choice-2')), plain(shower)); assert.ok(traits(now).some(t => t.what === 'Behind the tile'));
+});
+
+test('each design has its own paint, and the room round it is one', () => {
+  const white = '#fafafa', one = wall(), paintOf = (j: Job) => lookOf(j).paint; assert.equal(paintOf(one), USUAL_PAINT);
+  const two = round({ ...addChoice(one, 'Second'), room: { paint: white, floor: 'oak', ceiling: 2700 } }), [a, b] = designs(two); assert.equal(paintOf(a.job), USUAL_PAINT); assert.equal(paintOf(b.job), white); assert.equal(a.job.room!.ceiling, 2700, 'measured once for all');
+  const back = round(openChoice(two, a.id)); assert.equal(paintOf(back), USUAL_PAINT); assert.equal(paintOf(openChoice(back, b.id)), white);
+  // Without another paint nothing is made of a room that was never looked at.
+  const plainly = addChoice(one, 'Second'); assert.equal(openChoice(plainly, designs(plainly)[0].id).room, undefined);
 });

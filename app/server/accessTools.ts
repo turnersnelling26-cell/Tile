@@ -2,6 +2,7 @@
 import { z } from 'zod';
 import { ACCESS_KINDS, ACCESS_SOURCE, ACCESS_WORDS, accessOf, accessSum, type AccessKind } from '../src/core/access.ts';
 import type { Job } from '../src/core/job.ts';
+import { reachWords } from '../src/core/seatReach.ts';
 import { accessWood } from '../src/install/accessSheet.ts';
 
 export const accessTitle = 'Accessible bathroom';
@@ -29,6 +30,7 @@ export function accessSaid(job: Job, a: AccessAsk = {}): string {
   const x = accessOf(job, a.try ?? job.access ?? null), k = ACCESS_KINDS[x.kind], wood = accessWood(job), kept = job.access === x.kind && !a.try;
   return [`${k.name}. ${k.about} ${kept ? 'Kept in the job, with a sheet in the installer’s package.' : `${x.chosen ? 'Only tried' : 'Nobody chose a kind yet; this is the one the drawing comes nearest to'}: nothing is kept. Ask the user which kind the client needs, then give it as “shower”.`}`,
     `${accessSum(x)}.`, ...x.lines.map(l => `- ${ACCESS_WORDS[l.state].toUpperCase()}: ${l.what}. ${l.here} Limit: ${l.limit} (${l.sections.join(', ')}).${l.fix ? ` ${l.fix}` : ''}${l.tool ? ` With: ${l.tool}.` : ''}`),
+    ...reachWords(job, true),
     ...wood.length ? ['WOOD IN THE WALL', ...wood.map(t => `- ${t}`)] : [], 'NOT IN ANY DRAWING, to read on the product’s sheet or to try', ...x.asks.map(q => `- ${q.text} (${q.section})`),
     'SAY THIS TO THE USER', ...x.notes.map(t => `- ${t}`), `Source: ${ACCESS_SOURCE.name}, ${ACCESS_SOURCE.url}, read on ${ACCESS_SOURCE.read}.`].join('\n');
 }

@@ -260,7 +260,8 @@ function colors(m: Faced, px: number, random: () => number): Slab['color'] {
   if (pools) for (let i = 0; i < part.length; i++) part[i] = clouds / 100 * Math.min(1, Math.max(0, 0.5 + 0.75 * part[i]));
   else if (clouds && (m.marks || !amount)) {
     [1, 2, 4, 8, 16].forEach((k, i) => { const [x, y] = m.marks ? [0.5, 0.8] : [0.64, 0.64] /* drawn out along the tile, they would look like the grain of wood */; addNoise(part, px, random, count(n * x * k), count(n * y * k), 0.6 ** i); });
-    for (let i = 0; i < part.length; i++) part[i] = clouds / 100 * Math.min(1, Math.max(0, 0.4 + 0.7 * part[i]));
+    const sand = isClay(m) ? addNoise(addNoise(new Float32Array(px * px), px, random, count(world / GRAIN), count(world / GRAIN)), px, random, count(world / GRAIN * 2.3), count(world / GRAIN * 2.3), 0.7) : null;
+    for (let i = 0; i < part.length; i++) part[i] = clouds / 100 * Math.min(1, Math.max(0, 0.4 + 0.7 * part[i] + (sand ? 0.45 * sand[i] : 0)));
   }
   if (amount && m.marks) mark(part, m, px, world, random); else if (amount) veined(part, m, px, world, random);
   const base = lightOf(m.color), vein = lightOf(m.veins.color), middle = pools ? part.reduce((t, v) => t + v, 0) / part.length : 0, mix = (p: number) => base.map((v, i) => Math.min(1, Math.max(0, v + (vein[i] - v) * (p - middle)))), data = new Uint8Array(px * px * 4);
@@ -280,6 +281,10 @@ function colors(m: Faced, px: number, random: () => number): Slab['color'] {
   return { px, world, data, lightest };
 }
 
+/** Fired clay without a glaze: dull, clouded, with a face that rolls. */
+const isClay = (m: Faced): boolean => m.finish !== 'gloss' && m.finish !== 'textured' && !m.bumps && !m.marks && !m.veins.amount && m.veins.clouds > 0 && m.relief.height >= 0.6;
+/** The sand in it stands this far apart (mm): without it brick looks like leather or wood. By eye. */
+const GRAIN = 4.5;
 /** A face with true depth is built, not shaded. Stacked stone is rough on top of that. */
 const isRough = (m: Faced): boolean => !!m.relief.height && (!isShaped(m) || m.bumps === 'ledger');
 function relief(m: Faced, px: number, random: () => number): Slab['relief'] {
@@ -304,6 +309,7 @@ function relief(m: Faced, px: number, random: () => number): Slab['relief'] {
   const n = Math.max(2, Math.min(COARSE / 6 / scales.at(-1)!, Math.max(12, 1.5 * Math.hypot(...m.size) / spacing))), cells = count(n);
   const world = cells * spacing, step = world / px, h = new Float32Array(px * px);
   scales.forEach((k, i) => addNoise(h, px, random, cells * k, cells * k, fall ** i));
+  if (isClay(m)) addNoise(h, px, random, count(world / GRAIN), count(world / GRAIN), 0.6 * GRAIN / spacing);
   if (m.finish === 'textured') {
     // Ragged breaks between thin layers, high in some places and gone in others.
     const broken = addNoise(new Float32Array(px * px), px, random, count(cells * 0.7), count(cells * 0.7));

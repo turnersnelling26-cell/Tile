@@ -128,7 +128,9 @@ test('what does not go together is said, on the wall it belongs to', () => {
   const p = choose(shower()).job, lone = { ...p, parts: p.parts.filter(x => x.sku !== 'R1') }, [first] = fixtureProblems(lone); assert.match(first.text, /needs a valve behind the wall/); assert.equal(first.surface, 'shower-left-wall');
   const valve = p.things.find(t => t.kind === 'shower-valve')!, wide = { ...p, surfaces: p.surfaces.map(s => ({ ...s, openings: s.openings.map(o => o.id === `for-${valve.id}` ? { ...o, outline: o.outline.map(([x, y]): [number, number] => { const c = roundOf(o)!; return [c.at[0] + (x - c.at[0]) * 1.4, c.at[1] + (y - c.at[1]) * 1.4]; }) } : o) })) };
   assert.match(fixtureProblems(wide).map(x => x.text).join(), /its hole is drawn ≈ 4 29\/32 in wide, and the maker’s sheet asks for 3 in to 4 in/);
-  const small = choose(shower({ width: inches(52) })); assert.match(small.lines.at(-1)!.check, /fits openings from/); assert.match(fixtureProblems(small.job).map(x => x.text).join(), /and the one over the curb is about/);
+  // A ready door that fits no opening of this width is not put on the list by itself; one that somebody picks is, and it says so.
+  const none = choose(shower({ width: inches(52) })), glass = none.lines.find(l => l.slot === 'shower-door')!; assert.equal(glass.product, null); assert.match(glass.check, /glass shop make it to measure\. The opening is about 51 1\/8 in/); assert.ok(!none.job.parts.some(x => x.fixture?.slot === 'shower-door')); assert.ok(!none.job.things.some(t => /^glass/.test(t.kind)));
+  const door = glass.others.find(o => /door/i.test(o.name)) ?? glass.others[0], small = choose(shower({ width: inches(52) }), { picks: [{ slot: 'shower-door', product: door.product, item: door.item }] }); assert.match(small.lines.find(l => l.slot === 'shower-door')!.check, /fits openings from/); assert.match(fixtureProblems(small.job).map(x => x.text).join(), /and the one over the curb is about/);
   // The valve thrown off the buying list by hand leaves a job that can still be saved, and a picture without a product.
   const gone = readJob(writeJob({ ...p, parts: [] })); assert.deepEqual(fixtureProblems(gone), []);
 });

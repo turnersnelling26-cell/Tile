@@ -621,6 +621,7 @@ drawing changes the app says that it no longer fits instead of silently taking a
 ## Accessible bathroom
 
 `core/access.ts` (the limits with their section and link, and `accessOf`), `install/accessSheet.ts`, `ui/AccessPart.tsx`, `server/accessTools.ts`. The job keeps only which kind of shower is wanted (`access`, version 57); everything else is compared anew each time. The rules are written for public places, and every place that shows them says so.
+`core/seatReach.ts` measures how far niche, valve and hand shower are from a seat in the shower; it only makes lines of text for the tools. `core/nearColor.ts` finds the tile nearest to a color in the whole catalog, for `find_products` and the catalog screen.
 A line is "not known" where the drawing does not say enough: it is never taken as fitting.
 
 ## A rough price for the first call
@@ -865,7 +866,7 @@ A picture never changes the tile under it: the layer stays field tile, cut, coun
   stands at 1.6 m; `walkTo` in `view/shell.ts` stops at walls, cabinets and fixed glass and slides along them. Doors, glass ones too, are walked through.
 - **Ready light** (`view/moods.ts`, no browser code): `moodLight` makes the whole `lighting` of a job from the room round it, and `moodOf` knows it again; nothing else is kept in the job. Lamps stand in a grid over the shower and the room, or 230 mm from the largest tiled
   wall, and strips under wall cabinets. `metered` sets the brightness from lumens, daylight and how light the surfaces are, as a camera would. All amounts are by eye.
-- **Round lamps** (`beam` of a lamp, version 38) are spot lights with their full lumens, half as bright at the edge of the beam. Without `beam` a lamp is a flat panel, as before.
+- **Round lamps** (`beam` of a lamp, version 38) are spot lights with their full lumens, half as bright at the edge of the beam. Without `beam` a lamp is a flat panel, as before. In a realistic picture its lens fades toward the rim and is capped (`frost` in `view/finish.ts`, `GLARES` in `still.ts`), so that its image in a glaze has a soft edge; the room gets a little less light beside the beam than the lumens say. Grout, sealant and brick are lightened there by what the tone curve takes off dark, dull colors (`undarken`).
 - **Daylight through the window** (`throughWindow`, version 38): the panes give off what it takes for `daylight` lux on average in the room, and a picture keeps the room shut, so no light comes from behind the camera (`still.ts`). When the camera stands outside, or a room has no window, daylight
   comes in where walls are left out. The live view puts an area lamp at each pane, evens the rest out and opens the exposure (`BOUNCED`, `SHUT` in `live.ts`, by eye). Light set by hand and older jobs keep the open daylight.
 - **Tile set by hand** (`tipOf` in `view/scene.ts`): the normal of each face leans a little, at most 0.8 mm from side to side, so that shiny tiles mirror apart. Nothing is moved and no check reads it; `room.flat` turns it off.
