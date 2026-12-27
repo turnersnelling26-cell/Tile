@@ -10,9 +10,9 @@ import { StdioClientTransport } from '@modelcontextprotocol/client/stdio';
 import { readJob, type Job } from '../src/core/job.ts';
 
 /** The samples that are made by the tools alone. */
-export const BY_TOOLS = ['hill-country-shower', 'marble-bathroom', 'rose-wall-bath', 'restaurant-bar', 'corner-shower', 'painted-kitchen', 'white-star-tub'] as const;
+export const BY_TOOLS = ['hill-country-shower', 'marble-bathroom', 'rose-wall-bath', 'restaurant-bar', 'corner-shower', 'painted-kitchen', 'white-star-tub', 'emerald-shower'] as const;
 /** Rooms composed of real tile, shown first on the start page. */
-export const ROOMS = ['deep-water-shower', 'green-kitchen', 'curtain-powder-room', 'cube-kitchen', 'tree-ring-tub', 'herringbone-shower', 'golden-string-bar', 'star-entry'] as const;
+export const ROOMS = ['deep-water-shower', 'green-kitchen', 'curtain-powder-room', 'cube-kitchen', 'tree-ring-tub', 'herringbone-shower', 'golden-string-bar', 'star-entry', 'green-to-white-shower'] as const;
 const stepsOf = (name: string) => JSON.parse(readFileSync(new URL(`./steps/${name}.json`, import.meta.url), 'utf8')) as [string, Record<string, unknown>][];
 /** Carries out the steps that change the job, and gives the job without the dates of its changes. `read` gives the saved file of a job. */
 export async function headline(call: (name: string, args: Record<string, unknown>) => Promise<string>, read: (id: string) => Promise<string> | string, sample: string = BY_TOOLS[0]): Promise<Job> {

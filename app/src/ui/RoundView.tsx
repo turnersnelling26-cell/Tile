@@ -3,9 +3,13 @@ import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'reac
 import { designs, type Design } from '../core/choices.ts';
 import type { Job } from '../core/job.ts';
 import { sceneMark } from '../core/marks.ts';
+import { withNext } from '../core/nextRound.ts';
 import { ABOUT, ANSWERS, openAsk, withAnswer, withAsk, withoutAsk, withSaid, type Said } from '../core/said.ts';
 import { plural } from '../core/words.ts';
+import { useCatalog } from './catalog.ts';
 import { Words } from './fields.tsx';
+import { loadLibrary } from './libraryStore.ts';
+import type { Answer, Ask } from './NextRoundWorker.ts';
 import './round.css';
 import { useShots } from './shots.ts';
 import { today } from './today.ts';
@@ -30,6 +34,20 @@ export function RoundView({ job, onEdit, onClose }: { job: Job; onEdit: (next: J
   const chosen = beside.flatMap(id => list.find(d => d.id === id) ?? []).slice(0, most), pair = both ? chosen : [];
   const newest = list[0]?.round ?? 1, rounds = [...new Set(list.map(d => d.round))], latest = list.filter(d => d.round === newest), asks = (job.choices ?? []).flatMap(c => c.asked ?? []), next = asks.length + 1, ask = next > newest ? asks.at(-1) : null, askedFor = (round: number) => asks[round - 2]?.words;
   const loved = list.filter(d => saidOf(d.id)?.answer === 'love'), liked = loved.length ? loved : list.filter(d => saidOf(d.id)?.answer === 'maybe'), heard = latest.filter(d => saidOf(d.id)).length, ready = heard > 0 && (liked.length > 0 || heard === latest.length);
+  // The next round without waiting for the AI: worked out beside the screen from what was said, and laid into the job as it is by then.
+  const { catalog } = useCatalog(), [laying, setLaying] = useState<Worker | null>(null), [trouble, setTrouble] = useState(''), now = useRef({ job, onEdit }); now.current = { job, onEdit };
+  useEffect(() => () => laying?.terminate(), [laying]);
+  const lay = async () => {
+    if (!catalog || laying) return; setTrouble(''); const w = new Worker(new URL('./NextRoundWorker.ts', import.meta.url), { type: 'module' }), was = openAsk(job)?.words, count = job.choices?.length; setLaying(w);
+    w.onmessage = ({ data: a }: MessageEvent<Answer>) => {
+      setLaying(null); const { job: at, onEdit: put } = now.current;
+      if ('failed' in a) setTrouble(a.failed); else if (!a.made.length) setTrouble(a.notes[0] ?? 'Nothing in the catalog is near this and differs enough.');
+      // Taken back, or made by the AI meanwhile.
+      else if (openAsk(at)?.words === was && at.choices?.length === count) put(withNext(at, a.made, today()), `${plural(a.made.length, 'design')} laid for the next round.`);
+    };
+    w.onerror = e => { setLaying(null); setTrouble(e.message || 'The designs could not be worked out.'); };
+    const { materials: mine } = await loadLibrary(); w.postMessage({ job, catalog, mine } satisfies Ask);
+  };
   const back = () => { if (one) setAt(null); else if (both) setBoth(false); else onClose(); };
   useEffect(() => { box.current?.focus(); }, []);
   useEffect(() => { box.current?.scrollTo(0, 0); }, [both, !!one]);
@@ -54,7 +72,7 @@ export function RoundView({ job, onEdit, onClose }: { job: Job; onEdit: (next: J
     {d.note && <p>{d.note}</p>}{s && (s.about.length > 0 || s.note) && <p className="yours">{s.about.map(x => ABOUT[x]).join(', ')}{s.note && <q>{s.note}</q>}</p>}{answers(d.id, d.name)}</article>; };
   const columns = (n: number) => n === 2 || n === 4 ? 'grid two' : n === 3 ? 'grid three' : 'grid';
   const send = () => { onEdit(withAsk(job, wish, today()), `The customer asked for round ${next + 1}.`); setAsking(false); setWish(''); };
-  const after = one || both ? null : ask ? <div className="after asked" role="status"><p><b>Round {next} is {openAsk(job) ? 'asked for' : 'being made'}.</b> {ask.words && <q>{ask.words}</q>} <span>The new designs will show here.</span></p>{openAsk(job) && <button onClick={() => { setWish(ask.words); onEdit(withoutAsk(job), 'The wish for another round is taken back.'); }}>Take it back</button>}</div>
+  const after = one || both ? null : ask ? <div className="after asked" role="status"><p><b>Round {next} is {openAsk(job) ? 'asked for' : 'being made'}.</b> {ask.words && <q>{ask.words}</q>} <span>{trouble || (laying ? 'Four designs are being laid. It takes a few seconds.' : openAsk(job) ? 'The AI makes it, or the app lays it now from what you said.' : 'The new designs will show here.')}</span></p>{openAsk(job) && <button className="main" disabled={!catalog || !!laying} onClick={() => void lay()}>{laying ? 'Laying' : 'Lay it now'}</button>}{openAsk(job) && !laying && <button onClick={() => { setWish(ask.words); onEdit(withoutAsk(job), 'The wish for another round is taken back.'); }}>Take it back</button>}</div>
     : asking ? <form className="after" onSubmit={e => { e.preventDefault(); send(); }} onKeyDown={e => { if (e.key === 'Escape') { e.stopPropagation(); setAsking(false); } }}><label>What should be different?<input autoFocus value={wish} maxLength={300} placeholder="If you like: darker, calmer, smaller tile" onChange={e => setWish(e.target.value)} /></label><button type="button" onClick={() => setAsking(false)}>Not now</button><button className="main">Ask for round {next + 1}</button></form>
     : ready || chosen.length > 1 ? <div className="after"><p>{!ready ? 'Ready to compare' : loved.length ? <>You love <b>{names(loved.map(d => d.name))}</b></> : liked.length ? <>Maybe <b>{names(liked.map(d => d.name))}</b></> : 'None of these yet'}</p>
       {chosen.length > 1 && <button onClick={() => setBoth(true)}>See {chosen.length} side by side</button>}{ready && <button className="main" onClick={() => setAsking(true)}>{liked.length ? 'More like these' : 'Show us others'}</button>}</div> : null;

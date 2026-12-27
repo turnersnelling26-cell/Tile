@@ -682,7 +682,7 @@ const jobShape = obj({
   /** Pictures for tile, and where they lie (prints.ts). */ artworks: list(artwork), prints: list(print),
   /** Somebody asked for a bathroom that a wheelchair user or an older person can use: which kind of shower of the 2010 ADA Standards it is compared with (access.ts). */ access: oneOf('transfer', 'roll-in', 'alternate'),
   /** The recipes of what was composed tile by tile, oldest first (compose.ts). The tiles themselves are in the layers. */ composed: list(recipe),
-  /** What the customer brought to the design: their own words, what they like, and tile they picked. For whoever designs, person or AI; on no paper. `assumed`: what was filled in at the start because nobody said it. */
+  /** What the customer brought to the design: their own words, what they like, and tile they picked. For whoever designs, person or AI; on no paper, but for tile they named that is still open, which the paper for their approval asks about. `assumed`: what was filled in at the start because nobody said it. */
   wishes: obj({ words: str(), likes: list(str(/\S/)), picks: list(pick) }, { sizes: str(), assumed: list(str(/\S/)) }) });
 
 export type Job = Infer<typeof jobShape>;

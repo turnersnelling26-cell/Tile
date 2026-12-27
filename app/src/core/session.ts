@@ -2,10 +2,8 @@
 import { newId, type Job, type Picked, type Surface } from './job.ts';
 import { itemKey, pickWords, readPick, type Wishes } from './picks.ts';
 import type { Catalog } from './products.ts';
-import { readSizes, SPOTS, spokenOf, type SaidSizes } from './saidSizes.ts';
-import { buildShower, newShower } from './shower.ts';
-import { buildSpace, newShape, type Shape } from './spaces.ts';
-import { curbTurned } from './stand.ts';
+import { drawnSpace } from './saidSpace.ts';
+import { SPOTS, type SaidSizes, type Spot } from './saidSizes.ts';
 import { firstLight, startedJob } from './starter.ts';
 import { candidates, placesOf, PLACES, speaksAgainst, type Place } from './suggest.ts';
 import { withoutContact } from './taste.ts';
@@ -51,16 +49,12 @@ export function clashes(c: Catalog, picks: Picked[]): string[] {
 /** Places six designs at once are made for (core/firstRound.ts). */
 export const ROUND_SPOTS = ['shower', 'tub', 'backsplash'] as const;
 export type RoundSpot = (typeof ROUND_SPOTS)[number];
-export type Begun = { job: Job; sizes: SaidSizes; /** Parts that were spoken of and are not drawn. */ spoken: string[] };
-/** A new job for one of these places, with the space drawn in the sizes that were said and usual ones for the rest. What start_session builds from the same words is the same (test `session-form`). Throws in words when it cannot be built. */
-export function beginSession(c: Catalog, { spot, sizes: said, units, name, ...ask }: SessionAsk & { spot: RoundSpot; sizes: string; units?: Units; name?: string }): Begun {
-  const sizes = readSizes(spot, said, units, ask.words ?? ''), called = name?.trim() || SPOTS[spot], empty = startedJob(newId(called, []), called, sizes.units), { wishes } = withWishes(c, undefined, ask);
-  const { kind: _, curb, ...lengths } = sizes.space as Record<string, string | null>, own = Object.fromEntries(Object.entries(lengths).map(([k, v]) => [k, parseFloat(v!)])), place = { x: 0, y: 0, z: 0, turnDeg: 0 };
-  let built;
-  if (spot === 'shower') { const s = { ...newShower(sizes.units, empty.rules.minFall), ...own }; s.drain = { ...s.drain, length: s.width } as typeof s.drain; s.curb = curb === null ? null : curbTurned(empty, null, s); built = buildShower({ ...s, name: SPOTS[spot], place }); }
-  else built = buildSpace({ name: SPOTS[spot], place, shape: { ...newShape(spot, sizes.units), ...own } as Shape });
-  if (built.problems.length) throw new Error(built.problems.join(' '));
-  return { job: { ...empty, ...firstLight(empty, built.surfaces), surfaces: built.surfaces, things: withThings(empty.things, 'things' in built ? built.things ?? [] : []), wishes: { ...wishes, sizes: said, assumed: sizes.assumed } }, sizes, spoken: spokenOf(spot, `${said}. ${ask.words ?? ''}`) };
+export type Begun = { job: Job; sizes: SaidSizes; /** Parts that were spoken of and are not drawn. */ spoken: string[]; /** Things to know about the space. */ notes: string[]; /** For the answer of start_session. */ fresh: Picked[]; dropped: Picked[] };
+/** A new job for a place, with the space drawn in the sizes that were said and usual ones for the rest, and the niches, seat or kitchen that were asked for. The form and start_session both begin here. Throws in words when it cannot be built. */
+export function beginSession(c: Catalog, { spot, sizes: said, units, name, ...ask }: SessionAsk & { spot: Spot; sizes: string; units?: Units; name?: string }): Begun {
+  const called = name?.trim() || SPOTS[spot], { wishes, fresh, dropped } = withWishes(c, undefined, ask), empty = startedJob(newId(called, []), called, units ?? 'in');
+  const { surfaces, things, sizes, spoken, notes } = drawnSpace(spot, said, [ask.words, ...ask.likes ?? []].filter(Boolean).join('. '), units, empty.rules.minFall), base = sizes.units === empty.units ? empty : startedJob(empty.id, called, sizes.units);
+  return { job: { ...base, ...firstLight(base, surfaces), surfaces, things: withThings(base.things, things), wishes: { ...wishes, sizes: said, assumed: sizes.assumed } }, sizes, spoken, notes, fresh, dropped };
 }
 /** A pick that was open, settled by pressing one of the tiles it could be. */
 export const settled = (p: Picked, t: Picked['tiles'][number]): Picked => ({ ...p, state: 'sure', tiles: [t], note: 'Chosen on screen.' });

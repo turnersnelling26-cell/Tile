@@ -60,7 +60,7 @@ export function askWords(job: Job): string | null {
   const names = designs(job), loved = all.slice(0, i + 1).filter(c => c.said?.answer === 'love' || c.said?.answer === 'maybe'), from = loved.find(c => c.said!.answer === 'love') ?? loved[0];
   return [`THE CUSTOMER ASKED FOR A ${nth(n)} ROUND (${asked.on}). ${made.length ? `So far it has ${made.map(c => called(names.find(d => d.id === c.id)!)).join(', ')}; make it three or four.` : 'Make it first, before anything else in this job.'}`,
     asked.words ? `What should be different, in their words: “${asked.words}”` : 'They did not say what should be different.', asked.heard || 'They had said nothing of single designs.',
-    'HOW TO MAKE IT:',
+    'HOW TO MAKE IT: “first_round” with after_answers: true lays four at once, by rules that know only the plainest words; refine those, or make them by hand:',
     `- Three or four new designs, each with “choices”, add: {${from ? ` from: "${from.id}",` : ''} name, note }. “from” is the design it comes from, and the customer reads that on its card; the note says in a sentence what stayed and what is new.`,
     '- Their words above come first. Keep what they named as good; change one or two things in each design, a different thing in each, and let one go a step further than they asked.',
     '- A no is about what they named there. Where they named nothing, leave out its color and the way it works together, not every tile in it.',

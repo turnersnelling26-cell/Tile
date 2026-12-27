@@ -4,14 +4,14 @@ import type { Job, Picked } from '../src/core/job.ts';
 import { pickWords, wishLine } from '../src/core/picks.ts';
 import type { Catalog } from '../src/core/products.ts';
 import { SPOTS, type SaidSizes, type Spot } from '../src/core/saidSizes.ts';
-import { clashes, placeWords, sure, withWishes } from '../src/core/session.ts';
+import { beginSession, clashes, placeWords, ROUND_SPOTS, sure, withWishes, type Begun } from '../src/core/session.ts';
 import type { Idea } from '../src/core/suggest.ts';
 
-export { clashes, withWishes };
+export { beginSession, clashes, withWishes };
 
 export const sessionShape = {
   place: z.enum(Object.keys(SPOTS) as [Spot, ...Spot[]]).optional().describe('What is tiled. Needed for a new job. floor: of any room. A whole bathroom: start with its shower or tub, then add_space for the room'),
-  sizes: z.string().max(1000).optional().describe('In plain words, as they were said: "about 5 by 3, eight foot ceiling", "a normal tub", "ten feet of counter". Left out or vague: the usual size, named as ours'),
+  sizes: z.string().max(1000).optional().describe('In plain words, as they were said: "about 5 by 3, eight foot ceiling", "a normal tub", "ten feet of counter". Left out or vague: the usual size, named as ours. Niches, a bench or seat, and round a backsplash the range, hood, cabinets and counter are drawn too, from here or from “words”: "a 12 x 28 niche in the back wall", "a bench on the left", "white oak cabinets and a 36 inch range"'),
   words: z.string().max(4000).optional().describe('What the customer said they want, in their own words, not yours. Leave out names, addresses and phone numbers'),
   likes: z.array(z.string().min(1).max(200)).max(20).optional().describe('What they like or do not want, one each: "warm brass", "no gray", "handmade look"'),
   picks: z.array(z.string().min(1).max(200)).max(20).optional().describe('Tile they picked, one each, as they said it or as the tag has it: "the bee hive one in ash gray", "Marazzi zellige neo", "P011 8 1/2 x 10". Do not put it right yourself. None at all is just as well'),
@@ -19,7 +19,7 @@ export const sessionShape = {
   job: z.string().optional().describe('Id of a job that is there: writes down more of the same for it, without “place” and “sizes”. “words” then takes the place of the old words; picks and likes come on top'),
   settle: z.array(z.strictObject({ pick: z.string().describe('Its id or the words it was said with'), is: z.string().min(1).nullable().describe('What the customer answered: an item number or a name with its color. null: they do not want it any more') })).min(1).max(20).optional().describe('With “job”: settles picks that were open. Only what the customer said, never your guess'),
 };
-export const SESSION_SAYS = 'The best first call when somebody describes what they want: rough sizes, their own words and, if there are any, tile they picked become a job in one step, with the space drawn. Each pick is answered with the exact tile, the few it could be, or “not in the catalog”; nothing is ever put in its place silently. A wish without picks is enough. What nobody said gets a usual size and is named as assumed. The picks and words stay with the job, and suggest_designs, compose, carry_idea and read_job bring them back. Do not ask the customer for name, address, contact, budget or prices. Then make six designs: suggest_designs for a start, your own with lay_tile and compose. With “job” it writes down what they say later.';
+export const SESSION_SAYS = 'The best first call when somebody describes what they want: rough sizes, their own words and, if there are any, tile they picked become a job in one step, with the space drawn, and with the niches, the bench or the kitchen they speak of. Each pick is answered with the exact tile, the few it could be, or “not in the catalog”; nothing is ever put in its place silently. A wish without picks is enough. What nobody said gets a usual size and is named as assumed. The picks and words stay with the job, and suggest_designs, compose, carry_idea and read_job bring them back. Do not ask the customer for name, address, contact, budget or prices. Then make six designs: suggest_designs for a start, your own with lay_tile and compose. With “job” it writes down what they say later.';
 
 export function sessionText(job: Job, c: Catalog, w: { fresh: Picked[]; dropped: Picked[] }, sizes?: SaidSizes, spoken: string[] = []): string {
   const all = job.wishes!, line = (p: Picked) => p.state === 'sure' ? `- “${p.said}” is ${pickWords(p)}${p.tiles.length === 1 ? ` (${p.tiles[0].product}, item ${p.tiles[0].item})` : ` (${[...new Set(p.tiles.map(t => t.product))].slice(0, 3).join(', ')}: ${p.tiles.slice(0, 8).map(t => t.item).join(' | ')}${p.tiles.length > 8 ? ` and ${p.tiles.length - 8} more` : ''})`}. ${[p.note, placeWords(job, c, p)].filter(Boolean).join(' ')}`
@@ -30,6 +30,12 @@ export function sessionText(job: Job, c: Catalog, w: { fresh: Picked[]; dropped:
     sizes?.read.length ? `SIZES AS READ: ${sizes.read.join(' ')}` : '', sizes?.assumed.length ? `ASSUMED, ours and not the customer’s: ${sizes.assumed.join('; ')}. resize_space changes a size later.` : '', sizes?.unused.length ? `SAID BUT NOT USED for the size: ${sizes.unused.join('; ')}.` : '', spoken.length ? `SPOKEN OF, NOT DRAWN YET: ${spoken.join('; ')}.` : '',
     ask.length ? `If the customer is there, ask only: ${ask.join('; ')}. Go on without an answer; an open pick is settled with “settle”.` : 'Nothing has to be asked before the first designs.',
   ].filter(Boolean).join('\n\n');
+}
+
+/** The answer to a new session. `job` is as it was saved. */
+export function begunText(job: Job, c: Catalog, place: Spot, b: Begun): string {
+  return [`Created and saved: “${job.name}” (id ${job.id}), units ${job.units}. ${SPOTS[place]}: ${job.surfaces.map(s => s.id).join(', ')}.`, sessionText(job, c, b, b.sizes, b.spoken), ...b.notes.length ? [b.notes.join('\n')] : [],
+    `Next: six designs. ${(ROUND_SPOTS as readonly string[]).includes(place) ? `first_round with "job": "${job.id}" lays six to start from, quiet to bold; then look at each and make it yours.` : `suggest_designs with "job": "${job.id}" shows four to start from, picked tile first; make the others yourself.`}`].join('\n\n');
 }
 
 /** Marks tile the customer picked, in the list of suggested designs. */

@@ -152,10 +152,10 @@ export function planned(job: Job, plan: WorkPlan): string {
 }
 
 /** Spacers, clips and wedges: what is on the list, and what each layer takes. */
-export function spacedOut(job: Job): string {
+export function spacedOut(job: Job, /** Why nothing is counted though it was asked for. */ why: string[] = []): string {
   const on = spacingOf(job), lines = spacingLines(job), parts = liveParts(job).filter(p => p.counts?.tile), units = job.units;
   if (!lines.length) return 'This job has no tile laid in a pattern, so there is nothing to space or level.';
-  return [...on ? ['SPACERS AND LEVELING CLIPS on the buying list', ...parts.map(p => `- ${partLine(p)}`), ...on.system === 'none' ? [] : [`Clips are for tile from ${formatLength(on.from, units)} long.`], ...spacingGaps(job).map(g => `- TO SETTLE: ${g}`)] : ['No spacers or leveling clips are counted. Choose with “leveling”.'],
+  return [...on ? ['SPACERS AND LEVELING CLIPS on the buying list', ...parts.map(p => `- ${partLine(p)}`), ...on.system === 'none' ? [] : [`Clips are for tile from ${formatLength(on.from, units)} long.`], ...spacingGaps(job).map(g => `- TO SETTLE: ${g}`)] : [why.length ? 'NOTHING ON THE BUYING LIST.' : 'No spacers or leveling clips are counted. Choose with “leveling”.', ...why.map(w => `- ${w}`)],
     `EACH LAYER, before waste${on ? '' : ', with spacers only'}`, ...lines.map(l => `- ${l}`), 'HOW IT IS COUNTED', ...spacingRules(startSpacing(job).system).map(r => `- ${r}`)].join('\n');
 }
 
@@ -213,9 +213,11 @@ export function ordered(job: Job): string {
     ...!d.nothing && settle.length ? ['', 'TO SETTLE:', ...settle.map(x => `- ${x}`)] : []].join('\n');
 }
 
-export function compared(job: Job): string {
+/** `full`: ids of the designs told in full, the others in one line; left out, all are. */
+export function compared(job: Job, full?: readonly string[]): string {
   const all = designs(job), open = all.find(d => d.open)!, cash = (n: number) => money(n, job.currency);
   return all.map((d, i) => { const p = priceOf(d.job), own = job.choices?.[i].lines ?? [], apart = d.open ? [] : sizesApart(job, d.job);
+    if (full && job.choices && !full.includes(d.id)) return `${d.letter}. “${d.name}” (id ${d.id})${d.open ? ', OPEN' : ''}${d.shown ? '' : ', not on the proposal'}: ${p.total ? cash(p.total) : 'no price yet'}${traits(d.job).slice(0, 1).map(t => `; ${t.what}: ${t.is}`).join('')}${apart.length ? `; DRAWN IN ANOTHER SIZE than ${open.letter} (same_sizes)` : ''}`;
     return [`${d.letter}. “${d.name}”${d.id ? ` (id ${d.id})` : ''}${d.open && d.id ? ', OPEN: every other tool works on this one' : ''}${d.shown ? '' : ', not on the proposal'}: ${p.total ? cash(p.total) : 'no price yet'}${p.missing.length ? `, without ${p.missing.length} things that have no price` : ''}`,
       ...traits(d.job).map(t => `    ${t.what}: ${t.is}`), ...own.map(l => `    Only in this one: ${l.text}, ${cash(l.amount)}`), ...d.note ? [`    For the client: ${d.note}`] : [], ...apart.length ? [`    Drawn in another size than ${open.letter}: ${apart.join(', ')}. If that is not meant, use same_sizes.`] : []].join('\n'); }).concat(saidWords(job) ?? []).join('\n');
 }

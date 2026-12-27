@@ -8,7 +8,6 @@ import { WET_BAND } from '../core/days.ts';
 import { bounds, crossesItself, intersect, offset, poly, rect, subtract, union, type Point, type Poly } from '../core/geometry.ts';
 import { layoutSurface, type Piece, type SurfaceLayout } from '../core/layout.ts';
 import { SURFACES, surfaceOf, type Build } from '../core/finishes.ts';
-import { coverColor } from '../core/fixtures.ts';
 import { madeGlass, madePanes, undrawn } from '../core/glassOrder.ts';
 import { beside, beside as alongSide, edgeAt, endTrim, meetings, miters, reachOf, regionOf, sidesOf, trimsOf, type Outside } from '../core/sides.ts';
 import { crossed, movementArea, tileable, toRoom, type Vec3 } from '../core/surface.ts';
@@ -22,7 +21,8 @@ import { motifOn } from '../core/motifs.ts';
 import { facePart, onSlab } from '../core/panels.ts';
 import { woodOf, type Wood } from '../core/woods.ts';
 import { breathOf, COARSE, fineOf, grain, hash, isGlaze, lightCast, partOf, randoms, timber, toneOf, type Faced, type Skin, type Slab } from './slab.ts';
-import { bareMetal, byHand, calm, clearFront, dress, edgeLook, firedClay, glazedLook, groutLook, handRim, handTip, isBrick, metalLook, rimOf, roughOf, sealantLook, sheetMetal, wandering } from './finish.ts';
+import { bareMetal, brushedLook, byHand, calm, clearFront, dress, edgeLook, firedClay, glazedLook, groutLook, handRim, handTip, isBrick, metalLook, rimOf, roughOf, sealantLook, sheetMetal, wandering } from './finish.ts';
+import { coverOf, floorBeside, inTray, levelBeside, plateOf } from './grate.ts';
 import { groundOf, pressedBy, pressedSolids } from './pressed.ts';
 import { edgeBelow, shapedSolids } from './shaped.ts';
 import { paintedOn, printedLook } from './printed.ts';
@@ -144,10 +144,10 @@ const covers = (s: Surface, o: Opening, t: Job['things'][number]): boolean => { 
 const FIREBRICK = 3; /** (mm) */
 const isFirebox = (o: Opening) => o.type === 'fixture' && /^firebox/.test(o.id), FIREBOX = 450;
 /** Stand-ins for what fills an opening. Doors stay open; windows get a bright pane. */
-function filling(o: Opening, face: number, cover: string | null): { low: number; high: number; color: string; roughness: number } | null {
+function filling(o: Opening, face: number): { low: number; high: number; color: string; roughness: number } | null {
   switch (o.type) {
     case 'outlet': return { low: Math.max(0, face - 0.5), high: face + 5.5, /* the plate, which lies on the tile */ color: '#f4f3ef', roughness: 0.3 };
-    case 'drain': return { low: 0, high: Math.max(face, 1), color: cover ?? '#8f9396', roughness: 0.25 };
+    case 'drain': return { low: 0, high: 0.5, color: '#1a1b1c', roughness: 0.9 }; // what one sees down into, under its cover
     case 'fixture': return { low: 0, high: face + 5, color: '#1b1c1e', roughness: 0.15 };
     case 'pipe': return { low: 0, high: 0.5, color: '#2b2c2d', roughness: 0.9 }; // the dark of the hole, which a fitting covers
     case 'obstacle': return { low: 0, high: face + 5, color: '#a9adab', roughness: 0.6 };
@@ -270,7 +270,7 @@ export function* sceneSteps(job: Job, surroundings: boolean, slabPixels: number,
     if (matrix) { mesh.matrixAutoUpdate = false; mesh.matrix.copy(matrix); }
     scene.add(mesh);
   };
-  const yard = surroundings ? yardOf(job) : null, mood = yard && moodOf(job), over: OpenSky = mood === 'even' ? 'even' : mood === 'evening' ? 'low' : 'sun', shell = surroundings ? shellOf(job) : null, around = lookOf(job), met = meetings(job), flat = (shapes: Poly[]) => shapes.map(shape => ({ shape }));
+  const yard = surroundings ? yardOf(job) : null, mood = moodOf(job), soft = !yard && mood === 'even', over: OpenSky = mood === 'even' ? 'even' : mood === 'evening' ? 'low' : 'sun', shell = surroundings ? shellOf(job) : null, around = lookOf(job), met = meetings(job), flat = (shapes: Poly[]) => shapes.map(shape => ({ shape }));
 
   const panes = panesOf(job, shell), only = !!job.lighting.throughWindow && panes.length > 0;
   const glow = windowGlow(job.lighting, only ? { room: insideOfRoom(shell!), panes: panes.reduce((t, p) => t + p.wide * p.high, 0) } : undefined);
@@ -306,7 +306,10 @@ export function* sceneSteps(job: Job, surroundings: boolean, slabPixels: number,
 
     const grouted: Poly[] = [], bevels = miters(job, s, met);
     const leaning = (gap: number) => bevels.length ? (p: Point, z: number) => bevel(bevels, face, gap, p, z) : undefined;
-    for (const { layer, depth, pieces: every, grouted: filled } of layout?.layers ?? []) {
+    // A drain that is tiled over has the tile of the floor in its tray. Only drawn: what is bought and cut is counted elsewhere.
+    const trays = layout ? s.openings.filter(o => o.type === 'drain' && coverOf(job, o).kind === 'tile').flatMap(o => { const t = inTray(job, s, o); return t ? [{ o, t }] : []; }) : [];
+    const drawn = [...(layout?.layers ?? []).map(l => { const own = trays.filter(({ t }) => t.layer.id === l.layer.id); return own.length ? { ...l, pieces: [...l.pieces, ...own.flatMap(({ t }) => t.pieces)], grouted: [...l.grouted, ...own.flatMap(({ t }) => t.grouted)] } : l; }), ...trays.map(({ t }) => t).filter(t => !layout!.layers.some(l => l.layer.id === t.layer.id))];
+    for (const { layer, depth, pieces: every, grouted: filled } of drawn) {
       // Tile that something is painted or printed on has a mesh of its own, with the picture as it was painted for this layer (printed.ts). Without a browser it stays plain.
       const print = layer.type === 'field' && job.prints ? paintedOn(job, layer.id) : null, pieces = print ? every.filter(p => !print.tiles.has(p.tile)) : every;
       face = Math.max(face, layer.bed + depth);
@@ -372,7 +375,7 @@ export function* sceneSteps(job: Job, surroundings: boolean, slabPixels: number,
     }
     for (const o of s.openings) {
       // A sink drawn in its hole takes the place of the stand-in.
-      const deep = insideOf(job, s, o), mantel = o.type === 'obstacle' ? job.things.find(t => t.kind === 'mantel' && covers(s, o, t)) : undefined, stand = mantel || job.things.some(t => t.kind === 'sink' && holeId(t) === o.id) ? null : filling(o, face, coverColor(job)), p = plateOver(o), hole = flat(intersect([poly(o.type === 'outlet' ? [[p.x0, p.y0], [p.x1, p.y0], [p.x1, p.y1], [p.x0, p.y1]] : o.outline)], [poly(s.outline)])), name = `${s.id}/opening-${o.id}`;
+      const deep = insideOf(job, s, o), mantel = o.type === 'obstacle' ? job.things.find(t => t.kind === 'mantel' && covers(s, o, t)) : undefined, stand = mantel || job.things.some(t => t.kind === 'sink' && holeId(t) === o.id) ? null : filling(o, face), p = plateOver(o), hole = flat(intersect([poly(o.type === 'outlet' ? [[p.x0, p.y0], [p.x1, p.y0], [p.x1, p.y1], [p.x0, p.y1]] : o.outline)], [poly(s.outline)])), name = `${s.id}/opening-${o.id}`;
       // With a real inside, a niche needs no stand-in, and a firebox or a pane stands at the back of it.
       const f = !stand || deep === null || o.type === 'drain' ? stand : o.type === 'niche' ? null : { ...stand, low: -deep - 10, high: -deep }, pane = deep ? -deep - 5 : -BEHIND[s.type] + 10;
       // The beam of a mantel is a little shorter than its shelf: a board behind it fills the place left free in the tile.
@@ -383,6 +386,10 @@ export function* sceneSteps(job: Job, surroundings: boolean, slabPixels: number,
         continue;
       }
       if (mantel) put(name, solids(hole, 0, face, 1), plain(mantel.color, 0.6), at);
+      if (o.type === 'drain' && !trays.some(t => t.o === o)) {
+        const { kind, color } = coverOf(job, o), beside = face ? null : floorBeside(job, s), level = Math.max(face, beside ? levelBeside(job, beside) : 0, 2);
+        put(`${name}/cover`, solids(flat(plateOf(o.outline, kind === 'tile' ? 'plate' : kind)), level - 2, level, 0.3), brushedLook(color), at);
+      }
       if (f && deep === null && isFirebox(o)) {
         // One looks into it: dark walls on all sides, and a back. The lining laps the raw edge of the wall by a hair. Where the inside is tiled, the dark begins at the back of the tile.
         const to = -FIREBOX, ring = o.outline, wall = subtract(offset([poly(ring)], 40), offset([poly(ring)], -4)), soot = () => plain('#3a332d', 0.95);
@@ -419,7 +426,7 @@ export function* sceneSteps(job: Job, surroundings: boolean, slabPixels: number,
       const at = placement({ ...job.surfaces[0], place: { ...l.at, z: shell.ceiling, turnDeg: 0, tiltDeg: 0 } }), r = l.size[0] / 2, disc = (by: number): Point[] => Array.from({ length: 40 }, (_, i) => [Math.cos(i * Math.PI / 20) * by, Math.sin(i * Math.PI / 20) * by]);
       put('room-ceiling/ring', solids(flat([{ outer: disc(r + 18), holes: [disc(r)] }]), -4, 0.5, 1.5), plain('#f6f5f2', 0.5), at);
       put('room-ceiling/lens', solids(flat([poly(disc(r))]), -1.5, 0.5), new MeshPhysicalMaterial({ color: '#ffffff', roughness: 0.6, emissive: '#fff1dc', emissiveIntensity: 4 }), at);
-    } else if (!l.beam && shell.ceiling - l.at.z < 90) put('room-ceiling/lamp', solids(flat([poly(rect(-l.size[0] / 2, -l.size[1] / 2, l.size[0], l.size[1]))]), 4, Math.max(HANGS, shell.ceiling - l.at.z) + 1), new MeshPhysicalMaterial({ color: '#ffffff', roughness: 0.6, emissive: '#fff6e8', emissiveIntensity: 0.9 }), placement({ ...job.surfaces[0], place: { ...l.at, z: Math.min(l.at.z, shell.ceiling - HANGS), turnDeg: l.turnDeg, tiltDeg: 0 } }));
+    } else if (!l.beam && !soft && shell.ceiling - l.at.z < 90) put('room-ceiling/lamp', solids(flat([poly(rect(-l.size[0] / 2, -l.size[1] / 2, l.size[0], l.size[1]))]), 4, Math.max(HANGS, shell.ceiling - l.at.z) + 1), new MeshPhysicalMaterial({ color: '#ffffff', roughness: 0.6, emissive: '#fff6e8', emissiveIntensity: 0.9 }), placement({ ...job.surfaces[0], place: { ...l.at, z: Math.min(l.at.z, shell.ceiling - HANGS), turnDeg: l.turnDeg, tiltDeg: 0 } }));
     for (const w of shell?.walls ?? []) cut(wallId(w), footOf(job, w.surface, [], [], [...w.door ? [w.door] : [], ...w.more], true, BEHIND.wall));
     if (shell) { const f = FLOORS[around.floor]; yield; if (f.dark) { grain(f.color, f.dark, Math.min(slabPixels, COARSE)); yield; } furnish(shell, around, put, textures, level, paneLook, slabPixels, job.lighting); yield; }
   }
@@ -442,7 +449,7 @@ export function* sceneSteps(job: Job, surroundings: boolean, slabPixels: number,
       : clear ? new MeshPhysicalMaterial({ name: 'pane', color: '#ffffff', roughness: 0.01, metalness: 1, opacity: 0.045, transparent: true }) : (wood || !tint && (t.kind === 'box' || t.kind === 'hood' || t.kind === 'door')) && made ? wooden(geometry, made, Math.max(0.3, roughOf(t.finish)), upright ?? (t.kind !== 'box' && !wood)) : !tint && (t.kind === 'hood' || t.kind === 'range') && bareMetal(t.color, t.finish) ? sheetMetal(t.color) : plain(tint ?? t.color, rough ?? roughOf(t.finish)), at);
   }
 
-  const open = yard ? openSky(job.lighting, over) : null, sky = open?.around ?? daylight(job.lighting);
+  const open = yard ? openSky(job.lighting, over) : null, sky = open?.around ?? daylight(job.lighting, soft);
   textures.push(sky);
   // What is past the walls is an even studio grey, not the daylight picture: seen directly, that is a dark void with a bright spot.
   scene.environment = sky;
@@ -452,7 +459,7 @@ export function* sceneSteps(job: Job, surroundings: boolean, slabPixels: number,
     if (shell) light.position.y = Math.min(light.position.y, (shell.ceiling - ('isSpotLight' in light ? 6 : HANGS)) / 1000); // above the ceiling it would light nothing
     scene.add(light);
   }
-  scene.userData.yard = yard; scene.userData.shell = shell; scene.userData.stood = stood;
+  scene.userData.soft = soft; scene.userData.yard = yard; scene.userData.shell = shell; scene.userData.stood = stood;
   // Read by the live view, which has to be told that a window lights the room, and by pictures, which can work it out.
   scene.userData.windows = only ? panes.map(({ name, at, wide, high }) => { const l = paneLight(glow, wide, high), o = toScene(at.from), out = toScene(at.out).sub(o); l.position.copy(o).addScaledVector(out, 0.06); l.lookAt(new Vector3().copy(l.position).add(out)); l.userData.pane = name; return l; }) : [];
   scene.updateMatrixWorld(true);

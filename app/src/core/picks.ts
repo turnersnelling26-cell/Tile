@@ -267,6 +267,8 @@ export function wishLine(job: Pick0): string {
   return `THE CUSTOMER ${[w.picks.length ? `picked ${w.picks.slice(0, 6).map(pickWords).join('; ')}${w.picks.length > 6 ? ` and ${w.picks.length - 6} more` : ''}` : 'picked no tile', w.likes.length ? `likes ${cutAt(w.likes.join('; '), 160)}` : '', w.words ? `said “${cutAt(oneLine(w.words), 220)}”` : ''].filter(Boolean).join('. Also ')}`.replace(/([.!?])”$/, '$1”').replace(/([^.!?”]|[^.!?]”)$/, '$1.');
 }
 type Pick0 = { wishes?: Job['wishes'] };
+/** Tile the customer named that was never settled: not in the catalogs, or one of several. In their own words, to ask them about; a mere description (“something green”) is no question. */
+export const openPicks = (job: Pick0): string[] => (job.wishes?.picks ?? []).filter(p => p.state === 'missing' || p.state !== 'sure' && p.tiles.length > 0).map(calledPick);
 /** The items that were surely picked, as product/item. */
 export const pickedItems = (job: Pick0): Set<string> => new Set(job.wishes?.picks.flatMap(p => p.state === 'sure' ? p.tiles.map(t => `${t.product}/${t.item}`) : []));
 export const itemKey = (p: Product, i: Item): string => `${p.id}/${idOf(i)}`;

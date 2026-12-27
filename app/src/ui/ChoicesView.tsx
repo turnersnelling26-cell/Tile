@@ -1,5 +1,5 @@
 // Several designs of the space side by side, as the client will compare them: picture, price, and what differs in each.
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { addChoice, changeChoice, designs, openChoice, openName, removeChoice, settleOn, sizesApart, takeSizes, traits, type Design } from '../core/choices.ts';
 import type { Job } from '../core/job.ts';
 import { priceOf } from '../core/price.ts';
@@ -10,8 +10,8 @@ import { Icon } from './icons.tsx';
 import { RoundView } from './RoundView.tsx';
 import { useShots } from './shots.ts';
 
-export function ChoicesView({ job, onEdit, onWork, onEstimate, onIdeas }: { job: Job; onEdit: (next: Job, words: string) => void; /** To the drawing, to change the design that is open. */ onWork: () => void; onEstimate: () => void; /** To the designs the app suggests. */ onIdeas: () => void }) {
-  const list = useMemo(() => designs(job), [job]), shots = useShots(list), one = !job.choices, open = list.find(d => d.open)!, [showing, setShowing] = useState(false);
+export function ChoicesView({ job, onEdit, onWork, onEstimate, onIdeas, show = false, onShown }: { job: Job; /** Opens with the page for the customer, once: `onShown` says whether it is there. */ show?: boolean; onShown?: (is: boolean) => void; onEdit: (next: Job, words: string) => void; /** To the drawing, to change the design that is open. */ onWork: () => void; onEstimate: () => void; /** To the designs the app suggests. */ onIdeas: () => void }) {
+  const list = useMemo(() => designs(job), [job]), shots = useShots(list), one = !job.choices, open = list.find(d => d.open)!, [showing, setShowing] = useState(show); useEffect(() => onShown?.(showing), [showing]);
   const facts = useMemo(() => list.map(d => ({ price: priceOf(d.job), traits: traits(d.job), apart: d.open ? [] : sizesApart(job, d.job) })), [list]);
   const what = [...new Set(facts.flatMap(f => f.traits.map(t => t.what)))], is = (i: number, w: string) => facts[i].traits.find(t => t.what === w)?.is ?? '';
   const called = (d: Design) => `${d.letter}. ${d.name}`, cash = (n: number) => money(n, job.currency), first = facts[0].price.total;

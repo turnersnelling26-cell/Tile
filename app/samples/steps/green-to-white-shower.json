@@ -1,0 +1,383 @@
+[
+ [
+  "create_job",
+  {
+   "name": "Sample: green to white shower",
+   "units": "in"
+  }
+ ],
+ [
+  "add_space",
+  {
+   "name": "Shower",
+   "space": {
+    "kind": "shower",
+    "width": "60 in",
+    "depth": "48 in",
+    "height": "96 in",
+    "curb": null,
+    "bench": {
+     "along": "right",
+     "depth": "16 in",
+     "height": "18 in"
+    },
+    "niches": [
+     {
+      "wall": "back",
+      "across": "13.4375 in",
+      "up": "40.6875 in",
+      "width": "24.25 in",
+      "height": "14.75 in",
+      "depth": "3 1/2 in"
+     }
+    ]
+   }
+  }
+ ],
+ [
+  "lay_tile",
+  {
+   "surfaces": [
+    "shower-left-wall",
+    "shower-back-wall",
+    "shower-right-wall",
+    "shower-bench-front",
+    "shower-bench-end",
+    "shower-niche-back",
+    "shower-niche-sill",
+    "shower-niche-top",
+    "shower-niche-left",
+    "shower-niche-right"
+   ],
+   "tile": {
+    "product": "daltile-remedy-handcrafted-glossy",
+    "item": "Tonic, 2 x 10"
+   },
+   "pattern": "running-bond",
+   "turned": 90,
+   "joint": "1/8 in",
+   "grout": {
+    "product": "mapei-ultracolor-plus-fa",
+    "item": "#5002 Pewter, 25 lb bag"
+   },
+   "fit_niches": true
+  }
+ ],
+ [
+  "lay_tile",
+  {
+   "surfaces": [
+    "shower-floor"
+   ],
+   "tile": {
+    "product": "daltile-keystones-2x2",
+    "item": "D161 2 x 2"
+   },
+   "pattern": "grid",
+   "grout": {
+    "product": "mapei-ultracolor-plus-fa",
+    "item": "#5002 Pewter, 25 lb bag"
+   }
+  }
+ ],
+ [
+  "lay_tile",
+  {
+   "surfaces": [
+    "shower-bench-seat"
+   ],
+   "tile": {
+    "product": "marazzi-uniche-matte",
+    "item": "Beige Chiaro, 24 x 48"
+   },
+   "pattern": "grid",
+   "grout": {
+    "product": "mapei-ultracolor-plus-fa",
+    "item": "#5002 Pewter, 25 lb bag"
+   }
+  }
+ ],
+ [
+  "choose_fixtures",
+  {
+   "finish": "nickel"
+  }
+ ],
+ [
+  "build_up",
+  {
+   "system": "schluter",
+   "walls": "studs",
+   "floor": "wood",
+   "grout": "keep",
+   "fit_drain": true,
+   "swap": [
+    {
+     "role": "drain",
+     "product": "schluter-kerdi-line-center",
+     "item": "KL1V 60 E 70"
+    },
+    {
+     "role": "grate",
+     "product": "schluter-kerdi-line-floral",
+     "item": "KL1IFE 23 EB 70"
+    }
+   ]
+  }
+ ],
+ [
+  "use_product",
+  {
+   "product": "schluter-rondec-anodized",
+   "item": "RO 100 AT / 300"
+  }
+ ],
+ [
+  "set_behind_and_edges",
+  {
+   "trim": {
+    "strip": "schluter-ro-100-at-300",
+    "at": "outside-corners"
+   }
+  }
+ ],
+ [
+  "move_tile",
+  {
+   "layer": "shower-back-wall-tile",
+   "largest": "everywhere",
+   "fit_niches": true
+  }
+ ],
+ [
+  "move_tile",
+  {
+   "layer": "shower-back-wall-tile",
+   "cut": {
+    "left": "1 5/16 in"
+   },
+   "fit_niches": true
+  }
+ ],
+ [
+  "move_tile",
+  {
+   "layer": "shower-left-wall-tile",
+   "pipes": true
+  }
+ ],
+ [
+  "move_tile",
+  {
+   "layer": "shower-floor-tile",
+   "largest": "here"
+  }
+ ],
+ [
+  "compose",
+  {
+   "surfaces": [
+    "shower-left-wall",
+    "shower-back-wall",
+    "shower-right-wall"
+   ],
+   "with": [
+    "shower-niche-back",
+    "shower-niche-sill",
+    "shower-niche-top",
+    "shower-niche-left",
+    "shower-niche-right"
+   ],
+   "tiles": {
+    "deep": {
+     "product": "daltile-remedy-handcrafted-glossy",
+     "item": "Herbal, 2 x 10"
+    },
+    "sage": {
+     "product": "daltile-remedy-handcrafted-glossy",
+     "item": "Vitality, 2 x 10"
+    },
+    "cream": {
+     "product": "daltile-remedy-handcrafted-glossy",
+     "item": "Tonic, 2 x 10"
+    }
+   },
+   "shapes": {
+    "grass": {
+     "line": [
+      [
+       -10,
+       20
+      ],
+      [
+       25,
+       25
+      ],
+      [
+       62,
+       35
+      ],
+      [
+       86,
+       44
+      ],
+      [
+       105,
+       60
+      ],
+      [
+       125,
+       66
+      ],
+      [
+       160,
+       60
+      ]
+     ]
+    }
+   },
+   "paint": [
+    {
+     "tiles": [
+      "deep",
+      "sage",
+      "cream"
+     ],
+     "tone": "smooth(-17, 17, above(grass) - 32 * (noise(row * 0.7 + wall * 40, 3, 5) - 0.5))",
+     "spread": 0.2
+    },
+    {
+     "tiles": [
+      "cream"
+     ],
+     "where": "wall == 1 && x > 58 && x < 88 && y > 44"
+    }
+   ]
+  }
+ ],
+ [
+  "compose",
+  {
+   "surfaces": [
+    "shower-bench-end",
+    "shower-bench-front"
+   ],
+   "tiles": {
+    "deep": {
+     "product": "daltile-remedy-handcrafted-glossy",
+     "item": "Herbal, 2 x 10"
+    }
+   },
+   "paint": [
+    {
+     "tiles": [
+      "deep"
+     ]
+    }
+   ]
+  }
+ ],
+ [
+  "edit_job",
+  {
+   "changes": [
+    {
+     "at": "",
+     "set": {
+      "notes": "Sample job, made only with the MCP tools: samples/steps/green-to-white-shower.json. Sizes are made up. Deep green grows up out of the floor like grass, higher by the bench, and thins through sage into warm white, in upright hand-crafted tile. The niche stays in the white of the wall round it. No curb: how the floor is lowered at the entrance is for whoever designs the framing. Colors are averages of the maker's pictures: order samples. Check every product with its maker before ordering."
+     }
+    },
+    {
+     "at": "",
+     "set": {
+      "room": {
+       "paint": "#ebe8e1",
+       "floor": "stone",
+       "ceiling": "98 in",
+       "furnished": true
+      }
+     }
+    },
+    {
+     "at": "lighting",
+     "set": {
+      "daylight": 420,
+      "daylightFromDeg": -50,
+      "brightness": 1.3,
+      "whiteBalance": 5600,
+      "lamps": [
+       {
+        "id": "light-1",
+        "name": "Shower light 1",
+        "at": {
+         "x": 500,
+         "y": -560,
+         "z": 2489
+        },
+        "size": [
+         100,
+         100
+        ],
+        "turnDeg": 0,
+        "lumens": 900,
+        "kelvin": 4000,
+        "beam": 85
+       },
+       {
+        "id": "light-2",
+        "name": "Shower light 2",
+        "at": {
+         "x": 1080,
+         "y": -560,
+         "z": 2489
+        },
+        "size": [
+         100,
+         100
+        ],
+        "turnDeg": 0,
+        "lumens": 900,
+        "kelvin": 4000,
+        "beam": 85
+       }
+      ],
+      "throughWindow": true
+     }
+    },
+    {
+     "at": "views",
+     "add": {
+      "id": "from-the-room",
+      "name": "From the room",
+      "from": {
+       "x": "27 in",
+       "y": "-136 in",
+       "z": "58 in"
+      },
+      "to": {
+       "x": "53 in",
+       "y": "0 in",
+       "z": "43 in"
+      },
+      "fovDeg": 53
+     }
+    }
+   ]
+  }
+ ],
+ [
+  "check_job",
+  {}
+ ],
+ [
+  "look",
+  {
+   "what": "picture",
+   "view": "from-the-room"
+  }
+ ],
+ [
+  "save_package",
+  {}
+ ]
+]

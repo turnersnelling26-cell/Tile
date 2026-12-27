@@ -7,15 +7,16 @@ import { photograph, type Look } from './camera.ts';
 import { type BufferGeometry, Frustum, Matrix4, Mesh, type MeshPhysicalMaterial, type RectAreaLight, type Scene, SpotLight, Vector3 } from 'three';
 import { buildBeside } from './beside.ts';
 import { closedIn, innerFace, inPicture, openTowards, type Built } from './scene.ts';
-import { addGlare, balance, brightest, develop, glareOf, readLight, sharesOf, SHORTER } from './develop.ts';
+import { addGlare, balance, brightest, develop, type Exposed, glareOf, readLight, sharesOf, SHORTER } from './develop.ts';
 import { exposure, fixtures, hoodLamps, SPILLS } from './light.ts';
-import { frost, tileOf, undarken, unveil } from './finish.ts';
+import { dim, frost, tileOf, undarken, unveil } from './finish.ts';
 import { litFor } from './moods.ts';
 import { FINE } from './slab.ts';
 
 export type StillOptions = { width: number; height: number; /** Light paths per pixel: more is smoother and slower. */ samples: number;
   /** Take the grain out at the end with Open Image Denoise, so far fewer paths do. It is told the color and slope of every point, which keeps joints
-   *  and veins sharp. */ smooth: boolean };
+   *  and veins sharp. */ smooth: boolean;
+  /** Develop it like another picture, and tell how it was developed. */ as?: Exposed; told?: (e: Exposed) => void };
 
 /** The trained weights of Open Image Denoise, kept with the app (Apache 2.0, see the license beside them). */
 const WEIGHTS = `${import.meta.env.BASE_URL}oidn/rt_hdr_alb_nrm.tza`;
@@ -77,10 +78,12 @@ export async function renderStill(given: Job, look: Look, options: StillOptions,
     // A window in a wall that is left out goes on lighting the room by it too. Where its wall stands, sash and casing take a part away.
     const there = new Set(built.scene.children.map(o => o.name));
     for (const l of built.scene.userData.windows as (RectAreaLight & { visibleToCameraRays?: boolean })[]) { l.visibleToCameraRays = false; if (there.has(l.userData.pane)) l.intensity *= PAST_SASH; built.scene.add(...softened(l)); }
+    // Light for judging color has nothing in it that glaze could mirror: its panels are only drawn out wide and faint.
+    if (built.scene.userData.soft) for (const l of built.scene.children.filter((o): o is RectAreaLight => 'isRectAreaLight' in o)) { built.scene.remove(l); built.scene.add(...softened(l, WIDE_SHEETS)); }
     spill(built.scene);
     if (built.scene.userData.shell) built.scene.add(...fixtures({ ...job.lighting, lamps: hoodLamps(job, built.scene.userData.stood) }));
     for (const o of built.scene.children) if (o instanceof Mesh && o.name.startsWith('thing:') && o.material.transparent) o.material.opacity *= FILTERED;
-    for (const o of built.scene.children) if (o instanceof Mesh) { const color = tileOf(job, o.name); if (color) unveil(o.material, color); undarken(o, job); } // each has a look of its own
+    for (const o of built.scene.children) if (o instanceof Mesh) { const color = tileOf(job, o.name); if (color) { unveil(o.material, color); if (built.scene.userData.soft) dim(o.material); } undarken(o, job); } // each has a look of its own
     if (shut || mirrored) built.scene.environment = null; else if ((built.scene.userData.windows as unknown[]).length) built.scene.environmentIntensity = 0.3;
     // A room with its ceiling on lets in less daylight than the open one. The camera is set for it, as on any photograph indoors.
     renderer.toneMappingExposure = exposure(job.lighting) * (built.scene.getObjectByName('room-ceiling/plaster') ? INDOORS : 1);
@@ -102,7 +105,7 @@ export async function renderStill(given: Job, look: Look, options: StillOptions,
     while (!signal.aborted) {
       tracer.renderSample();
       // The picture must be read in the same turn it was drawn in: the browser clears it afterwards.
-      if (tracer.complete) return await developed(renderer, tracer, canvas, !!built.scene.userData.shell && job.lighting.whiteBalance >= WARM);
+      if (tracer.complete) return await developed(renderer, tracer, canvas, !!built.scene.userData.shell && job.lighting.whiteBalance >= WARM, job.lighting.brightness, options);
       await backend.device.queue.onSubmittedWorkDone(); // also keeps going when the window is hidden
       await new Promise(next => setTimeout(next));
       if (failed) throw new Error(`The picture was stopped: ${failed}.`);
@@ -119,10 +122,12 @@ export async function renderStill(given: Job, look: Look, options: StillOptions,
 
 /** How wide each of the sheets of light is that stand for one window in a picture, as a share of it. */
 const SHEETS = [1.2, 1.05, 0.9, 0.75, 0.6];
+/** The same for a panel at the ceiling where the light is to be even, far past its own size. */
+const WIDE_SHEETS = [1.6, 1.5, 1.4, 1.3, 1.2, 1.1, 1, 0.9, 0.8, 0.65, 0.5, 0.3];
 /** A window as light that fades toward its edge, as much of it as before: as one even sheet it was mirrored in glaze like a piece of white paper with a cut edge. */
-function softened(l: RectAreaLight): RectAreaLight[] {
-  const all = SHEETS.reduce((t, s) => t + s * s, 0);
-  return SHEETS.map((s, i) => { const one = l.clone() as RectAreaLight & { visibleToCameraRays?: boolean }; one.width *= s; one.height *= s; one.intensity /= all; one.translateZ(-0.001 * i); one.visibleToCameraRays = false; return one; });
+function softened(l: RectAreaLight, sheets = SHEETS): RectAreaLight[] {
+  const all = sheets.reduce((t, s) => t + s * s, 0);
+  return sheets.map((s, i) => { const one = l.clone() as RectAreaLight & { visibleToCameraRays?: boolean }; one.width *= s; one.height *= s; one.intensity /= all; one.translateZ(-0.001 * i); one.visibleToCameraRays = false; return one; });
 }
 
 /** Lets the lens of each lamp shine beside its beam as bright as its lamp makes it: that is what glaze mirrors at eye level, and what lights the wall above the beam. What it spills is taken from the beam, so that no light is made up; a lens that fades or is capped gives back a little less. */
@@ -142,12 +147,13 @@ const GLARES = 55;
 const untouched = () => Object.assign(new OIDNDenoiser({ initUNetFromURL, auxWeightsUrl: WEIGHTS }), { update: () => null, _complete: true, reset: () => {} });
 
 /** The finished picture as a PNG, set for white and brightness by what stands in it (develop.ts). */
-async function developed(renderer: WebGPURenderer, tracer: WebGPUPathTracer, canvas: HTMLCanvasElement, plain: boolean): Promise<Blob> {
+async function developed(renderer: WebGPURenderer, tracer: WebGPUPathTracer, canvas: HTMLCanvasElement, plain: boolean, brightness: number, { as, told }: StillOptions): Promise<Blob> {
   const { width, height } = canvas, small = [Math.min(width, MEASURED), Math.max(1, Math.round(height * Math.min(1, MEASURED / width)))] as const;
   const copy = (w: number, h: number) => { const c = Object.assign(document.createElement('canvas'), { width: w, height: h }), pen = c.getContext('2d', { willReadFrequently: true })!; pen.imageSmoothingQuality = 'high'; pen.drawImage(canvas, 0, 0, w, h); return { c, pen, image: pen.getImageData(0, 0, w, h) }; };
   // Each is drawn and read in the same turn.
   const picture = copy(...small).image.data; tracer.renderAuxBuffer('albedo'); const colors = copy(...small).image.data;
-  const share = sharesOf(width, height), { longer, white } = develop(readLight(picture, colors), { plain, bright: brightest(picture, colors, share.sparks), third: brightest(picture, colors, share.third) });
+  const share = sharesOf(width, height), own = develop(readLight(picture, colors), { plain, bright: brightest(picture, colors, share.sparks), third: brightest(picture, colors, share.third) });
+  const longer = as ? as.light / brightness : own.longer, white = as?.white ?? own.white; told?.({ light: longer * brightness, white });
   renderer.toneMappingExposure *= longer * SHORTER; tracer.renderTo(null); const glare = glareOf(copy(width, height).image.data, width, height);
   renderer.toneMappingExposure /= SHORTER; tracer.renderTo(null);
   const { c, pen, image } = copy(width, height);

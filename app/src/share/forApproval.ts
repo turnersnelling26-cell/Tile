@@ -10,12 +10,13 @@ import { NOT_STONE, printedOn } from '../core/printed.ts';
 import { printsOn, together } from '../core/prints.ts';
 import { proofAsks, proofSection } from './proof.ts';
 import { cutFrom, type Job, type Material } from '../core/job.ts';
+import { openPicks } from '../core/picks.ts';
 import { priceOf, type Price } from '../core/price.ts';
 import { isStandIn } from '../core/sheeted.ts';
 import { tapeFirst } from '../core/taped.ts';
 import { faceWords } from '../core/tileShape.ts';
 import { formatLength } from '../core/units.ts';
-import { madeBy, money, patternWords, plural } from '../core/words.ts';
+import { laidWords, madeBy, money, plural } from '../core/words.ts';
 import { page, sheets, type Sheet } from '../install/package.ts';
 import { escape as e } from '../make/cutfile.ts';
 import { colorSvg, isCurrent, presentationParts, priceTable } from './presentation.ts';
@@ -24,7 +25,7 @@ import { versionOf } from './stamp.ts';
 
 /** Larger than the papers of the crew: it is read on a phone as often as on paper. */
 const LOOK = `<style>body { font-size: 12pt; line-height: 1.45 } h2 { font-size: 16pt; margin: 8mm 0 2.5mm } h2.new { break-before: page; margin-top: 0 } h3 { font-size: 12.5pt } table { font-size: 11.5pt } .code { white-space: nowrap; font-weight: 600 } .short { border: 1px solid #b8c0c2; border-radius: 2mm; padding: 4mm 5mm; margin: 4mm 0; break-inside: avoid } .short p { margin: 0 0 1.5mm } .short p:last-child { margin: 0 } .short .sum { font-size: 19pt; font-weight: 600; line-height: 1.2 }
-.main { display: block; width: 100%; height: 104mm; object-fit: cover } figure { margin: 0; break-inside: avoid } figcaption { font-size: 10pt; color: #5d676b; margin-top: 1mm } .more { display: grid; grid-template-columns: 1fr 1fr; gap: 4mm; margin-top: 4mm } .more img { display: block; width: 100%; aspect-ratio: 3 / 2; object-fit: cover } .more figure:last-child:nth-child(odd) { grid-column: 1 / -1 } .more figure:last-child:nth-child(odd) img { aspect-ratio: 5 / 2 }
+.main { display: block; max-width: 100%; max-height: 128mm; margin: 0 auto } /* never cropped: an upright picture of a shower would lose its floor */ figure { margin: 0; break-inside: avoid } figcaption { font-size: 10pt; color: #5d676b; margin-top: 1mm } .more { display: grid; grid-template-columns: 1fr 1fr; gap: 4mm; margin-top: 4mm; align-items: end } .more img { display: block; max-width: 100%; max-height: 96mm; margin: 0 auto }
 .place { display: grid; grid-template-columns: 58mm minmax(0, 1fr); gap: 7mm; padding: 4mm 0; border-top: 1px solid #d5dadb; break-inside: avoid } .place h3 { margin: 0 0 1mm } .place p { margin: 0 0 1.5mm } .place svg.surface { max-width: 58mm; max-height: 46mm; width: auto; height: auto } .chip { display: inline-block; width: 6mm; height: 6mm; border: 1px solid #b8c0c2; vertical-align: -1.2mm; margin-right: 2mm; -webkit-print-color-adjust: exact; print-color-adjust: exact }
 .ask { padding: 3mm 0; border-top: 1px solid #d5dadb; break-inside: avoid } .ask p { margin: 0 0 1mm } .ask .tick { display: inline-block; margin-right: 8mm; white-space: nowrap } .answer { break-before: page } .answer h2 { margin-top: 0 } .answer .say { font-size: 13pt; margin: 4mm 0 2mm } .rule { border-bottom: 1px solid #9aa4a7; height: 9.5mm } .fill { display: grid; grid-template-columns: 24mm minmax(0, 1fr); gap: 0 3mm; align-items: end; margin-top: 3mm } .fill .rule { height: 10mm }</style>`;
 const BOX = '<span class="box"></span>', tick = (words: string) => `<span class="tick">${BOX}${words}</span>`, listed = (names: string[]) => names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names.at(-1)}` : names[0] ?? '';
@@ -40,7 +41,7 @@ function places(job: Job, list: Sheet[]): string {
   // Reinforcing band is a strip in the job, and nothing that anybody will see.
   const trims = (s: Sheet) => [...new Set([...s.surface.edges.flatMap(x => [...x.strips, ...(x.doors ?? []).flatMap(d => d.profile ?? [])]), ...job.layers.flatMap(l => l.surface === s.surface.id && l.type === 'field' && l.trim ? [l.trim.strip] : [])])].map(find).filter(m => !/band/i.test(m.name));
   const says = (s: Sheet) => job.layers.filter(l => l.surface === s.surface.id).map(l => {
-    const tiles = cutFrom(l).map(find), how = l.type === 'field' ? `${patternWords(l.pattern)}${l.mix?.type === 'alternate' ? ', every other tile in the second color' : l.mix?.type === 'flowers' ? ', the second color as flowers' : l.mix ? ', the colors mixed' : ''}` : l.type === 'border' ? `border, ${len(l.width)} wide` : l.type === 'inlay' ? `picture in cut tile, “${l.name}”` : `mosaic, “${l.name}”`;
+    const tiles = cutFrom(l).map(find), how = l.type === 'field' ? `${laidWords(l, tiles[0])}${l.mix?.type === 'alternate' ? ', every other tile in the second color' : l.mix?.type === 'flowers' ? ', the second color as flowers' : l.mix ? ', the colors mixed' : ''}` : l.type === 'border' ? `border, ${len(l.width)} wide` : l.type === 'inlay' ? `picture in cut tile, “${l.name}”` : `mosaic, “${l.name}”`;
     // Most names of tile hold their size already, in the maker's round numbers.
     const row = (t: Material) => `<p>${chip(t)}<b>${e(t.name)}</b><br><span class="soft">${e([madeBy(t), /\d ?[x×] ?\d|\d in\b/i.test(t.name) ? '' : faceWords(t, len)].filter(Boolean).join(', '))}</span></p>`;
     return `${tiles.length > 4 ? `<p>${tiles.slice(0, 6).map(chip).join('')}<b>${e(tiles[0].name)} and ${tiles.length - 1} more</b></p>` : tiles.map(row).join('')}<p>Laid as: ${e(how)}</p>${printedOn(job, l.id) ? `<p><b>${NOT_STONE}</b></p>` : job.prints ? printsOn(job, l.id).filter(p => together(job, p)[0] === p).map(p => `<p>With the picture “${e(p.name)}” on it</p>`).join('') : ''}<p>${chip(find(l.grout))}Grout: ${e(find(l.grout).name)}, lines ${len(l.joint)} wide</p>`;
@@ -66,6 +67,7 @@ function priceWords(job: Job, p: Price): string {
 function questions(job: Job): string[] {
   const seen = new Set(job.layers.flatMap(l => [...cutFrom(l), l.grout])), open = job.materials.filter(m => seen.has(m.id) && isStandIn(m)), ask = (title: string, text: string, ...boxes: string[]) => `<div class="ask"><p><b>${title}</b></p><p>${text}</p><p>${boxes.map(tick).join('')}</p></div>`, out: string[] = [];
   if (open.length) out.push(ask('Products still to be chosen', `Drawn so far with a stand-in, not a product you can buy: ${e(listed(open.map(m => m.name)))}. Its look and price can still change.`, 'Please suggest some', 'I will choose myself'));
+  const picks = openPicks(job); if (picks.length) out.push(ask('Tile you named', `You named ${e(listed(picks))}. We have not settled which tile that is, or whether it is in this design.`, 'The design is right without it', 'I would like it in the design'));
   const proof = proofAsks(job); if (proof) out.push(ask(...proof));
   if (job.surfaces.some(s => s.wet) && !schedule(job).some(r => !r.hidden)) out.push(ask(glassToClient(job).length ? 'Shower head and valve' : 'Shower head, valve and glass', 'None are chosen in this design, and none are in it.', 'I have my own', 'Please suggest some'));
   out.push(ask('Samples', 'Screens and paper change colors. Hold the real tile and grout in the light of your room before you say yes.', 'I have seen them', 'I want to see them first'));

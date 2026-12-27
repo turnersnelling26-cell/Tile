@@ -24,7 +24,8 @@ const LIMITS: Record<Key, [number, number]> = { width: [300, 30000], depth: [300
 export type SaidSizes = { units: Units; /** What add_space takes for it, in the units of `space`, every length as “1524 mm”. */ space: Record<string, unknown>; /** How it was read. */ read: string[]; /** Ours, because nobody said it. */ assumed: string[]; /** Named or meant for something else, and used for nothing. */ unused: string[]; /** Worth asking the customer, because the design turns on it. */ ask: string[] };
 
 const ONES = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen'], TENS = ['', '', 'twenty', 'thirty', 'forty', 'fifty', 'sixty', 'seventy', 'eighty', 'ninety'];
-function digits(s: string): string {
+/** Numbers in words, fractions and curly quotes as plain digits. */
+export function digits(s: string): string {
   const small = ONES.slice(1, 10).join('|'), all = ONES.slice(1).join('|'), tens = TENS.slice(2).join('|');
   return s.toLowerCase().replace(/[′’]/g, "'").replace(/[″”“]/g, '"').replace(new RegExp(`\\b(${tens})(?:[ -](${small}))?\\b`, 'g'), (_, t: string, o?: string) => String(TENS.indexOf(t) * 10 + (o ? ONES.indexOf(o) : 0)))
     .replace(new RegExp(`\\b(${all})(?=[ -](?!of\\b|piece\\b|wall\\b|side\\b))`, 'g'), w => String(ONES.indexOf(w))).replace(new RegExp(`\\b(${all})(?=[,.;]|$)`, 'g'), w => String(ONES.indexOf(w)))
@@ -105,6 +106,6 @@ export function readSizes(spot: Spot, sizes: string, asked?: Units, words = ''):
 
 /** Parts of a space that were spoken of, and the tool that adds each; they are not drawn from words alone. */
 export function spokenOf(spot: Spot, text: string): string[] {
-  const say: [RegExp, string, Spot[]?][] = [[/\bniches?\b/i, 'a niche (put_in_wall)', ['shower', 'tub']], [/\b(bench|seat)\b/i, 'a bench or seat (seat_or_shelf)', ['shower']], [/\bwindows?\b/i, 'a window (put_in_wall)'], [/\b(heated|warm(?:ed)?|radiant) (?:tile )?floors?\b/i, 'a warmed floor (floor_warming)'], [/\bsteam\b/i, 'a steam shower, with its tiled ceiling (steam_shower)', ['shower']], [/\bneo.?angle\b|\bcorner shower\b/i, 'a neo-angle or corner shower: build it anew with add_space', ['shower']], [/\boutlets?\b/i, 'outlets (put_in_wall)', ['backsplash']], [/\b(range|hood|stove)\b/i, 'the part behind the range (add_space, “range”)', ['backsplash']], [/\b(wheelchair|walker|grab bars?|roll.?in)\b/i, 'easy access (accessible)', ['shower', 'tub']]];
+  const say: [RegExp, string, Spot[]?][] = [[/\bniches?\b/i, 'a niche (put_in_wall)', ['shower', 'tub']], [/\b(bench|seat)\b/i, 'a bench or seat (seat_or_shelf)', ['shower']], [/\bwindows?\b/i, 'a window (put_in_wall)'], [/(?<!\b(?:no|recessed) )\bshel(?:f|ves)\b/i, 'a shelf (seat_or_shelf)', ['shower', 'tub']], [/\b(heated|warm(?:ed)?|radiant) (?:tile )?floors?\b/i, 'a warmed floor (floor_warming)'], [/\bsteam\b/i, 'a steam shower, with its tiled ceiling (steam_shower)', ['shower']], [/\bneo.?angle\b|\bcorner shower\b/i, 'a neo-angle or corner shower: build it anew with add_space', ['shower']], [/\boutlets?\b/i, 'outlets (put_in_wall)', ['backsplash']], [/\b(range|hood|stove)\b/i, 'the part behind the range (add_space, “range”)', ['backsplash']], [/\b(wheelchair|walker|grab bars?|roll.?in)\b/i, 'easy access (accessible)', ['shower', 'tub']]];
   return say.flatMap(([r, words, only]) => r.test(text) && (!only || only.includes(spot)) ? [words] : []);
 }

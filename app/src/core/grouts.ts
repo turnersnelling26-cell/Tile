@@ -26,18 +26,21 @@ const LOOKS: Record<string, (x: Look) => boolean> = {
 };
 const SAME: Record<string, string> = { grey: 'gray', greys: 'gray', grays: 'gray', whites: 'white', ivory: 'cream', taupe: 'warm gray', pale: 'light', deep: 'dark', cozy: 'warm', cosy: 'warm', earthy: 'warm', fresh: 'cool', cold: 'cool', muted: 'neutral', quiet: 'neutral', calm: 'neutral', bright: 'light', colour: '', color: '', grout: '', grouts: '', tile: '', joint: '', a: '', in: '', the: '', for: '', and: '', with: '',
   mid: 'medium', middle: 'medium', midtone: 'medium', offwhite: 'off-white',
+  creamy: 'cream', whitish: 'white', greyish: 'gray', grayish: 'gray', reddish: 'red', pinkish: 'pink', brownish: 'brown', greenish: 'green', bluish: 'blue', blueish: 'blue', yellowish: 'yellow', silvery: 'silver',
   premixed: 'ready-mixed', 'pre-mixed': 'ready-mixed', 'ready-to-use': 'ready-mixed', 'ready': 'ready-mixed', mixed: 'ready-mixed', cementitious: 'cement', 'non-sanded': 'unsanded', nonsanded: 'unsanded' };
 /** Colors people ask for that makers of grout have no name for, as they are usually meant. Our own values; the real grouts nearest to one are its answer. */
 const MEANT: Record<string, string> = {
   sage: '#9fae96', olive: '#7d7a55', moss: '#76805f', eucalyptus: '#93a59a', mint: '#c9dccd', seafoam: '#bcd3c6', aqua: '#a3c4c1', teal: '#4f7d80', turquoise: '#6fb0ae', navy: '#2f4263', indigo: '#3d4a6b', denim: '#5d7389', sky: '#a9c2d6',
   terracotta: '#a2644a', rust: '#96553a', clay: '#a87860', blush: '#dcbfb1', pink: '#dcb0a8', rose: '#cf9f95', peach: '#e6c3a4', coral: '#d08a72', burgundy: '#6e3a3c', plum: '#66475a', aubergine: '#43303f', eggplant: '#43303f', wine: '#5e2c36', oxblood: '#592a2a', emerald: '#1f6b4f', petrol: '#1f4a55', lavender: '#b9b0c2', lilac: '#c3b8cb',
-  'off-white': '#ece6da', linen: '#e3d9c8', sand: '#c9b08f', sandy: '#c9b08f', putty: '#c6b295', greige: '#b9ada0', mushroom: '#b7a795', stone: '#aaa195', concrete: '#9c9a95', graphite: '#45474a', slate: '#6f7a80', ink: '#2c3038', oat: '#d6cab4', honey: '#c8a063', gold: '#b8924f', golden: '#b8924f', amber: '#b9853f', copper: '#a86b4a', bronze: '#7d6246', ochre: '#bd8d46', mustard: '#bf9a45', caramel: '#a9794f',
+  'off-white': '#ece6da', linen: '#e3d9c8', sand: '#c9b08f', sandy: '#c9b08f', putty: '#c6b295', greige: '#b9ada0', mushroom: '#b7a795', stone: '#aaa195', concrete: '#9c9a95', graphite: '#45474a', slate: '#6f7a80', ink: '#2c3038', oat: '#d6cab4', honey: '#c8a063', forest: '#2f4f3f', hunter: '#2f4f3f', bottle: '#24463a', brick: '#8d4b3a', smoky: '#8b8784', straw: '#d9c48f', wheat: '#d5bd92', apricot: '#e0b080', gold: '#b8924f', golden: '#b8924f', amber: '#b9853f', copper: '#a86b4a', bronze: '#7d6246', ochre: '#bd8d46', mustard: '#bf9a45', caramel: '#a9794f',
 };
 /** The middle of what the plain color words mean, to mix two of them. Our own values. */
 const PLAINLY: Record<string, string> = { white: '#efeeea', black: '#28282a', gray: '#8f9092', brown: '#75573f', red: '#9a4438', orange: '#c0703a', yellow: '#d3b259', green: '#6f8a68', blue: '#567a9c', purple: '#76608c', cream: '#eee3c9', beige: '#d3c2a4', tan: '#bb9c74', charcoal: '#48494b' };
+/** Words that only soften another color: “dusty pink”, “soft cream”. They count when a maker uses them, and are left out where that finds no such color. */
+const SOFT = new Set(['dusty', 'soft', 'gentle', 'faded', 'rich', 'pure', 'clean', 'true', 'very', 'slightly', 'natural', 'antique', 'smoky', 'hint', 'of', 'to', 'close', 'near', 'like', 'same', 'as', 'color', 'shade']);
 /** Words for a tone, which name no color by themselves. */
 const TONE = new Set(['light', 'medium', 'dark', 'warm', 'cool', 'neutral']);
-const wordsOf = (text = ''): string[] => text.toLowerCase().replace(/terra[ -]cotta/g, 'terracotta').replace(/\boff[ -]white\b/g, 'off-white').replace(/\bmid(dle|[ -]?tone|[ -]?range)?[ -](?=[a-z])/g, 'medium ').replace(/\b(light|medium|dark|warm|cool)-(?=[a-z])/g, '$1 ').split(/[\s,;/]+/).flatMap(w => (SAME[w] ?? w).split(' ')).filter(Boolean);
+const wordsOf = (text = ''): string[] => text.toLowerCase().replace(/terra[ -]cotta/g, 'terracotta').replace(/\boff[ -]white\b/g, 'off-white').replace(/\bmid(dle|[ -]?tone|[ -]?range)?[ -](?=[a-z])/g, 'medium ').replace(/\b(light|medium|dark|warm|cool)-(?=[a-z])/g, '$1 ').split(/[\s,;/]+/).flatMap(w => w.includes('-') && w.split('-').every(x => PLAINLY[x] || Object.hasOwn(MEANT, x) || TONE.has(x) || SAME[x]) ? w.split('-') : [w]).flatMap(w => (SAME[w] ?? w).split(' ')).filter(Boolean);
 
 /** Cement powder, ready-mixed or epoxy: the first thing that is decided, because it decides price and work. */
 export type GroutMake = 'cement' | 'ready-mixed' | 'epoxy';
@@ -56,9 +59,13 @@ const lineOf = (p: Product) => flat(`${p.maker} ${p.name} ${groutMake(p)} ${p.ki
 const inLine = (line: string, w: string): boolean => line.includes(w === 'sand' ? ' sand ' : ` ${w}`);
 /** Whether words for a grout say a color, and not only its kind, its maker or a tone: "epoxy" and "warm" leave the color to the tile. */
 export const saysColor = (c: Catalog, text: string): boolean => { const lines = c.products.filter(isGroutLine).map(lineOf); return wordsOf(text).some(w => !TONE.has(w) && !lines.some(l => inLine(l, w))); };
+/** Those of these grouts nearest to one color, the nearest first. */
+const nearestTo = (hex: string, from: Grout[], within: number): Grout[] => { const all = from.map(x => ({ x, off: colorGap(hex, x.i.color) })), least = Math.min(...all.map(r => r.off)); return all.filter(r => r.off < least + within).sort((a, b) => a.off - b.off).map(r => r.x); };
 /** Every color that fits, once for each line, whatever packs it comes in. Words that name a look ("warm", "dark gray") go by the name and by the color itself. A color that no grout has is answered
  *  with those nearest to it, which say so. */
 export function findGrouts(c: Catalog, q: GroutQuery): Grout[] {
+  // A color as a number, the way a design program gives it: the real grouts nearest to it, whatever they are called.
+  const hex = /#[0-9a-f]{6}\b/i.exec(q.text ?? '')?.[0]; if (hex) { const rest = findGrouts(c, { ...q, text: q.text!.replace(hex, ' ') }).filter(x => !/translucent/i.test(x.i.name)); return nearestTo(hex, rest, 1.5).map(x => ({ ...x, near: hex })); }
   const words = wordsOf(q.text), some = c.products.filter(p => isGroutLine(p) && (!q.line || p.id === q.line) && (!q.maker || p.maker === q.maker) && (!q.make || groutMake(p) === q.make) && (q.joint === undefined || takesJoint(p, q.joint)));
   // Warm or cool alone is a feeling: a soft, light gray or beige, and not every brown and orange that leans that way.
   const mild = words.some(w => w === 'warm' || w === 'cool') && !words.some(w => LOOKS[w] && !TONE.has(w)), light = words.some(w => w === 'light' || w === 'medium' || w === 'dark');
@@ -73,7 +80,11 @@ export function findGrouts(c: Catalog, q: GroutQuery): Grout[] {
       seen.add(key); return [{ p, i: i as Grout['i'] }];
     });
   });
-  const found = all(words), asked = words.filter(w => Object.hasOwn(MEANT, w)); if (found.length) return found;
+  const found = all(words); if (found.length) return found;
+  // “Dusty pink”, “creamy soft white”: the color without the words that only soften it. “Dusty” alone would find a Dusty Grey.
+  const colors = words.filter(w => LOOKS[w] && !TONE.has(w) || Object.hasOwn(MEANT, w)), plain = words.filter(w => !SOFT.has(w) || Object.hasOwn(MEANT, w) && colors.length === 1);
+  if (colors.length && plain.length < words.length) return findGrouts(c, { ...q, text: plain.join(' ') });
+  const asked = words.filter(w => Object.hasOwn(MEANT, w));
   // Two colors in one (“light blue gray”, “clay, red brown”), or a tone of one that no grout has: what they are together, mixed, and the real grouts nearest to that.
   const parts = words.filter(w => PLAINLY[w] || Object.hasOwn(MEANT, w)), tones: string[] = words.filter(w => w === 'light' || w === 'medium' || w === 'dark');
   if (!words.some(w => w === 'warm' || w === 'cool' || w === 'neutral') && (parts.length > 1 || !asked.length && parts.length && tones.length)) {
@@ -85,10 +96,17 @@ export function findGrouts(c: Catalog, q: GroutQuery): Grout[] {
   const want = MEANT[asked[0]], rest = all(words.filter(w => !asked.includes(w))).map(x => ({ x, off: colorGap(want, x.i.color) })), least = Math.min(...rest.map(r => r.off));
   return rest.filter(r => r.off < least + 3).sort((a, b) => a.off - b.off).map(r => ({ ...r.x, near: asked[0] }));
 }
-/** Those that come nearest to what the words mean, where they name a white, gray, charcoal or black: a middle gray is neither greenish nor nearly white, whatever stands beside it. All of them for other words.
+/** Those that come nearest to what the words mean, where they name a color: a middle gray is neither greenish nor nearly white, whatever stands beside it. All of them for other words.
  *  The lightness meant by each word is our own. */
 export function truest<T extends Grout>(text: string, from: T[]): T[] {
-  const words = wordsOf(text), has = (w: string) => words.includes(w); if (!['white', 'gray', 'charcoal', 'black'].some(has) || !from.length) return from;
+  const words = wordsOf(text), has = (w: string) => words.includes(w); if (!from.length) return from;
+  // One other plain color, “cream” or “dark green”: a cream is no pinkish tan and a green no brown, though their makers' names or a wide border let them in. What was found as the nearest already is left as it is.
+  const only = words.filter(w => PLAINLY[w]);
+  if (only.length === 1 && !['white', 'gray', 'charcoal', 'black'].includes(only[0]) && !from[0].near) {
+    const [l, a, b] = lab(PLAINLY[only[0]]), want = has('light') ? Math.max(l, 76) : has('dark') ? Math.min(l, 34) : l, off = (x: T) => { const [p, q, r] = lab(x.i.color); return Math.hypot((p - want) * 0.7, q - a, r - b); }, all = from.map(x => ({ x, off: off(x) })), least = Math.min(...all.map(r => r.off));
+    return all.filter(r => r.off <= least + 7).sort((p, q) => p.off - q.off).map(r => r.x);
+  }
+  if (!['white', 'gray', 'charcoal', 'black'].some(has)) return from;
   const l0 = has('charcoal') ? has('light') ? 40 : has('dark') ? 27 : 32 : has('black') ? 18 : has('white') ? 95 : has('light') ? 79 : has('medium') ? 61 : has('dark') ? 42 : null, tinted = has('warm') || has('cool');
   const all = from.map(x => { const { l, c } = look(x.i.color); return { x, off: (l0 === null ? 0 : Math.abs(l - l0)) + (tinted ? Math.max(0, c - 8) : 1.5 * c) - (has('charcoal') && said(x.i).name.split(' ').includes('charcoal') ? 8 : 0) }; }), least = Math.min(...all.map(a => a.off));
   return all.filter(a => a.off <= least + 6).sort((a, b) => a.off - b.off).map(a => a.x);
@@ -119,6 +137,26 @@ export function sealantToMatch(job: Job, c: Catalog, layers: string[]): { job: J
   if (!best || !job.surfaces.some(s => places.has(s.id) && (s.edges.some(e => e.sealant) || s.movementJoints.some(j => j.sealant)))) return none;
   const used = useProduct(job, c, best.p, best.i), next = { ...used.job, surfaces: used.job.surfaces.map(s => !places.has(s.id) ? s : { ...s, edges: s.edges.map(e => e.sealant ? { ...e, sealant: used.id } : e), movementJoints: s.movementJoints.map(j => j.sealant ? { ...j, sealant: used.id } : j) }) };
   return JSON.stringify(next.surfaces) === JSON.stringify(job.surfaces) ? none : { job: next, sealant: next.materials.find(m => m.id === used.id)! };
+}
+
+/** Sealant that does not go with the grout beside it, for these layers: a corner that stands out as a line of its own. Empty where all is near. How far is too far is our own. */
+export function sealantsOff(job: Job, layers: string[]): string[] {
+  // Where a wall meets the floor, the corner has the sealant of the one or the other: near to any grout of the job is near enough.
+  const out = new Map<string, string>(), all = job.layers.flatMap(l => l.type === 'field' ? job.materials.filter(m => m.id === l.grout) : []);
+  for (const l of job.layers) if (l.type === 'field' && layers.includes(l.id)) {
+    const grout = job.materials.find(m => m.id === l.grout), s = job.surfaces.find(s => s.id === l.surface); if (!grout || !s) continue;
+    for (const id of new Set([...s.edges.map(e => e.sealant), ...s.movementJoints.map(j => j.sealant)])) {
+      const m = id ? job.materials.find(m => m.id === id) : undefined;
+      if (m?.product && !/clear|translucent/i.test(m.name) && all.every(g => colorGap(m.color, g.color) > 18)) out.set(`${m.id}/${grout.id}`, `The sealant in corners, ${m.maker} ${m.name}, is clearly ${lab(m.color)[0] < lab(grout.color)[0] - 8 ? 'darker than' : lab(m.color)[0] > lab(grout.color)[0] + 8 ? 'lighter than' : 'another color than'} the grout ${grout.name}, and will show as a line. Look for a nearer one with find_products (kind sealant) and give it with set_behind_and_edges, or take a grout whose maker sells a sealant of the same name.`);
+    }
+  }
+  return [...out.values()];
+}
+
+/** Said when the grouts of one job come from more than two makers: each has to be ordered, mixed and cured its own way. Empty otherwise. */
+export function manyGrouts(job: Job): string {
+  const used = [...new Set(job.layers.flatMap(l => l.type === 'field' || l.type === 'border' ? [l.grout] : []))].flatMap(id => job.materials.filter(m => m.id === id && m.product)), makers = [...new Set(used.map(m => m.maker))];
+  return makers.length < 3 ? '' : `The job now has ${used.length} grouts from ${makers.length} makers (${used.map(m => `${m.maker} ${m.name}`).join('; ')}). Each is mixed and cures in its own way; “line” takes a color from one that is used already.`;
 }
 
 /** The line of grout to take a color from when nobody names one: that of the grout in use, then a maker the job has products of already, then the line that has most colors in one place. */

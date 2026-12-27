@@ -68,6 +68,9 @@ export function unveil(look: MeshPhysicalMaterial, color: string): void {
   if (look.specularIntensity >= GLOWS) look.clearcoatRoughness *= to(1, SPREAD);
   look.clearcoat *= to(1, MIRRORS); look.specularIntensity = to(look.specularIntensity, Math.min(look.specularIntensity, UNDER));
 }
+/** For light to judge color by the filter is turned further, and what a glaze still mirrors is spread, so that it has no edges: how much is left, and how rough it is at least. By eye. */
+const DIMMED = 0.6, SPREADS = 0.18;
+export function dim(look: MeshPhysicalMaterial): void { if (look.clearcoat) { look.clearcoat *= DIMMED; look.clearcoatRoughness = Math.max(SPREADS, look.clearcoatRoughness); } }
 /** The tone curve of a picture takes a layer of shine off everything (Khronos neutral, 4%), which dull and dark things such as charcoal grout and brown brick do not have: they came out nearly black, and brown turned orange. This is the color
  *  (as light) that comes out as the one asked for, in the light a tiled wall usually has in a picture. */
 const ON_WALL = 0.62, SHINES = 0.02;
@@ -100,6 +103,11 @@ export const glazedLook = (color: string): MeshPhysicalMaterial => new MeshPhysi
 export function metalLook(color: string, roughness: number): MeshPhysicalMaterial {
   const { r, g, b } = new Color(color), coated = Math.max(r, g, b) < 0.09;
   return new MeshPhysicalMaterial({ color, roughness: coated ? Math.min(roughness, 0.38) : roughness, metalness: coated ? 0 : 1 });
+}
+/** The cover of a drain, brushed. As bare metal it would mirror only the wall behind it, and steel before green tile came out as a black stripe: brushed under a lamp it throws light every way, as paint of its color does. By eye. */
+export function brushedLook(color: string): MeshPhysicalMaterial {
+  const c = new Color(color); if (Math.max(c.r, c.g, c.b) < 0.09) return metalLook(color, 0.42);
+  c.lerp(new Color('#ffffff'), 0.22); return new MeshPhysicalMaterial({ color: c, roughness: 0.42, metalness: 0.35 });
 }
 /** Whether a color that is given to a thing of sheet metal, such as a hood, names bare metal and not paint: the gray of steel, or the yellow to red of brass and copper. White, cream, black and strong or dark colors are paint, as is all that is matte. By eye. */
 export function bareMetal(color: string, finish: Material['finish']): boolean {

@@ -146,6 +146,13 @@ export function spacingGaps(job: Job): string[] {
   return [...out].map(([t, on]) => `${t}: ${on.join('; ')}.`);
 }
 
+/** Why nothing went on the list though it was asked for: a joint for which the catalog has no spacer, with the widths it has on both sides of it, or tile that takes none. */
+export function whyNone(job: Job, c: Catalog, wish: SpacingWish): string[] {
+  const len = (n: number) => formatLength(n, job.units), all = spacedLayers(job), open = all.filter(l => spaced(l, wish) && l.meets), sold = [...new Set(c.products.filter(p => SPACERS.includes(p.id)).flatMap(p => p.items).flatMap(i => jointOf(i) ?? []))].sort((a, b) => a - b), by = Map.groupBy(open, l => len(l.joint));
+  if (!open.length) return [`No spacer goes to any tile here: ${[...new Set(all.map(l => l.not ?? (l.meets ? 'its clips make the joint' : 'no corners of tiles meet')))].join('; ')}.`];
+  return [...by].map(([joint, on]) => { const at = on[0].joint, beside = [sold.findLast(j => j < at - SAME), sold.find(j => j > at + SAME)].filter(j => j !== undefined);
+    return `The catalog has no spacer for a joint of ${joint} (${on.map(l => l.surface.name).join(', ')})${beside.length ? `. It has ${beside.map(len).join(' and ')}: with one of these as the “joint” of the layers (edit_job, layers/<id>) the spacers are counted, and the cuts change a little` : ''}. Or keep the joint and add what the setter uses by hand, such as wedges.`; });
+}
 /** Each layer in words: what goes to it and how many, before waste. */
 export function spacingLines(job: Job, wish: SpacingWish = startSpacing(job)): string[] {
   const len = (n: number) => formatLength(n, job.units);

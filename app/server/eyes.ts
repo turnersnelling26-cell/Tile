@@ -29,21 +29,21 @@ export class Eyes {
     this.#line = mine.catch(() => {}); return mine;
   }
   /** Pictures of the same size set beside one another, each with its letter and a few words, as one. */
-  sheet(cells: { jpeg: Buffer; title: string }[], size: { width: number; height: number }, across: number): Promise<Buffer> { const mine = this.#line.then(() => this.#sheet(cells, size, across)); this.#line = mine.catch(() => {}); return mine; }
-  async #sheet(cells: { jpeg: Buffer; title: string }[], { width, height }: { width: number; height: number }, across: number): Promise<Buffer> {
+  sheet(cells: { jpeg: Buffer; title: string; /** Its own letter; by its place where it has none. */ letter?: string }[], size: { width: number; height: number }, across: number): Promise<Buffer> { const mine = this.#line.then(() => this.#sheet(cells, size, across)); this.#line = mine.catch(() => {}); return mine; }
+  async #sheet(cells: { jpeg: Buffer; title: string; letter?: string }[], { width, height }: { width: number; height: number }, across: number): Promise<Buffer> {
     const page = await this.#open(), made = await page.evaluate(async ([list, w, h, wide]) => {
       const down = Math.ceil(list.length / wide), bar = Math.round(Math.max(26, h * 0.055)), gap = 8, canvas = document.createElement('canvas');
       canvas.width = wide * w + (wide - 1) * gap; canvas.height = down * (h + bar) + (down - 1) * gap;
       const g = canvas.getContext('2d')!; g.fillStyle = '#ffffff'; g.fillRect(0, 0, canvas.width, canvas.height); g.textBaseline = 'middle';
       for (const [n, c] of list.entries()) {
         const image = new Image(); image.src = `data:image/jpeg;base64,${c.jpeg}`; await image.decode();
-        const x = (n % wide) * (w + gap), y = Math.floor(n / wide) * (h + bar + gap), letter = String.fromCharCode(65 + n);
+        const x = (n % wide) * (w + gap), y = Math.floor(n / wide) * (h + bar + gap), letter = c.letter ?? String.fromCharCode(65 + n);
         g.fillStyle = '#1b1d20'; g.fillRect(x, y, w, bar); g.fillStyle = '#ffffff'; g.font = `600 ${Math.round(bar * 0.6)}px system-ui, sans-serif`; g.fillText(letter, x + 10, y + bar / 2);
         g.font = `${Math.round(bar * 0.5)}px system-ui, sans-serif`; let text = c.title; while (text.length > 4 && g.measureText(text).width > w - bar - 24) text = `${text.slice(0, -2).trimEnd()}…`; g.fillText(text, x + bar + 12, y + bar / 2);
         g.drawImage(image, x, y + bar, w, h);
       }
       return canvas.toDataURL('image/jpeg', 0.88);
-    }, [cells.map(c => ({ jpeg: c.jpeg.toString('base64'), title: c.title })), width, height, across] as const);
+    }, [cells.map(c => ({ jpeg: c.jpeg.toString('base64'), title: c.title, letter: c.letter })), width, height, across] as const);
     return Buffer.from(made.slice(made.indexOf(',') + 1), 'base64');
   }
   async #open(): Promise<Page> {

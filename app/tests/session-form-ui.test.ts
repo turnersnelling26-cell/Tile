@@ -24,7 +24,7 @@ type Page = Awaited<ReturnType<typeof open>>;
 const shot = (page: Page, name: string) => process.env.SCREENSHOTS ? page.screenshot({ path: join(process.env.SCREENSHOTS, `${name}.png`) }) : null;
 
 test('the form and start_session build the same space and the same wishes from the same words', async () => {
-  for (const [place, sizes, words] of [['shower', 'about 5 by 3, eight foot ceiling', 'Warm, with a niche'], ['shower', '1.5 m by 90 cm', 'no curb'], ['tub', 'a normal tub', 'Calm'], ['backsplash', 'ten feet of counter', '']] as [RoundSpot, string, string][]) {
+  for (const [place, sizes, words] of [['shower', 'about 5 by 3, eight foot ceiling', 'Warm, with a niche'], ['shower', '1.5 m by 90 cm', 'no curb'], ['tub', 'a normal tub', 'Calm'], ['backsplash', 'ten feet of counter', 'White oak cabinets and a 36 inch range']] as [RoundSpot, string, string][]) {
     const name = `Same ${place} ${sizes.length}`, picks = ['the calligo in almond', 'bee hive medley in purple'], text = await tools.find(t => t.name === 'start_session')!.run({ place, name, sizes, words, picks }) as { text: string }, id = /\(id ([a-z0-9-]+)\)/.exec(text.text)![1];
     const theirs = readJob((await mcp.read(id)).text), ours = readJob(writeJob(beginSession(catalog, { spot: place, name, sizes, words, picks }).job)); assert.deepEqual({ ...ours, id: '', history: [] }, { ...theirs, id: '', history: [] }, `${place}: ${sizes}`);
   }
@@ -35,8 +35,8 @@ test('a customer’s words become six designs on screen, and what is not known i
   const page = await open(1440, 900), form = page.getByRole('dialog', { name: 'Six designs for a customer' }), heard = form.getByRole('region', { name: 'What was understood' }); await shot(page, 'start');
   await page.getByRole('button', { name: 'Six designs for a customer' }).click(); await heard.getByText('The usual size, until you say').waitFor(); await shot(page, 'form-empty');
   await form.getByLabel('How large?').fill('5 by 3 feet, 8 foot ceiling'); await heard.getByText(/Width along the back wall 60 in|Width along the back wall 5'/).waitFor(); await heard.getByText(/tile goes up to the ceiling/i).waitFor();
-  await form.getByLabel('What do they want').fill('Green and brass, nothing gray. Handmade, with a niche. The bathroom floor later.'); await form.getByLabel('Tile they picked').fill('the calligo in almond\nbee hive medley in purple\nsome Fireclay green');
-  await heard.getByText('Daltile Calligo, Almond').waitFor(); await heard.getByText('Not in the catalogs').waitFor(); await heard.getByText('Which one is it?').waitFor(); await heard.getByText('A niche.').waitFor(); await heard.getByText(/speak of the bathroom floor too/).waitFor(); await shot(page, 'form-full');
+  await form.getByLabel('What do they want').fill('Green and brass, nothing gray. Handmade, with a niche, and there is a window. The bathroom floor later.'); await form.getByLabel('Tile they picked').fill('the calligo in almond\nbee hive medley in purple\nsome Fireclay green');
+  await heard.getByText('Daltile Calligo, Almond').waitFor(); await heard.getByText('Not in the catalogs').waitFor(); await heard.getByText('Which one is it?').waitFor(); await heard.getByText(/niche 12 x 24 in the back wall/).waitFor(); await heard.getByText('A window.').waitFor(); await heard.getByText(/speak of the bathroom floor too/).waitFor(); await shot(page, 'form-full');
   assert.doesNotMatch(await form.innerText(), /\$|price|start_session|lay_tile|put_in_wall/i);
   await heard.getByRole('button', { name: /^Daltile Bee Hive Medley.*Black/ }).click(); await heard.getByText('Which one is it?').waitFor({ state: 'detached' }); await shot(page, 'form-settled');
   // Nothing typed is lost by closing.

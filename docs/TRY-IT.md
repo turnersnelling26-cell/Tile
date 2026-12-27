@@ -25,7 +25,7 @@ The way it is meant to go when somebody plans a shower with you. It works with o
 1. While it works, look at **Watch the AI work**. It names what it took for a size nobody gave, and any picked tile it does not know.
 2. In the job, open **Compare designs** and press **Show the customer**. The page has pictures and names only, no prices.
 3. The customer presses **Love it**, **Maybe** or **Not for us**, says what it is about, and compares two or three side by side.
-4. **More like these** asks for the second round. Then tell Claude: “The customer has answered, make the next round.” The new designs show above the first ones.
+4. **More like these** asks for the second round. Then tell Claude: “The customer has answered, make the next round.” Or press **Lay it now**, and the app lays four by itself in a few seconds. The new designs show above the first ones.
 5. When one is right, open it and use **Client** to approve it. Only a person can do that.
 
 What they loved and refused is remembered for the next customer, on this PC. **What it learned** on the start page shows it, and leaves a job out or switches it off.
@@ -34,7 +34,8 @@ What they loved and refused is remembered for the next customer, on this PC. **W
 1. On the start page press **Six designs for a customer**. Choose shower, tub or backsplash, and type the sizes in one line, such as “5 by 3 feet, 8 foot ceiling”.
 2. Type what they want in their own words, and tile they picked, one on each line, as they remember it. Beside it stands what was understood: sizes read and assumed, tile found, not in the catalogs, or a few it could be. Press the right one.
 3. **Lay six designs** takes some seconds. You see the first one while the others are laid; then the page for the customer opens, with **Love it**, **Maybe** and **Not for us**.
-4. A floor, patio, fireplace or steps is drawn first; then **Suggest designs** lays four. **More like these** still needs the AI to make the next round.
+4. A floor, patio, fireplace or steps is drawn first; then **Suggest designs** lays four.
+5. **More like these**, then **Lay it now**, makes the second round from what was loved: one thing is different in each design, and a few words such as “darker” or “calmer” steer it. An AI can do more with longer wishes.
 
 ## Then change your mind
 Say it in your own words, one or two things at a time:

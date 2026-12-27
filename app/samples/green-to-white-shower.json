@@ -1,0 +1,4267 @@
+{
+  "kind": "tile-job",
+  "schemaVersion": 59,
+  "id": "sample-green-to-white-shower",
+  "name": "Sample: green to white shower",
+  "client": "",
+  "notes": "Sample job, made only with the MCP tools: samples/steps/green-to-white-shower.json. Sizes are made up. Deep green grows up out of the floor like grass, higher by the bench, and thins through sage into warm white, in upright hand-crafted tile. The niche stays in the white of the wall round it. No curb: how the floor is lowered at the entrance is for whoever designs the framing. Colors are averages of the maker's pictures: order samples. Check every product with its maker before ordering.",
+  "units": "in",
+  "currency": "$",
+  "rules": {
+    "minPiece": 25.4,
+    "wastePercent": 10,
+    "minFall": 2,
+    "cutGap": 6.35,
+    "cutMargin": 12.7,
+    "jointSpacing": 7315.2,
+    "jointSpacingExposed": 3657.6,
+    "minDcof": 0.42,
+    "jointPerSpread": 3,
+    "longTile": 381,
+    "longOffset": 0.33,
+    "maxStep": 0.79375,
+    "flatGap": 6.35,
+    "flatGapLong": 3.175,
+    "flatNear": 1.5875
+  },
+  "surfaces": [
+    {
+      "id": "shower-floor",
+      "name": "Shower floor",
+      "type": "floor",
+      "outline": [
+        [1117.6, 1219.443816],
+        [0, 1219.443816],
+        [0, 0],
+        [1117.6, 0]
+      ],
+      "openings": [
+        {
+          "id": "drain",
+          "name": "Linear drain",
+          "type": "drain",
+          "outline": [
+            [208.75625, 0],
+            [908.84375, 0],
+            [908.84375, 73.81875],
+            [208.75625, 73.81875]
+          ]
+        }
+      ],
+      "place": {
+        "x": 1117.6,
+        "y": 0,
+        "z": -24.384,
+        "turnDeg": -180,
+        "tiltDeg": 1.1457628381751035
+      },
+      "color": "#dfe3e2",
+      "wet": true,
+      "outdoors": false,
+      "substrate": "Plywood or OSB, then KERDI-SHOWER-LTS",
+      "waterproofing": null,
+      "edges": [
+        {
+          "opening": null,
+          "side": 0,
+          "sealant": "mapei-3bu500241",
+          "strips": [],
+          "free": false,
+          "against": false,
+          "laps": null
+        },
+        {
+          "opening": null,
+          "side": 1,
+          "sealant": null,
+          "strips": [
+            "schluter-keba-100-125-10m"
+          ],
+          "free": false,
+          "against": false,
+          "laps": null
+        },
+        {
+          "opening": null,
+          "side": 2,
+          "sealant": "mapei-3bu500241",
+          "strips": [
+            "schluter-keba-100-125-10m"
+          ],
+          "free": false,
+          "against": false,
+          "laps": null
+        },
+        {
+          "opening": null,
+          "side": 3,
+          "sealant": null,
+          "strips": [
+            "schluter-keba-100-125-10m"
+          ],
+          "free": false,
+          "against": false,
+          "laps": null
+        }
+      ],
+      "movementJoints": []
+    },
+    {
+      "id": "shower-back-wall",
+      "name": "Shower back wall",
+      "type": "wall",
+      "outline": [
+        [0, 0],
+        [1117.6, 0],
+        [1117.6, 481.584],
+        [1524, 489.712],
+        [1524, 2462.784],
+        [0, 2462.784]
+      ],
+      "openings": [
+        {
+          "id": "niche",
+          "name": "Niche 1",
+          "type": "niche",
+          "outline": [
+            [322.2625, 1092.2],
+            [919.1625, 1092.2],
+            [919.1625, 1466.85],
+            [322.2625, 1466.85]
+          ]
+        }
+      ],
+      "place": {
+        "x": 0,
+        "y": 0,
+        "z": -24.384,
+        "turnDeg": 0,
+        "tiltDeg": 90
+      },
+      "color": "#dfe3e2",
+      "wet": true,
+      "outdoors": false,
+      "substrate": "Bare studs, then KERDI-BOARD",
+      "waterproofing": null,
+      "edges": [
+        {
+          "opening": null,
+          "side": 1,
+          "sealant": null,
+          "strips": [
+            "schluter-keba-100-125-10m"
+          ],
+          "free": false,
+          "against": false,
+          "laps": null
+        },
+        {
+          "opening": null,
+          "side": 2,
+          "sealant": null,
+          "strips": [
+            "schluter-keba-100-125-10m"
+          ],
+          "free": false,
+          "against": false,
+          "laps": null
+        },
+        {
+          "opening": null,
+          "side": 3,
+          "sealant": null,
+          "strips": [
+            "schluter-keba-100-185-5m"
+          ],
+          "free": false,
+          "against": false,
+          "laps": null
+        },
+        {
+          "opening": null,
+          "side": 5,
+          "sealant": null,
+          "strips": [
+            "schluter-keba-100-185-5m"
+          ],
+          "free": false,
+          "against": false,
+          "laps": null
+        },
+        {
+          "opening": "niche",
+          "side": 1,
+          "sealant": null,
+          "strips": [
+            "schluter-ro-100-at-300"
+          ],
+          "free": false,
+          "against": false,
+          "laps": 3.175
+        },
+        {
+          "opening": "niche",
+          "side": 2,
+          "sealant": null,
+          "strips": [
+            "schluter-ro-100-at-300"
+          ],
+          "free": true,
+          "against": false,
+          "laps": 3.175
+        },
+        {
+          "opening": "niche",
+          "side": 3,
+          "sealant": null,
+          "strips": [
+            "schluter-ro-100-at-300"
+          ],
+          "free": true,
+          "against": false,
+          "laps": 3.175
+        },
+        {
+          "opening": null,
+          "side": 0,
+          "sealant": null,
+          "strips": [],
+          "free": false,
+          "against": true,
+          "laps": null
+        }
+      ],
+      "movementJoints": []
+    },
+    {
+      "id": "shower-left-wall",
+      "name": "Shower left wall",
+      "type": "wall",
+      "outline": [
+        [0, 24.384],
+        [1219.2, 0],
+        [1219.2, 2462.784],
+        [0, 2462.784]
+      ],
+      "openings": [
+        {
+          "id": "for-shower-valve",
+          "name": "Shower valve trim",
+          "type": "pipe",
+          "outline": [
+            [581.025, 1167.384],
+            [682.625, 1167.384],
+            [682.625, 1268.984],
+            [581.025, 1268.984]
+          ]
+        },
+        {
+          "id": "for-shower-head",
+          "name": "Shower head",
+          "type": "pipe",
+          "outline": [
+            [647.7, 2056.384],
+            [647.5642, 2058.4561],
+            [647.1591, 2060.4928],
+            [646.4916, 2062.4591],
+            [645.5732, 2064.3215],
+            [644.4195, 2066.0481],
+            [643.0503, 2067.6093],
+            [641.4891, 2068.9785],
+            [639.7625, 2070.1322],
+            [637.9001, 2071.0506],
+            [635.9338, 2071.7181],
+            [633.8971, 2072.1232],
+            [631.825, 2072.259],
+            [629.7529, 2072.1232],
+            [627.7162, 2071.7181],
+            [625.7499, 2071.0506],
+            [623.8875, 2070.1322],
+            [622.1609, 2068.9785],
+            [620.5997, 2067.6093],
+            [619.2305, 2066.0481],
+            [618.0768, 2064.3215],
+            [617.1584, 2062.4591],
+            [616.4909, 2060.4928],
+            [616.0858, 2058.4561],
+            [615.95, 2056.384],
+            [616.0858, 2054.3119],
+            [616.4909, 2052.2752],
+            [617.1584, 2050.3089],
+            [618.0768, 2048.4465],
+            [619.2305, 2046.7199],
+            [620.5997, 2045.1587],
+            [622.1609, 2043.7895],
+            [623.8875, 2042.6358],
+            [625.7499, 2041.7174],
+            [627.7162, 2041.0499],
+            [629.7529, 2040.6448],
+            [631.825, 2040.509],
+            [633.8971, 2040.6448],
+            [635.9338, 2041.0499],
+            [637.9001, 2041.7174],
+            [639.7625, 2042.6358],
+            [641.4891, 2043.7895],
+            [643.0503, 2045.1587],
+            [644.4195, 2046.7199],
+            [645.5732, 2048.4465],
+            [646.4916, 2050.3089],
+            [647.1591, 2052.2752],
+            [647.5642, 2054.3119]
+          ]
+        }
+      ],
+      "place": {
+        "x": 0,
+        "y": -1219.2,
+        "z": -24.384,
+        "turnDeg": 90,
+        "tiltDeg": 90
+      },
+      "color": "#dfe3e2",
+      "wet": true,
+      "outdoors": false,
+      "substrate": "Bare studs, then KERDI-BOARD",
+      "waterproofing": null,
+      "edges": [
+        {
+          "opening": null,
+          "side": 0,
+          "sealant": "mapei-3bu500241",
+          "strips": [],
+          "free": false,
+          "against": true,
+          "laps": null
+        },
+        {
+          "opening": null,
+          "side": 1,
+          "sealant": "mapei-3bu500241",
+          "strips": [],
+          "free": false,
+          "against": true,
+          "laps": null
+        }
+      ],
+      "movementJoints": []
+    },
+    {
+      "id": "shower-right-wall",
+      "name": "Shower right wall",
+      "type": "wall",
+      "outline": [
+        [0, 0],
+        [1219.2, 0],
+        [1219.2, 1973.072],
+        [0, 1973.072]
+      ],
+      "openings": [],
+      "place": {
+        "x": 1524,
+        "y": 0,
+        "z": 465.328,
+        "turnDeg": -90,
+        "tiltDeg": 90
+      },
+      "color": "#dfe3e2",
+      "wet": true,
+      "outdoors": false,
+      "substrate": "Bare studs, then KERDI-BOARD",
+      "waterproofing": null,
+      "edges": [
+        {
+          "opening": null,
+          "side": 0,
+          "sealant": null,
+          "strips": [
+            "schluter-keba-100-125-10m"
+          ],
+          "free": false,
+          "against": false,
+          "laps": null
+        },
+        {
+          "opening": null,
+          "side": 3,
+          "sealant": "mapei-3bu500241",
+          "strips": [],
+          "free": false,
+          "against": true,
+          "laps": null
+        }
+      ],
+      "movementJoints": []
+    },
+    {
+      "id": "shower-bench-seat",
+      "name": "Shower bench seat",
+      "type": "other",
+      "outline": [
+        [0, 0],
+        [1219.2, 0],
+        [1219.2, 406.481272],
+        [0, 406.481272]
+      ],
+      "openings": [],
+      "place": {
+        "x": 1117.6,
+        "y": 0,
+        "z": 457.2,
+        "turnDeg": -90,
+        "tiltDeg": 1.1457628381751035
+      },
+      "color": "#dfe3e2",
+      "wet": true,
+      "outdoors": false,
+      "substrate": "Bare studs, then KERDI-BOARD",
+      "waterproofing": null,
+      "edges": [
+        {
+          "opening": null,
+          "side": 0,
+          "sealant": null,
+          "strips": [
+            "schluter-ro-100-at-300"
+          ],
+          "free": false,
+          "against": false,
+          "laps": 3.175
+        },
+        {
+          "opening": null,
+          "side": 1,
+          "sealant": null,
+          "strips": [
+            "schluter-ro-100-at-300"
+          ],
+          "free": true,
+          "against": false,
+          "laps": 3.175
+        },
+        {
+          "opening": null,
+          "side": 2,
+          "sealant": "mapei-3bu500241",
+          "strips": [],
+          "free": false,
+          "against": true,
+          "laps": null
+        },
+        {
+          "opening": null,
+          "side": 3,
+          "sealant": "mapei-3bu500241",
+          "strips": [],
+          "free": false,
+          "against": true,
+          "laps": null
+        }
+      ],
+      "movementJoints": []
+    },
+    {
+      "id": "shower-bench-front",
+      "name": "Shower bench front",
+      "type": "other",
+      "outline": [
+        [0, 0],
+        [1219.2, 24.384],
+        [1219.2, 481.584],
+        [0, 481.584]
+      ],
+      "openings": [],
+      "place": {
+        "x": 1117.6,
+        "y": 0,
+        "z": -24.384,
+        "turnDeg": -90,
+        "tiltDeg": 90
+      },
+      "color": "#dfe3e2",
+      "wet": true,
+      "outdoors": false,
+      "substrate": "Bare studs, then KERDI-BOARD",
+      "waterproofing": null,
+      "edges": [
+        {
+          "opening": null,
+          "side": 0,
+          "sealant": "mapei-3bu500241",
+          "strips": [],
+          "free": false,
+          "against": true,
+          "laps": null
+        },
+        {
+          "opening": null,
+          "side": 1,
+          "sealant": null,
+          "strips": [
+            "schluter-ro-100-at-300"
+          ],
+          "free": false,
+          "against": false,
+          "laps": 3.175
+        },
+        {
+          "opening": null,
+          "side": 3,
+          "sealant": "mapei-3bu500241",
+          "strips": [],
+          "free": false,
+          "against": true,
+          "laps": null
+        }
+      ],
+      "movementJoints": []
+    },
+    {
+      "id": "shower-bench-end",
+      "name": "Shower bench end",
+      "type": "other",
+      "outline": [
+        [0, 0],
+        [406.4, 0],
+        [406.4, 465.328],
+        [0, 457.2]
+      ],
+      "openings": [],
+      "place": {
+        "x": 1117.6,
+        "y": -1219.2,
+        "z": 0,
+        "turnDeg": 0,
+        "tiltDeg": 90
+      },
+      "color": "#dfe3e2",
+      "wet": true,
+      "outdoors": false,
+      "substrate": "Bare studs, then KERDI-BOARD",
+      "waterproofing": null,
+      "edges": [],
+      "movementJoints": []
+    },
+    {
+      "id": "shower-niche-back",
+      "name": "Shower niche, back",
+      "type": "other",
+      "outline": [
+        [0, 0],
+        [596.9, 0],
+        [596.9, 372.872],
+        [0, 372.872]
+      ],
+      "openings": [],
+      "place": {
+        "x": 322.2625,
+        "y": 88.9,
+        "z": 1069.594,
+        "turnDeg": 0,
+        "tiltDeg": 90
+      },
+      "color": "#dfe3e2",
+      "wet": true,
+      "outdoors": false,
+      "substrate": "Bare studs, then KERDI-BOARD",
+      "waterproofing": null,
+      "edges": [
+        {
+          "opening": null,
+          "side": 0,
+          "sealant": null,
+          "strips": [
+            "schluter-keba-100-125-10m"
+          ],
+          "free": false,
+          "against": false,
+          "laps": null
+        },
+        {
+          "opening": null,
+          "side": 1,
+          "sealant": null,
+          "strips": [
+            "schluter-keba-100-125-10m"
+          ],
+          "free": false,
+          "against": false,
+          "laps": null
+        },
+        {
+          "opening": null,
+          "side": 2,
+          "sealant": null,
+          "strips": [
+            "schluter-keba-100-125-10m"
+          ],
+          "free": false,
+          "against": false,
+          "laps": null
+        },
+        {
+          "opening": null,
+          "side": 3,
+          "sealant": null,
+          "strips": [
+            "schluter-keba-100-125-10m"
+          ],
+          "free": false,
+          "against": false,
+          "laps": null
+        }
+      ],
+      "movementJoints": []
+    },
+    {
+      "id": "shower-niche-sill",
+      "name": "Shower niche, sill",
+      "type": "other",
+      "outline": [
+        [0, 0],
+        [596.9, 0],
+        [596.9, 88.917778],
+        [0, 88.917778]
+      ],
+      "openings": [],
+      "place": {
+        "x": 322.2625,
+        "y": 0,
+        "z": 1067.816,
+        "turnDeg": 0,
+        "tiltDeg": 1.1457628381751033
+      },
+      "color": "#dfe3e2",
+      "wet": true,
+      "outdoors": false,
+      "substrate": "Bare studs, then KERDI-BOARD",
+      "waterproofing": null,
+      "edges": [
+        {
+          "opening": null,
+          "side": 0,
+          "sealant": null,
+          "strips": [
+            "schluter-ro-100-at-300"
+          ],
+          "free": false,
+          "against": false,
+          "laps": 3.175
+        },
+        {
+          "opening": null,
+          "side": 1,
+          "sealant": "mapei-3bu500241",
+          "strips": [
+            "schluter-keba-100-125-10m"
+          ],
+          "free": false,
+          "against": true,
+          "laps": null
+        },
+        {
+          "opening": null,
+          "side": 2,
+          "sealant": "mapei-3bu500241",
+          "strips": [],
+          "free": false,
+          "against": true,
+          "laps": null
+        },
+        {
+          "opening": null,
+          "side": 3,
+          "sealant": "mapei-3bu500241",
+          "strips": [
+            "schluter-keba-100-125-10m"
+          ],
+          "free": false,
+          "against": true,
+          "laps": null
+        }
+      ],
+      "movementJoints": []
+    },
+    {
+      "id": "shower-niche-top",
+      "name": "Shower niche, top",
+      "type": "other",
+      "outline": [
+        [0, 0],
+        [596.9, 0],
+        [596.9, 88.9],
+        [0, 88.9]
+      ],
+      "openings": [],
+      "place": {
+        "x": 322.2625,
+        "y": 88.9,
+        "z": 1442.466,
+        "turnDeg": 0,
+        "tiltDeg": 180
+      },
+      "color": "#dfe3e2",
+      "wet": true,
+      "outdoors": false,
+      "substrate": "Bare studs, then KERDI-BOARD",
+      "waterproofing": null,
+      "edges": [
+        {
+          "opening": null,
+          "side": 0,
+          "sealant": "mapei-3bu500241",
+          "strips": [],
+          "free": false,
+          "against": true,
+          "laps": null
+        },
+        {
+          "opening": null,
+          "side": 1,
+          "sealant": null,
+          "strips": [
+            "schluter-keba-100-125-10m"
+          ],
+          "free": false,
+          "against": false,
+          "laps": null
+        },
+        {
+          "opening": null,
+          "side": 3,
+          "sealant": null,
+          "strips": [
+            "schluter-keba-100-125-10m"
+          ],
+          "free": false,
+          "against": false,
+          "laps": null
+        }
+      ],
+      "movementJoints": []
+    },
+    {
+      "id": "shower-niche-left",
+      "name": "Shower niche, left",
+      "type": "other",
+      "outline": [
+        [0, 0],
+        [88.9, 1.778],
+        [88.9, 374.65],
+        [0, 374.65]
+      ],
+      "openings": [],
+      "place": {
+        "x": 322.2625,
+        "y": 0,
+        "z": 1067.816,
+        "turnDeg": 90,
+        "tiltDeg": 90
+      },
+      "color": "#dfe3e2",
+      "wet": true,
+      "outdoors": false,
+      "substrate": "Bare studs, then KERDI-BOARD",
+      "waterproofing": null,
+      "edges": [
+        {
+          "opening": null,
+          "side": 1,
+          "sealant": "mapei-3bu500241",
+          "strips": [],
+          "free": false,
+          "against": true,
+          "laps": null
+        },
+        {
+          "opening": null,
+          "side": 2,
+          "sealant": "mapei-3bu500241",
+          "strips": [],
+          "free": false,
+          "against": true,
+          "laps": null
+        }
+      ],
+      "movementJoints": []
+    },
+    {
+      "id": "shower-niche-right",
+      "name": "Shower niche, right",
+      "type": "other",
+      "outline": [
+        [0, 1.778],
+        [88.9, 0],
+        [88.9, 374.65],
+        [0, 374.65]
+      ],
+      "openings": [],
+      "place": {
+        "x": 919.1625,
+        "y": 88.9,
+        "z": 1067.816,
+        "turnDeg": -90,
+        "tiltDeg": 90
+      },
+      "color": "#dfe3e2",
+      "wet": true,
+      "outdoors": false,
+      "substrate": "Bare studs, then KERDI-BOARD",
+      "waterproofing": null,
+      "edges": [
+        {
+          "opening": null,
+          "side": 2,
+          "sealant": "mapei-3bu500241",
+          "strips": [],
+          "free": false,
+          "against": true,
+          "laps": null
+        },
+        {
+          "opening": null,
+          "side": 3,
+          "sealant": "mapei-3bu500241",
+          "strips": [],
+          "free": false,
+          "against": true,
+          "laps": null
+        }
+      ],
+      "movementJoints": []
+    }
+  ],
+  "materials": [
+    {
+      "id": "white-gloss-3x6",
+      "name": "White gloss 3 x 6",
+      "maker": "",
+      "type": "tile",
+      "shape": "rectangle",
+      "size": [152.4, 76.2],
+      "point": 0,
+      "thickness": 7.9375,
+      "color": "#f1f0ea",
+      "finish": "gloss",
+      "variation": 3,
+      "veins": {
+        "amount": 0,
+        "clouds": 0,
+        "spacing": 60,
+        "color": "#8a8d90"
+      },
+      "relief": {
+        "height": 0,
+        "spacing": 40
+      },
+      "wetAreas": "unknown",
+      "floors": "unknown",
+      "exterior": "unknown",
+      "dcof": null,
+      "spread": {
+        "size": null,
+        "bow": null
+      },
+      "sheet": null,
+      "clay": null,
+      "grain": "any",
+      "verified": false,
+      "source": "Placeholder. Measure the real product and check its data sheet.",
+      "pack": {
+        "kind": "box",
+        "pieces": null,
+        "area": null,
+        "litres": null
+      },
+      "price": null
+    },
+    {
+      "id": "sage-gloss-2x8",
+      "name": "Sage gloss 2 x 8",
+      "maker": "",
+      "type": "tile",
+      "shape": "rectangle",
+      "size": [203.2, 50.8],
+      "point": 0,
+      "thickness": 7.9375,
+      "color": "#8fa58c",
+      "finish": "gloss",
+      "variation": 3,
+      "veins": {
+        "amount": 0,
+        "clouds": 0,
+        "spacing": 60,
+        "color": "#8a8d90"
+      },
+      "relief": {
+        "height": 0,
+        "spacing": 40
+      },
+      "wetAreas": "unknown",
+      "floors": "unknown",
+      "exterior": "unknown",
+      "dcof": null,
+      "spread": {
+        "size": null,
+        "bow": null
+      },
+      "sheet": null,
+      "clay": null,
+      "grain": "any",
+      "verified": false,
+      "source": "Placeholder. Measure the real product and check its data sheet.",
+      "pack": {
+        "kind": "box",
+        "pieces": null,
+        "area": null,
+        "litres": null
+      },
+      "price": null
+    },
+    {
+      "id": "charcoal-matte-12x24",
+      "name": "Charcoal matte 12 x 24",
+      "maker": "",
+      "type": "tile",
+      "shape": "rectangle",
+      "size": [609.6, 304.8],
+      "point": 0,
+      "thickness": 7.9375,
+      "color": "#4a4c4f",
+      "finish": "matte",
+      "variation": 3,
+      "veins": {
+        "amount": 0,
+        "clouds": 0,
+        "spacing": 60,
+        "color": "#8a8d90"
+      },
+      "relief": {
+        "height": 0,
+        "spacing": 40
+      },
+      "wetAreas": "unknown",
+      "floors": "unknown",
+      "exterior": "unknown",
+      "dcof": null,
+      "spread": {
+        "size": null,
+        "bow": null
+      },
+      "sheet": null,
+      "clay": null,
+      "grain": "any",
+      "verified": false,
+      "source": "Placeholder. Measure the real product and check its data sheet.",
+      "pack": {
+        "kind": "box",
+        "pieces": null,
+        "area": null,
+        "litres": null
+      },
+      "price": null
+    },
+    {
+      "id": "sand-matte-12x12",
+      "name": "Sand matte 12 x 12",
+      "maker": "",
+      "type": "tile",
+      "shape": "rectangle",
+      "size": [304.8, 304.8],
+      "point": 0,
+      "thickness": 7.9375,
+      "color": "#cdbfa6",
+      "finish": "matte",
+      "variation": 3,
+      "veins": {
+        "amount": 0,
+        "clouds": 0,
+        "spacing": 60,
+        "color": "#8a8d90"
+      },
+      "relief": {
+        "height": 0,
+        "spacing": 40
+      },
+      "wetAreas": "unknown",
+      "floors": "unknown",
+      "exterior": "unknown",
+      "dcof": null,
+      "spread": {
+        "size": null,
+        "bow": null
+      },
+      "sheet": null,
+      "clay": null,
+      "grain": "any",
+      "verified": false,
+      "source": "Placeholder. Measure the real product and check its data sheet.",
+      "pack": {
+        "kind": "box",
+        "pieces": null,
+        "area": null,
+        "litres": null
+      },
+      "price": null
+    },
+    {
+      "id": "white-hex-2",
+      "name": "White matte 2 in hexagon",
+      "maker": "",
+      "type": "tile",
+      "shape": "hexagon",
+      "size": [50.8, 50.8],
+      "point": 0,
+      "thickness": 6.35,
+      "color": "#ecebe6",
+      "finish": "matte",
+      "variation": 3,
+      "veins": {
+        "amount": 0,
+        "clouds": 0,
+        "spacing": 60,
+        "color": "#8a8d90"
+      },
+      "relief": {
+        "height": 0,
+        "spacing": 40
+      },
+      "wetAreas": "unknown",
+      "floors": "unknown",
+      "exterior": "unknown",
+      "dcof": null,
+      "spread": {
+        "size": null,
+        "bow": null
+      },
+      "sheet": null,
+      "clay": null,
+      "grain": "any",
+      "verified": false,
+      "source": "Placeholder. Measure the real product and check its data sheet.",
+      "pack": {
+        "kind": "box",
+        "pieces": null,
+        "area": null,
+        "litres": null
+      },
+      "price": null
+    },
+    {
+      "id": "marble-1x2",
+      "name": "White marble 1 x 2",
+      "maker": "",
+      "type": "stone",
+      "shape": "rectangle",
+      "size": [50.8, 25.4],
+      "point": 0,
+      "thickness": 9.525,
+      "color": "#e4e4e0",
+      "finish": "satin",
+      "variation": 8,
+      "veins": {
+        "amount": 75,
+        "clouds": 25,
+        "spacing": 90,
+        "color": "#7d8289"
+      },
+      "relief": {
+        "height": 0,
+        "spacing": 40
+      },
+      "wetAreas": "unknown",
+      "floors": "unknown",
+      "exterior": "unknown",
+      "dcof": null,
+      "spread": {
+        "size": null,
+        "bow": null
+      },
+      "sheet": null,
+      "clay": null,
+      "grain": "any",
+      "verified": false,
+      "source": "Placeholder. Measure the real product and check its data sheet.",
+      "pack": {
+        "kind": "box",
+        "pieces": null,
+        "area": null,
+        "litres": null
+      },
+      "price": null
+    },
+    {
+      "id": "grout-white",
+      "name": "White grout",
+      "maker": "",
+      "type": "grout",
+      "shape": "none",
+      "size": [0, 0],
+      "point": 0,
+      "thickness": 0,
+      "color": "#e6e4dd",
+      "finish": "matte",
+      "variation": 0,
+      "veins": {
+        "amount": 0,
+        "clouds": 0,
+        "spacing": 60,
+        "color": "#8a8d90"
+      },
+      "relief": {
+        "height": 0,
+        "spacing": 40
+      },
+      "wetAreas": "unknown",
+      "floors": "unknown",
+      "exterior": "unknown",
+      "dcof": null,
+      "spread": {
+        "size": null,
+        "bow": null
+      },
+      "sheet": null,
+      "clay": null,
+      "grain": "any",
+      "verified": false,
+      "source": "Placeholder. Measure the real product and check its data sheet.",
+      "pack": {
+        "kind": "bag",
+        "pieces": null,
+        "area": null,
+        "litres": null
+      },
+      "price": null
+    },
+    {
+      "id": "grout-grey",
+      "name": "Warm grey grout",
+      "maker": "",
+      "type": "grout",
+      "shape": "none",
+      "size": [0, 0],
+      "point": 0,
+      "thickness": 0,
+      "color": "#a7a39b",
+      "finish": "matte",
+      "variation": 0,
+      "veins": {
+        "amount": 0,
+        "clouds": 0,
+        "spacing": 60,
+        "color": "#8a8d90"
+      },
+      "relief": {
+        "height": 0,
+        "spacing": 40
+      },
+      "wetAreas": "unknown",
+      "floors": "unknown",
+      "exterior": "unknown",
+      "dcof": null,
+      "spread": {
+        "size": null,
+        "bow": null
+      },
+      "sheet": null,
+      "clay": null,
+      "grain": "any",
+      "verified": false,
+      "source": "Placeholder. Measure the real product and check its data sheet.",
+      "pack": {
+        "kind": "bag",
+        "pieces": null,
+        "area": null,
+        "litres": null
+      },
+      "price": null
+    },
+    {
+      "id": "grout-charcoal",
+      "name": "Charcoal grout",
+      "maker": "",
+      "type": "grout",
+      "shape": "none",
+      "size": [0, 0],
+      "point": 0,
+      "thickness": 0,
+      "color": "#3f4042",
+      "finish": "matte",
+      "variation": 0,
+      "veins": {
+        "amount": 0,
+        "clouds": 0,
+        "spacing": 60,
+        "color": "#8a8d90"
+      },
+      "relief": {
+        "height": 0,
+        "spacing": 40
+      },
+      "wetAreas": "unknown",
+      "floors": "unknown",
+      "exterior": "unknown",
+      "dcof": null,
+      "spread": {
+        "size": null,
+        "bow": null
+      },
+      "sheet": null,
+      "clay": null,
+      "grain": "any",
+      "verified": false,
+      "source": "Placeholder. Measure the real product and check its data sheet.",
+      "pack": {
+        "kind": "bag",
+        "pieces": null,
+        "area": null,
+        "litres": null
+      },
+      "price": null
+    },
+    {
+      "id": "daltile-rd26rct210hdcgl",
+      "name": "Remedy, handcrafted glossy, Tonic, 2 x 10",
+      "maker": "Daltile",
+      "type": "tile",
+      "shape": "rectangle",
+      "size": [241.3, 57.15],
+      "point": 0,
+      "thickness": 9.525,
+      "color": "#d5d0c4",
+      "finish": "gloss",
+      "variation": 10,
+      "veins": {
+        "amount": 0,
+        "clouds": 60,
+        "spacing": 51.2,
+        "color": "#b2ad9f"
+      },
+      "relief": {
+        "height": 0.9,
+        "spacing": 55
+      },
+      "wetAreas": "yes",
+      "floors": "no",
+      "exterior": "unknown",
+      "dcof": null,
+      "spread": {
+        "size": null,
+        "bow": null
+      },
+      "sheet": null,
+      "clay": null,
+      "grain": "any",
+      "verified": false,
+      "source": "Daltile Remedy, product pages of its colors, this one first, https://www.daltile.com/products/wall/remedy/alchemy-rectangle-2x10-handcrafted-glossy, read 2026-12-24",
+      "pack": {
+        "kind": "box",
+        "pieces": null,
+        "area": null,
+        "litres": null
+      },
+      "price": null,
+      "surface": "handmade",
+      "edge": "pressed",
+      "finishWords": "handcrafted",
+      "sku": "RD26RCT210HDCGL",
+      "product": "daltile-remedy-handcrafted-glossy"
+    },
+    {
+      "id": "mapei-6bu500211",
+      "name": "Ultracolor Plus FA, #5002 Pewter, 25 lb bag",
+      "maker": "MAPEI",
+      "type": "grout",
+      "shape": "none",
+      "size": [0, 0],
+      "point": 0,
+      "thickness": 0,
+      "color": "#a59e94",
+      "finish": "matte",
+      "variation": 0,
+      "veins": {
+        "amount": 0,
+        "clouds": 0,
+        "spacing": 60,
+        "color": "#8a8d90"
+      },
+      "relief": {
+        "height": 0,
+        "spacing": 40
+      },
+      "wetAreas": "yes",
+      "floors": "yes",
+      "exterior": "yes",
+      "dcof": null,
+      "spread": {
+        "size": null,
+        "bow": null
+      },
+      "sheet": null,
+      "clay": null,
+      "grain": "any",
+      "verified": false,
+      "source": "Ultracolor Plus FA 25 lb, all colors with item numbers, Flooring Market, https://flooringmarket.com/products/mapei-ultracolor-plus-fa-25-lbs, read 2026-12-24. One bag fills 6.8 litres of joint, worked out from its coverage table",
+      "pack": {
+        "kind": "bag",
+        "pieces": null,
+        "area": null,
+        "litres": 6.8
+      },
+      "price": null,
+      "sku": "6BU500211",
+      "product": "mapei-ultracolor-plus-fa",
+      "joints": [1.5875, 19.05]
+    },
+    {
+      "id": "daltile-d161-2-x-2",
+      "name": "Keystones, 2 x 2 mosaic, Urban Putty",
+      "maker": "Daltile",
+      "type": "tile",
+      "shape": "rectangle",
+      "size": [50.8, 50.8],
+      "point": 0,
+      "thickness": 6.35,
+      "color": "#cec6b5",
+      "finish": "matte",
+      "variation": 2,
+      "veins": {
+        "amount": 0,
+        "clouds": 0,
+        "spacing": 60,
+        "color": "#a8a090"
+      },
+      "relief": {
+        "height": 0,
+        "spacing": 40
+      },
+      "wetAreas": "yes",
+      "floors": "yes",
+      "exterior": "yes",
+      "dcof": 0.55,
+      "spread": {
+        "size": null,
+        "bow": null
+      },
+      "sheet": null,
+      "clay": null,
+      "grain": "any",
+      "verified": false,
+      "source": "Daltile Keystones sales sheet (10/24), page 10, https://digitalassets.daltile.com/content/dam/Daltile/website/resources/products/sales-sheets/keystones/DAL_Keystones_SS.pdf, read 2026-12-24",
+      "pack": {
+        "kind": "box",
+        "pieces": null,
+        "area": 2229672.96,
+        "litres": null
+      },
+      "price": null,
+      "sku": "D161 2 x 2",
+      "product": "daltile-keystones-2x2",
+      "showerFloor": "yes"
+    },
+    {
+      "id": "marazzi-un11-24-x-48",
+      "name": "Uniche, matte, Beige Chiaro, 24 x 48",
+      "maker": "Marazzi",
+      "type": "tile",
+      "shape": "rectangle",
+      "size": [1219.2, 609.6],
+      "point": 0,
+      "thickness": 9.525,
+      "color": "#dbd6c4",
+      "finish": "matte",
+      "variation": 14,
+      "veins": {
+        "amount": 33,
+        "clouds": 75,
+        "spacing": 75,
+        "color": "#a59f8c"
+      },
+      "relief": {
+        "height": 0,
+        "spacing": 40
+      },
+      "wetAreas": "yes",
+      "floors": "yes",
+      "exterior": "no",
+      "dcof": null,
+      "spread": {
+        "size": null,
+        "bow": null
+      },
+      "sheet": null,
+      "clay": null,
+      "grain": "any",
+      "verified": false,
+      "source": "Marazzi Uniche, product pages of its colors, this one first, https://www.marazziusa.com/products/stone-look/uniche/beige, read 2026-12-25",
+      "pack": {
+        "kind": "box",
+        "pieces": null,
+        "area": null,
+        "litres": null
+      },
+      "price": null,
+      "surface": "matte",
+      "finishWords": "matte",
+      "sku": "UN11 24 x 48",
+      "product": "marazzi-uniche-matte",
+      "showerFloor": "yes"
+    },
+    {
+      "id": "schluter-keba-100-125-10m",
+      "name": "KERDI-BAND, 5 in x 33 ft",
+      "maker": "Schluter",
+      "type": "strip",
+      "shape": "none",
+      "size": [10000, 125],
+      "point": 0,
+      "thickness": 0.1016,
+      "color": "#b9bcbd",
+      "finish": "satin",
+      "variation": 0,
+      "veins": {
+        "amount": 0,
+        "clouds": 0,
+        "spacing": 60,
+        "color": "#8a8d90"
+      },
+      "relief": {
+        "height": 0,
+        "spacing": 40
+      },
+      "wetAreas": "yes",
+      "floors": "unknown",
+      "exterior": "unknown",
+      "dcof": null,
+      "spread": {
+        "size": null,
+        "bow": null
+      },
+      "sheet": null,
+      "clay": null,
+      "grain": "any",
+      "verified": false,
+      "source": "Schluter Illustrated Price List USA (2023-04-01), page 109, https://cdn.shopify.com/s/files/1/0418/4267/1782/files/Schluter_Price_List_USA.pdf, read 2026-12-24",
+      "pack": {
+        "kind": "roll",
+        "pieces": null,
+        "area": null,
+        "litres": null
+      },
+      "price": null,
+      "sku": "KEBA 100/125/10M",
+      "product": "schluter-kerdi-band"
+    },
+    {
+      "id": "schluter-keba-100-185-5m",
+      "name": "KERDI-BAND, 7-1/4 in x 16 ft 5 in",
+      "maker": "Schluter",
+      "type": "strip",
+      "shape": "none",
+      "size": [5000, 185],
+      "point": 0,
+      "thickness": 0.1016,
+      "color": "#b9bcbd",
+      "finish": "satin",
+      "variation": 0,
+      "veins": {
+        "amount": 0,
+        "clouds": 0,
+        "spacing": 60,
+        "color": "#8a8d90"
+      },
+      "relief": {
+        "height": 0,
+        "spacing": 40
+      },
+      "wetAreas": "yes",
+      "floors": "unknown",
+      "exterior": "unknown",
+      "dcof": null,
+      "spread": {
+        "size": null,
+        "bow": null
+      },
+      "sheet": null,
+      "clay": null,
+      "grain": "any",
+      "verified": false,
+      "source": "Schluter Illustrated Price List USA (2023-04-01), page 109, https://cdn.shopify.com/s/files/1/0418/4267/1782/files/Schluter_Price_List_USA.pdf, read 2026-12-24",
+      "pack": {
+        "kind": "roll",
+        "pieces": null,
+        "area": null,
+        "litres": null
+      },
+      "price": null,
+      "sku": "KEBA 100/185/5M",
+      "product": "schluter-kerdi-band"
+    },
+    {
+      "id": "schluter-seta50g",
+      "name": "ALL-SET, Grey, 50 lb",
+      "maker": "Schluter",
+      "type": "mortar",
+      "shape": "none",
+      "size": [0, 0],
+      "point": 0,
+      "thickness": 0,
+      "color": "#9a9a97",
+      "finish": "matte",
+      "variation": 0,
+      "veins": {
+        "amount": 0,
+        "clouds": 0,
+        "spacing": 60,
+        "color": "#8a8d90"
+      },
+      "relief": {
+        "height": 0,
+        "spacing": 40
+      },
+      "wetAreas": "yes",
+      "floors": "yes",
+      "exterior": "yes",
+      "dcof": null,
+      "spread": {
+        "size": null,
+        "bow": null
+      },
+      "sheet": null,
+      "clay": null,
+      "grain": "any",
+      "verified": false,
+      "source": "Schluter Illustrated Price List USA (2023-04-01), page 176, https://cdn.shopify.com/s/files/1/0418/4267/1782/files/Schluter_Price_List_USA.pdf, read 2026-12-24",
+      "pack": {
+        "kind": "bag",
+        "pieces": null,
+        "area": 5109667.2,
+        "litres": null
+      },
+      "price": null,
+      "sku": "SETA50G",
+      "product": "schluter-all-set",
+      "packFor": "1/4 x 3/8 in trowel, tile over KERDI or KERDI-BOARD"
+    },
+    {
+      "id": "schluter-seta50g-2",
+      "name": "ALL-SET, Grey, 50 lb",
+      "maker": "Schluter",
+      "type": "mortar",
+      "shape": "none",
+      "size": [0, 0],
+      "point": 0,
+      "thickness": 0,
+      "color": "#9a9a97",
+      "finish": "matte",
+      "variation": 0,
+      "veins": {
+        "amount": 0,
+        "clouds": 0,
+        "spacing": 60,
+        "color": "#8a8d90"
+      },
+      "relief": {
+        "height": 0,
+        "spacing": 40
+      },
+      "wetAreas": "yes",
+      "floors": "yes",
+      "exterior": "yes",
+      "dcof": null,
+      "spread": {
+        "size": null,
+        "bow": null
+      },
+      "sheet": null,
+      "clay": null,
+      "grain": "any",
+      "verified": false,
+      "source": "Schluter Illustrated Price List USA (2023-04-01), page 176, https://cdn.shopify.com/s/files/1/0418/4267/1782/files/Schluter_Price_List_USA.pdf, read 2026-12-24",
+      "pack": {
+        "kind": "bag",
+        "pieces": null,
+        "area": 8361273.6,
+        "litres": null
+      },
+      "price": null,
+      "sku": "SETA50G",
+      "product": "schluter-all-set",
+      "packFor": "1/4 x 1/4 in trowel, tile over KERDI or KERDI-BOARD"
+    },
+    {
+      "id": "schluter-seta50g-3",
+      "name": "ALL-SET, Grey, 50 lb",
+      "maker": "Schluter",
+      "type": "mortar",
+      "shape": "none",
+      "size": [0, 0],
+      "point": 0,
+      "thickness": 0,
+      "color": "#9a9a97",
+      "finish": "matte",
+      "variation": 0,
+      "veins": {
+        "amount": 0,
+        "clouds": 0,
+        "spacing": 60,
+        "color": "#8a8d90"
+      },
+      "relief": {
+        "height": 0,
+        "spacing": 40
+      },
+      "wetAreas": "yes",
+      "floors": "yes",
+      "exterior": "yes",
+      "dcof": null,
+      "spread": {
+        "size": null,
+        "bow": null
+      },
+      "sheet": null,
+      "clay": null,
+      "grain": "any",
+      "verified": false,
+      "source": "Schluter Illustrated Price List USA (2023-04-01), page 176, https://cdn.shopify.com/s/files/1/0418/4267/1782/files/Schluter_Price_List_USA.pdf, read 2026-12-24",
+      "pack": {
+        "kind": "bag",
+        "pieces": null,
+        "area": 3716121.6,
+        "litres": null
+      },
+      "price": null,
+      "sku": "SETA50G",
+      "product": "schluter-all-set",
+      "packFor": "1/2 x 1/2 in trowel, tile over KERDI or KERDI-BOARD"
+    },
+    {
+      "id": "mapei-3bu500241",
+      "name": "Mapesil T Plus, #5002 Pewter",
+      "maker": "MAPEI",
+      "type": "sealant",
+      "shape": "none",
+      "size": [0, 0],
+      "point": 0,
+      "thickness": 0,
+      "color": "#a59e94",
+      "finish": "matte",
+      "variation": 0,
+      "veins": {
+        "amount": 0,
+        "clouds": 0,
+        "spacing": 60,
+        "color": "#8a8d90"
+      },
+      "relief": {
+        "height": 0,
+        "spacing": 40
+      },
+      "wetAreas": "yes",
+      "floors": "yes",
+      "exterior": "yes",
+      "dcof": null,
+      "spread": {
+        "size": null,
+        "bow": null
+      },
+      "sheet": null,
+      "clay": null,
+      "grain": "any",
+      "verified": false,
+      "source": "Mapesil T Plus, all colors with item numbers, Flooring Market, https://flooringmarket.com/products/mapei-mapesil-t-plus-silicone-caulk, read 2026-12-24",
+      "pack": {
+        "kind": "tube",
+        "pieces": null,
+        "area": null,
+        "litres": 0.299
+      },
+      "price": null,
+      "sku": "3BU500241",
+      "product": "mapei-mapesil-t-plus"
+    },
+    {
+      "id": "schluter-ro-100-at-300",
+      "name": "RONDEC, anodized aluminum, Satin nickel anodized aluminum, 3/8 in, 10 ft length",
+      "maker": "Schluter",
+      "type": "strip",
+      "shape": "none",
+      "size": [3050, 9.525],
+      "point": 0,
+      "thickness": 10,
+      "color": "#b5afa4",
+      "finish": "satin",
+      "variation": 0,
+      "veins": {
+        "amount": 0,
+        "clouds": 0,
+        "spacing": 60,
+        "color": "#8a8d90"
+      },
+      "relief": {
+        "height": 0,
+        "spacing": 40
+      },
+      "wetAreas": "unknown",
+      "floors": "unknown",
+      "exterior": "unknown",
+      "dcof": null,
+      "spread": {
+        "size": null,
+        "bow": null
+      },
+      "sheet": null,
+      "clay": null,
+      "grain": "any",
+      "verified": false,
+      "source": "Schluter Illustrated Price List USA (2023-04-01), page 31, https://cdn.shopify.com/s/files/1/0418/4267/1782/files/Schluter_Price_List_USA.pdf, read 2026-12-24",
+      "pack": {
+        "kind": "piece",
+        "pieces": null,
+        "area": null,
+        "litres": null
+      },
+      "price": null,
+      "sku": "RO 100 AT / 300",
+      "product": "schluter-rondec-anodized"
+    },
+    {
+      "id": "daltile-rd21rct210hdcgl",
+      "name": "Remedy, handcrafted glossy, Herbal, 2 x 10",
+      "maker": "Daltile",
+      "type": "tile",
+      "shape": "rectangle",
+      "size": [241.3, 57.15],
+      "point": 0,
+      "thickness": 9.525,
+      "color": "#395547",
+      "finish": "gloss",
+      "variation": 17,
+      "veins": {
+        "amount": 0,
+        "clouds": 60,
+        "spacing": 51.2,
+        "color": "#012718"
+      },
+      "relief": {
+        "height": 0.9,
+        "spacing": 55
+      },
+      "wetAreas": "yes",
+      "floors": "no",
+      "exterior": "unknown",
+      "dcof": null,
+      "spread": {
+        "size": null,
+        "bow": null
+      },
+      "sheet": null,
+      "clay": null,
+      "grain": "any",
+      "verified": false,
+      "source": "Daltile Remedy, product pages of its colors, this one first, https://www.daltile.com/products/wall/remedy/alchemy-rectangle-2x10-handcrafted-glossy, read 2026-12-24",
+      "pack": {
+        "kind": "box",
+        "pieces": null,
+        "area": null,
+        "litres": null
+      },
+      "price": null,
+      "surface": "handmade",
+      "edge": "pressed",
+      "finishWords": "handcrafted",
+      "sku": "RD21RCT210HDCGL",
+      "product": "daltile-remedy-handcrafted-glossy"
+    },
+    {
+      "id": "daltile-rd29rct210hdcgl",
+      "name": "Remedy, handcrafted glossy, Vitality, 2 x 10",
+      "maker": "Daltile",
+      "type": "tile",
+      "shape": "rectangle",
+      "size": [241.3, 57.15],
+      "point": 0,
+      "thickness": 9.525,
+      "color": "#78978b",
+      "finish": "gloss",
+      "variation": 12,
+      "veins": {
+        "amount": 0,
+        "clouds": 60,
+        "spacing": 51.2,
+        "color": "#466c5e"
+      },
+      "relief": {
+        "height": 0.9,
+        "spacing": 55
+      },
+      "wetAreas": "yes",
+      "floors": "no",
+      "exterior": "unknown",
+      "dcof": null,
+      "spread": {
+        "size": null,
+        "bow": null
+      },
+      "sheet": null,
+      "clay": null,
+      "grain": "any",
+      "verified": false,
+      "source": "Daltile Remedy, product pages of its colors, this one first, https://www.daltile.com/products/wall/remedy/alchemy-rectangle-2x10-handcrafted-glossy, read 2026-12-24",
+      "pack": {
+        "kind": "box",
+        "pieces": null,
+        "area": null,
+        "litres": null
+      },
+      "price": null,
+      "surface": "handmade",
+      "edge": "pressed",
+      "finishWords": "handcrafted",
+      "sku": "RD29RCT210HDCGL",
+      "product": "daltile-remedy-handcrafted-glossy"
+    }
+  ],
+  "layers": [
+    {
+      "type": "field",
+      "id": "shower-left-wall-tile",
+      "name": "Field tile",
+      "surface": "shower-left-wall",
+      "region": null,
+      "material": "daltile-rd26rct210hdcgl",
+      "grout": "mapei-6bu500211",
+      "mortar": "schluter-seta50g",
+      "bed": 3.175,
+      "pattern": {
+        "type": "running-bond",
+        "offset": 0.5
+      },
+      "joint": 3.175,
+      "edgeJoint": 3.175,
+      "trim": null,
+      "groutRecess": 1,
+      "origin": [660.4, 1115.6645],
+      "rotationDeg": 90,
+      "mix": null,
+      "soldAs": null,
+      "swaps": [
+        {
+          "tile": "-9:-5",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "-9:-4",
+          "material": "daltile-rd29rct210hdcgl"
+        },
+        {
+          "tile": "-9:-3",
+          "material": "daltile-rd29rct210hdcgl"
+        },
+        {
+          "tile": "-8:-5",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "-8:-4",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "-8:-3",
+          "material": "daltile-rd29rct210hdcgl"
+        },
+        {
+          "tile": "-7:-5",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "-7:-4",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "-7:-3",
+          "material": "daltile-rd29rct210hdcgl"
+        },
+        {
+          "tile": "-6:-5",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "-6:-4",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "-6:-3",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "-6:-2",
+          "material": "daltile-rd29rct210hdcgl"
+        },
+        {
+          "tile": "-5:-5",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "-5:-4",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "-5:-3",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "-5:-2",
+          "material": "daltile-rd29rct210hdcgl"
+        },
+        {
+          "tile": "-4:-5",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "-4:-4",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "-4:-3",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "-4:-2",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "-4:-1",
+          "material": "daltile-rd29rct210hdcgl"
+        },
+        {
+          "tile": "-3:-5",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "-3:-4",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "-3:-3",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "-3:-2",
+          "material": "daltile-rd29rct210hdcgl"
+        },
+        {
+          "tile": "-2:-5",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "-2:-4",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "-2:-3",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "-2:-2",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "-2:-1",
+          "material": "daltile-rd29rct210hdcgl"
+        },
+        {
+          "tile": "-1:-5",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "-1:-4",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "-1:-3",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "-1:-2",
+          "material": "daltile-rd29rct210hdcgl"
+        },
+        {
+          "tile": "-1:-1",
+          "material": "daltile-rd29rct210hdcgl"
+        },
+        {
+          "tile": "0:-5",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "0:-4",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "0:-3",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "0:-2",
+          "material": "daltile-rd29rct210hdcgl"
+        },
+        {
+          "tile": "0:-1",
+          "material": "daltile-rd29rct210hdcgl"
+        },
+        {
+          "tile": "1:-5",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "1:-4",
+          "material": "daltile-rd29rct210hdcgl"
+        },
+        {
+          "tile": "1:-3",
+          "material": "daltile-rd29rct210hdcgl"
+        },
+        {
+          "tile": "2:-5",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "2:-4",
+          "material": "daltile-rd29rct210hdcgl"
+        },
+        {
+          "tile": "2:-3",
+          "material": "daltile-rd29rct210hdcgl"
+        },
+        {
+          "tile": "3:-5",
+          "material": "daltile-rd29rct210hdcgl"
+        },
+        {
+          "tile": "3:-4",
+          "material": "daltile-rd29rct210hdcgl"
+        },
+        {
+          "tile": "4:-5",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "4:-4",
+          "material": "daltile-rd29rct210hdcgl"
+        },
+        {
+          "tile": "5:-5",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "5:-4",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "5:-3",
+          "material": "daltile-rd29rct210hdcgl"
+        },
+        {
+          "tile": "6:-5",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "6:-4",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "6:-3",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "6:-2",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "6:-1",
+          "material": "daltile-rd29rct210hdcgl"
+        },
+        {
+          "tile": "7:-5",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "7:-4",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "7:-3",
+          "material": "daltile-rd29rct210hdcgl"
+        },
+        {
+          "tile": "7:-2",
+          "material": "daltile-rd29rct210hdcgl"
+        },
+        {
+          "tile": "8:-5",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "8:-4",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "8:-3",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "8:-2",
+          "material": "daltile-rd29rct210hdcgl"
+        },
+        {
+          "tile": "9:-5",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "9:-4",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "9:-3",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "9:-2",
+          "material": "daltile-rd29rct210hdcgl"
+        },
+        {
+          "tile": "10:-5",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "10:-4",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "10:-3",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "10:-2",
+          "material": "daltile-rd29rct210hdcgl"
+        },
+        {
+          "tile": "10:-1",
+          "material": "daltile-rd29rct210hdcgl"
+        }
+      ]
+    },
+    {
+      "type": "field",
+      "id": "shower-back-wall-tile",
+      "name": "Field tile",
+      "surface": "shower-back-wall",
+      "region": null,
+      "material": "daltile-rd26rct210hdcgl",
+      "grout": "mapei-6bu500211",
+      "mortar": "schluter-seta50g",
+      "bed": 3.175,
+      "pattern": {
+        "type": "running-bond",
+        "offset": 0.5
+      },
+      "joint": 3.175,
+      "edgeJoint": 3.175,
+      "trim": null,
+      "groutRecess": 1,
+      "origin": [-23.8125, 58.7375],
+      "rotationDeg": 90,
+      "mix": null,
+      "soldAs": null,
+      "swaps": [
+        {
+          "tile": "-26:1",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "-26:2",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "-26:3",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "-26:4",
+          "material": "daltile-rd29rct210hdcgl"
+        },
+        {
+          "tile": "-25:1",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "-25:2",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "-25:3",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "-25:4",
+          "material": "daltile-rd29rct210hdcgl"
+        },
+        {
+          "tile": "-25:5",
+          "material": "daltile-rd29rct210hdcgl"
+        },
+        {
+          "tile": "-24:1",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "-24:2",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "-24:3",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "-24:4",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "-24:5",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "-24:6",
+          "material": "daltile-rd29rct210hdcgl"
+        },
+        {
+          "tile": "-23:1",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "-23:2",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "-23:3",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "-23:4",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "-23:5",
+          "material": "daltile-rd29rct210hdcgl"
+        },
+        {
+          "tile": "-22:1",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "-22:2",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "-22:3",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "-22:4",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "-22:5",
+          "material": "daltile-rd29rct210hdcgl"
+        },
+        {
+          "tile": "-21:1",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "-21:2",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "-21:3",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "-21:4",
+          "material": "daltile-rd29rct210hdcgl"
+        },
+        {
+          "tile": "-20:1",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "-20:2",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "-20:3",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "-20:4",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "-20:5",
+          "material": "daltile-rd29rct210hdcgl"
+        },
+        {
+          "tile": "-19:-1",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "-19:0",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "-19:1",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "-19:2",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "-19:3",
+          "material": "daltile-rd29rct210hdcgl"
+        },
+        {
+          "tile": "-18:-1",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "-18:0",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "-18:1",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "-18:2",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "-18:3",
+          "material": "daltile-rd29rct210hdcgl"
+        },
+        {
+          "tile": "-17:-1",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "-17:0",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "-17:1",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "-17:2",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "-17:3",
+          "material": "daltile-rd29rct210hdcgl"
+        },
+        {
+          "tile": "-16:-1",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "-16:0",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "-16:1",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "-16:2",
+          "material": "daltile-rd29rct210hdcgl"
+        },
+        {
+          "tile": "-16:3",
+          "material": "daltile-rd29rct210hdcgl"
+        },
+        {
+          "tile": "-15:-1",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "-15:0",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "-15:1",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "-15:2",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "-15:3",
+          "material": "daltile-rd29rct210hdcgl"
+        },
+        {
+          "tile": "-14:-1",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "-14:0",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "-14:1",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "-14:2",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "-14:3",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "-13:-1",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "-13:0",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "-13:1",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "-13:2",
+          "material": "daltile-rd29rct210hdcgl"
+        },
+        {
+          "tile": "-12:-1",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "-12:0",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "-12:1",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "-12:2",
+          "material": "daltile-rd29rct210hdcgl"
+        },
+        {
+          "tile": "-11:-1",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "-11:0",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "-11:1",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "-11:2",
+          "material": "daltile-rd29rct210hdcgl"
+        },
+        {
+          "tile": "-10:-1",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "-10:0",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "-10:1",
+          "material": "daltile-rd29rct210hdcgl"
+        },
+        {
+          "tile": "-10:2",
+          "material": "daltile-rd29rct210hdcgl"
+        },
+        {
+          "tile": "-9:-1",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "-9:0",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "-9:1",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "-9:2",
+          "material": "daltile-rd29rct210hdcgl"
+        },
+        {
+          "tile": "-8:-1",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "-8:0",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "-8:1",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "-8:2",
+          "material": "daltile-rd29rct210hdcgl"
+        },
+        {
+          "tile": "-7:-1",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "-7:0",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "-7:1",
+          "material": "daltile-rd29rct210hdcgl"
+        },
+        {
+          "tile": "-6:-1",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "-6:0",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "-6:1",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "-6:2",
+          "material": "daltile-rd29rct210hdcgl"
+        },
+        {
+          "tile": "-6:3",
+          "material": "daltile-rd29rct210hdcgl"
+        },
+        {
+          "tile": "-5:-1",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "-5:0",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "-5:1",
+          "material": "daltile-rd29rct210hdcgl"
+        },
+        {
+          "tile": "-5:2",
+          "material": "daltile-rd29rct210hdcgl"
+        },
+        {
+          "tile": "-4:-1",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "-4:0",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "-4:1",
+          "material": "daltile-rd29rct210hdcgl"
+        },
+        {
+          "tile": "-3:-1",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "-3:0",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "-3:1",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "-3:2",
+          "material": "daltile-rd29rct210hdcgl"
+        },
+        {
+          "tile": "-3:3",
+          "material": "daltile-rd29rct210hdcgl"
+        },
+        {
+          "tile": "-2:-1",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "-2:0",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "-2:1",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "-2:2",
+          "material": "daltile-rd29rct210hdcgl"
+        },
+        {
+          "tile": "-2:3",
+          "material": "daltile-rd29rct210hdcgl"
+        },
+        {
+          "tile": "-1:-1",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "-1:0",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "-1:1",
+          "material": "daltile-rd29rct210hdcgl"
+        }
+      ]
+    },
+    {
+      "type": "field",
+      "id": "shower-right-wall-tile",
+      "name": "Field tile",
+      "surface": "shower-right-wall",
+      "region": null,
+      "material": "daltile-rd26rct210hdcgl",
+      "grout": "mapei-6bu500211",
+      "mortar": "schluter-seta50g",
+      "bed": 3.175,
+      "pattern": {
+        "type": "running-bond",
+        "offset": 0.5
+      },
+      "joint": 3.175,
+      "edgeJoint": 3.175,
+      "trim": null,
+      "groutRecess": 1,
+      "origin": [9.525, -50.8],
+      "rotationDeg": 90,
+      "mix": null,
+      "soldAs": null,
+      "swaps": [
+        {
+          "tile": "-20:0",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "-20:1",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "-20:2",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "-20:3",
+          "material": "daltile-rd29rct210hdcgl"
+        },
+        {
+          "tile": "-19:-1",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "-19:0",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "-19:1",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "-19:2",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "-19:3",
+          "material": "daltile-rd29rct210hdcgl"
+        },
+        {
+          "tile": "-18:0",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "-18:1",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "-18:2",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "-18:3",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "-18:4",
+          "material": "daltile-rd29rct210hdcgl"
+        },
+        {
+          "tile": "-17:-1",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "-17:0",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "-17:1",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "-17:2",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "-17:3",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "-17:4",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "-17:5",
+          "material": "daltile-rd29rct210hdcgl"
+        },
+        {
+          "tile": "-16:0",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "-16:1",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "-16:2",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "-16:3",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "-16:4",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "-16:5",
+          "material": "daltile-rd29rct210hdcgl"
+        },
+        {
+          "tile": "-15:-1",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "-15:0",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "-15:1",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "-15:2",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "-15:3",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "-15:4",
+          "material": "daltile-rd29rct210hdcgl"
+        },
+        {
+          "tile": "-14:0",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "-14:1",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "-14:2",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "-14:3",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "-14:4",
+          "material": "daltile-rd29rct210hdcgl"
+        },
+        {
+          "tile": "-14:5",
+          "material": "daltile-rd29rct210hdcgl"
+        },
+        {
+          "tile": "-13:-1",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "-13:0",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "-13:1",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "-13:2",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "-13:3",
+          "material": "daltile-rd29rct210hdcgl"
+        },
+        {
+          "tile": "-13:4",
+          "material": "daltile-rd29rct210hdcgl"
+        },
+        {
+          "tile": "-12:0",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "-12:1",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "-12:2",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "-12:3",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "-12:4",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "-12:5",
+          "material": "daltile-rd29rct210hdcgl"
+        },
+        {
+          "tile": "-11:-1",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "-11:0",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "-11:1",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "-11:2",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "-11:3",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "-11:4",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "-11:5",
+          "material": "daltile-rd29rct210hdcgl"
+        },
+        {
+          "tile": "-10:0",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "-10:1",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "-10:2",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "-10:3",
+          "material": "daltile-rd29rct210hdcgl"
+        },
+        {
+          "tile": "-10:4",
+          "material": "daltile-rd29rct210hdcgl"
+        },
+        {
+          "tile": "-9:-1",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "-9:0",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "-9:1",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "-9:2",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "-9:3",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "-9:4",
+          "material": "daltile-rd29rct210hdcgl"
+        },
+        {
+          "tile": "-8:0",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "-8:1",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "-8:2",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "-8:3",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "-8:4",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "-8:5",
+          "material": "daltile-rd29rct210hdcgl"
+        },
+        {
+          "tile": "-7:-1",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "-7:0",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "-7:1",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "-7:2",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "-7:3",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "-7:4",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "-7:5",
+          "material": "daltile-rd29rct210hdcgl"
+        },
+        {
+          "tile": "-7:6",
+          "material": "daltile-rd29rct210hdcgl"
+        },
+        {
+          "tile": "-6:0",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "-6:1",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "-6:2",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "-6:3",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "-6:4",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "-6:5",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "-6:6",
+          "material": "daltile-rd29rct210hdcgl"
+        },
+        {
+          "tile": "-5:-1",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "-5:0",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "-5:1",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "-5:2",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "-5:3",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "-5:4",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "-5:5",
+          "material": "daltile-rd29rct210hdcgl"
+        },
+        {
+          "tile": "-4:0",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "-4:1",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "-4:2",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "-4:3",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "-4:4",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "-4:5",
+          "material": "daltile-rd29rct210hdcgl"
+        },
+        {
+          "tile": "-4:6",
+          "material": "daltile-rd29rct210hdcgl"
+        },
+        {
+          "tile": "-3:-1",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "-3:0",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "-3:1",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "-3:2",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "-3:3",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "-3:4",
+          "material": "daltile-rd29rct210hdcgl"
+        },
+        {
+          "tile": "-2:0",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "-2:1",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "-2:2",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "-2:3",
+          "material": "daltile-rd29rct210hdcgl"
+        },
+        {
+          "tile": "-2:4",
+          "material": "daltile-rd29rct210hdcgl"
+        },
+        {
+          "tile": "-1:-1",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "-1:0",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "-1:1",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "-1:2",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "-1:3",
+          "material": "daltile-rd29rct210hdcgl"
+        }
+      ]
+    },
+    {
+      "type": "field",
+      "id": "shower-bench-front-tile",
+      "name": "Field tile",
+      "surface": "shower-bench-front",
+      "region": null,
+      "material": "daltile-rd26rct210hdcgl",
+      "grout": "mapei-6bu500211",
+      "mortar": "schluter-seta50g",
+      "bed": 3.175,
+      "pattern": {
+        "type": "running-bond",
+        "offset": 0.5
+      },
+      "joint": 3.175,
+      "edgeJoint": 3.175,
+      "trim": null,
+      "groutRecess": 1,
+      "origin": [649.2875, 257.495],
+      "rotationDeg": 90,
+      "mix": null,
+      "soldAs": null,
+      "swaps": [
+        {
+          "tile": "-10:-1",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "-10:0",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "-9:-2",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "-9:-1",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "-9:0",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "-8:-1",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "-8:0",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "-7:-2",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "-7:-1",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "-7:0",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "-6:-1",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "-6:0",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "-5:-2",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "-5:-1",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "-5:0",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "-4:-1",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "-4:0",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "-3:-2",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "-3:-1",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "-3:0",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "-2:-1",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "-2:0",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "-1:-2",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "-1:-1",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "-1:0",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "0:-1",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "0:0",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "1:-2",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "1:-1",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "1:0",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "2:-1",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "2:0",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "3:-2",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "3:-1",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "3:0",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "4:-1",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "4:0",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "5:-2",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "5:-1",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "5:0",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "6:-1",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "6:0",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "7:-2",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "7:-1",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "7:0",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "8:-1",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "8:0",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "9:-2",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "9:-1",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "9:0",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "10:-1",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "10:0",
+          "material": "daltile-rd21rct210hdcgl"
+        }
+      ]
+    },
+    {
+      "type": "field",
+      "id": "shower-bench-end-tile",
+      "name": "Field tile",
+      "surface": "shower-bench-end",
+      "region": null,
+      "material": "daltile-rd26rct210hdcgl",
+      "grout": "mapei-6bu500211",
+      "mortar": "schluter-seta50g",
+      "bed": 3.175,
+      "pattern": {
+        "type": "running-bond",
+        "offset": 0.5
+      },
+      "joint": 3.175,
+      "edgeJoint": 3.175,
+      "trim": null,
+      "groutRecess": 1,
+      "origin": [230.1875, 110.4265],
+      "rotationDeg": 90,
+      "mix": null,
+      "soldAs": null,
+      "swaps": [
+        {
+          "tile": "-3:-1",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "-3:0",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "-2:-1",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "-2:0",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "-2:1",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "-1:-1",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "-1:0",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "0:-1",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "0:0",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "0:1",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "1:-1",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "1:0",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "2:-1",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "2:0",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "2:1",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "3:-1",
+          "material": "daltile-rd21rct210hdcgl"
+        },
+        {
+          "tile": "3:0",
+          "material": "daltile-rd21rct210hdcgl"
+        }
+      ]
+    },
+    {
+      "type": "field",
+      "id": "shower-niche-back-tile",
+      "name": "Field tile",
+      "surface": "shower-niche-back",
+      "region": null,
+      "material": "daltile-rd26rct210hdcgl",
+      "grout": "mapei-6bu500211",
+      "mortar": "schluter-seta50g",
+      "bed": 3.175,
+      "pattern": {
+        "type": "running-bond",
+        "offset": 0.5
+      },
+      "joint": 3.175,
+      "edgeJoint": 3.175,
+      "trim": null,
+      "groutRecess": 1,
+      "origin": [296.8625, 66.3575],
+      "rotationDeg": 90,
+      "mix": null,
+      "soldAs": null,
+      "swaps": [
+        {
+          "tile": "-2:-1",
+          "material": "daltile-rd29rct210hdcgl"
+        },
+        {
+          "tile": "2:-1",
+          "material": "daltile-rd29rct210hdcgl"
+        }
+      ]
+    },
+    {
+      "type": "field",
+      "id": "shower-niche-sill-tile",
+      "name": "Field tile",
+      "surface": "shower-niche-sill",
+      "region": null,
+      "material": "daltile-rd26rct210hdcgl",
+      "grout": "mapei-6bu500211",
+      "mortar": "schluter-seta50g",
+      "bed": 3.175,
+      "pattern": {
+        "type": "running-bond",
+        "offset": 0.5
+      },
+      "joint": 3.175,
+      "edgeJoint": 3.175,
+      "trim": null,
+      "groutRecess": 1,
+      "origin": [311.15, 75.521956],
+      "rotationDeg": 90,
+      "mix": null,
+      "soldAs": null,
+      "swaps": [
+        {
+          "tile": "-3:-1",
+          "material": "daltile-rd29rct210hdcgl"
+        },
+        {
+          "tile": "-2:-1",
+          "material": "daltile-rd29rct210hdcgl"
+        },
+        {
+          "tile": "1:-1",
+          "material": "daltile-rd29rct210hdcgl"
+        },
+        {
+          "tile": "2:-1",
+          "material": "daltile-rd29rct210hdcgl"
+        }
+      ]
+    },
+    {
+      "type": "field",
+      "id": "shower-niche-top-tile",
+      "name": "Field tile",
+      "surface": "shower-niche-top",
+      "region": null,
+      "material": "daltile-rd26rct210hdcgl",
+      "grout": "mapei-6bu500211",
+      "mortar": "schluter-seta50g",
+      "bed": 3.175,
+      "pattern": {
+        "type": "running-bond",
+        "offset": 0.5
+      },
+      "joint": 3.175,
+      "edgeJoint": 3.175,
+      "trim": null,
+      "groutRecess": 1,
+      "origin": [296.8625, 15.875],
+      "rotationDeg": 90,
+      "mix": null,
+      "soldAs": null,
+      "swaps": []
+    },
+    {
+      "type": "field",
+      "id": "shower-niche-left-tile",
+      "name": "Field tile",
+      "surface": "shower-niche-left",
+      "region": null,
+      "material": "daltile-rd26rct210hdcgl",
+      "grout": "mapei-6bu500211",
+      "mortar": "schluter-seta50g",
+      "bed": 3.175,
+      "pattern": {
+        "type": "running-bond",
+        "offset": 0.5
+      },
+      "joint": 3.175,
+      "edgeJoint": 3.175,
+      "trim": null,
+      "groutRecess": 1,
+      "origin": [34.925, 62.484],
+      "rotationDeg": 90,
+      "mix": null,
+      "soldAs": null,
+      "swaps": []
+    },
+    {
+      "type": "field",
+      "id": "shower-niche-right-tile",
+      "name": "Field tile",
+      "surface": "shower-niche-right",
+      "region": null,
+      "material": "daltile-rd26rct210hdcgl",
+      "grout": "mapei-6bu500211",
+      "mortar": "schluter-seta50g",
+      "bed": 3.175,
+      "pattern": {
+        "type": "running-bond",
+        "offset": 0.5
+      },
+      "joint": 3.175,
+      "edgeJoint": 3.175,
+      "trim": null,
+      "groutRecess": 1,
+      "origin": [50.8, 184.7215],
+      "rotationDeg": 90,
+      "mix": null,
+      "soldAs": null,
+      "swaps": [
+        {
+          "tile": "-1:-2",
+          "material": "daltile-rd29rct210hdcgl"
+        }
+      ]
+    },
+    {
+      "type": "field",
+      "id": "shower-floor-tile",
+      "name": "Field tile",
+      "surface": "shower-floor",
+      "region": null,
+      "material": "daltile-d161-2-x-2",
+      "grout": "mapei-6bu500211",
+      "mortar": "schluter-seta50g-2",
+      "bed": 3.175,
+      "pattern": {
+        "type": "grid"
+      },
+      "joint": 3.175,
+      "edgeJoint": 3.175,
+      "trim": null,
+      "groutRecess": 1,
+      "origin": [534.194, 593.846908],
+      "rotationDeg": 0,
+      "mix": null,
+      "soldAs": null,
+      "swaps": []
+    },
+    {
+      "type": "field",
+      "id": "shower-bench-seat-tile",
+      "name": "Field tile",
+      "surface": "shower-bench-seat",
+      "region": null,
+      "material": "marazzi-un11-24-x-48",
+      "grout": "mapei-6bu500211",
+      "mortar": "schluter-seta50g-3",
+      "bed": 3.175,
+      "pattern": {
+        "type": "grid"
+      },
+      "joint": 3.175,
+      "edgeJoint": 3.175,
+      "trim": null,
+      "groutRecess": 1,
+      "origin": [11.1125, -112.5475],
+      "rotationDeg": 0,
+      "mix": null,
+      "soldAs": null,
+      "swaps": []
+    }
+  ],
+  "stock": [],
+  "onHand": [],
+  "parts": [
+    {
+      "id": "delta-t17259-ss",
+      "name": "Trinsic Monitor 17 Series shower trim, Stainless",
+      "maker": "Delta",
+      "sku": "T17259-SS",
+      "product": "delta-trinsic-t17259",
+      "count": 1,
+      "unit": "piece",
+      "note": "Shower valve trim. In the box: shower head, shower arm and flange.",
+      "price": null,
+      "source": "ShopGPS product page, Delta T17259, https://shopgps.com/products/t17259, read 2026-12-24",
+      "verified": false,
+      "fixture": {
+        "slot": "valve",
+        "finish": "Stainless",
+        "hole": null,
+        "plate": 165.1,
+        "depth": null,
+        "opening": null,
+        "notes": "Plasterguard of the rough valve: Face of plasterguard should be flush with finish wall line. Thicker wall: stem extension kit RP77992 allows for an additional 1 3/4\" wall thickness",
+        "needs": [
+          "delta-r10000",
+          "delta-r10000-stops",
+          "delta-r10000-hf"
+        ]
+      }
+    },
+    {
+      "id": "delta-r10000-un",
+      "name": "MultiChoice Universal rough valve body, without stops, Universal Inlets/Outlets",
+      "maker": "Delta",
+      "sku": "R10000-UN",
+      "product": "delta-r10000",
+      "count": 1,
+      "unit": "piece",
+      "note": "Valve behind the wall",
+      "price": null,
+      "source": "Delta specification sheet DSP-B-R10000 Rev. K (hosted by Lowe's) (2023), page 1, https://pdf.lowes.com/productdocuments/23f86af3-082c-4368-85ee-1ccd6031ade0/66074908.pdf, read 2026-12-24",
+      "verified": false,
+      "fixture": {
+        "slot": "rough-valve",
+        "finish": "Universal Inlets/Outlets",
+        "hole": null,
+        "plate": null,
+        "depth": [63.5, 76.2],
+        "opening": null,
+        "notes": "Depth is measured: from the finished wall to the face of the stringer behind the valve, not to the middle of the valve. Plasterguard: 4\" (102 mm) by 4\" (102 mm). Tub spout drop: no less than 8\" (203 mm) but no more than 18\" (457 mm) long. Thicker wall: extension kits: RP77991 (13/14 Series), RP77992 (17 Series), RP75136 (17T Series). Thin wall: RP47202 might be needed",
+        "needs": []
+      }
+    },
+    {
+      "id": "tray-kslt-1220-s",
+      "name": "KERDI-SHOWER-LTS, 48 x 48 in",
+      "maker": "Schluter",
+      "sku": "KSLT 1220 S",
+      "product": "schluter-kerdi-shower-lts",
+      "count": 1,
+      "unit": "piece",
+      "note": "Shower floor",
+      "price": null,
+      "source": "Schluter Illustrated Price List USA (2023-04-01), page 150, https://cdn.shopify.com/s/files/1/0418/4267/1782/files/Schluter_Price_List_USA.pdf, read 2026-12-24",
+      "verified": false,
+      "role": "tray",
+      "dry": [
+        "pan"
+      ]
+    },
+    {
+      "id": "tray-mortar-seta50g",
+      "name": "ALL-SET, Grey, 50 lb",
+      "maker": "Schluter",
+      "sku": "SETA50G",
+      "product": "schluter-all-set",
+      "count": 1,
+      "unit": "bag",
+      "note": "1/4 x 3/8 in trowel, to the subfloor. Its sheet has no line for trays, so it is counted like tile over a mat",
+      "price": null,
+      "source": "Schluter Illustrated Price List USA (2023-04-01), page 176, https://cdn.shopify.com/s/files/1/0418/4267/1782/files/Schluter_Price_List_USA.pdf, read 2026-12-24",
+      "verified": false,
+      "role": "tray-mortar",
+      "counts": {
+        "by": "area",
+        "on": [
+          "pan"
+        ],
+        "per": 3716121.6000000006,
+        "step": [0, 0],
+        "less": 0
+      }
+    },
+    {
+      "id": "drain-kl1v-60-e-70",
+      "name": "KERDI-LINE channel body, center outlet, 27-9/16 in long (29-9/16 in overall)",
+      "maker": "Schluter",
+      "sku": "KL1V 60 E 70",
+      "product": "schluter-kerdi-line-center",
+      "count": 1,
+      "unit": "piece",
+      "note": "At the low side of the shower floor",
+      "price": null,
+      "source": "Schluter Illustrated Price List USA (2023-04-01), page 143, https://cdn.shopify.com/s/files/1/0418/4267/1782/files/Schluter_Price_List_USA.pdf, read 2026-12-24",
+      "verified": false,
+      "role": "drain",
+      "counts": {
+        "by": "drains",
+        "on": [
+          "pan"
+        ],
+        "per": 1,
+        "step": [0, 0],
+        "less": 0
+      }
+    },
+    {
+      "id": "grate-kl1ife-23-eb-70",
+      "name": "KERDI-LINE-STYLE FLORAL grate, Brushed stainless steel, 27-9/16 in",
+      "maker": "Schluter",
+      "sku": "KL1IFE 23 EB 70",
+      "product": "schluter-kerdi-line-floral",
+      "count": 1,
+      "unit": "piece",
+      "note": "Shower floor",
+      "price": null,
+      "source": "Schluter Illustrated Price List USA (2023-04-01), page 146, https://cdn.shopify.com/s/files/1/0418/4267/1782/files/Schluter_Price_List_USA.pdf, read 2026-12-24",
+      "verified": false,
+      "role": "grate",
+      "counts": {
+        "by": "drains",
+        "on": [
+          "pan"
+        ],
+        "per": 1,
+        "step": [0, 0],
+        "less": 0
+      }
+    },
+    {
+      "id": "wall-board-kb-12-1220-2440",
+      "name": "KERDI-BOARD, 1/2 in thick, 48 x 96 in",
+      "maker": "Schluter",
+      "sku": "KB 12 1220 2440",
+      "product": "schluter-kerdi-board",
+      "count": 4,
+      "unit": "piece",
+      "note": "On the studs, cut as on the board sheets",
+      "price": null,
+      "source": "Schluter Illustrated Price List USA (2023-04-01), page 98, https://cdn.shopify.com/s/files/1/0418/4267/1782/files/Schluter_Price_List_USA.pdf, read 2026-12-24",
+      "verified": false,
+      "role": "wall-board",
+      "counts": {
+        "by": "boards",
+        "on": [
+          "wet-walls",
+          "niches",
+          "seats"
+        ],
+        "per": 1,
+        "step": [0, 0],
+        "less": 0,
+        "board": {
+          "product": "schluter-kerdi-board",
+          "sheet": [2438.4, 1219.2]
+        }
+      },
+      "dry": [
+        "wet-walls",
+        "niches",
+        "seats"
+      ]
+    },
+    {
+      "id": "wall-screws-kb-zs-35-gt-32-z-100",
+      "name": "KERDI-BOARD-ZT/-ZS washer and screw set, 100 screws and 100 washers",
+      "maker": "Schluter",
+      "sku": "KB ZS 35 GT 32 Z 100",
+      "product": "schluter-kerdi-board-zt-zs",
+      "count": 3,
+      "unit": "box",
+      "note": "Every 12 in",
+      "price": null,
+      "source": "Schluter Illustrated Price List USA (2023-04-01), page 103, https://cdn.shopify.com/s/files/1/0418/4267/1782/files/Schluter_Price_List_USA.pdf, read 2026-12-24",
+      "verified": false,
+      "role": "wall-screws",
+      "counts": {
+        "by": "board-screws",
+        "on": [
+          "wet-walls",
+          "niches",
+          "seats"
+        ],
+        "per": 100,
+        "step": [0, 0],
+        "less": 0,
+        "board": {
+          "product": "schluter-kerdi-board",
+          "sheet": [2438.4, 1219.2]
+        }
+      }
+    },
+    {
+      "id": "seam-band-keba-100-125",
+      "name": "KERDI-BAND, 5 in x 98 ft 5 in",
+      "maker": "Schluter",
+      "sku": "KEBA 100/125",
+      "product": "schluter-kerdi-band",
+      "count": 2,
+      "unit": "roll",
+      "note": "Seams, rows of screws and outside edges",
+      "price": null,
+      "source": "Schluter Illustrated Price List USA (2023-04-01), page 109, https://cdn.shopify.com/s/files/1/0418/4267/1782/files/Schluter_Price_List_USA.pdf, read 2026-12-24",
+      "verified": false,
+      "role": "seam-band",
+      "counts": {
+        "by": "band-seams",
+        "on": [
+          "pan",
+          "wet-walls",
+          "niches",
+          "seats"
+        ],
+        "per": 30000,
+        "step": [0, 0],
+        "less": 0,
+        "board": {
+          "product": "schluter-kerdi-board",
+          "sheet": [2438.4, 1219.2]
+        }
+      }
+    },
+    {
+      "id": "band-mortar-seta50g",
+      "name": "ALL-SET, Grey, 50 lb",
+      "maker": "Schluter",
+      "sku": "SETA50G",
+      "product": "schluter-all-set",
+      "count": 1,
+      "unit": "bag",
+      "note": "KERDI-TROWEL or 1/4 x 3/16 in V-notch, for the band and corners",
+      "price": null,
+      "source": "Schluter Illustrated Price List USA (2023-04-01), page 176, https://cdn.shopify.com/s/files/1/0418/4267/1782/files/Schluter_Price_List_USA.pdf, read 2026-12-24",
+      "verified": false,
+      "role": "band-mortar",
+      "counts": {
+        "by": "band-seams",
+        "on": [
+          "pan",
+          "wet-walls",
+          "niches",
+          "seats"
+        ],
+        "per": 101987.00882987483,
+        "step": [0, 0],
+        "less": 0,
+        "board": {
+          "product": "schluter-kerdi-board",
+          "sheet": [2438.4, 1219.2]
+        }
+      }
+    },
+    {
+      "id": "inside-corners-kereck-fi-2",
+      "name": "KERDI-KERECK-F, 90 degree inside corners, 2-pack",
+      "maker": "Schluter",
+      "sku": "KERECK/FI 2",
+      "product": "schluter-kerdi-kereck-f",
+      "count": 2,
+      "unit": "box",
+      "note": "Besides those boxed with the drain",
+      "price": null,
+      "source": "Schluter Illustrated Price List USA (2023-04-01), page 109, https://cdn.shopify.com/s/files/1/0418/4267/1782/files/Schluter_Price_List_USA.pdf, read 2026-12-24",
+      "verified": false,
+      "role": "inside-corners",
+      "counts": {
+        "by": "inside-corners",
+        "on": [
+          "pan",
+          "wet-walls",
+          "niches",
+          "seats"
+        ],
+        "per": 2,
+        "step": [0, 0],
+        "less": 4
+      }
+    },
+    {
+      "id": "outside-corners-kereck-fa-2",
+      "name": "KERDI-KERECK-F, 90 degree outside corners, 2-pack",
+      "maker": "Schluter",
+      "sku": "KERECK/FA 2",
+      "product": "schluter-kerdi-kereck-f",
+      "count": 3,
+      "unit": "box",
+      "note": "Besides those boxed with the drain",
+      "price": null,
+      "source": "Schluter Illustrated Price List USA (2023-04-01), page 109, https://cdn.shopify.com/s/files/1/0418/4267/1782/files/Schluter_Price_List_USA.pdf, read 2026-12-24",
+      "verified": false,
+      "role": "outside-corners",
+      "counts": {
+        "by": "outside-corners",
+        "on": [
+          "pan",
+          "wet-walls",
+          "niches",
+          "seats"
+        ],
+        "per": 2,
+        "step": [0, 0],
+        "less": 2
+      }
+    }
+  ],
+  "clay": {
+    "way": "cutters",
+    "bed": [256, 256],
+    "wall": 1.2,
+    "plate": 2,
+    "vent": 5,
+    "slab": [400, 300],
+    "gap": 8,
+    "bit": 3.175,
+    "spares": 20,
+    "least": 8,
+    "longest": 150,
+    "slender": 4
+  },
+  "views": [
+    {
+      "id": "from-the-room",
+      "name": "From the room",
+      "from": {
+        "x": 685.8,
+        "y": -3454.4,
+        "z": 1473.2
+      },
+      "to": {
+        "x": 1346.2,
+        "y": 0,
+        "z": 1092.2
+      },
+      "fovDeg": 53
+    }
+  ],
+  "lighting": {
+    "daylight": 420,
+    "daylightFromDeg": -50,
+    "brightness": 1.3,
+    "whiteBalance": 5600,
+    "lamps": [
+      {
+        "id": "light-1",
+        "name": "Shower light 1",
+        "at": {
+          "x": 500,
+          "y": -560,
+          "z": 2489
+        },
+        "size": [100, 100],
+        "turnDeg": 0,
+        "lumens": 900,
+        "kelvin": 4000,
+        "beam": 85
+      },
+      {
+        "id": "light-2",
+        "name": "Shower light 2",
+        "at": {
+          "x": 1080,
+          "y": -560,
+          "z": 2489
+        },
+        "size": [100, 100],
+        "turnDeg": 0,
+        "lumens": 900,
+        "kelvin": 4000,
+        "beam": 85
+      }
+    ],
+    "throughWindow": true
+  },
+  "things": [
+    {
+      "id": "shower-valve",
+      "name": "Shower valve trim",
+      "kind": "shower-valve",
+      "at": {
+        "x": 12.7,
+        "y": -669.925,
+        "z": 1111.25
+      },
+      "size": [
+        165.1,
+        76.2,
+        165.1
+      ],
+      "turnDeg": 90,
+      "color": "#b4afa7",
+      "finish": "satin",
+      "part": "delta-t17259-ss"
+    },
+    {
+      "id": "shower-head",
+      "name": "Shower head",
+      "kind": "shower-head",
+      "at": {
+        "x": 12.7,
+        "y": -688.975,
+        "z": 1807.307692
+      },
+      "size": [
+        203.2,
+        406.4,
+        254
+      ],
+      "turnDeg": 90,
+      "color": "#b4afa7",
+      "finish": "satin",
+      "part": "delta-t17259-ss"
+    }
+  ],
+  "pictures": [],
+  "offer": {
+    "intro": "",
+    "showPrice": false,
+    "materials": true,
+    "markupPercent": 0,
+    "lines": [],
+    "labor": [],
+    "taxPercent": 0,
+    "taxOn": "materials",
+    "itemized": true,
+    "depositPercent": 0,
+    "validDays": 30,
+    "from": "",
+    "excludes": "",
+    "terms": ""
+  },
+  "approvals": [],
+  "site": {
+    "sizes": [],
+    "work": [],
+    "lots": [],
+    "punch": [],
+    "level": [],
+    "photos": []
+  },
+  "history": [],
+  "build": {
+    "system": "schluter",
+    "walls": "studs",
+    "dryWalls": "drywall",
+    "floor": "wood",
+    "pan": "tray",
+    "studs": 406.4,
+    "grout": "keep",
+    "picks": [
+      {
+        "role": "drain",
+        "product": "schluter-kerdi-line-center",
+        "item": "KL1V 60 E 70"
+      },
+      {
+        "role": "grate",
+        "product": "schluter-kerdi-line-floral",
+        "item": "KL1IFE 23 EB 70"
+      }
+    ],
+    "skip": []
+  },
+  "room": {
+    "paint": "#ebe8e1",
+    "floor": "stone",
+    "ceiling": 2489.2,
+    "furnished": true
+  },
+  "composed": [
+    {
+      "surfaces": [
+        "shower-left-wall",
+        "shower-back-wall",
+        "shower-right-wall"
+      ],
+      "paint": [
+        {
+          "tiles": [
+            "deep",
+            "sage",
+            "cream"
+          ],
+          "tone": "smooth(-17, 17, above(grass) - 32 * (noise(row * 0.7 + wall * 40, 3, 5) - 0.5))",
+          "spread": 0.2
+        },
+        {
+          "tiles": [
+            "cream"
+          ],
+          "where": "wall == 1 && x > 58 && x < 88 && y > 44"
+        }
+      ],
+      "unit": 25.4,
+      "along": [
+        "shower-niche-back",
+        "shower-niche-sill",
+        "shower-niche-top",
+        "shower-niche-left",
+        "shower-niche-right"
+      ],
+      "shapes": {
+        "grass": {
+          "line": [
+            [-10, 20],
+            [25, 25],
+            [62, 35],
+            [86, 44],
+            [105, 60],
+            [125, 66],
+            [160, 60]
+          ]
+        },
+        "numbers0_shower_left_wall": {
+          "line": [
+            [26, 43.9238],
+            [26, 53.5488],
+            [23.625, 43.9238],
+            [0, 0]
+          ]
+        },
+        "numbers0_shower_back_wall": {
+          "line": [
+            [-0.9375, 2.3125],
+            [-0.9375, 11.9375],
+            [-3.3125, 2.3125],
+            [0, 0]
+          ]
+        },
+        "numbers0_shower_right_wall": {
+          "line": [
+            [0.375, -2],
+            [0.375, 7.625],
+            [-2, -2],
+            [0, 0]
+          ]
+        },
+        "numbers0_shower_niche_back": {
+          "line": [
+            [11.6875, 2.6125],
+            [11.6875, 12.2375],
+            [9.3125, 2.6125],
+            [0, 0]
+          ]
+        },
+        "numbers0_shower_niche_left": {
+          "line": [
+            [1.375, 2.46],
+            [1.375, 12.085],
+            [-1, 2.46],
+            [0, 0]
+          ]
+        },
+        "numbers0_shower_niche_right": {
+          "line": [
+            [2, 7.2725],
+            [2, 16.8975],
+            [-0.375, 7.2725],
+            [0, 0]
+          ]
+        }
+      },
+      "tiles": {
+        "deep": "daltile-rd21rct210hdcgl",
+        "sage": "daltile-rd29rct210hdcgl",
+        "cream": "daltile-rd26rct210hdcgl"
+      }
+    },
+    {
+      "surfaces": [
+        "shower-bench-end",
+        "shower-bench-front"
+      ],
+      "paint": [
+        {
+          "tiles": [
+            "deep"
+          ]
+        }
+      ],
+      "unit": 25.4,
+      "tiles": {
+        "deep": "daltile-rd21rct210hdcgl"
+      }
+    }
+  ]
+}

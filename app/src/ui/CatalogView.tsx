@@ -1,6 +1,6 @@
 // The shelves of real products: look, pick a size and finish, and put it into the job. What is shown is what the source says, with a link to it.
 import { useMemo, useState } from 'react';
-import { lengthMm, type Item } from '../core/catalog.ts';
+import { lengthMm, type Item, type Product } from '../core/catalog.ts';
 import { isTile, type Job, type Material } from '../core/job.ts';
 import { byColor, howNear } from '../core/nearColor.ts';
 import { asMaterial, calledSize, coverageChoices, enoughFor, findProducts, KIND_NAMES, lengthWords, materialType, ownKey, SHELVES, sourcesOf, useProduct, type Catalog, type Found } from '../core/products.ts';
@@ -10,6 +10,7 @@ import { oldList, PER_NAMES } from '../core/brand.ts';
 import { money, plural } from '../core/words.ts';
 import { useCatalog } from './catalog.ts';
 import { ColorSwatches } from './ComposeColor.tsx';
+import { GoesWith } from './GoesWith.tsx';
 import { Choice, NumberInput, Row, TextInput } from './fields.tsx';
 import { ListsPart, useLists } from './ListsPart.tsx';
 import { LIKENESS, tileLookOf } from '../core/looks.ts';
@@ -26,18 +27,19 @@ const PAGE = 48;
 export const shelfFor = (m: Material): string => isTile(m) || m.type === 'set' ? 'tile' : m.type === 'strip' ? 'profiles' : m.type === 'waterproofing' ? 'waterproofing' : 'setting';
 
 export function CatalogView({ job, onEdit, replace, onClose }: { job: Job; onEdit: (patch: Partial<Job>) => void; /** The stand-in a product is looked for. */ replace: Material | null; /** With the id of the material that was put in, if there is one. */ onClose: (chosen?: string) => void }) {
-  const { catalog, problem } = useCatalog(), [text, setText] = useState(''), [shelf, setShelf] = useState(replace ? shelfFor(replace) : 'tile'), [maker, setMaker] = useState(''), [suits, setSuits] = useState<('wet' | 'floors' | 'exterior')[]>([]), [match, setMatch] = useState(''), [open, setOpen] = useState(''), [shown, setShown] = useState(PAGE), [wish, setColor] = useState(''), color = shelf === 'tile' ? wish : '';
+  const { catalog, problem } = useCatalog(), [text, setText] = useState(''), [shelf, setShelf] = useState(replace ? shelfFor(replace) : 'tile'), [maker, setMaker] = useState(''), [suits, setSuits] = useState<('wet' | 'floors' | 'exterior')[]>([]), [match, setMatch] = useState(''), [open, setOpen] = useState(''), [shown, setShown] = useState(PAGE), [wish, setColor] = useState(''), color = shelf === 'tile' ? wish : '', /** The tile whose company is shown, or was: its page opens again after it. */ [seen, setSeen] = useState<{ p: Product; i: Item } | null>(null), [round, setRound] = useState(false);
   const tiles = job.materials.filter(isTile), height = shelf === 'profiles' && tiles.find(m => m.id === match)?.thickness || undefined;
   const everywhere = useMemo(() => catalog ? findProducts(catalog, { text, maker, suits }) : [], [catalog, text, maker, suits]);
   const all = useMemo(() => catalog ? findProducts(catalog, { text, shelf, maker, suits, height }) : [], [catalog, text, shelf, maker, suits, height]);
   // By color: one card for each color of a tile, the nearest first, and no more of what is far off.
   const near = useMemo(() => color ? byColor(all, color, 3).filter((n, i) => i < 12 || n.gap < 20) : [], [all, color]), found: (Found & { near?: string })[] = color ? near.map(n => ({ product: n.product, items: n.items, near: `${n.items[0].name.split(',')[0]}, ${howNear(n.gap)}` })) : all, keyOf = (f: Found) => color ? `${f.product.id}/${f.items[0].name}` : f.product.id;
   const makers = useMemo(() => [...new Set((catalog?.products ?? []).filter(p => SHELVES.find(s => s.id === shelf)!.kinds.includes(p.kind)).map(p => p.maker))].sort(), [catalog, shelf]);
-  const used = new Set([...job.materials, ...job.parts].map(x => x.product).filter(Boolean)), chosen = found.find(f => keyOf(f) === open) ?? null;
+  const used = new Set([...job.materials, ...job.parts].map(x => x.product).filter(Boolean)), chosen: Found | null = seen ? { product: seen.p, items: seen.p.items } : found.find(f => keyOf(f) === open) ?? null;
   const keeper = useKeeper(), [keeping, setKeeping] = useState(false), [listing, setListing] = useState(false), { kept } = useLists(), stale = kept?.filter(l => oldList(l, today())).length ?? 0;
+  const show = (key: string) => { setSeen(null); setOpen(key); };
   if (problem) return <p className="problem empty" role="alert">The catalog could not be read. {problem}</p>;
   if (!catalog) return <p className="empty">Loading the catalog</p>;
-  const go = (id: string) => { setKeeping(false); setListing(false); setShelf(id); setMaker(''); setShown(PAGE); setOpen(''); };
+  const go = (id: string) => { setKeeping(false); setListing(false); setShelf(id); setMaker(''); setShown(PAGE); show(''); setRound(false); };
   return <div className="catalog">
     <nav aria-label="Shelves">
       <button className="bare back" onClick={() => onClose()}>← Materials in this job</button>
@@ -49,6 +51,7 @@ export function CatalogView({ job, onEdit, replace, onClose }: { job: Job; onEdi
       {keeper && <button className="bare" aria-pressed={keeping} onClick={() => { setListing(false); setKeeping(!keeping); }}>Up to date?{waiting(keeper) ? <small>{waiting(keeper)} changed</small> : <small>{keeper.makers.some(m => m.busy) || keeper.sheetsBusy ? 'checking' : ''}</small>}</button>}
     </nav>
     {listing ? <ListsPart makers={[...new Set(catalog.products.map(p => p.maker))].sort()} onClose={() => setListing(false)} onShow={m => { const p = catalog.products.find(p => p.maker === m), s = SHELVES.find(s => p && s.kinds.includes(p.kind)); setText(''); setSuits([]); go(s?.id ?? 'tile'); setMaker(m); }} /> : keeping && keeper ? <UpToDate state={keeper} onClose={() => setKeeping(false)} /> :
+    round && seen ? <GoesWith catalog={catalog} job={job} {...seen} onEdit={onEdit} onOpen={(p, i) => setSeen({ p, i })} onClose={() => { setRound(false); requestAnimationFrame(() => document.querySelector<HTMLElement>('.to-goes')?.focus()); }} /> :
     <section aria-label="Products">
       <div className="find">
         <input type="search" aria-label="Search products" autoFocus placeholder="Search: white subway 3 x 6, jolly 3/8, an item number" value={text} onChange={e => { setText(e.target.value); setShown(PAGE); }} />
@@ -56,16 +59,16 @@ export function CatalogView({ job, onEdit, replace, onClose }: { job: Job; onEdi
         {shelf === 'profiles' && tiles.length > 0 && <Choice label="Height to match" value={match} options={[['', 'Any height'], ...tiles.map(m => [m.id, `For ${m.name} (${formatLength(m.thickness, job.units)})`] as const)]} onChange={setMatch} />}
       </div>
       {shelf === 'tile' && <div className="by-color" role="group" aria-label="By color">
-        <span>By color</span><ColorSwatches color={color} onColor={c => { setColor(c); setShown(PAGE); setOpen(''); }} />
-        {color && <button className="bare" onClick={() => { setColor(''); setOpen(''); }}>Every color</button>}
+        <span>By color</span><ColorSwatches color={color} onColor={c => { setColor(c); setShown(PAGE); show(''); }} />
+        {color && <button className="bare" onClick={() => { setColor(''); show(''); }}>Every color</button>}
       </div>}
       {replace && <p className="hint">Choosing a real product for <b>{replace.name}</b>.</p>}
       {!found.length ? <p className="empty">Nothing here fits{text ? ` “${text}”` : ''}. {SHELVES.filter(s => s.id !== shelf && everywhere.some(f => s.kinds.includes(f.product.kind))).map(s => <button key={s.id} onClick={() => go(s.id)}>Look in {s.name}</button>)}</p>
-        : <ul className="cards" aria-label="Results">{found.slice(0, shown).map(f => <Card key={keyOf(f)} f={f} near={f.near} units={job.units} used={used.has(f.product.id)} open={keyOf(f) === open} onOpen={() => setOpen(keyOf(f))} />)}</ul>}
+        : <ul className="cards" aria-label="Results">{found.slice(0, shown).map(f => <Card key={keyOf(f)} f={f} near={f.near} units={job.units} used={used.has(f.product.id)} open={keyOf(f) === open} onOpen={() => show(keyOf(f))} />)}</ul>}
       {found.length > shown && <button onClick={() => setShown(shown + PAGE)}>Show more ({found.length - shown})</button>}
       <p className="hint">Real products, each as read on its maker’s or a seller’s page on the day given. A part of what is sold, without prices, except those of your own lists. Every tile is drawn as our own likeness, made from the words of its maker: judge color and pattern on a real sample.</p>
     </section>}
-    {chosen && !keeping && !listing && <Detail key={`${keyOf(chosen)}/${height ?? ''}`} f={chosen} job={job} catalog={catalog} replace={replace} onEdit={onEdit} onClose={onClose} onShut={() => setOpen('')} />}
+    {chosen && !round && !keeping && !listing && <Detail key={`${keyOf(chosen)}/${height ?? ''}`} f={chosen} first={seen?.i ?? null} onRound={i => { setSeen({ p: chosen.product, i }); setRound(true); }} job={job} catalog={catalog} replace={replace} onEdit={onEdit} onClose={onClose} onShut={() => show('')} />}
   </div>;
 }
 
@@ -86,9 +89,9 @@ const sizeWords = ([long, wide]: [string, string | null], units: Units, across =
 /** Profile heights are chosen by the inches the trade calls them, which lists print beside the exact millimetres: 10 mm is sold as 3/8 in. */
 const heightWords = (i: Item, units: Units) => { const called = /, ([\d\s/-]+ in)\b/.exec(i.name)?.[1]; return called && units === 'in' ? `${called} (${i.thickness})` : i.thickness!; };
 
-function Detail({ f: { product: p, items }, job, catalog, replace, onEdit, onClose, onShut }: { f: Found; onShut: () => void; job: Job; catalog: Catalog; replace: Material | null; onEdit: (patch: Partial<Job>) => void; onClose: (chosen?: string) => void }) {
+function Detail({ f: { product: p, items }, job, catalog, replace, onEdit, onClose, onShut, first, onRound }: { f: Found; /** The item to begin with. */ first: Item | null; /** Shows what goes with it. */ onRound: (i: Item) => void; onShut: () => void; job: Job; catalog: Catalog; replace: Material | null; onEdit: (patch: Partial<Job>) => void; onClose: (chosen?: string) => void }) {
   const units = job.units, profile = SHELVES[1].kinds.includes(p.kind) && p.kind !== 'profile-part', lone = new Set(items.map(i => i.size?.join())).size === items.length && !profile, key = (i: Item) => lone ? '' : profile ? i.thickness ?? '' : i.size?.filter(Boolean).join(' × ') ?? '', order = (i: Item) => profile && i.thickness ? lengthMm(i.thickness) : i.size ? lengthMm(i.size[0]) * lengthMm(i.size[1] ?? '1 mm') : 0;
-  const sizes = [...new Map(items.toSorted((a, b) => order(a) - order(b)).map(i => [key(i), i])).entries()], [size, setSize] = useState(sizes[0][0]), here = items.filter(i => key(i) === size), [at, setAt] = useState(items.indexOf(here[0])), item = items[at];
+  const sizes = [...new Map(items.toSorted((a, b) => order(a) - order(b)).map(i => [key(i), i])).entries()], [size, setSize] = useState(first && items.includes(first) ? key(first) : sizes[0][0]), here = items.filter(i => key(i) === size), [at, setAt] = useState(items.indexOf(first && items.includes(first) ? first : here[0])), item = items[at];
   const tile = SHELVES[0].kinds.includes(p.kind), look = useMemo(() => tileLookOf(p, item), [p, item]), type = materialType(p, item), lines = coverageChoices(p, item), several = type && type !== 'strip' && !isTileType(type) && lines.length > 1, [chosen, setHow] = useState(''), how = lines.some(c => c.how === chosen) ? chosen : '', [count, setCount] = useState(1), [note, setNote] = useState(''), [message, setMessage] = useState('');
   const swaps = useMemo(() => type ? job.materials.filter(m => { try { return (isTileType(m.type) ? isTileType(type) : m.type === type) && !conflict(job, asMaterial(catalog, p, item, m.id)); } catch { return false; } }) : [], [job.materials, job.layers, p, item, type]);
   const [instead, setInstead] = useState<string | null>(null), target = instead ?? (replace && swaps.includes(replace) ? replace.id : '');
@@ -106,6 +109,7 @@ function Detail({ f: { product: p, items }, job, catalog, replace, onEdit, onClo
     <button className="shut" aria-label="Close" onClick={onShut}>×</button>
     <ProductArt p={p} items={[item]} />
     <small>{p.maker} · {KIND_NAMES[p.kind]}</small><h2>{p.name}</h2><p>{p.about}</p>
+    {(p.kind === 'tile' || p.kind === 'mosaic') && item.color && <button className="to-goes" onClick={() => onRound(item)}>What goes with it</button>}
     {look && <><h3>How it is drawn</h3><ul className="looks">{look.from.map(f => <li key={f.words}><b>{f.words}</b> {f.gave}</li>)}</ul><p className="hint">{LIKENESS} After adding it you can change its color and pattern under Materials.</p></>}
     {sizes.length > 1 && <><h3>{profile ? 'Height' : 'Size'}</h3><div className="choices" role="group" aria-label={profile ? 'Height' : 'Size'}>{sizes.map(([s, i]) => <button key={s} aria-pressed={s === size} onClick={() => pick(s)}>{profile ? s ? heightWords(i, units) : 'Not stated' : i.size ? tile && calledSize(i) ? <span>{calledSize(i)}<small>{exactly(i.size, units)}</small></span> : sizeWords(i.size, units, p.shape === 'hexagon') : 'No size'}</button>)}</div></>}
     <h3>{here.length > 1 ? 'Choose one' : 'Item'}</h3>
@@ -119,7 +123,7 @@ function Detail({ f: { product: p, items }, job, catalog, replace, onEdit, onClo
       <button className="main" onClick={add}>{type && target ? `Use it for ${job.materials.find(m => m.id === target)?.name}` : 'Add to this job'}</button>
       {message && <p role="status" className="hint">{message}</p>}
     </div>
-    {p.goesWith.length > 0 && <><h3>What goes with it</h3><ul className="with">{p.goesWith.map((g, n) => <li key={n}><b>{g.must ? 'Needs ' : ''}{g.what}</b>{g.why && <small>{g.why}</small>}</li>)}</ul></>}
+    {p.goesWith.length > 0 && <><h3>{tile ? 'What its maker says goes with it' : 'What goes with it'}</h3><ul className="with">{p.goesWith.map((g, n) => <li key={n}><b>{g.must ? 'Needs ' : ''}{g.what}</b>{g.why && <small>{g.why}</small>}</li>)}</ul></>}
     <OwnPrice catalog={catalog} p={p} item={item} currency={job.currency} />
     <h3>What its source says</h3>
     <dl>{SUITS.filter(([k]) => !HAND.includes(p.kind) || p[k] !== 'unknown').map(([k, words]) => <div key={k}><dt>{words}</dt><dd className={p[k] === 'no' ? 'caution' : p[k] === 'unknown' ? 'blank' : ''}>{ANSWER[p[k]]}</dd></div>)}

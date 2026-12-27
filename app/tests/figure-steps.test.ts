@@ -51,7 +51,7 @@ test('lay_tile and compose say the steps, and the figure drawn with the numbers 
 });
 test('center_on “best” keeps both sides alike and leaves no worse cuts than the tile exactly in the middle', async () => {
   for (const [pattern, more] of [['grid', {}], ['running-bond', {}], ['hexagon', {}], ['fish-scale', {}], ['chevron', {}]] as const) {
-    const id = await wall('57 in', '31 in'); await call('lay_tile', { surfaces: [id], tile: await tileFor(pattern), pattern, ...more }); const said = await call('move_tile', { layer: field().id, center_on: 'best' }); assert.match(said, /^On the middle: (tile|joint) side to side, ((tile|joint) up and down|and the height with the best cuts); .*keep both sides alike/);
+    const id = await wall('57 in', '31 in'); await call('lay_tile', { surfaces: [id], tile: await tileFor(pattern), pattern, ...more }); await call('move_tile', { layer: field().id, center_on: ['2 in', '1 in'] }); /* off the middle and with slivers: “best” moves nothing where it was better before */ const said = await call('move_tile', { layer: field().id, center_on: 'best' }); assert.match(said, /^On the middle: (tile|joint) side to side, ((tile|joint) up and down|and the height with the best cuts); .*keep both sides alike/);
     const l = field(), all = middleStarts(job(), l), xs = layoutSurface(job(), id).layers[0].pieces.map(p => middle(p.whole).map(v => v / 25.4)); assert.ok(all.every(m => m.bad >= all[0].bad), pattern);
     // Each tile has its counterpart on the other side, in its own row or, where rows are offset, all the same.
     for (const [x, y] of xs) assert.ok(xs.some(([u, v]) => Math.abs(u - (57 - x)) < 0.03 && Math.abs(v - y) < 0.03), `${pattern}: ${x}, ${y}`);

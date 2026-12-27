@@ -7,18 +7,17 @@ import { atHome, hear, openKept } from './home.ts';
 import { RatingView } from './RatingView.tsx';
 import { PlanView } from './PlanView.tsx';
 import { ScanView } from './ScanView.tsx';
-import { toCustomer } from './SessionForm.tsx';
 import { Start } from './Start.tsx';
 
 const Watch = lazy(() => import('./Watch.tsx')), Shot = lazy(() => import('./Shot.tsx')), SHOT = location.hash === '#shot';
 
 export function App() {
   const [home, setHome] = useState<boolean | null>(null), [open, setOpen] = useState<Opened | null>(null), [rating, setRating] = useState<Units | null>(null), [scanning, setScanning] = useState<Units | null>(null), [taking, setTaking] = useState<{ units: Units; name: string } | null>(null);
-  const [offered, setOffered] = useState<{ id: string; name: string; approve: boolean } | null>(null), [asking, setAsking] = useState<Opened | null>(null), [problem, setProblem] = useState(''), busy = useRef(false), away = useRef(() => {});
+  const [offered, setOffered] = useState<{ id: string; name: string; approve: boolean } | null>(null), [asking, setAsking] = useState<Opened | null>(null), [problem, setProblem] = useState(''), busy = useRef(false);
   /** Watching the AI work: `#watch`, or `#watch=` and a job to see it made again. */
   const [watching, setWatching] = useState<{ replay: string | null } | null>(() => { const m = /^#watch(?:=([a-z0-9-]+))?$/.exec(location.hash); return m && { replay: m[1] ?? null }; }), watched = useRef(false); watched.current = watching !== null;
   busy.current = open !== null || rating !== null || scanning !== null || taking !== null || asking !== null;
-  const show = (o: Opened | null, /** Its designs, for the customer to look at. */ designs = false) => { away.current(); if (o && designs) away.current = toCustomer(); setOffered(null); setProblem(''); setScanning(null); setTaking(null); setAsking(null); setOpen(o); window.history.replaceState(null, '', o?.kept ? `#job=${o.kept.id}` : location.pathname); };
+  const show = (o: Opened | null, /** Its designs, for the customer to look at. */ designs = false) => { setOffered(null); setProblem(''); setScanning(null); setTaking(null); setAsking(null); setOpen(o && designs ? { ...o, designs } : o); window.history.replaceState(null, '', o?.kept ? `#job=${o.kept.id}` : location.pathname); };
   /** The page to approve a job on. */
   const ask = (o: Opened) => { show(null); setRating(null); setAsking(o); window.history.replaceState(null, '', `#approve=${o.kept!.id}`); };
   useEffect(() => {

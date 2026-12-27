@@ -13,10 +13,10 @@ import { loadLibrary } from './libraryStore.ts';
 import { tileKey, type Answer, type Ask, type Brief, type Understood } from './SessionWorker.ts';
 import './session.css';
 
-const SPOTS: Record<RoundSpot, { name: string; the: string; picture: string; sizes: string }> = {
-  shower: { name: 'Shower', the: 'the shower', picture: showerPicture, sizes: '5 by 3 feet, 8 foot ceiling' },
-  tub: { name: 'Tub', the: 'the tub', picture: tubPicture, sizes: 'A normal tub, tile up to 8 feet' },
-  backsplash: { name: 'Backsplash', the: 'the backsplash', picture: backsplashPicture, sizes: '10 feet of counter, 18 inches high' },
+const SPOTS: Record<RoundSpot, { name: string; the: string; picture: string; sizes: string; /** Shows that the space itself may be told of here too. */ words: string }> = {
+  shower: { name: 'Shower', the: 'the shower', picture: showerPicture, sizes: '5 by 3 feet, 8 foot ceiling', words: 'Green and brass, nothing gray. With a niche and a bench on the left.' },
+  tub: { name: 'Tub', the: 'the tub', picture: tubPicture, sizes: 'A normal tub, tile up to 8 feet', words: 'Quiet and handmade, in blue. A niche for the shampoo.' },
+  backsplash: { name: 'Backsplash', the: 'the backsplash', picture: backsplashPicture, sizes: '10 feet of counter, 18 inches high', words: 'Green tile. White oak cabinets, a cream counter and a 36 inch range.' },
 };
 /** Places without six designs at once: the drawing they start with, which the page of suggested designs then fills. */
 const OTHERS: [name: string, title: string, begin: Beginning][] = [['Floor or entry', 'Entryway or room', 'room'], ['Patio', 'Patio', 'patio'], ['Fireplace', 'Fireplace', 'fireplace'], ['Steps', 'Steps', 'steps']];
@@ -65,7 +65,7 @@ export function SessionForm({ units, name, onDone, onBegin, onClose }: { units: 
           <fieldset><legend>Where?</legend><div className="where">{(Object.entries(SPOTS) as [RoundSpot, typeof SPOTS[RoundSpot]][]).map(([k, s]) => <label key={k}><input type="radio" name="where" checked={f.spot === k} onChange={() => put({ spot: k })} /><img src={s.picture} alt="" /><span>{s.name}</span></label>)}</div>
             <label className="elsewhere"><input type="radio" name="where" checked={other} onChange={() => put({ spot: 'other' })} /><span>A floor, patio, fireplace or steps</span></label></fieldset>
           {!other && <><label>How large?<input value={f.sizes} maxLength={1000} placeholder={spot!.sizes} onChange={e => put({ sizes: e.target.value })} /></label>
-            <label>What do they want, in their own words?<textarea rows={3} maxLength={4000} value={f.words} placeholder="Green and brass, nothing gray. It should look handmade." onChange={e => put({ words: e.target.value })} /></label>
+            <label>What do they want, in their own words?<textarea rows={3} maxLength={4000} value={f.words} placeholder={spot!.words} onChange={e => put({ words: e.target.value })} /></label>
             <label>Tile they picked<small>One on each line, as they remember it. None is just as well.</small><textarea rows={3} value={f.picks} placeholder="white star and cross" onChange={e => put({ picks: e.target.value })} /></label></>}
         </div>
         {other ? <section className="heard" aria-label="Another place"><h2>Draw it first</h2><p>Six designs at once are made for showers, tubs and backsplashes. For these, draw the space, then press <b>Suggest designs</b>: it lays four to choose from.</p>
@@ -81,8 +81,8 @@ export function SessionForm({ units, name, onDone, onBegin, onClose }: { units: 
 function Heard({ got, spot, sized, chosen, onPick }: { got: Understood; spot: string; sized: boolean; chosen: Record<string, string>; onPick: (said: string, key: string) => void }) {
   const { read, assumed, unused, ask, spoken, picks, clash } = got;
   return <>
-    {read.length > 0 && <><h2>Sizes</h2><p>{cap(read.join(' '))}</p></>}
-    <h2>{read.length ? 'We assume' : 'The usual size, until you say'}</h2><p className="ours">{cap(assumed.join(', '))}.</p>
+    {read.length > 0 && <><h2>We heard</h2><p>{cap(read.join(' '))}</p></>}
+    <h2>{read.length ? 'We assume' : 'The usual size, until you say'}</h2><p className="ours">{cap(assumed.join('; '))}.</p>
     {sized && ask.length > 0 && <p className="caution">Worth asking: {ask.join('; ')}.</p>}{unused.length > 0 && <p className="caution">Not used for the size: {unused.join('; ')}.</p>}
     {picks.length > 0 && <><h2>Tile they picked</h2><ul>{picks.map(p => <li key={p.id} data-state={p.state}>
       <b>{p.state === 'sure' ? calledPick(p) : `“${p.said}”`}</b><span className="state">{p.state === 'sure' ? 'Found' : p.state === 'missing' ? 'Not in the catalogs' : p.tiles.length ? 'Which one is it?' : 'Kept as a wish'}</span>
@@ -103,11 +103,4 @@ function Progress({ laying: { since, first, done }, onSee }: { laying: Laying; o
     <div>{first && <><h2>{first.name}</h2><p>{first.why}</p></>}
       {done ? <div className="ready" role="status"><b>{done.count === 6 ? 'All six are ready.' : `${done.count} are ready. The catalogs have no more that differ enough.`}</b>{done.unusedPicks.length > 0 && <p>None of them uses {list(done.unusedPicks.map(p => `“${p}”`))}. No design here suits it.</p>}<button className="main" onClick={onSee}>See the designs</button></div>
         : <p className="line" role="status"><i />{first ? 'The first is ready. Laying the other five' : 'Laying the first design'}<span aria-hidden="true">{seconds} s</span></p>}</div></div>;
-}
-
-/** Goes from a job that has just been opened to the page its designs are shown to the customer on, the way a person would: Compare designs, then Show the customer. Gives up after a while. */
-export function toCustomer(): () => void {
-  const steps = ['button[title^="Several designs of this space"]', '.choices-page .top button[title^="Pictures without prices"]'], until = Date.now() + 20000;
-  const t = setInterval(() => { const b = document.querySelector<HTMLButtonElement>(steps[0]); if (b && !b.disabled) { b.click(); steps.shift(); } if (!steps.length || Date.now() > until) clearInterval(t); }, 30);
-  return () => clearInterval(t);
 }

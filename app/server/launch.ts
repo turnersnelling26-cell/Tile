@@ -88,7 +88,10 @@ export function openBrowser(url: string): void {
 if (process.argv[1] && fileURLToPath(import.meta.url).toLowerCase() === resolve(process.argv[1]).toLowerCase()) {
   const has = (flag: string) => process.argv.includes(flag);
   try {
-    if (has('--serve')) await startServer({ port: PORT, jobs: JOBS, dist: DIST, version: process.env.TILE_VERSION ?? versionOf(), idle: IDLE, renew: RENEW, onStop: () => process.exit(0) });
+    const strange = process.argv.slice(2).find(x => !['--serve', '--stop', '--here', '--quiet'].includes(x));
+    // A word it does not know starts nothing: `--help` once opened the app over the owner's jobs.
+    if (strange) console.log(`${strange === '--help' || strange === '-h' ? '' : `“${strange}” is not known here.\n`}node server/launch.ts            start if needed, and open the app\n  --quiet    start if needed, open nothing\n  --here     run in this terminal until Ctrl+C\n  --stop     stop the one that is running\nTILE_PORT and TILE_JOBS choose another port and folder.`);
+    else if (has('--serve')) await startServer({ port: PORT, jobs: JOBS, dist: DIST, version: process.env.TILE_VERSION ?? versionOf(), idle: IDLE, renew: RENEW, onStop: () => process.exit(0) });
     else if (has('--stop')) { if (await hello(PORT)) { await new Client(`http://${HOST}:${PORT}/`, 'launcher').stop(); console.log('Tile is stopped.'); } else console.log('Tile is not running.'); }
     else if (has('--here')) {
       if (await hello(PORT)) throw new Error('Tile is running already. Stop it first with: node server/launch.ts --stop');

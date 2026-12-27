@@ -1,5 +1,5 @@
 // Small pieces of wording that both the screens and the printed sheets use.
-import type { Build, Material, Pattern } from './job.ts';
+import type { Build, FieldLayer, Material, Pattern } from './job.ts';
 
 export const plural = (n: number, one: string, many = one === 'box' ? 'boxes' : one + 's') => `${n} ${n === 1 ? one : many}`;
 export const money = (n: number, currency: string) => `${currency}${n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 4 })}`;
@@ -20,6 +20,15 @@ export const patternWords = (p: Pattern): string => {
   const n = Math.round(p.offset * 100);
   if (!(n % 100)) return PATTERNS.grid;
   return `rows offset ${n === 50 ? 'by half' : n === 33 || n === 67 ? 'by a third' : n === 25 || n === 75 ? 'by a quarter' : `${n}%`}`;
+};
+
+/** The same for tile that lies on a surface: long tile set on end has columns and no rows. */
+export const laidWords = (l: FieldLayer, tile?: Material): string => {
+  const said = patternWords(l.pattern), turn = ((l.rotationDeg % 180) + 180) % 180, long = tile?.shape === 'rectangle' && Math.max(...tile.size) > Math.min(...tile.size) * 1.05;
+  if (!tile || !long || l.pattern.type !== 'grid' && l.pattern.type !== 'running-bond') return said;
+  const [w, h] = tile.size, end = Math.abs(turn - 90) < 1 ? w > h : (turn < 1 || turn > 179) && h > w; if (!end) return said;
+  // Rows of tile that is taller than wide are still rows; turned by a quarter, its rows stand up and are columns.
+  return l.pattern.type === 'running-bond' && l.pattern.offset % 1 ? turn < 1 || turn > 179 ? `set upright, ${said}` : `set upright, ${said.replace(/^rows/, 'columns')}` : 'set upright, straight joints';
 };
 
 /** Sorts names that follow each other and start with the same words into groups of at least three, as a long list of surfaces is easier to read:

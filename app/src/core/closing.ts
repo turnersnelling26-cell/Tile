@@ -48,7 +48,7 @@ export function careOf(job: Job, catalog: Catalog): Care[] {
     const p = productOf(catalog, m), fact = (label: string) => p?.facts.find(f => f.label === label)?.value ?? '', from = p?.proof.find(x => /seal/i.test(x.says)) ?? p?.proof.find(x => x.for.includes('facts')) ?? p?.proof[0], page = from && catalog.sources.get(from.source), cement = p?.id.startsWith('custom-polyblend-plus');
     const seal = fact('Sealer'), joints = fact('Seal joints after'), wait = fact('Household cleaners after');
     put(`Grout: ${m.name}`, [m], { source: cement ? PAGES.grout : page ? { title: page.title, url: page.url } : null, clean: [cement ? 'Use a pH-neutral cleaner.' : wait ? `Keep household cleaners off it for the first ${wait}.` : 'Ask its maker how to clean it before using anything strong: the pages read do not say.'], never: [],
-      seal: cement ? 'A sealer is a choice, for extra protection: its sheet names penetrating sealers.' : /^(not|never)/.test(seal) ? 'Its maker says it does not need to be sealed.' : joints ? `Seal the joints ${joints} after grouting.` : 'Whether it needs a sealer was not found. Its data sheet says so.' });
+      seal: cement ? 'A sealer is a choice, for extra protection: its sheet names penetrating sealers.' : /^(not|never)/.test(seal) ? 'Its maker says it does not need to be sealed.' : joints ? `Seal the joints ${joints} after grouting.` : 'Whether it needs a sealer was not found: look in its data sheet, or ask its maker.' });
   }
   for (const p of madePrints(job)) { const m = methodOf(p), at = placeOfAll(job, p); if (!m) continue;
     const says = m.limits.filter(l => l.about === 'cleaners' || l.about === 'wear' && (at.floor || !m.under) || l.about === 'water' && (at.wet || at.outdoors)), from = says.find(l => l.source)?.source;
@@ -57,6 +57,9 @@ export function careOf(job: Job, catalog: Catalog): Care[] {
   if (seals.length) out.push({ what: 'Sealant in corners', on: names(seals), clean: ['It is there to move. When it opens or comes loose, have it renewed. That is our own advice; no care page of its maker was read.'], never: [], seal: '', source: null });
   return out;
 }
+
+/** The same as lines to read out, for whoever is asked “how do I keep it clean?” while the tile is still being chosen. */
+export const careLines = (care: Care[]): string[] => care.flatMap(c => [`- ${c.what}${c.on.length && !c.on.every(n => c.what.includes(n)) ? ` (${c.on.slice(0, 4).join(', ')}${c.on.length > 4 ? ` and ${c.on.length - 4} more` : ''})` : ''}: ${[...c.clean, ...c.never.map(n => `Never: ${n}`), c.seal].filter(Boolean).join(' ')} ${c.source ? `(${c.source.title}: ${c.source.url})` : '(No page of its maker was read on this.)'}`]);
 
 export type Closing = { points: Point[]; warranties: Judged[]; care: Care[] };
 export const closingOf = (job: Job, catalog: Catalog): Closing => ({ points: closingPoints(job), warranties: warranties(job, catalog), care: careOf(job, catalog) });

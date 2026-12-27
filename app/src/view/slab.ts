@@ -5,6 +5,7 @@ import { surfaceOf } from '../core/finishes.ts';
 import { isShaped, type Material } from '../core/job.ts';
 import { hash, veinRun } from '../core/veins.ts';
 import type { Wood } from '../core/woods.ts';
+import { whiteCast, whiteness } from './whites.ts';
 
 /** What of a material its look is made from. */
 export type Faced = Pick<Material, 'id' | 'color' | 'size' | 'finish' | 'veins' | 'relief' | 'marks' | 'bumps'>;
@@ -101,11 +102,12 @@ export function glazeStep(tile: string): number {
   return Math.floor((at - Math.floor(at)) * SHADES);
 }
 /** The color of a piece of glaze as a share of its material's, for red, green and blue as a screen counts them. `variation` is how much darker the darkest is, in percent. Thick glaze is
- *  stronger in color, thin glaze paler and a little warmer; a trace of warm and cool has nothing to do with either. What is nearly white can hardly get lighter, so it hardly gets darker. */
+ *  stronger in color, thin glaze paler and a little warmer; a trace of warm and cool has nothing to do with either. White varies in its own way (whites.ts). */
 export function castOf(m: Glazed, step: number): [number, number, number] {
   const own = [1, 3, 5].map(i => parseInt(m.color.slice(i, i + 2), 16) / 255), top = Math.max(...own, 0.01), v = Math.min(m.variation / 100, Math.max(0.03, (0.965 - top) / top / BOX[SHADES - 1])), t = BOX[step], mean = (own[0] + own[1] + own[2]) / 3 + 0.02;
   const warm = v * Math.min(1, 3 * (1.02 - top)) /* on white a trace of blue already shows */ * (0.07 * t + 0.03 * ((step * 7 + 3) % SHADES / 7.5 - 1));
-  return own.map((c, i) => Math.max(0, (1 + v * t) * ((c + 0.02) / mean) ** (-0.7 * v * t) * (1 + warm * (1 - i)))) as [number, number, number];
+  const cast = own.map((c, i) => Math.max(0, (1 + v * t) * ((c + 0.02) / mean) ** (-0.7 * v * t) * (1 + warm * (1 - i)))) as [number, number, number], white = whiteness(own); if (!white) return cast;
+  const pale = whiteCast(own, m.variation, step, SHADES); return cast.map((c, i) => c + (pale[i] - c) * white) as [number, number, number];
 }
 /** The color itself of a piece in this tone. */
 export const castHex = (m: Glazed, step: number): string => { const cast = castOf(m, step); return `#${[1, 3, 5].map((at, i) => Math.round(Math.min(255, parseInt(m.color.slice(at, at + 2), 16) * cast[i])).toString(16).padStart(2, '0')).join('')}`; };

@@ -39,7 +39,7 @@ export function closest(job: Job, l: Look, aspect: number): Look {
   return l;
 }
 /** Two to six rooms in one picture, each seen as one stands in the door: like the front of a photographer, but from eye height and looking down enough that shower floor, curb and floor are in it. */
-export async function together(eyes: Eyes, rooms: { title: string; job: Job }[], what: '3d' | 'picture' = '3d'): Promise<Buffer> {
+export async function together(eyes: Eyes, rooms: { title: string; letter?: string; job: Job }[], what: '3d' | 'picture' = '3d'): Promise<Buffer> {
   const job = rooms[0].job, wide = job.surfaces.some(s => s.type === 'wall' && job.layers.some(l => l.surface === s.id) && (b => b.x1 - b.x0 > 1.6 * (b.y1 - b.y0))(bounds([s.outline]))), many = rooms.length > 4, size = wide ? { width: many ? 1800 : 1100, height: 1650 } : many ? { width: 1800, height: 1500 } : rooms.length === 3 ? { width: 1800, height: 1180 } : { width: 1400, height: 1500 };
   const aspect = wide ? 2 : many ? size.width / 3 / (size.height / 2) : rooms.length === 3 ? size.width / 3 / (size.height * 0.75) : rooms.length === 2 ? size.width / 2 / (size.height * 0.75) : size.width / size.height, l = photo(job, 'front', aspect), low = Math.min(...job.surfaces.map(s => s.place.z)), floors = job.surfaces.some(s => s.type === 'floor' && job.layers.some(l => l.surface === s.id));
   const look = l && floors ? closest(job, { from: { ...l.from, z: low + 1650 }, to: { ...l.to, z: low + 850 }, fovDeg: 74 }, aspect) : l;

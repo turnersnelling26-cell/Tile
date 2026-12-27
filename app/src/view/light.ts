@@ -41,16 +41,18 @@ function sky(height: number, turned: number): number {
   const base = height < 0 ? 0.3 : 0.7 + 0.3 * Math.sin(height * RAD);
   return base + 9 * edge(turned, 26) * edge(height - 18, 26);
 }
+/** The same without that window, for judging color: its image in a dark glaze is a white patch with a hard edge. Light comes from all round, a little more from the side of the window and from above, and nowhere is there an edge. */
+const softSky = (height: number, turned: number): number => 1 + 0.35 * Math.cos(height * RAD) * Math.cos(turned * RAD) + 0.25 * Math.sin(height * RAD);
 
 /** Daylight as a picture of the surroundings, for `scene.environment`. */
-export function daylight(l: Lighting): DataTexture {
+export function daylight(l: Lighting, soft = false): DataTexture {
   const value = new Float64Array(WIDTH * HEIGHT);
   let lux = 0; // on an upright face turned towards the light, for `sky` as it is
   for (let j = 0; j < HEIGHT; j++) for (let i = 0; i < WIDTH; i++) {
     const height = ((j + 0.5) / HEIGHT - 0.5) * 180, angle = ((i + 0.5) / WIDTH - 0.5) * 360;
     // three.js reads column i as the direction atan2(z, x), and z runs the other way from the room's y.
     const turned = ((-angle - l.daylightFromDeg) % 360 + 540) % 360 - 180;
-    const v = value[j * WIDTH + i] = sky(height, turned), c = Math.cos(height * RAD);
+    const v = value[j * WIDTH + i] = (soft ? softSky : sky)(height, turned), c = Math.cos(height * RAD);
     lux += v * Math.max(0, c * Math.cos(turned * RAD)) * c * (Math.PI / HEIGHT) * (2 * Math.PI / WIDTH);
   }
   const color = dayColor(l).multiplyScalar(l.daylight / lux * EXPOSURE * l.brightness);

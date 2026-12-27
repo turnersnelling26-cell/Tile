@@ -2,6 +2,25 @@
 
 What was looked at with fresh eyes, from which side, and what came of it. Newest first.
 
+## 2026-12-27, afternoon: what goes with one tile, and the second round
+
+**What goes with it, judged blind.** Another AI with the owner's scale got pairs of sheets without names: the first suggestions of `goes_with` against those `carry_idea` gives with `deep` alone. For eight tiles the new ones won 7 and tied 1; after changes, on the **same** eight tiles, 8 of 8, which is weak proof, since they were tuned on those. The second suggestions were good enough to show for only 2 and 3 of the 8. Outdoors was not judged. No person has judged any of it. Pictures: `.autopilot/night/what-goes-with-a-sage-picket.png`, `goes-with-white-star-new-left-old-right.jpg`.
+
+**The second round without an AI** (**Lay it now**, `core/nextRound.ts`) was looked at by us only, in green and in calm colors. The first tries had faults, all refused now: wood-look hexagons on a tub wall, dark grout on white brick, a bare white wall with quiet joints, and a paler floor when “darker” was asked. It reads only plain words (darker, warmer, calmer, smaller). No customer, not even one played by an AI, has chosen from it.
+
+**White tile, drains and the even light, judged blind** by one other AI, six pairs before and after. White hand-made tile: new 2 of 2 (warm pieces in place of gray ones; `.autopilot/night/white-tile-gesso-before.jpg`, `white-tile-gesso-now.jpg`). Drain: 1 of 2; the grate with tile in it looked “like a crack” to it, but this is how the grate that is bought looks. `even`: better for judging color 2 of 2, less beautiful 2 of 2, because the tile looked nearly matte. Some gloss came back afterwards, and that was not judged again. Use `even` for color and `day` for beauty.
+
+**`first_round` again, two briefs, fresh AIs as customers** (six grades each, from quiet to bold):
+
+| | Before | Now |
+|---|---|---|
+| Deep green shower, brass | 3 7 4 2 1 7 (mean 4.0) | 4 7 8 5 7 5 (6.0) |
+| Calm, warm tub | 5 7 3 4 5 3 (4.5) | 6 4 6 7 7 8 (6.3) |
+
+Only one design of the twelve was wanted unchanged; the aim was two of six. Designs that had hardly changed moved by up to 2 points from grader to grader. What helped: brass one can see, warm white floors, pale side walls beside a colored back wall. Still named: strong grout lines, a sagey green. Pictures: `.autopilot/night/round-of-six-*-before.jpg` and `-after.jpg`.
+
+**Two new samples on the start page**: an emerald shower all from Riad Tile (blind critic 6, then 7.5) and the green to white shower, built anew (6.5; the owner gave its forerunner an 8, and the same critics gave three of the owner's 8s only 7 to 7.5). Both have 0 problems in `check_job`.
+
 ## 2026-12-27, early afternoon: two whole design sessions, customers played by other AIs
 
 **Three of three are done now** (the first stands below, at noon). Each designer was a fresh AI with only the MCP tools, on a frozen copy of the program; the customers were other fresh AIs with a character of their own, who saw the pictures and nothing else. Their grades are those of AIs, told what had been said before. **No person has judged any of it.**

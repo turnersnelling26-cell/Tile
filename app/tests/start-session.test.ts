@@ -59,9 +59,9 @@ test('6. a number from the tag, and one that nobody has', async () => {
   assert.deepEqual(states(job), ['sure', 'missing']); assert.equal(job.wishes!.picks[0].tiles[0].item, 'P009 8 1/2 x 10'); assert.match(text, /no item number “qx4471”/); assert.deepEqual(size(job, job.surfaces[0].id), [60, 96]); assert.match(text, /Goes on: floor/);
 });
 
-test('7. a description is no name: it stays a wish; what was spoken of and is not drawn is named', async () => {
-  const { text, job } = await start({ place: 'shower', name: 'Zellige look', sizes: 'I guess four and a half by three, with a 12 x 24 niche', words: 'We want a bench too, and no curb.', picks: ['that handmade looking green zellige'] });
-  assert.deepEqual(states(job), ['open']); assert.deepEqual(job.wishes!.picks[0].tiles, []); assert.match(text, /names none/); assert.match(text, /SAID BUT NOT USED for the size: 12 \(niche\); 24 \(niche\)/); assert.match(text, /NOT DRAWN YET: a niche \(put_in_wall\); a bench/); assert.deepEqual(size(job, 'shower-back-wall')[0], 54); assert.ok(!job.surfaces.some(s => /curb/.test(s.id)));
+test('7. a description is no name: it stays a wish; the niche and the bench that were spoken of are drawn, and what is not drawn is named', async () => {
+  const { text, job } = await start({ place: 'shower', name: 'Zellige look', sizes: 'I guess four and a half by three, with a 12 x 24 niche', words: 'We want a bench too, and no curb. There is a window.', picks: ['that handmade looking green zellige'] });
+  assert.deepEqual(states(job), ['open']); assert.deepEqual(job.wishes!.picks[0].tiles, []); assert.match(text, /names none/); assert.match(text, /SIZES AS READ:[^\n]*Niche 12 x 24 in\./); assert.match(text, /ASSUMED[^\n]*bench along the left wall; the bench 15 in deep and 18 in high; the niche in the back wall, 42 in over the floor/); assert.doesNotMatch(text, /NOT USED/); assert.match(text, /NOT DRAWN YET: a window \(put_in_wall\)\./); assert.ok(job.surfaces.some(s => s.id === 'shower-bench-seat')); assert.deepEqual(job.surfaces.find(s => s.id === 'shower-back-wall')!.openings.map(o => o.type), ['niche']); assert.deepEqual(size(job, 'shower-back-wall')[0], 54); assert.ok(!job.surfaces.some(s => /curb/.test(s.id)));
 });
 
 test('8. no size at all: usual ones, named as ours, and only the two that matter are worth a question', async () => {

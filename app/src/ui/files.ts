@@ -8,7 +8,7 @@ import type { Kept } from './home.ts';
 export type JobFile = { handle: FileSystemFileHandle; text: string };
 /** What a new job opens with: the form for a kind of space, or the pen to draw an outline. */
 export type Beginning = 'shower' | Shape['kind'] | 'patio' | 'draw';
-export type Opened = { job: Job; file: JobFile | null; saved: boolean; /** Where its unsaved changes are kept. */ draft?: string; begin?: Beginning;
+export type Opened = { job: Job; file: JobFile | null; saved: boolean; /** Where its unsaved changes are kept. */ draft?: string; begin?: Beginning; /** Starts on the page its designs are shown to the customer on. */ designs?: boolean;
   /** Kept in the jobs folder by itself, see home.ts: as it is there now, or null while it is not there yet. Left out when the job is a file the user picks. */ kept?: Kept | null;
   /** For work that was not saved: the job as it is in the folder. */ was?: Job };
 

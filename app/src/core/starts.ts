@@ -1,11 +1,11 @@
 // The best start for tile without straight rows: herringbone, hexagon, chevron, tile laid on the diagonal. Its cuts have many sizes, so no single number says how good a start is, as it does
 // for straight rows (largest.ts). Every start in one repeat of the pattern is tried here, by the pieces it leaves along the edges, and the best few are then cut for real and compared.
-import { centredStarts, leastCut, narrowPieces, tryAt } from './checks.ts';
+import { centredStarts, flagCut, leastCut, narrowPieces } from './checks.ts';
 import { besides, middle, stepsOf } from './compose.ts';
 import { bounds, ringArea, rotate, type Point, type Poly, type Ring } from './geometry.ts';
 import type { FieldLayer, Job } from './job.ts';
 import { largestCuts } from './largest.ts';
-import { cutToArea, layerAreas, layoutSurface, type Piece } from './layout.ts';
+import { cutToArea, layAnew, layerAreas, layoutSurface, type Piece } from './layout.ts';
 import { closedUp } from './movement.ts';
 import { othersOf } from './mix.ts';
 import { patternTiles } from './patterns.ts';
@@ -197,7 +197,8 @@ export function middleStarts(job: Job, l: FieldLayer, /** Up and down it stays, 
   const legs = steps && /herringbone/.test(l.pattern.type) && Math.abs(steps.col[1]) < 1 ? 4 : 2, far = (axis: 0 | 1) => { const s = steps && [steps.col, steps.row].map(v => Math.abs(v[axis])).sort((p, q) => q - p)[0]; return (s || Math.max(0, ...besides(l, m).map(n => Math.abs(n.by[axis])))) / (axis ? 2 : legs); };
   const at = (axis: 0 | 1, how: 'tile' | 'joint'): number => r?.even[axis] ? startFor(l, r, b, axis, how)[axis] : tidy(l.origin[axis] + mid[axis] - near[axis] + (how === 'joint' ? far(axis) : 0));
   const look = (across: 'tile' | 'joint', up: Middle['up'], y: number): Middle => {
-    const origin: Point = [at(0, across), y], next = { ...l, origin }, now = { ...job, layers: job.layers.map(x => x === l ? next : x) }, { narrow, slivers } = tryAt(job, l)({ name: '', origin }), laid = layoutSurface(now, l.surface).layers.find(x => x.layer.id === l.id)!;
+    const origin: Point = [at(0, across), y], next = { ...l, origin }, now = { ...job, layers: job.layers.map(x => x === l ? next : x) }, all = layAnew(now, l.surface), laid = all.layers.find(x => x.layer.id === l.id)!, own = { ...all, layers: [laid] }; // counted as the checks count
+    const narrow = narrowPieces(now, own).length, slivers = narrow ? narrowPieces(now, own, (j, m, x) => Math.min(flagCut(j, m, x), Math.min(...m.size) / 5)).length : 0;
     return { origin, across, up, narrow, bad: narrow + 2 * slivers, least: Math.min(Infinity, ...edgeCuts(now, next, laid.room, laid.pieces).filter(c => !c.opening && !c.full).flatMap(c => c.sizes)) };
   }, first = (p: Middle, q: Middle) => p.bad - q.bad || q.least - p.least; if (level) return ways.map(across => look(across, 'kept', l.origin[1])).sort(first);
   const all4 = ways.flatMap(across => ways.map(up => look(across, up, at(1, up)))).sort(first);

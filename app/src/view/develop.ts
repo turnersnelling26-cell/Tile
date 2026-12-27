@@ -7,6 +7,18 @@ export type Light = { level: number; tint: [number, number, number] };
 /** How a picture is developed: how much longer the exposure, and what red, green and blue are multiplied by. */
 export type Develop = { longer: number; white: [number, number, number] };
 
+/** How a picture was developed, to be used for another one: how light a job's lighting and the darkroom made it together, and its white. */
+export type Exposed = { light: number; white: [number, number, number] };
+/** One way to develop pictures that stand side by side, so that a pale design looks paler than a dark one: the middle of them all, but not so far from the shortest that the palest one burns out. */
+export function alike(all: Exposed[]): Exposed {
+  const middle = (of: number[]) => Math.exp(of.reduce((t, v) => t + Math.log(v), 0) / of.length);
+  return { light: Math.min(middle(all.map(e => e.light)), Math.min(...all.map(e => e.light)) * BESIDE_PALE), white: [0, 1, 2].map(i => middle(all.map(e => e.white[i]))) as Exposed['white'] };
+}
+/** By eye. */
+const BESIDE_PALE = 1.15;
+/** Whether a picture was developed so nearly like that that nobody sees a difference. */
+export const nearlyAs = (a: Exposed, b: Exposed): boolean => Math.abs(Math.log(a.light / b.light)) < 0.03 && a.white.every((v, i) => Math.abs(v - b.white[i]) < 0.01);
+
 export const toLinear = (v: number): number => v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
 export const toScreen = (v: number): number => v <= 0.0031308 ? v * 12.92 : 1.055 * v ** (1 / 2.4) - 0.055;
 const light = (r: number, g: number, b: number) => 0.2126 * r + 0.7152 * g + 0.0722 * b;

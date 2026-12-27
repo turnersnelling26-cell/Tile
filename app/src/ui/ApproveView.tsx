@@ -15,7 +15,7 @@ import { agreedOf, dateWords } from '../core/orders.ts';
 import { priceOf } from '../core/price.ts';
 import { faceWords } from '../core/tileShape.ts';
 import { formatLength } from '../core/units.ts';
-import { madeBy, money, patternWords, plural } from '../core/words.ts';
+import { madeBy, money, laidWords, plural } from '../core/words.ts';
 import { sheets } from '../install/package.ts';
 import { colorSvg, isCurrent } from '../share/presentation.ts';
 import { useCatalog } from './catalog.ts';
@@ -47,7 +47,7 @@ export function ApproveView({ opened, onOpen, onClose }: { opened: Opened & { ke
   const broken = [...marks].filter(([, m]) => !m).map(([id]) => job.surfaces.find(s => s.id === id)!.name), ready = marks.size > 0 && !broken.length, design = openName(job), fixtures = schedule(job).filter(r => !r.hidden), glass = glassToClient(job);
   // The large places are drawn, the largest first; curbs and the sides of a niche are named.
   const laid = list.filter(s => s.layout).map(s => ({ ...s, big: ringArea(s.surface.outline) })).sort((a, b) => b.big - a.big), big = laid.filter((x, i) => i < 3 || x.big > 0.5e6), small = laid.filter(x => !big.includes(x));
-  const tileOf = (surface: string) => job.layers.filter(l => l.surface === surface).map(l => `${cutFrom(l).map(id => used.get(id)!.name).join(' and ')}${l.type === 'field' ? `, ${patternWords(l.pattern)}` : ''}`);
+  const tileOf = (surface: string) => job.layers.filter(l => l.surface === surface).map(l => `${cutFrom(l).map(id => used.get(id)!.name).join(' and ')}${l.type === 'field' ? `, ${laidWords(l, used.get(l.material))}` : ''}`);
 
   const agree = async () => {
     setBusy(true); setProblem('');

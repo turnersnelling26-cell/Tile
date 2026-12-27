@@ -17,8 +17,10 @@ import { cover, type Cover } from './lay.ts';
 import { colorKey, hexOf, photographed } from './looks.ts';
 import { itemKey, pickedItems } from './picks.ts';
 import { useProduct, type Catalog } from './products.ts';
+import { withKitchen, withMetal, withTrim } from './roundRoom.ts';
+import { withoutKitchen } from './saidParts.ts';
 import { askedMetal, carry, leadOf, metalOf, restOf, tileWords, type Carried, type Carry } from './roomIdea.ts';
-import { candidates, placesOf, suits, type Cand } from './suggest.ts';
+import { candidates, CHIPS, placesOf, suits, type Cand } from './suggest.ts';
 import { toRoom } from './surface.ts';
 import { inches } from './units.ts';
 import { patternWords } from './words.ts';
@@ -33,7 +35,7 @@ const HUES = {
   green: { said: /\b(green|sage|olive|moss|forest|emerald|eucalyptus|fern|garden|jade|leaf|plants?)/, name: 'green', deep: '#2f4f40', mid: '#5c7f68', soft: '#a3b19c', beside: '#2d5f66' },
   teal: { said: /\b(teal|petrol|turquoise|aqua|lagoon|peacock)/, name: 'blue-green', deep: '#1d4a58', mid: '#3f6f78', soft: '#a5bdba', beside: '#3f6350' },
   blue: { said: /\b(blue|navy|indigo|ocean|sea|coast\w*|beach|denim|sky|water)/, name: 'blue', deep: '#1f3f58', mid: '#56809c', soft: '#a4bac6', beside: '#2d5f66' },
-  clay: { said: /\b(terra ?cotta|clay|rust|orange|copper|brick|caramel|mediterranean|spanish|adobe|earth\w*)/, name: 'clay', deep: '#94502f', mid: '#ad7350', soft: '#d3a988', beside: '#c39355' },
+  clay: { said: /\b(terra ?cotta|clay|rust|orange|copper|brick|caramel|mediterranean|spanish|adobe|earth\w*)/, name: 'clay', deep: '#8f5a3e', mid: '#ae7a58', soft: '#d3ae90', beside: '#c39355' },
   gold: { said: /\b(yellow|gold(?:en)?|honey|ochre|mustard|amber)/, name: 'honey', deep: '#9a7440', mid: '#b48b58', soft: '#dcc59c', beside: '#b36c48' },
   rose: { said: /\b(pink|rose|blush|coral|peach)/, name: 'rose', deep: '#c08a80', mid: '#d3a497', soft: '#e5c7ba', beside: '#b36c48' },
   sand: { said: /\b(cream|sand\w*|beige|tan|warm|natural|neutral|taupe|linen|wood\w*|cozy|earthy)/, name: 'sand', deep: '#947a5c', mid: '#bda586', soft: '#ddcfb8', beside: '#b36c48' },
@@ -70,12 +72,13 @@ export function colorWord(hex: string): string { const h = hueOf(hex), [l] = lab
 type Fits = (x: Cand) => boolean;
 const brick: Fits = x => x.m.shape === 'rectangle' && !x.small && !x.m.laidAs, flat: Fits = x => !x.m.bumps || x.m.bumps === 'grain', sized = (w0: number, w1: number, l0: number, l1: number): Fits => x => x.wide >= w0 && x.wide <= w1 && x.long >= l0 && x.long <= l1, both = (...f: Fits[]): Fits => x => f.every(g => g(x));
 const GLAZE: Fits = x => x.kind === 'handmade' || x.kind === 'plain', SLIM = both(brick, flat, GLAZE, sized(1.9, 3.6, 7.5, 12.6)), SHINY: Fits = x => x.m.finish === 'gloss' || x.m.finish === 'satin', MATTE: Fits = x => x.m.finish === 'matte';
-const RIBS: Fits = both(brick, x => x.m.bumps === 'flutes' || x.m.bumps === 'waves' && GLAZE(x), sized(1.9, 12.6, 7.5, 24.5)), SHORT: Fits = x => x.long < 13, SQUARE = both(brick, flat, sized(3.7, 5.6, 3.7, 5.6)), CHIP: Fits = x => x.small && !x.m.laidAs && x.m.shape === 'rectangle' && x.long / x.wide < 1.1 && x.wide > 0.8 && x.wide < 2.3 && flat(x);
+const RIBS: Fits = both(brick, x => x.m.bumps === 'flutes' || x.m.bumps === 'waves' && GLAZE(x), sized(1.9, 12.6, 7.5, 24.5)), SHORT: Fits = x => x.long < 13, /* light plays on glazed ribs; in clay and sand matte ones are as good */ RIBBED: Fits = x => SHORT(x) && (SHINY(x) || lab(x.m.color)[2] > 3), SQUARE = both(brick, flat, sized(3.7, 5.6, 3.7, 5.6)), CHIP: Fits = x => x.small && !x.m.laidAs && x.m.shape === 'rectangle' && x.long / x.wide < 1.1 && x.wide > 0.8 && x.wide < 2.3 && flat(x);
 const STAND = { pattern: 'grid', turned: 90 } as const, STAGGER = { pattern: 'running-bond', offset: 0.5, turned: 90 } as const, GRID = { pattern: 'grid' } as const, WOVEN = { pattern: 'herringbone', turned: 45 } as const, SLANT = { pattern: 'running-bond', offset: 0.5, turned: -45 } as const;
 type Tone = 'deep' | 'mid' | 'soft' | 'pale' | 'beside';
 type Kind = {
   /** Where on the way from quiet to bold it stands, 0 to 5: one of each is taken. */ step: number; fits: Fits; rather?: Fits; tone: Tone[]; lay?: Pick<Cover, 'pattern' | 'offset' | 'turned'>; grout: 'blend' | 'soft' | 'seen'; carry: Carry; /** Words that ask for it. */ asked: RegExp;
   /** Nothing to look at in white: always in a color. */ colored?: true; /** Comes only where its neighbors on the same step do not. */ late?: true; /** Only for tile the customer picked: it shows on one wall what may fit no other kind. */ pickOnly?: true;
+  /** Only in clay, sand and brown: in green or blue the band looks like a sash. */ warm?: true;
   way?: 'gradient' | 'below' | 'mingled' | 'ribbed-wall' | 'beam' | 'feature' | 'around'; /** Only on whole walls, or only where the tile is a strip above a counter. */ on?: 'wall' | 'strip'; name: (color: string, other: string) => string; why: string;
 };
 const PALE = '#eee9dd';
@@ -88,15 +91,16 @@ export const KINDS = {
   picket: { step: 1, fits: both(x => x.m.shape === 'picket', x => GLAZE(x) && x.wide > 1.4), rather: x => x.long < 7, tone: ['mid', 'soft', 'deep'], grout: 'seen', carry: 'light', asked: /\b(pickets?|hexagon\w*|pointed|geometric)\b/, name: c => `Pickets in ${c}`, why: 'Slim tile with pointed ends, so the rows lock into each other and the grout draws a fine net.' },
   gradient: { step: 2, fits: CHIP, way: 'gradient', on: 'wall', tone: ['deep'], lay: GRID, grout: 'blend', carry: 'light', asked: /\b(gradient|ombre|fade\w*|mosaic|blend\w*|sunset|water)\b/, name: (c, o) => `${c} rising into ${o}`, why: 'Small mosaic goes from one color at the foot to a pale one at the top in small steps that mingle, all from one series.' },
   rising: { step: 2, fits: both(SLIM, SHINY), way: 'gradient', on: 'wall', tone: ['deep'], lay: STAGGER, grout: 'blend', carry: 'light', asked: /\b(gradient|ombre|fade\w*|tall)\b/, name: (c, o) => `${c} growing up into ${o}`, why: 'Slim upright tile, dense in color at the foot and loosening into the pale one above, as grass grows.' },
+  back: { step: 2, fits: both(brick, flat, SLIM, GLAZE), rather: x => x.kind === 'handmade', colored: true, way: 'feature', on: 'wall', tone: ['deep', 'mid'], grout: 'soft', carry: 'light', asked: /\b(feature|accent|one wall|back wall)\b/, name: (c, o) => `${c} on the back wall, ${o} beside it`, why: 'The color stands on the one wall that everybody looks at, upright and staggered; pale slim tile on the others keeps the room light.' },
   bricks: { step: 2, on: 'strip', fits: both(brick, flat, GLAZE, sized(1.9, 3.6, 5.5, 12.6)), rather: x => x.kind === 'handmade', tone: ['mid', 'deep', 'soft'], lay: { pattern: 'running-bond', offset: 0.5 }, grout: 'soft', carry: 'light', asked: /\b(brick|subway|classic|traditional|farm ?house)\b/, name: c => `Slim bricks in ${c}`, why: 'Slim bricks, each row moved by half: everybody knows it, so the color and the surface may speak.' },
   below: { step: 3, fits: both(brick, flat, GLAZE, sized(1.9, 6.2, 3.7, 12.6)), rather: SLIM, way: 'below', on: 'wall', tone: ['mid', 'deep'], lay: STAND, grout: 'soft', carry: 'light', asked: /\b(two[- ]tone|half|classic|traditional|wainscot)\b/, name: (c, o) => `${c} below, ${o} above`, why: 'Two colors of one series in one size: the stronger one stands well over half way up, the pale one opens the room above it.' },
   glaze: { step: 3, fits: both(SQUARE, x => x.kind === 'handmade', SHINY), colored: true, tone: ['mid', 'deep', 'soft'], lay: GRID, grout: 'blend', carry: 'light', asked: /\b(hand ?made|zellige|artisan|imperfect|moroccan|colou?r(?:ful)?)\b/, name: c => `Handmade glaze in ${c}`, why: 'One glaze on small squares, darker here and paler there as it came out of the kiln. The color does it all, so there is no pattern beside it.' },
-  beam: { step: 3, fits: both(brick, flat, MATTE, GLAZE, sized(1.9, 4.3, 7.5, 12.6)), colored: true, way: 'beam', on: 'wall', tone: ['mid', 'deep'], lay: SLANT, grout: 'soft', carry: 'light', asked: /\b(modern|warm|sun\w*|light|diagonal|earthy|different|unusual)\b/, name: (c, o) => `A beam of ${o} across ${c}`, why: 'Matte bricks laid on the slant, and one broad band of the pale one falls across them like light through a door.' },
+  beam: { step: 3, fits: both(brick, flat, MATTE, GLAZE, sized(1.9, 4.3, 7.5, 12.6)), colored: true, way: 'beam', warm: true, on: 'wall', tone: ['mid', 'soft'], lay: SLANT, grout: 'soft', carry: 'light', asked: /\b(modern|warm|sun\w*|light|diagonal|earthy|different|unusual)\b/, name: (c, o) => `A beam of ${o} across ${c}`, why: 'Matte bricks laid on the slant, and one broad band of the pale one falls across them like light through a door.' },
   feature: { step: 3, fits: x => x.long < 26, pickOnly: true, way: 'feature', on: 'wall', tone: ['mid'], grout: 'soft', carry: 'light', asked: /\b(feature|accent)\b/, name: (c, o) => `Your ${c} tile, ${o} beside it`, why: 'The tile that was picked has the wall one looks at to itself; slim pale tile stands upright on the others and leaves it the word.' },
   around: { step: 4, fits: x => x.long < 26 && x.m.shape !== 'rectangle', pickOnly: true, way: 'around', on: 'wall', tone: ['mid'], grout: 'soft', carry: 'light', asked: /\b(cozy|moody|dramatic)\b/, name: (c, o) => `Your ${c} tile between ${o} walls`, why: 'The tile that was picked on the wall one looks at, and slim tile of its own color, deeper or paler, on the others: one color with two surfaces.' },
   mingled: { step: 3, fits: both(SQUARE, GLAZE, x => strength(x.m.color) > 11 && strength(x.m.color) < 45), late: true, way: 'mingled', tone: ['mid', 'soft'], lay: GRID, grout: 'blend', carry: 'light', asked: /\b(hand ?made|zellige|mixed?|playful|colou?rful|warm)\b/, name: (c, o) => `${c} and ${o}, mingled`, why: 'Two neighboring colors of one series laid by chance, two to one, so that the wall is alive without a pattern.' },
-  wall: { step: 4, fits: RIBS, rather: both(SHORT, SHINY), late: true, colored: true, way: 'ribbed-wall', on: 'wall', tone: ['deep', 'mid'], lay: STAND, grout: 'blend', carry: 'light', asked: /\b(texture\w*|relief|modern|accent|feature)\b/, name: c => `One ribbed wall in ${c}`, why: 'Two tiles of one series in one color: ribbed on the back wall, smooth on the others. Only the light tells them apart.' },
-  ribs: { step: 4, fits: RIBS, rather: both(SHORT, SHINY), colored: true, tone: ['deep', 'mid'], lay: STAND, grout: 'blend', carry: 'light', asked: /\b(texture\w*|relief|flut\w*|ribb?\w*|waves?|modern|3d)\b/, name: c => `Ribs in ${c}`, why: 'Tile with a relief, in one color with a grout that disappears. The shadows are the design, and they move with the day.' },
+  wall: { step: 4, fits: RIBS, rather: RIBBED, late: true, colored: true, way: 'ribbed-wall', on: 'wall', tone: ['deep', 'mid'], lay: STAND, grout: 'blend', carry: 'light', asked: /\b(texture\w*|relief|modern|accent|feature)\b/, name: c => `One ribbed wall in ${c}`, why: 'Two tiles of one series in one color: ribbed on the back wall, smooth on the others. Only the light tells them apart.' },
+  ribs: { step: 4, fits: RIBS, rather: RIBBED, colored: true, tone: ['deep', 'mid'], lay: STAND, grout: 'blend', carry: 'light', asked: /\b(texture\w*|relief|flut\w*|ribb?\w*|waves?|modern|3d)\b/, name: c => `Ribs in ${c}`, why: 'Tile with a relief, in one color, with a quiet grout. The shadows are the design, and they move with the day.' },
   herringbone: { step: 5, fits: both(SLIM, SHINY), rather: x => x.kind === 'handmade', tone: ['deep', 'beside', 'soft'], lay: WOVEN, grout: 'blend', carry: 'light', asked: /\b(herringbone|chevron|zig ?zag|elegant|bold|dramatic|luxur\w*|classic)\b/, name: c => `${c} herringbone`, why: 'One strong glaze woven in herringbone, on every wall. The bold one: a single color, and all of it.' },
 } as const satisfies Record<string, Kind>;
 export type KindName = keyof typeof KINDS;
@@ -109,9 +113,9 @@ export type RoundAsk = { /** Another number, other designs. */ seed?: number; /*
 const chance = (s: string) => { let h = 2166136261; for (const c of s) h = Math.imul(h ^ c.charCodeAt(0), 16777619); h ^= h >>> 15; return ((Math.imul(h, 2246822519) ^ h >>> 13) >>> 0) / 2 ** 32; };
 const SMALL = /niche|curb|bench|seat|sill|jamb|shelf|step/i, strength = (hex: string) => { const [, a, b] = lab(hex); return Math.hypot(a, b); };
 /** Light counts for less than hue; gray is no answer to a color, and pink none to clay. */
-const off = (want: string, has: string) => { const [p, q] = [lab(want), lab(has)], c = strength(want); return Math.hypot((p[0] - q[0]) * 0.8, p[1] - q[1], p[2] - q[2]) + (c > 10 ? Math.max(0, c - strength(has)) * 0.8 : 0) + Math.max(0, strength(has) - Math.max(c, 8) - 4) * 0.9 /* louder than it was asked for */; };
+const off = (want: string, has: string) => { const [p, q] = [lab(want), lab(has)], c = strength(want); return Math.hypot((p[0] - q[0]) * 0.8, p[1] - q[1], p[2] - q[2]) + (c > 10 ? Math.max(0, c - strength(has)) * 0.8 : 0) + Math.max(0, strength(has) - Math.max(c, 8) - 3) * 1.4 /* louder than it was asked for */; };
 /** Another hue is another color, however near it is in light. */
-const answers = (want: string, has: string) => { const [p, q] = [lab(want), lab(has)], c = strength(want); if (c < 11) return strength(has) < 20; const g = Math.abs(Math.atan2(p[2], p[1]) - Math.atan2(q[2], q[1])) * 180 / Math.PI; return strength(has) > c * 0.55 && Math.min(g, 360 - g) < (c < 21 ? 23 : 32); };
+const answers = (want: string, has: string) => { const [p, q] = [lab(want), lab(has)], c = strength(want); if (c < 11) return strength(has) < 20; const g = Math.abs(Math.atan2(p[2], p[1]) - Math.atan2(q[2], q[1])) * 180 / Math.PI; return strength(has) > c * (c < 21 ? 0.42 : 0.55) && Math.min(g, 360 - g) < (c < 21 ? 23 : 32); };
 /** Walls that meet at their corners, from left to right as one sees them, so that a picture may run on round them. */
 const chain = (main: Surface, walls: Surface[]): Surface[] => {
   const end = (s: Surface, right: boolean) => { const b = bounds([s.outline]); return toRoom(s, [right ? b.x1 : b.x0, b.y0]); }, meet = (a: Surface, b: Surface) => { const [p, q] = [end(a, true), end(b, false)]; return Math.hypot(p[0] - q[0], p[1] - q[1]) < 60; }, row = [main];
@@ -122,8 +126,12 @@ const chain = (main: Surface, walls: Surface[]): Surface[] => {
 const trust = (x: Cand) => { const s = photographed(colorKey(x.p, x.i)); return s ? s.mixed ? 12 : 0 : 14; };
 /** A pale tone between pink and yellow looks like skin on a whole wall, though its name says cream or sand. */
 const peachy = (hex: string) => { const [l, a, b] = lab(hex); return l > 60 && strength(hex) > 5 && strength(hex) < 48 && b > 0 && Math.atan2(b, a) * 180 / Math.PI < 66; };
+/** Handmade white is photographed in shade and measures as pale gray; whoever picked it picked a white. */
+const calledWhite = (x: Cand) => /\bwhite\b/i.test(x.called) && lab(x.m.color)[0] > 70 && strength(x.m.color) < 9, wordOf = (x: Cand) => calledWhite(x) ? 'warm white' : colorWord(x.m.color);
 /** Wine red is no brown and no clay. */
 const wine = (hex: string) => { const [l, a, b] = lab(hex); return l < 45 && strength(hex) > 14 && a > 0 && Math.atan2(b, a) * 180 / Math.PI < 42; };
+/** Between brown and green: on a whole wall it looks like mud unless somebody wants it. */
+const olive = (hex: string) => { const [l, a, b] = lab(hex), turn = Math.atan2(b, a) * 180 / Math.PI; return l < 66 && strength(hex) > 9 && b > 0 && turn > 84 && turn < 118; };
 const rosy: string[] = Object.values(HUES.rose).filter(x => typeof x === 'string');
 const whitish = (hex: string) => lab(hex)[0] > 84 && strength(hex) < 15;
 const cap = (s: string) => s[0].toUpperCase() + s.slice(1);
@@ -142,7 +150,7 @@ const onWood = (job: Job): Job => job.room || !job.surfaces.some(s => s.wet) ? j
 
 export function firstRound(given: Job, c: Catalog, ask: RoundAsk = {}): { drafts: Draft[]; hues: HueName[]; notes: string[] } {
   const start = onWood(given);
-  const walls = wallsFor(start), ids = walls.map(s => s.id), all = candidates(c), wish = start.wishes, words = [wish?.words ?? '', ...wish?.likes ?? []].join('. '), said = huesIn(words), notes: string[] = [], count = Math.min(6, Math.max(1, ask.count ?? 6));
+  const walls = wallsFor(start), ids = walls.map(s => s.id), all = candidates(c), wish = start.wishes, words = [wish?.words ?? '', ...wish?.likes ?? []].join('. '), said = huesIn(withoutKitchen(words)) /* the oak of the cabinets and the cream of the counter are not colors for the tile */, notes: string[] = [], count = Math.min(6, Math.max(1, ask.count ?? 6));
   const tall = walls.some(s => { const y = s.outline.map(p => p[1]); return Math.max(...y) - Math.min(...y) > 1100; }), key = [words, wish?.picks.map(p => p.said).join(), ask.seed ?? 0, start.surfaces.map(s => s.id).join()].join('/');
   const mine = pickedItems(start), picks = mine.size ? all.filter(x => mine.has(itemKey(x.p, x.i))) : [], forFloor = new Set((wish?.picks ?? []).filter(p => p.state === 'sure' && /\bfloors?\b/i.test(p.said)).flatMap(p => p.tiles.map(t => { const x = all.find(y => y.p.id === t.product && y.i.sku === t.item); return x ? itemKey(x.p, x.i) : ''; })).filter(Boolean)), /* what was picked for the floor does not climb the walls */ onWall = picks.filter(x => suits(start, walls, x) && !forFloor.has(itemKey(x.p, x.i)));
   // What is not wanted: a kind by its name, a color, or anything in the name or number of a tile.
@@ -155,19 +163,19 @@ export function firstRound(given: Job, c: Catalog, ask: RoundAsk = {}): { drafts
   // Tile that fits the walls, once for all kinds.
   const able = all.filter(x => (suits(start, walls, x) || fine(x)) && !noTile(x) && (mine.has(itemKey(x.p, x.i)) || !out.has(itemKey(x.p, x.i)) && !/speckl/.test(x.kind)));
   
-  const asked = said.want.filter(h => !noHue.has(h)), strong = asked.filter(h => STRONG.includes(h)), WARM: HueName[] = ['sand', 'white', 'clay', 'gold', 'rose', 'brown'], picked = [...new Set([...onWall, ...picks].map(x => hueOf(x.m.color)))], lead = picked.find(h => STRONG.includes(h)), first = strong[0], next = strong[1] ?? first, near = (h: HueName): HueName => ({ green: 'teal', blue: 'teal', teal: 'green', clay: 'gold', gold: 'clay', rose: 'clay', brown: 'clay' } as Partial<Record<HueName, HueName>>)[h] ?? h, coin = chance(`${key}/hue`) < 0.5;
+  const asked = said.want.filter(h => !noHue.has(h)), strong = asked.filter(h => STRONG.includes(h)), WARM: HueName[] = ['sand', 'white', 'clay', 'gold', 'rose', 'brown'], picked = [...new Set([...onWall, ...picks].map(x => calledWhite(x) ? 'white' : hueOf(x.m.color)))], lead = picked.find(h => STRONG.includes(h)), first = strong[0], next = strong[1] ?? first, near = (h: HueName): HueName => ({ green: 'teal', blue: 'teal', teal: 'green', clay: 'gold', gold: 'clay', rose: 'clay', brown: 'clay' } as Partial<Record<HueName, HueName>>)[h] ?? h, coin = chance(`${key}/hue`) < 0.5;
   /** The color each step begins with: mostly what was asked for, one pale and one that steps aside, so that six are not one. */
-  const plan: HueName[] = first ? ['white', first, first, next, strong[2] ?? near(first), next]
+  const plan: HueName[] = first ? ['white', first, first, next, strong[2] ?? (first === 'blue' ? 'teal' : first), next]
     : lead ? ['white', coin ? 'white' : near(lead), lead, lead, near(lead), lead]
-    : asked.length && asked.every(h => WARM.includes(h)) && !asked.includes('white') ? ['white', 'clay', tall ? 'brown' : 'gold', 'clay', noHue.has('green') ? 'brown' : coin ? 'green' : 'brown', 'rose']
+    : asked.length && asked.every(h => WARM.includes(h)) && !asked.includes('white') ? said.calm ? ['white', 'clay', 'sand', 'sand', 'sand', 'sand'] /* cream, oat and sand, and one soft clay: strong clay is no calm, and a pale green looks cold beside them */ : ['white', 'clay', 'sand', 'clay', 'sand', coin ? 'clay' : 'rose']
     : said.calm ? ['white', 'teal', 'blue', 'green', 'teal', coin ? 'blue' : 'green']
     : ['white', ...[1, 2, 3, 4].map((i): HueName => { const h = (['clay', 'blue', 'green', 'gold'] as const)[(i + Math.floor(chance(`${key}/hue`) * 4)) % 4]; return i === 2 && (h === 'clay' || h === 'gold') ? h === 'gold' ? 'teal' : 'blue' : i === 4 && h === 'gold' ? 'brown' : h; }), coin ? 'teal' : 'rose'];
   const spare = (['white', 'sand', 'green', 'blue', 'clay', 'gray'] as HueName[]).filter(h => !noHue.has(h)), hueAt = (step: number): HueName => noHue.has(plan[step]) ? spare[step % Math.max(1, spare.length)] ?? 'white' : plan[step];
   /** For a kind that is nothing in white: the color of its step, or the first real one of the round. */
   const vivid = (step: number): HueName => { const h = hueAt(step); return h !== 'white' ? h : [0, 1, 2, 3, 4, 5].map(hueAt).find(x => x !== 'white') ?? 'sand'; };
   const aimOf = (step: number, tone: Tone, other?: HueName): string => { const h = HUES[other ?? hueAt(step)]; return tone === 'pale' ? PALE : said.light && tone === 'deep' && step !== 2 && step !== 4 ? h.mid : h[tone]; };
-  /** Quiet words want quiet colors first; the last step may stay strong. */
-  const tonesOf = (name: string, k: Kind): Tone[] => said.calm && k.step < 5 && k.way !== 'gradient' ? k.tone.toSorted((a, b) => ['soft', 'pale', 'mid', 'beside', 'deep'].indexOf(a) - ['soft', 'pale', 'mid', 'beside', 'deep'].indexOf(b)) : k.step === 0 || k.step === 5 || k.way === 'gradient' || !ask.seed /* the best tone first; others with another seed */ ? [...k.tone] : k.tone.toSorted((a, b) => chance(`${key}/${name}/${a}`) - chance(`${key}/${name}/${b}`));
+  /** Quiet words want quiet colors first; the last step may be a little stronger. */
+  const tonesOf = (name: string, k: Kind): Tone[] => said.calm && k.way !== 'gradient' ? k.step === 5 ? ['soft', 'mid', 'beside'] : k.tone.toSorted((a, b) => ['soft', 'pale', 'mid', 'beside', 'deep'].indexOf(a) - ['soft', 'pale', 'mid', 'beside', 'deep'].indexOf(b)) : /\b(?:deep|dark|rich)\b/.test(words.toLowerCase()) && strong.length && k.tone.includes('deep') ? ['deep', ...k.tone.filter(t => t !== 'deep')] : k.step === 0 || k.step === 5 || k.way === 'gradient' || !ask.seed /* the best tone first; others with another seed */ ? [...k.tone] : k.tone.toSorted((a, b) => chance(`${key}/${name}/${a}`) - chance(`${key}/${name}/${b}`));
 
   const usedColor: string[] = [], usedItem = new Set<string>(), usedSeries = new Map<string, number>(), usedPick = new Set<string>(), drafts: Draft[] = [];
   /** The best tile of a kind near a color. `other`: what else the design needs from its series. */
@@ -176,7 +184,7 @@ export function firstRound(given: Job, c: Catalog, ask: RoundAsk = {}): { drafts
     for (const x of pick ? [pick] : able) {
       if (!k.fits(x) || usedItem.has(x.m.id) || !pick && (rosy.includes(aim) ? strength(x.m.color) > 28 : peachy(x.m.color) || wine(x.m.color))) continue;
       const far = pick ? 0 : off(aim, x.m.color); if (far > 34 || !pick && !answers(aim, x.m.color)) continue;
-      const near = Math.min(99, ...usedColor.map(u => colorGap(u, x.m.color))), score = far + (Math.abs(lab(aim)[0] - lab(x.m.color)[0]) > 18 ? 12 : 0) + trust(x) + (lab(x.m.color)[0] < 17 && lab(aim)[0] > 20 ? 14 : 0) /* nearly black on a wall, whatever it is called */ + (k.rather && !k.rather(x) ? 10 : 0) + (x.p.body === 'stone' ? 8 : 0) + (x.p.body === 'glass' ? 6 : 0) + (x.kind === 'handmade' ? -4 : 0) + Math.max(0, 15 - near) * 1.1 + (whitish(x.m.color) ? 11 * usedColor.filter(whitish).length : 0) + 9 * (usedSeries.get(x.series) ?? 0) + chance(`${key}/${name}/${x.m.id}`) * 9;
+      const near = Math.min(99, ...usedColor.map(u => colorGap(u, x.m.color))), score = far + (Math.abs(lab(aim)[0] - lab(x.m.color)[0]) > 18 ? 12 : 0) + trust(x) + (lab(x.m.color)[0] < 17 && lab(aim)[0] > 20 ? 14 : 0) /* nearly black on a wall, whatever it is called */ + (olive(x.m.color) && !olive(aim) ? 14 : 0) + Math.max(0, lab(aim)[0] - lab(x.m.color)[0] - 7) * 0.9 /* darker than was asked for weighs more than paler */ + (k.rather && !k.rather(x) ? 18 : 0) + (said.calm ? x.m.variation * 0.6 : 0) /* pieces that differ much look blotchy */ + (x.p.body === 'stone' ? 8 : 0) + (x.p.body === 'glass' ? 6 : 0) + (x.kind === 'handmade' ? -4 : 0) + Math.max(0, 15 - near) * (said.calm ? 0.5 : 1.1) /* a calm round may stay close together */ + (whitish(x.m.color) ? 11 * usedColor.filter(whitish).length : 0) + 9 * (usedSeries.get(x.series) ?? 0) + chance(`${key}/${name}/${x.m.id}`) * 9;
       if (score < least && needs(x) && score + more(x) < least) { least = score + more(x); hit = x; }
     }
     return hit;
@@ -188,6 +196,7 @@ export function firstRound(given: Job, c: Catalog, ask: RoundAsk = {}): { drafts
     const p = lab(x.m.color), strong = strength(x.m.color), wheel = (v: readonly number[]) => Math.atan2(v[2], v[1]) * 180 / Math.PI, turn = (v: readonly number[]) => { const g = Math.abs(wheel(v) - wheel(p)) % 360; return Math.min(g, 360 - g); };
     const kin = (v: readonly number[]) => { const c = Math.hypot(v[1], v[2]), t = (v[0] - p[0]) / Math.max(1, 93 - p[0]); // t: how far up in light
       if (strong < 7) return c < 9; if (p[2] < -3 && v[2] < 0 && v[1] > 1.5) return false; // nor violet between navy and white
+      if (p[2] > 9 && p[1] > -2 && (c < 6 || v[0] < 87 && Math.abs(wheel(v) - 84) > 11)) return false; // no gray or mauve between sand and cream
       if (p[2] > 2 && v[2] < 1.5) return false; // no icy blue between green and cream
       return c < strong + 9 && (turn(v) < (p[2] < -9 && x.small ? 92 /* in mosaic, water goes from navy through blue-green; in large tile that is a jump */ : 38) && c > strong * 0.55 * (1 - t) - 1 || t > 0.74 && c < 14 /* only near the pale end may it be cream */); };
     const all = [x, ...able.filter(y => alike(x, y) && y !== x && flat(y) && y.kind === x.kind && trust(y) !== 12 && lab(y.m.color)[0] > p[0] + 3 && kin(lab(y.m.color))).sort((a, b) => lab(a.m.color)[0] - lab(b.m.color)[0])];
@@ -201,10 +210,17 @@ export function firstRound(given: Job, c: Catalog, ask: RoundAsk = {}): { drafts
   /** For the walls beside a picked tile: slim tile, as pale as it goes, or of the same color but lighter or darker. A pale one gets a soft color beside it, or nobody would see where it ends. */
   const beside = (x: Cand, kin: boolean): Cand | null => { const [l, a, b] = lab(x.m.color), pale = whitish(x.m.color), soft = HUES[strong[0] ?? 'sand'], aim = kin ? pale ? soft.mid : hexOf([l > 50 ? l - 20 : l + 24, a * 0.9, b * 0.9]) : pale ? soft.soft : PALE;
     return able.filter(y => SLIM(y) && y !== x && !usedItem.has(y.m.id) && !peachy(y.m.color) && colorGap(x.m.color, y.m.color) > 9 && off(aim, y.m.color) < 26).map(y => ({ y, far: off(aim, y.m.color) + trust(y) + (y.p.maker === x.p.maker ? -3 : 0) + (y.m.finish === x.m.finish ? -4 : 0) })).sort((a, b) => a.far - b.far)[0]?.y ?? null; };
-  const partner = (k: Kind, x: Cand): Cand | null => k.way === 'feature' || k.way === 'around' ? walls.length > 1 ? beside(x, k.way === 'around') : null :  k.way === 'below' || k.way === 'beam' ? able.filter(y => alike(x, y) && flat(y) && lab(y.m.color)[0] - lab(x.m.color)[0] > 22 && lab(y.m.color)[0] > 80 && strength(y.m.color) < 20).map(y => ({ y, far: colorGap(y.m.color, PALE) + 3 * Math.max(0, lab(y.m.color)[1] - 1) /* a pink white beside clay */ })).sort((a, b) => a.far - b.far)[0]?.y ?? null
+  const partner = (k: Kind, x: Cand): Cand | null => k.way === 'feature' || k.way === 'around' ? walls.length > 1 ? beside(x, k.way === 'around') : null :  k.way === 'below' || k.way === 'beam' ? able.filter(y => alike(x, y) && flat(y) && lab(y.m.color)[0] - lab(x.m.color)[0] > (k.way === 'beam' ? 14 : 22) && lab(y.m.color)[0] > 80 && strength(y.m.color) < 20).map(y => ({ y, far: colorGap(y.m.color, PALE) + 3 * Math.max(0, lab(y.m.color)[1] - 1) /* a pink white beside clay */ })).sort((a, b) => a.far - b.far)[0]?.y ?? null
     : k.way === 'mingled' ? able.filter(y => alike(x, y) && y !== x && y.kind === x.kind && flat(y)).map(y => ({ y, g: colorGap(x.m.color, y.m.color) })).filter(({ y, g }) => g > 4 && g < 13 && !peachy(y.m.color) && Math.abs(strength(y.m.color) - strength(x.m.color)) < 9 && (Math.abs(Math.atan2(lab(x.m.color)[2], lab(x.m.color)[1]) - Math.atan2(lab(y.m.color)[2], lab(y.m.color)[1])) < 0.4)).sort((a, b) => a.g - b.g)[0]?.y ?? null
     : k.way === 'ribbed-wall' ? able.filter(y => y.p.maker === x.p.maker && y.series === x.series && y.called === x.called && flat(y) && y.m.shape === 'rectangle' && !y.small && Math.abs(y.long - x.long) < 0.3 && Math.abs(y.wide - x.wide) < 0.3).sort((a, b) => Number(b.m.finish === x.m.finish) - Number(a.m.finish === x.m.finish))[0] ?? null : null;
 
+  /** Shower floor and curb. Under a wall with a color they are warm white, which is what customers expect and what makes the color look clean; a floor in a pale shade of the wall came out cold and gray.
+   *  Under white walls the shower floor takes the color that was asked for, or nobody finds it in that design. */
+  const low = new Map<string, Cand | null>(), lowest = (what: 'pan' | 'curb', on: Surface[], white: boolean): Cand | null => {
+    if (asked[0] === 'gray' || asked[0] === 'dark') return null; const color = what === 'pan' && white ? first ? HUES[first][said.calm || said.light ? 'mid' : 'deep'] : said.calm || asked.includes('sand') ? HUES.sand.soft : null : null, aim = color ?? '#ece5d6', at = [what, aim, ...on.map(s => s.id)].join();
+    if (!low.has(at)) low.set(at, all.filter(y => !out.has(itemKey(y.p, y.i)) && !noTile(y) && y.m.floors === 'yes' && ['plain', 'concrete'].includes(y.kind) && y.m.finish !== 'gloss' && (what === 'pan' ? CHIPS(y) && !y.m.laidAs && (y.m.shape === 'hexagon' || y.m.shape === 'round') : !y.small && y.m.shape === 'rectangle' && y.wide > 11 && y.wide < 13 && y.long > 23 && y.long < 25) && off(aim, y.m.color) < 24 && suits(start, on, y)).map(y => ({ y, far: off(aim, y.m.color) + trust(y) + (what === 'pan' ? y.m.shape === 'round' ? 3 : y.wide < 1.4 ? 2 : 0 : 0) })).sort((a, b) => a.far - b.far)[0]?.y ?? null);
+    return low.get(at)!;
+  };
   /** The same tile on the same wall is looked at once, however many of the six it is in. */
   const cleared = new Map<string, ReturnType<typeof clearNiche>>();
   const draft = (name: KindName | 'as-sold', k: Kind, x: Cand): Draft | null => {
@@ -217,8 +233,10 @@ export function firstRound(given: Job, c: Catalog, ask: RoundAsk = {}): { drafts
     /* What disappears is as light as the tile and has a breath of its color; what shows softly is a step lighter beside dark tile and a step darker beside pale. */
     const [l, ma, mb] = lab(mean), cool = !noGray && askedMetal(start) !== 'brass' && [...asked, ...picked].some(h => ['green', 'teal', 'blue', 'gray'].includes(h));
     // Pale tile in pale grout is a bare wall: there a sand joint draws every tile. Mosaic has so many joints that they would gray it.
-    const calmly = hexOf(l > 84 && !steps.length ? [l - (k.grout === 'blend' ? 11 : 18), cool ? 0 : 2, cool ? 4 : 8] : [k.grout === 'blend' ? l + 3 : l < 55 ? l + 16 : l - 12, ma * 0.35, mb * 0.35]), seen = l < 74 ? '#e7ddc9' : strength(tile.color) > 6 ? '#f4efe4' /* white lines in a pale color, brown ones only in white */ : cool ? '#8d8f88' : '#b07850';
-    const hit = line && items.length ? items.toSorted((a, b) => colorGap(a.color!, k.grout === 'seen' ? seen : calmly) - colorGap(b.color!, k.grout === 'seen' ? seen : calmly))[0] : null, grout = hit ? (() => { const made = useProduct(job, c, line!, hit); job = made.job; return made.id; })() : job.materials.find(m => m.type === 'grout')?.id; if (!grout) return null;
+    const calmly = hexOf(l > 84 && !steps.length ? [l - (said.calm ? 9 : k.grout === 'blend' ? 11 : 14), cool ? 0 : 1, cool ? 4 : 9] : k.grout === 'soft' && l > 60 && ma > 0 && mb > 10 ? [l - 3, ma * 0.6, mb * 0.8] /* beside sand and pale clay the line takes their color: a paler one draws a net, a duller one is gray */ : [k.grout === 'blend' ? l + 3 : l < 72 ? l + 15 : l - 12, ma * 0.35, mb * 0.35]), seen = l < 74 ? '#ded2bb' : said.calm && whitish(tile.color) ? '#cdb294' /* a line of sand: brown is a drawing in wire */ : strength(tile.color) > 6 ? '#f4efe4' /* white lines in a pale color, brown ones only in white */ : cool ? '#8d8f88' : '#b07850';
+    const cold = ma < -3 || mb < -3, near = (want: string) => { const far = (i: { color: string | null }) => { const [, p, q] = lab(i.color!), [, s, u] = lab(want); return colorGap(i.color!, want) + (cold ? 2 * Math.hypot(p - s, q - u) : 0) /* beside blue and green a brownish gray turns pink */; }; return items.toSorted((a, b) => far(a) - far(b))[0]; }, tint = (i: { color: string | null }) => { const [, p, q] = lab(i.color!); return Math.hypot(p - ma * 0.35, q - mb * 0.35); }, first2 = line && items.length ? near(k.grout === 'seen' ? seen : calmly) : null;
+    // Nothing that disappears and nothing near its tint, such as brown in green: then a warm pale joint that is meant to be seen.
+    const hit = first2 && k.grout !== 'seen' && ma < -3 && l < 56 && lab(first2.color!)[1] > 1 && tint(first2) > 6 ? near('#d6c9b0') : first2, grout = hit ? (() => { const made = useProduct(job, c, line!, hit); job = made.job; return made.id; })() : job.materials.find(m => m.type === 'grout')?.id; if (!grout) return null;
     let layers: string[] = [];
     const wide = (s: Surface) => { const v = s.outline.map(p => p[0]); return Math.max(...v) - Math.min(...v); }, main = walls.toSorted((a, b) => wide(b) - wide(a))[0];
     for (const s of walls) {
@@ -228,9 +246,17 @@ export function firstRound(given: Job, c: Catalog, ask: RoundAsk = {}): { drafts
       job = made.job; layers.push(made.id); if (was === job) return null;
     }
     if (!(k.way === 'feature' || k.way === 'around')) job = joining(job, layers); // other tile round the corner has no rows to meet layers = layers.filter(id => job.layers.some(l => l.id === id));
-    // Wider cuts at the ends where that costs nothing elsewhere. Chips are cut wherever they end.
+    // The metal of the room, first of all: its trim takes a little of the wall, and the cuts are looked at beside it.
+    let metal: Carried['metal'] = { ...metalOf(job, leadOf(job, ids)), said: [] };
+    if (!askedMetal(start) && !job.parts.some(p => p.fixture) && /\b(warm|natural|cozy|earthy|oak|walnut|maple|cherry)\b/i.test(words) && ['nickel', 'chrome', 'black'].includes(metal.family)) metal = { ...metal, family: 'brass', why: 'warm, as the room is wished for' };
+    job = withTrim(job, c, metal.family);
+    // Wider cuts at the ends where that costs nothing elsewhere.
     const count = (j: Job, on: string[]) => { let narrow = 0, chips = 0; for (const s of j.surfaces) if (on.includes(s.id)) { const { layout } = tryLayout(j, s); for (const p of layout ? narrowPieces(j, layout) : []) if (Math.min(...p.material.size) > 70) narrow++; else chips++; } return { narrow, chips }; };
-    if (!x.small && tile.shape === 'rectangle') { const even = largestCuts(job, layers)?.job; if (even && count(even, ids).narrow <= count(job, ids).narrow) job = even; }
+    if (tile.shape === 'rectangle') { const even = largestCuts(job, layers)?.job; if (even) {
+      // Moved both ways, only sideways, or not at all: what mends the ends of the side walls may cut the row under the ceiling to a strip.
+      const was = job, aside = { ...even, layers: even.layers.map(l => { const o = was.layers.find(z => z.id === l.id); return l.type === 'field' && o?.type === 'field' ? { ...l, origin: [l.origin[0], o.origin[1]] as [number, number] } : l; }) };
+      const all = [even, aside, was].map(j => ({ j, n: count(j, ids) })), sum = (n: { narrow: number; chips: number }) => n.narrow * 4 + n.chips; job = all.sort((a, b) => sum(a.n) - sum(b.n))[0].j;
+    } }
     // Tile without straight joints leaves slivers round a niche nearly anywhere: a place and size near it is looked for, for a second or two.
     if (tile.shape !== 'rectangle') for (const s of walls) for (const o of s.openings.filter(o => o.type === 'niche' && !o.ready)) {
       const many = tryLayout(job, s).layout?.layers.reduce((n, y) => n + y.pieces.length, 0) ?? Infinity, own = job.layers.find((l): l is FieldLayer => l.type === 'field' && l.surface === s.id)!, at = [tile.product, tile.sku, s.id, o.id, own.joint, ...own.origin].join('/');
@@ -249,30 +275,37 @@ export function firstRound(given: Job, c: Catalog, ask: RoundAsk = {}): { drafts
       else if (other && k.way === 'mingled') job = compose(job, { surfaces: ids, tiles: { most: tile.id, some: other.id }, paint: [{ tiles: ['most'] }, { tiles: ['some'], where: '0.36', seed: at }], unit, keepNumbers: true }).job;
     } catch { return null; }
     // The rest of the room, by the rules of carry_idea.
-    const lead = leadOf(job, ids), rest = restOf(job, ids); let metal: Carried['metal'] = { ...metalOf(job, lead), said: [] }; const places: Placed[] = [], extra: string[] = moved, isMine = (m: Material) => picks.some(p => p.p.id === m.product && (p.i.sku ?? '') === (m.sku ?? '')), field = (j: Job, id: string) => j.layers.find((l): l is FieldLayer => l.type === 'field' && l.surface === id && !l.region)!;
+    const lead = leadOf(job, ids), rest = restOf(job, ids);  const places: Placed[] = [], extra: string[] = moved, isMine = (m: Material) => picks.some(p => p.p.id === m.product && (p.i.sku ?? '') === (m.sku ?? '')), field = (j: Job, id: string) => j.layers.find((l): l is FieldLayer => l.type === 'field' && l.surface === id && !l.region)!;
     const wallTiles = steps.length ? tones : other ? [tile, other] : cross ? [tile, cross] : [tile], how = `${patternWords(field(job, ids[0]).pattern)}${Math.abs(field(job, ids[0]).rotationDeg) === 90 ? ', on end' : ''}`;
     places.push({ where: 'Walls', tile: wallTiles, grout: job.materials.find(m => m.id === grout)!.name, how, picked: wallTiles.some(isMine) });
     if (rest.length) try {
-      const made = carry(job, wanted, k.carry, lead); job = made.job; metal = made.metal; extra.push(...made.notes);
+      const made = carry(job, wanted, k.carry, lead); job = made.job; extra.push(...made.notes.filter(n => !/^The curb is one strip/.test(n)));
       // A floor tile that was picked takes the place of the one found, in every second design.
       for (const p of made.places) {
-        const on = p.surfaces.map(id => job.surfaces.find(s => s.id === id)!), own = (p.place === 'pan' || p.place === 'floor') && (drafts.length % 2 === 0 || forFloor.size) ? picks.find(y => (!forFloor.size || forFloor.has(itemKey(y.p, y.i))) && !onWall.some(w => w.m.id === y.m.id && wallTiles.some(isMine)) && suits(start, on, y) && (p.place === 'floor' ? !y.small : y.small)) : undefined;
-        let m = p.tile, g = p.grout; if (own) { m = take(own); const j = m.sheet?.joint ?? inches(1 / 8), floorLine = groutLineFor(job, wanted, j, line?.id), [fl, fa, fb] = lab(m.color), tint = floorLine?.items.filter(i => i.color).toSorted((a, b) => colorGap(a.color!, hexOf([fl - 6, fa * 0.5, fb * 0.5])) - colorGap(b.color!, hexOf([fl - 6, fa * 0.5, fb * 0.5])))[0]; /* its own grout, not that of the wall */ if (floorLine && tint) { const made = useProduct(job, c, floorLine, tint); job = made.job; g = job.materials.find(z => z.id === made.id)!; } else g = job.materials.find(z => z.id === grout)!; for (const s of on) job = cover(job, s, m, { grout: g.id, joint: j }).job; }
-        places.push({ where: { pan: 'Shower floor', floor: 'Floor', niche: 'Niche', curb: 'Curb and bench', walls: 'Other walls' }[p.place], tile: m ? [m] : [], grout: g?.name ?? '', how: m ? '' : 'the wall runs on into it', picked: !!m && isMine(m) });
+        const on = p.surfaces.map(id => job.surfaces.find(s => s.id === id)!), curbs = on.filter(s => /curb/i.test(s.id)), bench = on.some(s => !/curb/i.test(s.id)), own = (p.place === 'pan' || p.place === 'floor') && (drafts.length % 2 === 0 || forFloor.size) ? picks.find(y => (!forFloor.size || forFloor.has(itemKey(y.p, y.i))) && !onWall.some(w => w.m.id === y.m.id && wallTiles.some(isMine)) && suits(start, on, y) && (p.place === 'floor' ? !y.small : y.small)) : undefined;
+        let m = p.tile, g = p.grout; const white = wallTiles.every(z => whitish(z.color)), mine = own ?? (p.place === 'pan' ? lowest('pan', on, white) : null), slab = p.place === 'curb' && curbs.length && !(m && isMine(m)) ? lowest('curb', curbs, white) : null; if (mine) { m = take(mine); const j = m.sheet?.joint ?? inches(1 / 8), floorLine = groutLineFor(job, wanted, j, line?.id), [fl, fa, fb] = lab(m.color), aim = mine !== own && fa < -6 && fl < 60 ? '#cfc6b4' /* a green or blue floor: no line has its color, and a gray one is cold */ : mine !== own && fl > 80 ? '#dacaaf' /* cream under a pale floor: one sees the hexagons, and a gray joint made the whole floor look gray */ : hexOf([fl - 6, fa * 0.5, fb * 0.5]), tint = floorLine?.items.filter(i => i.color).toSorted((a, b) => colorGap(a.color!, aim) - colorGap(b.color!, aim))[0]; /* its own grout, not that of the wall */ if (floorLine && tint) { const made = useProduct(job, c, floorLine, tint); job = made.job; g = job.materials.find(z => z.id === made.id)!; } else g = job.materials.find(z => z.id === grout)!; for (const s of on) job = cover(job, s, m, { grout: g.id, joint: j }).job; }
+        if (slab) {
+          // Strips sawn from large tile: mosaic and bricks leave scraps on a curb, most of them on its inside.
+          const s2 = take(slab), j = Math.max(inches(1 / 8), makersJoint(slab.p, false) ?? 0), line2 = groutLineFor(job, wanted, j, line?.id), pale = line2?.items.filter(i => i.color).toSorted((a, b) => colorGap(a.color!, slab.m.color) - colorGap(b.color!, slab.m.color))[0]; let curbGrout = grout; if (line2 && pale) { const made = useProduct(job, c, line2, pale); job = made.job; curbGrout = made.id; }
+          for (const s of curbs) { const b = bounds([s.outline]), flat = b.x1 - b.x0 > b.y1 - b.y0; job = cover(job, s, s2, { grout: curbGrout, joint: j, pattern: 'grid', turned: s2.size[0] > s2.size[1] === flat ? 0 : 90 }).job; }
+          places.push({ where: 'Curb', tile: [s2], grout: job.materials.find(z => z.id === curbGrout)!.name, how: 'one strip wide, sawn from large tile; a slab in one piece comes from a stone shop', picked: false }); if (!bench) continue;
+        }
+        places.push({ where: { pan: 'Shower floor', floor: 'Floor', niche: 'Niche', curb: bench ? curbs.length && !slab ? 'Curb and bench' : 'Bench' : 'Curb', walls: 'Other walls' }[p.place], tile: m ? [m] : [], grout: g?.name ?? '', how: m ? '' : 'the wall runs on into it', picked: !!m && isMine(m) });
       }
       // Water stands in a relief that lies flat: sills and the top of a curb get the smooth tile of the series, or that of the shower floor.
       const wetLying = tile.bumps ? rest.filter(s => s.type !== 'floor' && Math.abs(s.place.tiltDeg) < 45 && job.materials.find(m => m.id === field(job, s.id)?.material)?.bumps) : [], smooth = wetLying.length ? partner(KINDS.wall, x) : null, pan = job.surfaces.find(s => s.type === 'floor' && s.wet), under = pan && field(job, pan.id);
       if (wetLying.length) { const m = smooth ? take(smooth) : under && job.materials.find(z => z.id === under.material); if (m) { for (const s of wetLying) job = cover(job, s, m, { grout, joint: m.sheet?.joint ?? joint, ...smooth ? { pattern: 'grid', turned: 90 } : {} }).job; places.push({ where: 'What lies flat (sill, curb)', tile: [m], grout: '', how: 'smooth, so that no water stands in it', picked: isMine(m) }); } }
     } catch (e) { extra.push(`The rest of the room is not laid yet: ${(e as Error).message}`); }
+    job = withMetal(withKitchen(job, ids, words, metal.family), c, metal.family);
     job = sealantToMatch(job, c, job.layers.map(l => l.id)).job;
     const tiled = job.surfaces.filter(s => job.layers.some(l => l.surface === s.id)), { narrow, chips } = count(job, tiled.map(s => s.id)), warnings = [...new Set(tiled.flatMap(s => materialWarnings(job, s.id).filter(w => w.unsuitable).map(w => w.text)))];
-    const word = colorWord(x.m.color), second = mate ? colorWord(mate.m.color) : steps.length ? colorWord(steps.at(-1)!.m.color) : '', close = second === word && k.way === 'mingled' ? `two shades of ${word}` : null;
+    const word = wordOf(x), second = mate ? wordOf(mate) : steps.length ? wordOf(steps.at(-1)!) : '', close = second === word && k.way === 'mingled' ? `two shades of ${word}` : null;
     return { kind: name, name: cap(close ? `${close}, mingled` : k.name(word, second)), why: k.why, job, places, metal, picked: places.some(p => p.picked), narrow, chips, warnings, notes: extra };
   };
   const keep = (d: Draft, x: Cand) => { drafts.push(d); usedColor.push(x.m.color); usedItem.add(x.m.id); usedSeries.set(x.series, (usedSeries.get(x.series) ?? 0) + 1); };
   /** The same tile in the same pattern is there already: a second shade strewn in makes no other design. */
   const twin = (d: Draft) => { const first = (x: Draft) => x.places[0], [a] = first(d).tile; return ['squares', 'glaze', 'mingled'].includes(d.kind) && drafts.some(e => ['squares', 'glaze', 'mingled'].includes(e.kind) && first(e).how === first(d).how && first(e).tile[0]?.product === a.product && first(e).tile[0]?.sku === a.sku); };
-  const room = (k: Kind, own = false) => (own || !k.pickOnly) && (!k.on || k.on === (tall ? 'wall' : 'strip'));
+  const room = (k: Kind, own = false) => (own ? k !== KINDS.back /* picked tile has “feature” for that */ : !k.pickOnly) && (!k.on || k.on === (tall ? 'wall' : 'strip'));
 
   // Picked tile first: in about half of them, each color in the kind that suits it, and the first of them soon.
   const half = Math.ceil(count / 2), order = [5, 0, 1, 3, 2, 4], taken = new Set<number>();
@@ -288,14 +321,14 @@ export function firstRound(given: Job, c: Catalog, ask: RoundAsk = {}): { drafts
   }
   for (const step of [0, 1, 2, 3, 4, 5]) {
     if (drafts.length >= count) break; if (taken.has(step)) continue;
-    const list = kinds.filter(([n, k]) => k.step === step && !noKind(n) && room(k)).map(([n, k]) => ({ n, k, at: chance(`${key}/${n}`) - (k.asked.test(words.toLowerCase()) ? 0.6 : 0) + (k.late ? 2 : 0) + (n === 'beam' && said.calm ? 1 : 0) + (n === 'glaze' && drafts.some(d => d.kind === 'squares') ? 1 : 0) })).sort((a, b) => a.at - b.at); fill(list);
+    const list = kinds.filter(([n, k]) => k.step === step && !noKind(n) && room(k)).map(([n, k]) => ({ n, k, at: chance(`${key}/${n}`) - (k.asked.test(words.toLowerCase()) ? 0.6 : 0) + (k.late ? 2 : 0) + (step === 0 && k.colored && strong.length ? 0.8 : 0) /* one of the six is white */ + (n === 'beam' && said.calm ? 1 : 0) - (n === 'star' && ['white', 'clay'].includes(hueAt(step)) ? 0.6 : 0) /* stars in white or clay, drawn by the grout: the best liked of all */ + ([hueAt(step), ...asked, ...picked].some(h => h === 'blue' || h === 'teal') ? n === 'back' ? 1 : 0 : n === 'gradient' ? 1.6 : n === 'rising' ? 0.8 : 0) /* a fade is water, and there it comes first: in green and sand customers thought of a hotel pool, and of small mosaic most */ - (n === 'wall' && said.calm ? 3 : 0) /* ribs on one wall are calm, on three they are heavy */ + (n === 'glaze' && drafts.some(d => d.kind === 'squares') ? 1 : 0) })).sort((a, b) => a.at - b.at); fill(list);
   }
   // Where a step has nothing near these colors, another kind comes instead, in any color that is left.
   if (drafts.length < count) for (const loose of [false, true]) for (const [n, k] of kinds) if (drafts.length < count && !noKind(n) && room(k) && (loose || !drafts.some(d => d.kind === n))) fill([{ n, k }], loose);
   function fill(list: { n: KindName; k: Kind }[], loose = false): void {
     // First in the color of the step, then, where nobody makes it so, in a quiet one beside it.
     for (const hue of [undefined, ...(['white', 'sand'] as HueName[]).filter(h => !noHue.has(h))]) for (const { n, k } of list) for (const tone of loose ? (['soft', 'mid', 'deep', 'pale'] as Tone[]) : /* one of the six is white, and star and cross can be */ n === 'star' && !usedColor.some(whitish) ? ['pale', ...tonesOf(n, k)] as Tone[] : tonesOf(n, k)) {
-      if (k.colored && (tone === 'pale' || hue === 'white')) continue;
+      if (k.colored && (tone === 'pale' || hue === 'white')) continue; if (k.warm && !['clay', 'sand', 'gold', 'brown'].includes(hue ?? vivid(k.step))) continue;
       const aim = aimOf(k.step, tone, hue ?? (k.colored ? vivid(k.step) : undefined)), needs: Fits = k.way === 'gradient' ? y => { const l = ladder(y); return l.length >= (k === KINDS.gradient ? 5 : 4) && evenly(l) < (k === KINDS.gradient ? 32 : 38); } : k.way ? y => !!partner(k, y) : () => true;
       const x = best(k, n, aim, null, needs, k.way === 'gradient' ? y => { const l = ladder(y); return evenly(l) * 0.6 - l.length * 2.5 + (y.wide > 1.5 && y.small ? 22 : 0); } : undefined), d = x && draft(n, k, x); if (x && d) { keep(d, x); return; }
     }
@@ -309,7 +342,7 @@ export function firstRound(given: Job, c: Catalog, ask: RoundAsk = {}): { drafts
 }
 
 /** What a design changes in a job. The rest (client, prices, records) belongs to the job. */
-const laidOf = ({ surfaces, layers, materials, composed, parts, build }: Job): Partial<Job> => ({ surfaces, layers, materials, composed, parts, build });
+const laidOf = ({ surfaces, layers, materials, composed, parts, things, build }: Job): Partial<Job> => ({ surfaces, layers, materials, composed, parts, things, build });
 /** Puts the designs into the job as designs to choose from, with the first one open. A design that is there already stays, before them. */
 export function withRound(job: Job, drafts: Draft[]): { job: Job; ids: string[] } {
   const ids: string[] = []; let now = onWood(job);

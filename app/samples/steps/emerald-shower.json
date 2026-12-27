@@ -1,0 +1,308 @@
+[
+ [
+  "create_job",
+  {
+   "name": "Sample: emerald shower",
+   "units": "in"
+  }
+ ],
+ [
+  "add_space",
+  {
+   "name": "Shower",
+   "space": {
+    "kind": "shower",
+    "width": "60 in",
+    "depth": "36.5 in",
+    "height": "96.5 in",
+    "drain": {
+     "type": "linear",
+     "length": "1100 mm"
+    },
+    "curb": {
+     "height": "4 in",
+     "width": "5 in"
+    },
+    "niches": [
+     {
+      "wall": "back",
+      "across": "23.5 in",
+      "up": "42 in",
+      "width": "13 in",
+      "height": "24 in",
+      "depth": "3 1/2 in"
+     }
+    ]
+   }
+  }
+ ],
+ [
+  "lay_tile",
+  {
+   "surfaces": [
+    "shower-back-wall",
+    "shower-left-wall",
+    "shower-right-wall",
+    "shower-niche-back",
+    "shower-niche-sill",
+    "shower-niche-top",
+    "shower-niche-left",
+    "shower-niche-right"
+   ],
+   "tile": {
+    "product": "riad-new-wave-glazed-zellige-thin-bejmat",
+    "item": "Emerald Green, 2 x 6"
+   },
+   "pattern": "running-bond",
+   "turned": 90,
+   "joint": "1/16 in",
+   "grout": {
+    "look": "blend"
+   },
+   "fit_niches": true
+  }
+ ],
+ [
+  "lay_tile",
+  {
+   "surfaces": [
+    "shower-curb-inside",
+    "shower-curb-outside"
+   ],
+   "tile": {
+    "product": "riad-new-wave-glazed-zellige-thin-bejmat",
+    "item": "Emerald Green, 2 x 6"
+   },
+   "pattern": "grid",
+   "turned": 90,
+   "joint": "1/16 in"
+  }
+ ],
+ [
+  "lay_tile",
+  {
+   "surfaces": [
+    "shower-floor"
+   ],
+   "tile": {
+    "product": "riad-casablanca-gold-honed-hexagon-mosaic-2-in",
+    "item": "Casablanca Gold, 2 in mosaic"
+   },
+   "grout": {
+    "look": "blend"
+   }
+  }
+ ],
+ [
+  "lay_tile",
+  {
+   "surfaces": [
+    "shower-curb-top"
+   ],
+   "tile": {
+    "product": "riad-casablanca-gold-honed",
+    "item": "Casablanca Gold, 6 x 12"
+   },
+   "pattern": "grid",
+   "joint": "1/16 in",
+   "grout": {
+    "look": "blend"
+   }
+  }
+ ],
+ [
+  "choose_fixtures",
+  {
+   "finish": "brass"
+  }
+ ],
+ [
+  "build_up",
+  {
+   "system": "schluter",
+   "walls": "studs",
+   "floor": "wood",
+   "fit_drain": true,
+   "fit_curb": true,
+   "grout": "keep",
+   "swap": [
+    {
+     "role": "drain",
+     "product": "schluter-kerdi-line-center",
+     "item": "KL1V 60 E 110"
+    },
+    {
+     "role": "grate",
+     "product": "schluter-kerdi-line-solid-19",
+     "item": "KL1AR 19 EB 110"
+    }
+   ]
+  }
+ ],
+ [
+  "use_product",
+  {
+   "product": "schluter-schiene-brass",
+   "item": "M 160"
+  }
+ ],
+ [
+  "set_behind_and_edges",
+  {
+   "trim": {
+    "strip": "schluter-m-160",
+    "shows": "1/8 in",
+    "at": "outside-corners"
+   }
+  }
+ ],
+ [
+  "set_behind_and_edges",
+  {
+   "trim": {
+    "strip": "schluter-m-160",
+    "shows": "1/8 in",
+    "add": true,
+    "at": [
+     {
+      "surface": "shower-left-wall",
+      "sides": [
+       "left"
+      ]
+     },
+     {
+      "surface": "shower-right-wall",
+      "sides": [
+       "right"
+      ]
+     }
+    ]
+   }
+  }
+ ],
+ [
+  "move_tile",
+  {
+   "layer": "shower-back-wall-tile",
+   "largest": "everywhere",
+   "fit_niches": true
+  }
+ ],
+ [
+  "move_tile",
+  {
+   "layer": "shower-left-wall-tile",
+   "pipes": true
+  }
+ ],
+ [
+  "move_tile",
+  {
+   "layer": "shower-floor-tile",
+   "largest": "here"
+  }
+ ],
+ [
+  "edit_job",
+  {
+   "changes": [
+    {
+     "at": "",
+     "set": {
+      "notes": "Sample job, made only with the MCP tools: samples/steps/emerald-shower.json. Sizes are made up. One hand-cut emerald glaze stands upright round three walls and through the niche, over pale honed marble, with solid brass edges and fittings. The rows, the 96 1/2 in height and the 43 in drain are chosen so that no cut is under 1 in. Colors on screen are averages of the maker's pictures: order samples, and mix tile from several boxes. Ask the maker whether this marble mosaic may lie on a shower floor. Check every product with its maker before ordering."
+     }
+    },
+    {
+     "at": "",
+     "set": {
+      "room": {
+       "paint": "#ece7db",
+       "ceiling": "98 in",
+       "floor": "oak",
+       "furnished": true
+      }
+     }
+    },
+    {
+     "at": "lighting",
+     "set": {
+      "daylight": 240,
+      "daylightFromDeg": -50,
+      "brightness": 1.75,
+      "whiteBalance": 5000,
+      "lamps": [
+       {
+        "id": "light-1",
+        "name": "Shower light 1",
+        "at": {
+         "x": 420,
+         "y": -620,
+         "z": 2489
+        },
+        "size": [
+         100,
+         100
+        ],
+        "turnDeg": 0,
+        "lumens": 1500,
+        "kelvin": 5000,
+        "beam": 100
+       },
+       {
+        "id": "light-2",
+        "name": "Shower light 2",
+        "at": {
+         "x": 1100,
+         "y": -620,
+         "z": 2489
+        },
+        "size": [
+         100,
+         100
+        ],
+        "turnDeg": 0,
+        "lumens": 2000,
+        "kelvin": 5000,
+        "beam": 100
+       }
+      ],
+      "throughWindow": true
+     }
+    },
+    {
+     "at": "views",
+     "add": {
+      "id": "from-the-room",
+      "name": "From the room",
+      "from": {
+       "x": "50 in",
+       "y": "-128 in",
+       "z": "58 in"
+      },
+      "to": {
+       "x": "50 in",
+       "y": "0 in",
+       "z": "43 in"
+      },
+      "fovDeg": 55
+     }
+    }
+   ]
+  }
+ ],
+ [
+  "check_job",
+  {}
+ ],
+ [
+  "look",
+  {
+   "what": "picture",
+   "view": "from-the-room"
+  }
+ ],
+ [
+  "save_package",
+  {}
+ ]
+]

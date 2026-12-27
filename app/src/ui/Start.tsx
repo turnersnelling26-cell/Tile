@@ -3,6 +3,8 @@ import { newId, readJob, writeJob, type Job } from '../core/job.ts';
 import { startedJob } from '../core/starter.ts';
 import type { Units } from '../core/units.ts';
 import herringbonePicture from '../assets/samples/herringbone-shower.webp';
+import emeraldPicture from '../assets/samples/emerald-shower.webp';
+import greenToWhitePicture from '../assets/samples/green-to-white-shower.webp';
 import deepPicture from '../assets/samples/deep-water-shower.webp';
 import whiteStarPicture from '../assets/samples/white-star-tub.webp';
 import greenPicture from '../assets/samples/green-kitchen.webp';
@@ -52,14 +54,16 @@ const SPACES: [art: SpaceKind, name: string, words: string, begin: Beginning][] 
 const FILES = import.meta.glob<string>('../../samples/*.json', { query: '?raw', import: 'default' });
 /** Whole rooms of tile one can buy, each made from one idea. */
 const ROOMS = [
-  { file: 'deep-water-shower', picture: deepPicture, name: 'Deep water shower', button: 'deep water shower', words: 'Navy rises to cream in one inch mosaic, tone by tone. Daltile Keystones' },
-  { file: 'green-kitchen', picture: greenPicture, name: 'Green kitchen', button: 'green kitchen', words: 'One green glaze in small pickets, white oak and brass. Daltile Miramo, 2 x 5' },
+  { file: 'emerald-shower', picture: emeraldPicture, name: 'Emerald shower', button: 'emerald shower', words: 'Hand-cut emerald zellige, pale marble, solid brass. Riad Tile New Wave, 2 x 6' },
   { file: 'white-star-tub', picture: whiteStarPicture, name: 'White star tub', button: 'white star tub', words: 'White star and cross drawn by clay grout, a clay floor, brass. Marazzi Constellaire' },
+  { file: 'green-to-white-shower', picture: greenToWhitePicture, name: 'Green to white shower', button: 'green to white shower', words: 'Deep green thins through sage into warm white, higher by the bench. Daltile Remedy, 2 x 10' },
+  { file: 'green-kitchen', picture: greenPicture, name: 'Green kitchen', button: 'green kitchen', words: 'One green glaze in small pickets, white oak and brass. Daltile Miramo, 2 x 5' },
+  { file: 'deep-water-shower', picture: deepPicture, name: 'Deep water shower', button: 'deep water shower', words: 'Navy rises to cream in one inch mosaic, tone by tone. Daltile Keystones' },
   { file: 'herringbone-shower', picture: herringbonePicture, name: 'Petrol shower', button: 'petrol herringbone shower', words: 'One glaze, one pattern, brass. Marazzi Zellige Neo, 3 x 12' },
-  { file: 'hill-country-shower', picture: hillCountryPicture, name: 'Hill Country shower', button: 'Hill Country shower', words: 'Real tile, bronze fixtures and glass, all with item numbers' },
-  { file: 'marble-bathroom', picture: marblePicture, name: 'Marble bathroom', button: 'marble bathroom', words: 'Calacatta look walls, a black and white floor, black fixtures, all with item numbers' },
 ];
 const SAMPLES = [
+  { file: 'hill-country-shower', picture: hillCountryPicture, name: 'Hill Country shower', button: 'Hill Country shower', words: 'Real tile, bronze fixtures and glass, all with item numbers' },
+  { file: 'marble-bathroom', picture: marblePicture, name: 'Marble bathroom', button: 'marble bathroom', words: 'Calacatta look walls, a black and white floor, black fixtures, all with item numbers' },
   { file: 'painted-kitchen', picture: paintedPicture, name: 'Painted kitchen', button: 'painted kitchen', words: 'A lemon tree painted on tile for your own kiln, with firings, days and cost' },
   { file: 'corner-shower', picture: cornerPicture, name: 'Corner shower', button: 'corner shower', words: 'Stone fronds that open from the corner over the drain, with curb and niche to match' },
   { file: 'restaurant-bar', picture: barPicture, name: 'Restaurant bar', button: 'restaurant bar', words: 'Green glaze in herringbone, a bar front of whole tile' },

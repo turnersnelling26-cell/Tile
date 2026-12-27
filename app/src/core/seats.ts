@@ -1,10 +1,11 @@
 // A corner seat or a footrest put into a shower that is drawn already, and taken out again. It stands on the floor or hangs between two walls, and the walls,
 // the floor and their tile give way to it. The sizes to start from are ours; what holds it up is for the installer to build.
+import { suggestStarts } from './checks.ts';
 import { isWall } from './courses.ts';
 import { finished, lined, tileAt, type Role } from './fitted.ts';
 import { area, bounds, intersect, poly, signedArea, subtract, union, type Point, type Poly, type Ring } from './geometry.ts';
 import { lengthMm, type Item, type Product } from './catalog.ts';
-import { newId, siteWithout, type Edge, type Job, type Surface } from './job.ts';
+import { newId, siteWithout, type Edge, type FieldLayer, type Job, type Surface } from './job.ts';
 import { asPart, type Catalog } from './products.ts';
 import { builder } from './build.ts';
 import { contains } from './layout.ts';
@@ -58,7 +59,7 @@ export function addReadySeat(job: Job, c: Catalog, surface: string, end: End, x:
 export function setSeat(job: Job, c: Catalog, id: string, x: SeatChoice | null): Seated {
   const is = readSeat(job, id); if (!is) throw new Error(NOT_OURS);
   const wall = is.nook.right.id, bare = takeSeat(job, id);
-  return x ? addReadySeat(bare, c, wall, 'left', x, is.size.up) : addSeat(bare, wall, 'left', is.kind, is.size);
+  return ownTile(x ? addReadySeat(bare, c, wall, 'left', x, is.size.up) : addSeat(bare, wall, 'left', is.kind, is.size), job, is);
 }
 /** One line for each kind of ready seat in the job: a new one is counted from the drawing, and one that is gone leaves the list. */
 function withSeatParts(job: Job, c: Catalog | null): Job {
@@ -221,11 +222,24 @@ export function takeSeat(job: Job, id: string): Job {
 }
 /** A floor drawn a hair larger towards a corner, so that the front of the seat, which stands on its edge, is over it. */
 const grown = (s: Surface, at: Flat): Ring => { const c = under(s, at).at; return s.outline.map(([x, y]): Point => [c[0] + (x - c[0]) * 0.999, c[1] + (y - c[1]) * 0.999]); };
+/** A seat put in anew takes the tile of the wall. Where the one before it had tile of its own, that goes on again, started anew for the new size; an underside it did not have gets that of its front. */
+function ownTile(made: Seated, was: Job, before: SeatThere): Seated {
+  const of = (i: number) => was.layers.filter((l): l is FieldLayer => l.type === 'field' && !l.region && l.surface === before.ids[i]); if (!before.ids.some((_, i) => of(i).length)) return made;
+  let { job } = made;
+  made.made.forEach((face, i) => {
+    const old = of(i).length || i < 2 ? of(i) : of(1); job = { ...job, layers: job.layers.filter(l => l.surface !== face) };
+    for (const l of old) {
+      const next: FieldLayer = { ...l, id: job.layers.some(x => x.id === l.id) || l.surface !== before.ids[i] ? newId(l.id, job.layers.map(x => x.id)) : l.id, surface: face }; job = { ...job, layers: [...job.layers, next] };
+      try { const [{ origin: [x, y] }] = suggestStarts(job, next); job = { ...job, layers: job.layers.map(q => q === next ? { ...next, origin: [tidy(x), tidy(y)] } : q) }; } catch { /* it stays where it began */ }
+    }
+  });
+  return { ...made, job };
+}
 /** Another size: taken out and put in anew, with its tile laid again. A ready-made one stays so only while its sizes are its own: how high it hangs is free. */
 export function resizeSeat(job: Job, id: string, size: Partial<SeatSize>): Seated {
   const is = readSeat(job, id); if (!is) throw new Error(NOT_OURS);
   const to = { ...is.size, ...size }, off = (k: keyof SeatSize) => Math.abs(to[k] - is.size[k]) > 1, keeps = is.ready && !off('leg') && !off('thick') && (to.thick > 0 || !off('up')) ? is.ready : undefined;
-  const made = addSeat(takeSeat(job, id), is.nook.right.id, 'left', is.kind, to, keeps), kept = new Set(made.job.parts.map(p => p.id));
+  const made = ownTile(addSeat(takeSeat(job, id), is.nook.right.id, 'left', is.kind, to, keeps), job, is), kept = new Set(made.job.parts.map(p => p.id));
   // Its line on the buying list went out with it, and comes back as it was.
   return keeps ? { ...made, job: { ...made.job, parts: job.parts.some(p => !kept.has(p.id)) ? job.parts : made.job.parts } } : made;
 }

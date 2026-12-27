@@ -1,6 +1,7 @@
 // The whole room as one idea: from the wall that speaks (a composed one, or any that is laid) to everything round it. Which color the picture has where it meets the floor, which is its
 // middle and which its lightest decides what lies under foot, what the niche, curb and other walls wear, the grout, and which metal goes with it. Three ways, each for the whole room,
 // because one place chosen by itself is how rooms fall apart. Only tile the source allows in the place, in its color as read from its maker (tileColors.ts). The rules are our own judgment.
+import { metalsFor } from './metals.ts';
 import { FAR as COLOR_FAR, CHIPS, PLAIN_CHIPS, WIDE_FLOOR, candidates, placesOf, suits, type Cand } from './suggest.ts';
 import type { Item, Product } from './catalog.ts';
 import { itemName, listPartPrice, tileSeries, useProduct, type Catalog } from './products.ts';
@@ -63,10 +64,9 @@ export function restOf(job: Job, lead: string[]): Surface[] {
 /** Which metal goes with these colors. Our own judgment: warm metal beside deep, warm or green and blue tile, cool beside pale and gray, black where the wall is black and white. */
 export function metalFor(lead: Lead): { family: Family; why: string } {
   // The strongest color that covers a good part of the wall decides, not the gray that all of them make together.
-  const color = lead.tones.filter(t => t.share > 0.15).flatMap(t => colorsOf(t.material)).sort((a, b) => chroma(b) - chroma(a))[0] ?? lead.mean, [l, a, b] = lab(color), dark = lead.tones.some(t => lab(t.material.color)[0] < 30 && t.share > 0.08);
+  const color = lead.tones.filter(t => t.share > 0.15).flatMap(t => colorsOf(t.material)).sort((a, b) => chroma(b) - chroma(a))[0] ?? lead.mean, dark = lead.tones.some(t => lab(t.material.color)[0] < 30 && t.share > 0.08);
   if (chroma(color) < 9) return dark ? lab(lead.mean)[0] < 45 ? { family: 'brass', why: 'the one warm thing beside dark tile without a color' } : lab(lead.mean)[2] > 4.5 ? { family: 'bronze', why: 'it picks up the dark tone of the wall and is as warm' } : { family: 'black', why: 'it picks up the dark tone of the wall' } : { family: 'nickel', why: 'soft and gray beside pale tile without a color' };
-  if (b > 0 && a > -4) return l < 55 ? { family: 'bronze', why: 'dark and warm like the tile' } : { family: 'brass', why: 'warm like the tile' };
-  return l < 62 ? { family: 'brass', why: 'warm against deep green or blue' } : { family: 'nickel', why: 'cool and soft beside a pale, cool wall' };
+  return metalsFor(color)[0];
 }
 
 /** The one metal the customer asked for; null when none was named, or more than one. “Gold”, “black” and “silver” can be said of tile too and count only beside a fitting. */
