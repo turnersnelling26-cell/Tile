@@ -81,7 +81,7 @@ The mat roll is 161 sq ft in the 2025 chart and 150 in the 2019 sheet. No relay 
 ## Readers and updates
 
 `app/server/readers/` reads makers' own sites without an LLM or a paid service. `polite.ts` is the only way out: it keeps robots.txt, asks one page at a time with a pause, says nothing about the owner, and stops for good at a refusal.
-`daltile.ts` turns the pages of Daltile and Marazzi into catalog entries, `msi.ts` those of MSI and `riad.ts` those of Riad Tile; the same pages always give the same file. `makers.ts` lists the makers that have a reader, and `keeper.ts` keeps them up to date.
+`daltile.ts` turns the pages of Daltile and Marazzi into catalog entries, `msi.ts` those of MSI, `riad.ts` those of Riad Tile, `wow.ts` those of WOW `speartek.ts` the catalog of SpearTek, `happy.ts` the pages of Happy Floors and `emser.ts` the lists of Emser (these two share `rows.ts`); the same pages always give the same file. `makers.ts` lists the makers that have a reader, and `keeper.ts` keeps them up to date.
 
 - **By itself**: when the app is open and it is due, about once a month it asks each site for its list of pages and only notes what is new, changed or gone. Once a year it reads everything again. Under Materials, **Up to date?** shows the
   dates, looks now, takes changes in, or switches it off. MCP: `catalog_updates`.
@@ -89,10 +89,14 @@ The mat roll is 161 sq ft in the 2025 chart and 150 in the 2019 sheet. No relay 
 - **When a reading goes wrong** the last good catalog stays: the site is down or refuses, its list has lost more than 30% of its pages, over 30% of the pages cannot be read, over 15% of the items are missing, or `faults` finds something.
   A single page that answers with an error stays as it was known.
 - **Jobs never change by themselves.** `core/news.ts` compares a job with the catalog; Materials then says "Perhaps discontinued" or "Changed since you chose it" and offers what is closest.
-- **Makers without a reader** (all but Daltile, Marazzi, MSI and Riad Tile) are only asked whether the pages and sheets the catalog was read from have changed. Reading them again is still work for a person or an LLM. Sites that refuse even that are counted and left alone.
+- **Makers without a reader** (all but Daltile, Marazzi, MSI, Riad Tile and WOW) are only asked whether the pages and sheets the catalog was read from have changed. Reading them again is still work for a person or an LLM. Sites that refuse even that are counted and left alone.
 - **A new reader** needs a function from a page to rows, one from rows to a `CatalogFile`, and an entry in `makers.ts`. Test it on saved pages cut down to their facts (`tests/fixtures/`), and the keeper on made-up changes (`tests/keeper.test.ts`): nothing in `check.py` uses the internet.
 
 ### What the sites say about using them
+
+**No more whole catalogs in bulk (owner, 2026-12-28).** From now on tile of other makers is added one at a time, when a customer asks for it.
+
+The owner said on 2026-12-28 that these makers are partners of the contracting company this app is made for, and want their tile chosen and sold through it; so cataloging it is fine, done gently and without loading their sites.
 
 Read on 2026-12-25, only the pages named. robots.txt says which pages a program may ask for, and is always kept. The owner decided on 2026-12-25 that a notice limiting a site to personal, non-commercial use does not stand in the way: these makers are suppliers of their business, and
 only facts are read. That is the owner's own decision and no maker's permission, so the app still shows each notice beside **Up to date?** for anyone else who uses it. A site that refuses, or whose notice forbids robots or collecting its listings, is not read by a program.
@@ -100,9 +104,15 @@ only facts are read. That is the owner's own decision and no maker's permission,
 | Site | robots.txt | Legal notice | So |
 |---|---|---|---|
 | daltile.com, marazziusa.com | allows the product pages | personal, non-commercial use; commercial use and copying need written permission of Dal-Tile | both read, by the owner's decision |
-| americanolean.com | allows | no "collection and use of any product listings", no "data mining, robots" | not read, and never by a program |
+| americanolean.com | allows | (looked at again on 2026-12-28: the same) no "collection and use of any product listings", no "data mining, robots" | not read, and never by a program |
 | msisurfaces.com | allows, and offers a file for LLMs (`llms.txt`) | informational, non-commercial personal use, or business with MSI, within the United States and Canada; its “User Agreement” is about photos that visitors share | read, by the owner's decision |
 | riadtile.com | allows `/products/` | personal, non-commercial use, no copying of content; nothing about programs that read it (read on 2026-12-27) | facts only read, by the owner's decision, with 12 s between two pages |
+| wowdesigneu.com | allows the collection pages; closes its Spanish pages and **every PDF** | in Spanish: designs, texts and pictures reserved, no commercial copying without permission; nothing about programs that read it (read on 2026-12-28) | facts only read from the collection pages, never a PDF, by the owner's decision |
+| speartektile.com | allows all | terms of sale only (read on 2026-12-28) | facts read once from its yearly catalog, a PDF of 209 MB that the site links on Dropbox, and from its 84 shop pages; the app itself only asks whether the PDF changed |
+| happy-floors.com | allows the product pages | viewing and copying for non-commercial or personal use; nothing about programs that read it (read on 2026-12-28) | facts only read from its 81 product pages, by the owner's decision, with 5 s between two |
+| emser.com | allows all | terms of sale and warranty only (read on 2026-12-28) | its shop lists and some 400 single items read, 4 s between two. **Its picture server refuses a program**: no picture was read |
+| atlasconcordeusa.com | allows its pages, closes every address with a `?` | terms of sale only (read on 2026-12-28) | not read yet: the pages have no item numbers and no boxes, which stand in some 60 PDFs. Not to be read in bulk (owner, 2026-12-28): add single tiles when a customer asks for them |
+| qdisurfaces.com | not seen | not seen | refused at the first request (403): leave it alone. Its price list is the way |
 | floridatile.com | allows; its sitemap answered with an error | non-commercial or personal use | not read |
 | bedrosians.com | answers a program with a captcha | not seen | refused: leave it alone |
 
@@ -110,7 +120,7 @@ Look at the legal notice first, and at robots.txt, before a reader is written fo
 
 ### Daltile and Marazzi
 
-`node tools/read-maker.ts daltile` (or `marazzi`, `msi`, `riad`) in `app/` reads the product pages of the site's own sitemap (over an hour the first time, then only what changed) into `daltile.json` (`marazzi.json`, `msi.json`), and what it read of each page into `server/readers/known/`. `--kept` uses only the
+`node tools/read-maker.ts daltile` (or `marazzi`, `msi`, `riad`, `wow`) in `app/` reads the product pages of the site's own sitemap (over an hour the first time, then only what changed) into `daltile.json` (`marazzi.json`, `msi.json`), and what it read of each page into `server/readers/known/`. `--kept` uses only the
 pages that are there, `--tell` names what was left out. Read on 2026-12-24: 564 products with 3501 items (another 58 pages were not read yet, or are gone).
 
 - Newer series have a page and an item number for each size. Older ones have a page for each color and **no item number**: there the color code and the size stand for it ("K711 3X6"), which is how Daltile's sales sheets list them.
@@ -158,6 +168,33 @@ The site answered 429 once when it was asked too fast. So it is asked every 12 s
 - **Loose sets:** stars with their crosses, and octagons sold with their dots by the bundle, are not on sheets. The catalog says so and gives what a box or bundle covers; the number of pieces counts both shapes and stands among the facts. The terracotta octagons are 3 3/4 in by their page and “4x4” by their name: the page counts.
 - **Left out:** breeze blocks, slabs and sealer; sets and sheets of two stones or two zellige colors in a checkerboard (lay the two as a checkerboard); trapezoid, triangle, oval, diamond, fish scale, fluted, cabochon and squoval pieces, whose page leaves the size or outline open; and the sheet of Casablanca Carrara and Nero Marquina that is one large hexagon.
 
+### WOW
+
+`wow.ts` reads the collection pages of wowdesigneu.com (WOW Design, Spain, with warehouses in the USA). A page is one collection: its versions, each color with a **real item number**, size and finish, and a table of where each body may go. Read on 2026-12-28, all 58 pages: 183 products with 844 items, 809 of them with a number; the numbers, sizes, colors and finishes were compared with the pages by a second script.
+
+- **Not on the pages**: thickness, what is in a box, shade variation, joints. They stand in PDFs, which its robots.txt closes to programs. Open one yourself when you order, or bring a price list from the dealer.
+- **Sizes are its centimetres**: "2 x 6" is 5 x 15 cm, so 1 31/32 x 5 29/32 in. The name keeps the inches.
+- **Sold in the USA?** The site is for all countries. Only where a page gives a date for the USA (Pure and Nagare: February 2027) does the catalog say it. Ask the dealer about the others.
+- **Where it may go** is said for each color: "Except Gold", "Only Linen", "Biscuit - Tan only" split a version in two. A condition ("Suitable for selected outdoor floor applications", "Only with epoxy grout") is kept in its words, and "selected outdoor floors" is not taken as good for outdoors. "Showers & Steam" is not taken for shower floors, and what it says of steam is kept only in `known/`, as with Riad.
+- **DCOF** is taken only when one value stands for all or for the matte tile, and never for glossy tile, which the pages themselves call slippery when wet. Everything else it says stands among the facts.
+- **Versions** (`VERSIONS` in `wow.ts`): which version is a picket, has ribs or a printed pattern was seen by an LLM on one small picture of each version, because the names (Belt, Vague, Er) do not say it. Nothing was copied; patterns are drawn as ours. The words "handcrafted look", "stone look" and so on come from the collection's own text.
+- **Drawn otherwise than it is**: ribs that run the short way (the 5 x 10 Bars, Twin Peaks, Micare Canale) are drawn the long way, and faces scored like a small mosaic (3D Bars, Raster, the Pixel versions) without the scoring. Each product says so.
+- **Edge pieces** are one product for each collection, mostly without a number, as on the page.
+- **Left out** (54 numbers): the capsules "O" of Aquarelle, Casablanca, Grace and Cross Cut; Pure Nexo; Gaudi; the chevrons and trapezoids of 60; the hollow blocks Reef and Icon; Gradient Crayon Indigo, which has the number of Greige on its page.
+- **Colors:** one average for each color of each version, from the picture beside its number. Glossy ribbed tile shines so much in its pictures that the average turns gray; there the glaze's own tone is read, as for Riad. Casablanca Comb is beige in truth: bare clay ridges, color only in the grooves.
+
+### SpearTek
+
+SpearTek (speartektile.com) prints one catalog a year. Its shop pages name colors, finishes and ratings; sizes and numbers stand in the catalog. Read on 2026-12-28 from "2026 Catalog, Effective November 06, 2026" (100 pages): 285 products with 1021 items, all but one with a number. Every number, size and box was compared with a second reading of the PDF, and no line of its tables is missing but those named under "Left out".
+
+- **How to read the next edition**, once the app says that the PDF changed: download it from the link on the site, save the shop pages (one at a time, with pauses), run `tools/read-speartek.py <the PDF> <folder of pages> <date>` with a Python that has `pymupdf`, then `node tools/build-speartek.ts --tell` and `node tools/read-colors.ts --write`. The first writes the facts into `server/readers/known/speartek.json`, the second the catalog, and tells what it left out. New collections need a line in `LOOKS` in `server/readers/speartek.ts`.
+- **Numbers:** a table prints one number for all colors with a blank in it, and the code of each color stands under its sample. The blank is filled with the code, as the maker's own list of discontinued items does. `seen` of an item says what was printed. Check the number with the dealer when you order.
+- **Where it may go** comes from the shop pages (wall, floor, exterior, pool). Pool counts as good for wet areas. Most of the stone, and a few others, have no rating there, so floors and wet areas stay unknown. Page 3 of the catalog says that ceramic is not for floors. Neither gives a DCOF, a thickness or the pieces in a box.
+- **Basketweave** is single long pieces round a small square. The square's size is not given: it is what fits between the pieces with a joint of 1/8 in.
+- **Not drawn** (31 products): Diamondback, Wickerworks, Metro, star pattern and dotless weave, lanterns, octagons and basketweaves without the size of a piece, sets of sizes, and the herringbone blocks of Hera.
+- **Left out** (14 lines): stone listed on two pages under one number, and CAOYFA.5X1.2MINIH, whose finish and number contradict each other. The discontinued tile of pages 98 and 99 is left out too. The number of the Chateau pattern set cannot be read.
+- **Colors:** one average for each sample of the catalog; for brick without the lightest or darkest part, which is the joint.
+
 ## How tile is drawn
 
 `core/looks.ts` gives every tile a look made from words: the kind of tile the page names (16 kinds: veined marble, layered travertine, wood grain, woven cloth, troweled concrete, slate, brick, hand-made glaze and so on), the name of its color,
@@ -178,6 +215,29 @@ the finish, the shade variation (V1 to V4) and design words such as fluted, wave
   Jobs keep the look they were made with.
 - `node tools/look-sheet.ts <file.png> [names]` in `app/` puts many looks on one sheet, to judge by eye.
 
+### Happy Floors
+
+`tools/read-happy.ts` reads the product pages of happy-floors.com into `server/readers/known/happy.json` (`--kept` asks the site for nothing), and `node tools/build-lists.ts happy --tell` builds the catalog from it with `readers/happy.ts`. Read on 2026-12-28, all 81 pages: 409 products with 2131 items, compared with the pages by a second script.
+
+- **Not on the pages:** what is in a box (only in its brochures), DCOF, outdoors and wet areas, so these stay open, for its 2 cm pavers too. “Floor tile, wall tile” is said of a whole page; sizes marked “(Wall)” are taken as the ceramic ones, for walls only.
+- **Numbers on several lines** of the site are left out of the catalog for all of them (Eternity mosaic mix, Cipriani mix muro and others). Ask the dealer.
+- **Glaciar** is white throughout: what the page calls a color is the form of the face, and is in the name of the product here.
+- **Mosaics:** the pages name hexagon, rope, muretto and the like, but not the size of a piece. 122 products with 372 items are therefore not drawn, and say why.
+- **Left out:** sheets and pieces of real marble whose page gives only a size that fits several things (Bardiglio, Botticino, Myra, Palissandro and others).
+- **Colors:** one average for each, from the plain tile. New collections need a line in `LOOKS` in `readers/happy.ts`.
+
+### Emser
+
+`tools/read-emser.ts` reads the lists of the shop of emser.com (`--kept` asks for nothing), then one item of each size and finish whose list leaves the answers out, into `known/emser.json.gz`; `node tools/build-lists.ts emser --tell` builds the catalog with `readers/emser.ts`. Read on 2026-12-28: 744 products with 3569 items, each with its number, compared with the lists by a second script.
+
+- **Where it may go, thickness, DCOF, shade and joint** were read from one color for all colors of a size and finish; the product says from which number (“Answers read from”). Where a series was seen in several colors, they agreed but for DCOF (20 sizes), shade (13) and outdoor floors (9): check DCOF for the color you order.
+- “TIP” in its table is no answer, and is kept as not stated.
+- **Sizes:** its names cut fractions off: a “2X5” Antigo is 2 1/2 x 5 in. Where the page gives millimetres, those are the size. Where only the area of a piece speaks against the name, the product says so: measure one.
+- **Versions** (Bamboo, Gem, Sof, ...) are its own words, and its lists do not say how they differ. The product says so and is drawn like the plain tile.
+- **Colors** come from its words, led by the main color it files a tile under, because its picture server refuses a program. They are the least sure of all makers: look at a sample.
+- **Not drawn:** 74 products with 163 items, mostly patterns with names of their own.
+- **Left out:** vinyl, a corner shelf, and the ribbed panels made to order (26 x 96, 31 x 96).
+
 ## How mosaic sheets are laid
 
 `layingOf` in `core/sheeted.ts` reads it from the names of series, product and size: octagon and dot, basketweave, windmill, chevron, cubes, penny round, pebble, picket, long hexagon, diamond (also argyle), fish scale, arabesque, star and cross, straight joints or stacked, brick and subway. Where MSI's list gives no size, the title of the page (`2" Octagon ... with Black 5/8x5/8`) or the item number (`-2X6`, `-2OCTG`) is read, and the latter is said. MCP `find_products` says it for one product.
@@ -185,7 +245,7 @@ the finish, the shade variation (V1 to V4) and design words such as fluted, wave
 - **Not on the pages, so assumed, and said in the job:** penny rounds are 3/4 in when no size is named, pebbles about 1 1/2 in, points of pickets 90°, ends of chevrons 45°; the dot is what equal-sided octagons leave open; a linear hexagon has corners of 120°.
 - **Star and cross:** a star is measured from point to point. Marazzi Constellaire sells its star (8 x 8) and cross (6 x 6) apart: 8 in stars leave a cross of 5 21/32 in when it is measured on the slant, which is taken for the 6. Choosing either puts both into the job, in two colors. MSI has three on sheets, whose pages do not name the color of the cross.
 - **What a sheet covers** is taken from its outer size only for octagon and dot and basketweave. Interlocking sheets cover less than they measure: enter the area on the box, until then the list asks for square feet.
-- **Not drawn:** 259 products with 454 items on 2026-12-26 (290 and 514 before that day's work): 126 in an arrangement of their maker's own (lattice weave, kaleidoscope, framed and others), 56 whose arrangement is named but not the size of a piece (mostly MSI herringbone, picket, arabesque and basketweave), 35 interlocking, 19 random or mixed, 10 sets of several sizes, 13 shapes with an open outline (oval, capsule, trapezoid, triangle, elongated octagon). `whyNotLaid` tells the user which. They are counted by the sheet. Do not guess one from a picture; `tests/star-cross.test.ts` keeps the number from growing.
+- **Not drawn:** 259 products with 454 items on 2026-12-26, and since 2026-12-28 31 of SpearTek with 47, 122 of Happy Floors with 372 and 74 of Emser with 163 (290 and 514 before that day's work): 126 in an arrangement of their maker's own (lattice weave, kaleidoscope, framed and others), 56 whose arrangement is named but not the size of a piece (mostly MSI herringbone, picket, arabesque and basketweave), 35 interlocking, 19 random or mixed, 10 sets of several sizes, 13 shapes with an open outline (oval, capsule, trapezoid, triangle, elongated octagon). `whyNotLaid` tells the user which. They are counted by the sheet. Do not guess one from a picture; `tests/star-cross.test.ts` keeps the number from growing.
 
 ## Your price lists
 

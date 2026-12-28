@@ -62,7 +62,7 @@ export const unreadFinishes = (c: { products: Product[] }): { product: Product; 
 
 /** How the sides of a tile are made, by the maker's word. Ground to size after firing, they are sharp; as pressed, they are rounded and vary. */
 export const EDGES = { rectified: { name: 'Rectified: ground to size, sharp', ease: 0.35 }, pressed: { name: 'Pressed: slightly rounded', ease: 1.15 } } as const;
-export const edgeSaid = (p: Pick<Product, 'facts'>): keyof typeof EDGES | null => { const v = p.facts.find(f => f.label === 'Edge')?.value.toLowerCase(); return !v ? null : v === 'rectified' ? 'rectified' : v === 'non rectified' || v === 'lugged' ? 'pressed' : null; };
+export const edgeSaid = (p: Pick<Product, 'facts'>): keyof typeof EDGES | null => { const v = p.facts.find(f => f.label === 'Edge')?.value.toLowerCase(); return !v ? null : v === 'rectified' ? 'rectified' : v === 'non rectified' || v === 'pressed' || v === 'lugged' ? 'pressed' : null; };
 /** How far the front edges are rounded when drawn (mm). */
 export const easeOf = (m: Pick<Material, 'finish' | 'type' | 'surface' | 'edge'>): number => surfaceOf(m) === 'handmade' ? 1.6 : m.edge ? EDGES[m.edge].ease : 0.8;
 

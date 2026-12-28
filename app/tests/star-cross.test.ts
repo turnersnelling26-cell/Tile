@@ -63,7 +63,12 @@ test('sizes and arrangements that stand in names, titles and item numbers', () =
 
 test('no more products than before cannot be laid, and each says why', () => {
   const none = c.products.filter(p => (p.kind === 'tile' || p.kind === 'mosaic') && p.items.some(i => p.shape === 'other' && !materialType(p, i))), items = none.reduce((t, p) => t + p.items.filter(i => !materialType(p, i)).length, 0);
-  assert.ok(none.length <= 259, `${none.length} products`); assert.ok(items <= 454, `${items} items`);
+  // SpearTek's own: stone sheets whose arrangement its catalog names but does not show (Diamondback, Wickerworks), sets of sizes, and the herringbone blocks of Hera. Read 2026-12-28.
+  const of = (maker: string) => none.filter(p => p.maker === maker), count = (l: typeof none) => l.reduce((t, p) => t + p.items.filter(i => !materialType(p, i)).length, 0), own = of('SpearTek'), ownItems = count(own);
+  // Happy Floors names its mosaics (hexagon, rope, muretto) without the size of a piece; Emser's are mostly patterns with names of their own. Read 2026-12-28.
+  const happy = of('Happy Floors'), emser = of('Emser'), old = none.length - own.length - happy.length - emser.length, more = count(happy) + count(emser);
+  assert.ok(happy.length <= 122 && count(happy) <= 372, `${happy.length} of Happy Floors with ${count(happy)}`); assert.ok(emser.length <= 74 && count(emser) <= 163, `${emser.length} of Emser with ${count(emser)}`);
+  assert.ok(old <= 259, `${old} products`); assert.ok(items - ownItems - more <= 454, `${items - ownItems - more} items`); assert.ok(own.length <= 31, `${own.length} of SpearTek`); assert.ok(ownItems <= 47, `${ownItems} items of SpearTek`);
   const why = Map.groupBy(none, p => whyNotLaid(p, p.items[0]).replace(/\(.*?\)|calls it \w+|lay it as .*/g, '…')); console.log([...why].map(([k, v]) => `${v.length} ${k}`).sort((a, b) => parseInt(b) - parseInt(a)).join('\n'));
   assert.match(whyNotLaid(named('Greecian, polished, herringbone mosaic'), named('Greecian, polished, herringbone mosaic').items[0]), /names the arrangement \(herringbone\) but not the size/);
 });

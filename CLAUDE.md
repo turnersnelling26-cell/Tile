@@ -2,6 +2,7 @@
 
 Tile and stonework design suite. README.md has the folder map; `docs/ARCHITECTURE.md` has the design.
 
+- **Partner makers (owner, 2026-12-28).** The tile makers in the catalog are partners of the contracting company this project is made for. Their website catalogs are there for the company and its customers to browse and choose tile from, and they want this tile sold, so by the owner's word there is no legal obstacle to cataloging it. What matters is to do it safely and never overload their sites: one request at a time, with pauses, keep what was read instead of asking again, keep to robots.txt, and stop when a site refuses (`app/server/readers/polite.ts`; `docs/CATALOG.md`).
 - Run `python check.py` before finishing. It is the only check Autopilot runs, so add new test suites to it.
 - `check.py` picks up new `app/tests/*.test.ts`, `fabrication/tests/test_*.py` and `scan/tests/test_*.py` by itself. Each file runs alone and at the same time as the others, so split a slow one.
 - `app/` stores millimetres with y up; `app/src/core/` has no browser code. Do not join (union) many shapes that share edges: Clipper hangs.

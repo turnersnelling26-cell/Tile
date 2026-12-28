@@ -153,7 +153,7 @@ const material = obj({
   /** Grout and sealant: the narrowest and widest joint the data sheet allows (mm). */ joints: pair(num(0, 200)),
   /** For tile that is made for one pattern which its shape does not tell: that pattern, and the second tile that comes on the same sheet, such as the dots between
    *  octagons. Laying it takes both along (sheeted.ts). */
-  laidAs: obj({ pattern: oneOf('basketweave', 'octagon-dot', 'windmill', 'chevron', 'cubes', 'grid', 'running-bond', 'star-cross'), other: nullable(obj({ size: num(1, 1000), /** Null where its maker does not name it. */ color: nullable(color) })) }),
+  laidAs: obj({ pattern: oneOf('basketweave', 'basketweave-dot', 'octagon-dot', 'windmill', 'chevron', 'cubes', 'grid', 'running-bond', 'star-cross'), other: nullable(obj({ size: num(1, 1000), /** Null where its maker does not name it. */ color: nullable(color) })) }),
   /** A pattern on the face of every tile, drawn by us after the kind its name says (motifs.ts), never after its maker's picture. `colors` run from the ground up; `color` of the material is their average. */
   motif: obj({ kind: str(/^[a-z-]{1,40}$/), colors: list(color, 2) }),
   /** Whether its maker lists it for shower floors. */ showerFloor: oneOf('yes', 'no'),

@@ -1,10 +1,10 @@
-// Reads one average color for each tile color from the pictures on its maker's site:  node tools/read-colors.ts <daltile|marazzi|msi|riad> [--until HH:MM] [--write]
+// Reads one average color for each tile color from the pictures on its maker's site:  node tools/read-colors.ts <daltile|marazzi|msi|riad|wow|happy> [--until HH:MM] [--write]
 // Needs the pages of tools/read-maker.ts in runs/<maker>; what was read is kept in runs/<maker>/averages.json, so a reading that was broken off goes on. Pictures are never kept (server/readers/colors.ts).
-// Riad Tile shows each item's own tile first on its page, so that picture is taken; colors whose name says none go first, tile with a pattern last. --until stops at that time of day, and the next run goes on.
+// Riad Tile shows each item's own tile first on its page, so that picture is taken; colors whose name says none go first, tile with a pattern last. WOW shows one picture beside each number on its collection pages (runs/wow, from tools/read-maker.ts). --until stops at that time of day, and the next run goes on.
 // --write asks for nothing and puts what was read for all makers into src/core/tileColors.ts.
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { readCatalog } from '../src/core/catalog.ts';
+import { readCatalog, type Product } from '../src/core/catalog.ts';
 import { colorKey, lookFromWords } from '../src/core/looks.ts';
 import { lab } from '../src/core/wear.ts';
 import { averageOf, listed, picturesOf, pixelsOf, type Pixels } from '../server/readers/colors.ts';
@@ -39,13 +39,17 @@ const TOO_BRIGHT = 12;
 /** An own tone taken from less of the tile than this is no tone to speak of. */
 const LEAST = 0.25;
 /** Riad's patterned tile: its two or three colors average to a gray that is none of them (a blue and white one to gray green), and its name says them. */
-const patterned = () => new Set(readCatalog(JSON.parse(readFileSync(path('../src/catalog/riad.json'), 'utf8'))).products.filter(p => /\bdeco\b/.test(p.name)).flatMap(p => p.items.map(i => colorKey(p, i))));
+const patterned = (): Set<string> => {
+  // Happy Floors: the picture read is that of the plain tile, where a color has one.
+  const happyOnes = readCatalog(JSON.parse(readFileSync(path('../src/catalog/happy.json'), 'utf8'))).products.filter(p => p.kind === 'tile' && !/\bdeco\b/.test(p.name)).flatMap(p => p.items.map(i => colorKey(p, i))), plainToo = (p: Product) => p.items.every(i => happyOnes.includes(colorKey(p, i)));
+  return new Set(['riad', 'wow', 'speartek', 'happy'].flatMap(m => readCatalog(JSON.parse(readFileSync(path(`../src/catalog/${m}.json`), 'utf8'))).products).filter(p => /\bdeco\b/.test(p.name) && !(p.maker === 'WOW' && /raised relief/.test(p.name)) && !(p.maker === 'Happy Floors' && plainToo(p))).flatMap(p => p.items.map(i => colorKey(p, i))));
+};
 /** What goes into the app. A glaze whose pixels lie far apart only with its own tone, never as the gray average of gleam and joints. */
 const believed = (key: string, { color, spread, share }: NonNullable<Read[string]>, all: Read) => { const flat = all[key.replace('/formed ceramic/', '/flat ceramic/')]; return !DOUBTED[key] && !(glaze(key) && (share === undefined ? spread > GLEAMS : share < LEAST)) && !(flat && lab(color)[0] - lab(flat.color)[0] > TOO_BRIGHT) && !(/^riad tile\/.*(?:black$|\/black terracotta$|nero marquina$)/.test(key) && !/ and |white/.test(key) && lab(color)[0] > NOT_BLACK); };
 type Read = Record<string, { color: string; spread: number; /** Read as the glaze's own tone (server/readers/ownTone.ts): how much of the tile it was taken from. */ share?: number; picture: string; read: string } | null>;
 /** One glaze whose pixels lie further apart than this (L*) shows gleam and joints, not its color: then its own tone is read. Stone, terrazzo and tile of two colors stay with the plain average, which is what one sees from afar. */
-const GLEAMS = 30, glaze = (key: string) => /^riad tile\/(?:new wave|formed ceramic|flat ceramic)\/[^/&]+$/.test(key);
-const path = (s: string) => fileURLToPath(new URL(s, import.meta.url)), MAKERS = ['daltile', 'marazzi', 'msi', 'riad'], file = (m: string) => path(`../runs/${m}/averages.json`), got = (m: string): Read => existsSync(file(m)) ? JSON.parse(readFileSync(file(m), 'utf8')) : {};
+const GLEAMS = 30, glaze = (key: string) => /^riad tile\/(?:new wave|formed ceramic|flat ceramic)\/[^/&]+$|^wow\/(?:3d bars|colour notes|fayenza|sweet bars|potters|micare|nagare|pure comb|sabil)\b/.test(key);
+const path = (s: string) => fileURLToPath(new URL(s, import.meta.url)), MAKERS = ['daltile', 'marazzi', 'msi', 'riad', 'wow', 'speartek', 'happy'], file = (m: string) => path(`../runs/${m}/averages.json`), got = (m: string): Read => existsSync(file(m)) ? JSON.parse(readFileSync(file(m), 'utf8')) : {};
 if (process.argv.includes('--write')) {
   const every = Object.assign({}, ...MAKERS.map(got)) as Read, deco = patterned(), all = Object.entries(every).flatMap(([k, v]) => v && !deco.has(k) && believed(k, v, every) ? [[k, v] as const] : []).sort(([a], [b]) => a < b ? -1 : 1), series = Map.groupBy(all, ([k]) => k.slice(0, k.lastIndexOf('/')));
   const q = (s: string) => JSON.stringify(s), days = all.map(([, v]) => v.read).sort();
@@ -55,8 +59,8 @@ export const TILE_COLORS: Record<string, Record<string, string>> = {\n${[...seri
   console.log(`${all.length} colors written`); process.exit();
 }
 const maker = process.argv[2]; if (!MAKERS.includes(maker)) throw new Error(`Which maker? ${MAKERS.join(', ')}`);
-const slow = SITES.find(m => m.id === maker)?.slow, site = politePages({ folder: '', ...slow ? { pause: slow.pause, patient: true } : {} }), read = got(maker), msi = maker === 'msi', riad = maker === 'riad';
-type Wanted = { codes: Set<string>; series: string; color: string; /** Its pictures, best first, where the page itself says which. */ own: string[] };
+const slow = SITES.find(m => m.id === maker)?.slow, site = politePages({ folder: '', ...slow ? { pause: slow.pause, patient: true } : {} }), read = got(maker), msi = maker === 'msi', riad = maker === 'riad', wow = maker === 'wow', happy = maker === 'happy';
+type Wanted = { codes: Set<string>; series: string; color: string; /** Its pictures, best first, where the page itself says which. */ own: string[]; /** The tile fills its picture. */ whole?: boolean };
 const wanted = new Map<string, Wanted>(), names = new Set<string>(), items = readCatalog(JSON.parse(readFileSync(path(`../src/catalog/${maker}.json`), 'utf8'))).products.flatMap(p => p.items.flatMap(i => { const look = lookFromWords(p, i); return look ? [{ p, i, look }] : []; }));
 if (riad) {
   // The picture a page gives for links is the first of the item, so no name has to be compared.
@@ -69,6 +73,14 @@ if (riad) {
   const worth = ({ p, i, look }: typeof items[number]) => (look.standIn ? 1000 : 0) + (p.kind === 'mosaic' ? 500 : 0) + (p.shape !== 'rectangle' ? 200 : 0) - (i.size ?? []).reduce((t, s) => t + parseFloat(s ?? '0'), 0), rank = new Map<string, number>();
   for (const x of items.toSorted((a, b) => worth(a) - worth(b))) { const k = colorKey(x.p, x.i), w = wanted.get(k) ?? { codes: new Set<string>(), series: x.p.name.split(',')[0], color: x.i.name, own: [] }, src = shown.get(x.i.sku ?? ''); wanted.set(k, w); if (src) w.own.push(src); if (!rank.has(k)) rank.set(k, x.look.standIn ? 2 : x.look.told ? 1 : 0); }
   const order = [...wanted].sort(([a], [b]) => rank.get(a)! - rank.get(b)!); wanted.clear(); for (const [k, w] of order) wanted.set(k, w);
+} else if (happy) {
+  // tools/build-lists.ts wrote down one picture for each color. A tile fills it; a sheet lies on white.
+  const shown = JSON.parse(readFileSync(path('../runs/happy/pictures.json'), 'utf8')) as Record<string, string>;
+  for (const { p, i } of items) { const k = colorKey(p, i), w = wanted.get(k) ?? { codes: new Set<string>(), series: p.name.split(',')[0], color: i.name, own: shown[k] ? [`${shown[k]}?width=360`] : [] }; wanted.set(k, w); if (p.kind === 'tile') w.whole = true; }
+} else if (wow) {
+  const pages = politePages({ folder: path('../runs/wow') }), shown = new Map<string, string>();
+  for (const url of Object.keys(JSON.parse(readFileSync(path('../runs/wow/index.json'), 'utf8')))) for (const card of (pages.kept(url)?.text ?? '').split('class="type-tiles-list"').slice(1)) { const code = /entry-code">(?:&nbsp;|\s)*(\d{4,7})/.exec(card)?.[1], src = /<img[^>]*src="(https:\/\/www\.wowdesigneu\.com\/[^"?]+\.(?:jpg|png|webp))"/.exec(card)?.[1]; if (code && src && !shown.has(code)) shown.set(code, src); }
+  for (const { p, i } of items) { const k = colorKey(p, i), w = wanted.get(k) ?? { codes: new Set<string>(), series: p.name.split(',')[0], color: i.name, own: [] }, src = shown.get(i.sku ?? ''); wanted.set(k, w); if (src) w.own.push(src); }
 } else {
   const pages = politePages({ folder: path(`../runs/${maker}`) });
   for (const url of Object.keys(JSON.parse(readFileSync(path(`../runs/${maker}/index.json`), 'utf8')))) {
@@ -80,7 +92,7 @@ if (riad) {
     const code = /Color Code:? ([A-Z0-9]+)/.exec(i.seen)?.[1]; if (code) w.codes.add(code);
   }
 }
-const all = listed([...names]), pictures = (w: Wanted) => riad ? w.own.slice(0, 1) : picturesOf(all, [...w.codes], w.series, w.color).slice(0, 2);
+const all = listed([...names]), pictures = (w: Wanted) => riad || wow || happy ? w.own.slice(0, 1) : picturesOf(all, [...w.codes], w.series, w.color).slice(0, 2);
 const today = new Date().toISOString().slice(0, 10), save = () => writeFileSync(file(maker), JSON.stringify(read, null, 1)); let n = 0, none = 0;
 const until = process.argv.includes('--until') ? process.argv[process.argv.indexOf('--until') + 1] : '';
 console.log(`${wanted.size} colors, ${all.length || [...wanted.values()].reduce((t, w) => t + w.own.length, 0)} pictures named, ${[...wanted.values()].filter(w => pictures(w).length).length} colors with one`);
@@ -89,7 +101,7 @@ for (const [key, w] of [...[...wanted].filter(again), ...[...wanted].filter(([k]
   if (until && new Date().toTimeString().slice(0, 5) >= until) { console.log(`stopped at ${until}`); break; }
   let hit: Read[string] = null;
   for (const picture of pictures(w)) {
-    try { const bytes = await site.bytes(msi || riad ? picture : `https://s7d9.scene7.com/is/image/daltile/${picture}?wid=240`), seen = bytes && await pixelsOf(bytes), plain = seen && averageOf(seen), free = riad && plain ? offGround(seen!) : null, mean = free ? averageOf(free) : plain, tone = mean && mean.spread > GLEAMS && glaze(key) ? ownTone(free ?? seen!) : null, a = tone ?? mean; if (riad && a) console.log(`  ${key}: ${a.color}, ${a.spread}${free ? `, its light ground left out (${plain!.color}, ${plain!.spread} with it)` : ''}${tone ? `, own tone from ${Math.round(tone.share * 100)} % of it (${mean!.color}, ${mean!.spread} on average)` : ''}`); if (a) { hit = { ...a, picture, read: today }; break; } }
+    try { const bytes = await site.bytes(msi || riad || wow || happy ? picture : `https://s7d9.scene7.com/is/image/daltile/${picture}?wid=240`), seen = bytes && await pixelsOf(bytes), plain = seen && averageOf(seen, w.whole), free = (riad || wow) && plain ? offGround(seen!) : null, mean = free ? averageOf(free) : plain, tone = mean && mean.spread > GLEAMS && glaze(key) ? ownTone(free ?? seen!) : null, a = tone ?? mean; if (riad && a) console.log(`  ${key}: ${a.color}, ${a.spread}${free ? `, its light ground left out (${plain!.color}, ${plain!.spread} with it)` : ''}${tone ? `, own tone from ${Math.round(tone.share * 100)} % of it (${mean!.color}, ${mean!.spread} on average)` : ''}`); if (a) { hit = { ...a, picture, read: today }; break; } }
     catch (e) { if (e instanceof Refused) { save(); throw e; } console.log(`  ${key}: ${(e as Error).message}`); }
   }
   if (hit || read[key] === undefined) read[key] = hit; if (!hit) none++; if (++n % (riad ? 5 : 25) === 0) save(); if (n % 100 === 0) console.log(`${n} read, ${none} without`);

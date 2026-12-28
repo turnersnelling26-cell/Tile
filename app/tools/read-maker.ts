@@ -1,4 +1,4 @@
-// Reads a maker's product pages into src/catalog/<maker>.json:  node tools/read-maker.ts <daltile|marazzi|msi|riad> [--kept | --pages] [--tell]
+// Reads a maker's product pages into src/catalog/<maker>.json:  node tools/read-maker.ts <daltile|marazzi|msi|riad|wow> [--kept | --pages] [--tell]
 // Pages are kept in runs/<maker>, so a reading that was broken off goes on, and a later one asks only for pages the site says it changed.
 // --kept writes the file from the pages that are there, without asking the site for anything. No pictures are read: they are the maker's. --tell names what was left out.
 // --pages does the same from pages that were read by another program into runs/<maker>/pages (<last part of the address>.html.gz, with all addresses in runs/<maker>/urls.txt), as Riad Tile's were. It can be run again whenever more of them are there.

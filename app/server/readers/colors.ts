@@ -26,10 +26,10 @@ const line = (v: number) => (v /= 255) <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1
 /** White at least this bright, joined to the edge of the picture, is the paper it lies on and not the tile. */
 const PAPER = 251;
 /** Null when hardly anything but paper is in the picture. The lightest and darkest sixth (gleam, joints, shadow) do not count. */
-export function averageOf({ width, height, data }: Pixels): Average | null {
+export function averageOf({ width, height, data }: Pixels, /** The tile fills the picture: white at its edge is tile as well. */ whole = false): Average | null {
   const n = width * height, paper = new Uint8Array(n), next: number[] = [], white = (i: number) => data[i * 4 + 3] < 128 || data[i * 4] >= PAPER && data[i * 4 + 1] >= PAPER && data[i * 4 + 2] >= PAPER;
   const see = (i: number) => { if (!paper[i] && white(i)) { paper[i] = 1; next.push(i); } };
-  for (let x = 0; x < width; x++) { see(x); see(n - 1 - x); } for (let y = 0; y < height; y++) { see(y * width); see(y * width + width - 1); }
+  if (!whole) { for (let x = 0; x < width; x++) { see(x); see(n - 1 - x); } for (let y = 0; y < height; y++) { see(y * width); see(y * width + width - 1); } }
   while (next.length) { const i = next.pop()!, x = i % width; if (x) see(i - 1); if (x < width - 1) see(i + 1); if (i >= width) see(i - width); if (i < n - width) see(i + width); }
   const tile: { l: number; i: number }[] = []; for (let i = 0; i < n; i++) if (!paper[i]) tile.push({ i, l: 0.2126 * line(data[i * 4]) + 0.7152 * line(data[i * 4 + 1]) + 0.0722 * line(data[i * 4 + 2]) });
   if (tile.length < n * 0.05 || tile.length < 50) return null;

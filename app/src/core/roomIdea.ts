@@ -141,10 +141,10 @@ export function carry(start: Job, c: Catalog, way: Carry, lead: Lead = leadOf(st
     const mats = on.flatMap(s => s.waterproofing).flatMap(id => MAT_LEAST[start.materials.find(m => m.id === id)?.product ?? ''] ?? []), least = Math.max(0, ...mats) - 3 /* sold by its nominal size, as in checks.ts */; let best: { x: Cand; off: number } | null = null, lowest = Infinity; const strong = chroma(want);
     for (const x of all) {
       if (without.includes(x.m.shape)) continue; const kin = shaped && x.series === leadSeries; if (Math.min(...x.m.size) < least || !CALM.includes(x.kind) && !kin || !fits(x) || !MATTE(x) || !suits(start, on, x)) continue;
-      const off = colorGap(want, x.m.color), spread = photographed(colorKey(x.p, x.i))?.spread ?? 0;
+      const off = colorGap(want, x.m.color), seen = photographed(colorKey(x.p, x.i)), spread = seen?.spread ?? 0;
       // Restless tile competes with the wall, and a hue the wall does not have shows at once.
       const [, a, b] = lab(want), [, p, q] = lab(x.m.color),
-        rest = Math.max(0, spread - 6) * 0.5 + (strong < 12 && chroma(x.m.color) > 18 ? 20 : 0) + (x.kind === 'plain' ? floor ? 2 : 0 : x.kind === 'concrete' ? 0 : 5) + (x.m.dcof === null ? 4 : 0) /* a number one can show beats none */ + (VEINED.includes(x.kind) && !VEINED.includes(leadKind) ? 9 : 0),
+        rest = Math.max(0, spread - 6) * 0.5 + (strong < 12 && chroma(x.m.color) > 18 ? 20 : 0) + (x.kind === 'plain' ? floor ? 2 : 0 : x.kind === 'concrete' ? 0 : 5) + (x.m.dcof === null ? 4 : 0) /* a number one can show beats none */ + (seen ? 0 : 8) /* a color known only by its name may be another in truth */ + (VEINED.includes(x.kind) && !VEINED.includes(leadKind) ? 9 : 0),
         // Where the floor takes the color of a strongly colored wall, the color comes before all that.
         score = off + 0.8 * Math.hypot(a - p, b - q) + (strong > 12 ? 0.8 * Math.max(0, strong - chroma(x.m.color)) /* gray is no answer to teal */ : 0) + rest * (strong > 12 ? 0.35 : 1) - (floor ? 0 : x.m.shape === tile.shape && tile.shape !== 'rectangle' ? 7 : x.m.shape === 'hexagon' || x.m.shape === 'round' ? 5 : 0) /* bricks over small squares look like nobody chose the floor */ - (kin ? 12 : 0) + (shaped && Math.min(...x.m.size) < 45 ? 8 : 0) /* seen from the door, smaller pieces are one gray cloth, and mats under a floor ask for 2 in */;
       if (score < lowest) { lowest = score; best = { x, off }; }

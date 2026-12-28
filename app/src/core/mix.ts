@@ -77,7 +77,7 @@ export function idealSizes(type: Pattern['type'], [w, h]: [number, number], join
   if (type === 'octagon-dot') return { main: box(short), others: [box(short / 4)] };
   if (type === 'pinwheel') return { main: box(short), others: [box((short - joint) / 2)] };
   if (type === 'windmill') return long - short - joint < short / 4 ? { main: [2 * short + joint, short], others: [box(short)] } : { main: [long, short], others: [box(long - short - joint)] };
-  if (type === 'basketweave-dot') { const dot = (long - 2 * short - 3 * joint) / 2; return dot < short / 4 ? { main: [3 * (short + joint), short], others: [box(short / 2)] } : { main: [long, short], others: [box(dot)] }; }
+  if (type === 'basketweave-dot') { const pair = (long - 2 * short - 3 * joint) / 2, dot = pair < short / 4 ? (long - short) / 2 - joint /* woven one by one */ : pair; return dot < short / 4 || dot > short ? { main: [3 * (short + joint), short], others: [box(short / 2)] } : { main: [long, short], others: [box(dot)] }; }
   if (type === 'four-sizes') { const m = (short + joint) / 2; return { main: [3 * m - joint, 2 * m - joint], others: [box(2 * m - joint), [2 * m - joint, m - joint], box(m - joint)] }; }
   if (type === 'courses') return { main: [w, h], others: [[w, (h - joint) / 2]] };
   return none;

@@ -24,11 +24,11 @@ const has = (r: RegExp) => (e: Entry) => r.test(e.text), short = (e: Entry) => M
 const FISH = /fish.?scale|scallop|\bfans?\b/i, STAR = /\bstars?\b[^a-z0-9]*(?:(?:and|n|with|plus)\b[^a-z0-9]*)?(?:a )?cross(?:es)?\b/;
 const LIKE_THAT: [RegExp, (e: Entry) => boolean][] = [
   [/^(matte?|flat)$/, e => e.p.face === 'matte' || /matte|unglazed/.test(e.text)], [/^(gloss|glossy|shiny|polished|glazed)$/, e => e.p.face === 'gloss' || /gloss|polish/.test(e.text)], [/^satin$/, has(/satin/)], [/^honed$/, has(/honed/)], [/^tumbled$/, has(/tumbled/)], [/^textured$/, has(/textur|structur/)],
-  [/^(hex|hexes|hexagons?|hexagonal|honeycomb)$/, has(/hexagon/)], [/^(penny|pennies|rounds?|circles?)$/, has(/penny|round/)], [/^(picket|pickets)$/, has(/picket/)], [/^(chevrons?)$/, has(/chevron/)], [/^(herringbone)$/, has(/herringbone/)],
+  [/^(hex|hexes|hexagons?|hexagonal|honeycomb)$/, has(/hexagon/)], [/^(penny|pennies|rounds?|circles?)$/, has(/penny|round/)], [/^(picket|pickets)$/, has(/picket/)], [/^(chevrons?)$/, has(/chevron/)], [/^(herringbone)$/, has(/herringbone/)], [/^basket ?weaves?$/, has(/basket ?weave/)],
   [/^fishscale$/, e => FISH.test(e.p.name)], [/^(arabesques?|lanterns?)$/, has(/arabesque|lantern/)],
   [/^(subway|subways)$/, e => e.p.shape === 'rectangle' && short(e) <= 6.2 && long(e) / short(e) >= 1.8 && long(e) <= 16.5], [/^(squares?)$/, e => !!e.sizes[0] && long(e) / short(e) < 1.03], [/^(planks?)$/, e => long(e) / short(e) > 3.4], [/^(mosaics?|sheets?)$/, e => e.p.kind === 'mosaic'], [/^(bullnose|trim)$/, e => e.trim],
   [/^(handmade|handcrafted|artisan)$/, has(/handmade|hand.?crafted|zellige|undulat|artisan/)], [/^(crackled?)$/, has(/crackle/)],
-  [/^(wavy|waves?|undulating)$/, has(/wave|undulat/)], [/^(fluted|flutes|ribbed|ribs|reeded)$/, has(/flut|\brib/)], [/^(patterned|encaustic|deco)$/, has(/encaustic|\bdeco|pattern/)], [/^(3d|dimensional)$/, has(/3d|dimensional|wave|flut/)],
+  [/^(wavy|waves?|undulating)$/, has(/wave|undulat/)], [/^(fluted|flutes|ribbed|ribs|reeded|grooves?|grooved)$/, has(/flut|\brib|\bgroove/)], [/^(patterned|encaustic|deco)$/, has(/encaustic|\bdeco|pattern/)], [/^(3d|dimensional)$/, has(/3d|dimensional|wave|flut/)],
   [/^(wood|wooden)$/, has(/wood/)], [/^(marble)$/, has(/marble/)], [/^(stone|natural)$/, has(/stone|slate|marble|quartzite/)], [/^(concrete|cement)$/, has(/concrete|cement/)], [/^terrazzo$/, has(/terrazzo/)], [/^travertine$/, has(/travertine/)], [/^limestone$/, has(/limestone/)], [/^slate$/, has(/slate/)], [/^bricks?$/, has(/brick/)],
   [/^porcelain$/, e => e.p.body === 'porcelain'], [/^ceramic$/, e => e.p.body === 'ceramic'], [/^glass$/, e => e.p.body === 'glass'], [/^zell?iges?$/, has(/zellige/)],
 ];
@@ -82,7 +82,7 @@ function alike(said: string, name: string): number {
 const indexes = new WeakMap<Catalog, Index>();
 function indexOf(c: Catalog): Index {
   const had = indexes.get(c); if (had) return had;
-  const by = new Map<string, Group>(), codes = new Map<string, Entry[]>(), code = (k: string, e: Entry) => { if (k.length < 4 || !/\d/.test(k)) return; const at = codes.get(k); if (!at) codes.set(k, [e]); else if (!at.includes(e)) at.push(e); }, groupOf = new Map<Entry, Group>();
+  const by = new Map<string, Group>(), codes = new Map<string, Entry[]>(), code = (k: string, e: Entry) => { if (k.length < 4 || !/\d/.test(k) && k.length < 9) return; /* some numbers have no digit: CASABSKTWVBKH */ const at = codes.get(k); if (!at) codes.set(k, [e]); else if (!at.includes(e)) at.push(e); }, groupOf = new Map<Entry, Group>();
   for (const p of c.products) {
     if (p.kind !== 'tile' && p.kind !== 'mosaic' && p.kind !== 'tile-trim') continue;
     const series = p.name.split(',')[0].trim(), seriesWords = wordsOf(series);
@@ -120,6 +120,10 @@ const tileOf = (e: Entry, apart = false): Picked['tiles'][number] => ({ product:
 /** The most sizes that are kept of one sure tile. */
 const SIZES_KEPT = 24;
 
+/** Names of WOW's series that anybody says of a tile. */
+const EVERYDAY = /^(?:marble|pure|solid|grace|skin|brick|stone|stripes?|strip|halo|bars|bits|drops|color|colour|notes|glow|faces|hill|valley|coast|dune|belt|bevel|handmade|hexagon|hexa|zellige|cottage|pottery|crafted|decor|mix|lines|grid|love|affairs|cut|cross|peaks?|twin|sweet|low|med|half|timber|roots|like|suit|pixel|pebbles|diamond)$/;
+/** Whole names of series that are just as well plain praise or a wish: “a soft blue wall tile”, “a timeless white”, “zen”. Without the maker, the word “collection” or the whole color they are asked about. */
+const PRAISE = /^(?:soft|timeless|sublime|intricate|mood|zen|sparkle|royal|radiant|feature|center|design|edge|choice|passion|connect|rhythm|link|spin|echo|structure|geometry|barn|cabin|metro|heirloom|nostalgia|impact|infinity|hollywood|ombre|hues|slate|granite|marble|iron|onyx|waves?|crash|atlantic|summit|jazz|glitz|artwork|orchard|uptown|sphere|swirl|network|texturo|savvy|unified|persona)$/;
 /** What a customer said for one tile, read against the whole catalog. Who says “I think” is asked, however well the name fits. */
 export function readPick(c: Catalog, said: string): Read {
   const r = readName(c, said), unsure = UNSURE.exec(said); if (r.state !== 'sure' || !unsure) return r;
@@ -132,6 +136,9 @@ function readName(c: Catalog, said: string): Read {
   // ---- Who makes it ----
   let text = ` ${plain(rest)} `, maker: string | null = null, other: string | null = null; const notes: string[] = [];
   const cut = (name: string): boolean => { const r = new RegExp(`[^a-z0-9]${wordsOf(name).join('[^a-z0-9]*')}(?:s|'s)?(?=[^a-z0-9])`); if (!r.test(text)) return false; text = text.replace(r, ' '); return true; };
+  // “Wow factor”, “Wow!”: the maker WOW is only meant beside a number, one of its series, or words such as “tile by WOW”.
+  if (/ wow /.test(text.replace(/[^a-z0-9]/g, ' ')) && !/\bwow[^a-z0-9]+(?:tiles?|design|collection|series)\b|\b(?:by|from)[^a-z0-9]+wow\b|\d{5,6}/.test(text) && !x.groups.some(g => g.maker === 'WOW' && g.seriesWords.some(w => w.length > 2 && !EVERYDAY.test(w) && text.includes(` ${w} `)))) text = text.replace(/\bwow\b/g, ' ');
+  text = text.replace(/\bspear[ -]te(?:k|ch)\b/g, 'speartek');
   for (const m of x.makers) if (cut(m)) maker = m;
   // “Riad” is Riad Tile.
   if (!maker) for (const m of x.makers) if (shortMaker(m) !== m && !x.words.has(tight(shortMaker(m))) && cut(shortMaker(m))) { maker = m; break; }
@@ -186,6 +193,8 @@ function readName(c: Catalog, said: string): Read {
   }
   // A word such as “hexagon” or “white” is met by a name that has it, or by what the tile is.
   type Fit = Hit & { left: string[]; entries: Entry[]; against: string[]; series: boolean; tint: boolean; full: boolean; byLook: boolean };
+  /** Only the second color of its name was said, as the Oyster Bay of “Casa Bianca/Oyster Bay dot”. */
+  const dotsOnly = (h: Hit) => { const [first, second] = h.g.color.split('/'); return !!second && ![...h.g.seriesWords.filter(w => !like(w)), ...wordsOf(first)].some(w => h.own.has(w)) && wordsOf(second).some(w => w !== 'dot' && h.own.has(w)); };
   const judged = [...hits.values()].map((h): Fit => {
     let entries = h.g.entries; const left: string[] = [], against: string[] = []; let byLook = false;
     const wantsTrim = names.some(w => /^(bullnose|trim)$/.test(w)); if (!wantsTrim && entries.some(e => !e.trim)) entries = entries.filter(e => !e.trim);
@@ -193,7 +202,7 @@ function readName(c: Catalog, said: string): Read {
     if (sizes.length) { const those = entries.filter(fits); if (those.length) entries = those; else against.push(sizes.map(s => s.join(' x ')).join(', ')); }
     // Someone who names a series means the tile, not the small pieces on sheets that go with it.
     const field = entries.filter(e => e.p.kind === 'tile'); if (field.length && !names.some(w => /^(mosaics?|sheets?)$/.test(w))) entries = field;
-    const score = [...h.met].reduce((n, [w, q]) => n + q * heavy(w), 0) + (byLook ? 0.8 : 0) - against.length * 0.7, met = [...h.met].filter(([w]) => names.includes(w) || h.own.size > 1);
+    const score = [...h.met].reduce((n, [w, q]) => n + q * heavy(w), 0) + (byLook ? 0.8 : 0) - against.length * 0.7 - (dotsOnly(h) ? 1.5 : 0), met = [...h.met].filter(([w]) => names.includes(w) || h.own.size > 1);
     return { ...h, left, against, entries, byLook, score, series: h.g.seriesWords.some(w => h.own.has(w)) && met.length > 0, tint: !h.g.colorWords.length || h.g.colorWords.some(w => h.own.has(w)), full: [...h.g.seriesWords, ...h.g.colorWords].every(w => h.own.has(w)) };
   }).filter(h => telling.some(w => h.met.get(w)) || !telling.length && byName(h)), mine = maker ? judged.filter(h => h.g.maker === maker) : judged;
   const strong = (h: Fit) => names.filter(w => h.met.get(w)).reduce((n, w) => n + heavy(w), 0) >= wanted * 0.45, good = mine.filter(strong).sort((a, b) => b.score - a.score || a.n - b.n);
@@ -211,8 +220,10 @@ function readName(c: Catalog, said: string): Read {
   // “White” is not all of a tile called “Black and White”.
   const plainly = names.filter(w => HUES[w]), unsaid = plainly.length ? [...top.g.seriesWords, ...top.g.colorWords].filter(w => HUES[w] && !names.includes(w)) : [], half = unsaid.length > 0 && plainly.some(w => top.g.seriesWords.includes(w) || top.g.colorWords.includes(w));
   const others = half && ofShape(x, names, maker, text, fits); if (others && others.tiles.length > 1) return { ...answer('open', [], [...notes, others.note]), tiles: others.tiles.map(e => tileOf(e, true)) };
+  const praise = !maker && !top.full && top.g.seriesWords.length === 1 && PRAISE.test(top.g.seriesWords[0]) && !/\b(?:collection|series|line|called|named)\b/.test(text);
+  if (praise) notes.push(`“${top.g.seriesWords[0]}” may only say what it is like, though ${top.g.maker} has a series of that name: ask.`);
   if (half) notes.push(`It is ${unsaid.join(' and ')} too, and only ${plainly.join(' and ')} was said.`);
-  if (!half && !rivals.length && top.series && top.tint && !top.left.length && !top.against.length && !top.byLook && !lost && forms.size === 1) {
+  if (!half && !praise && !rivals.length && top.series && top.tint && !top.left.length && !top.against.length && !top.byLook && !lost && forms.size === 1) {
     if (top.entries.length > 1) notes.push(`Not said which: ${choices(top.entries)}.`);
     if (top.entries[0].p.kind === 'tile' && top.g.entries.some(e => e.p.kind === 'mosaic')) notes.push('It is sold as mosaic on sheets too.');
     return answer('sure', top.entries, notes);

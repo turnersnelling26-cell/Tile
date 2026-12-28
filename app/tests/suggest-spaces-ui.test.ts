@@ -23,8 +23,9 @@ test('a patio and steps get designs of their own, on a large and a small window'
   await page.locator('.choices-page').evaluate(e => e.scrollTo(0, 640)); await shot(page, 'patio-lower');
   const names = await cards(page).locator('h2').allTextContents(); await page.getByRole('button', { name: 'Show others' }).click(); await ready(page); assert.ok((await cards(page).locator('h2').allTextContents()).every(n => !names.includes(n)));
   await page.setViewportSize({ width: 1440, height: 1700 }); await page.waitForTimeout(300); await shot(page, 'patio-others');
-  // No tile that may lie outdoors is really blue, whatever its name says: that is said, with the reason.
-  await page.getByRole('button', { name: 'Blue', exact: true }).click(); await page.getByText(/^No design here: .*DCOF/).waitFor({ timeout: 60000 }); await page.waitForTimeout(1500); await shot(page, 'patio-blue');
+  // Since Emser is in the catalog there is blue tile for outdoors. Of green there is little: that is said, with the reason.
+  await page.getByRole('button', { name: 'Blue', exact: true }).click(); await ready(page); await shot(page, 'patio-blue');
+  await page.getByRole('button', { name: 'Green', exact: true }).click(); await page.getByText(/^(?:No|Only \S+) designs? here: .*DCOF/).waitFor({ timeout: 60000 }); await page.waitForTimeout(1500); await shot(page, 'patio-green');
   const small = await ideas(steps, { viewport: { width: 1024, height: 700 }, colorScheme: 'dark' }); await shot(small, 'steps-small');
   assert.deepEqual(new Set(await small.locator('.ideas-list li span > small:first-child').allTextContents()), new Set(['Risers', 'Treads']));
   await small.setViewportSize({ width: 1440, height: 1700 }); await small.waitForTimeout(300); await shot(small, 'steps-all');

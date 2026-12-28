@@ -208,7 +208,12 @@ test('basketweave with dots has two long tiles for each small square, and double
   // Every square is a joint away from four pairs.
   const dot = whole.find(p => p.material.id === 'dot' && bounds([p.whole]).x0 > 3000 && bounds([p.whole]).y0 > 3000)!, b = bounds([dot.whole]), grown = rect(b.x0 - 3.1, b.y0 - 3.1, 28.2, 28.2);
   assert.equal(whole.filter(p => p !== dot && area(intersect([p.shape], [{ outer: grown, holes: [] }])) > 0).length, 4);
-  assert.throws(() => layoutSurface(floor([153, 75], { type: 'basketweave-dot', others: ['dot'] }, 600, 600, { dot: [22, 22] }), 's'), /too short for this pattern/);
+  // Shorter tiles weave one by one: 51 x 27 with 3 mm joints leaves (54 - 30) / 2 = 12, for a square of 9 and its joint, one for every long tile.
+  const single = layoutSurface(floor([51, 27], { type: 'basketweave-dot', others: ['dot'] }, 2100, 2100, { dot: [9, 9] }), 's').layers[0], sum = (id: string) => single.pieces.filter(p => p.material.id === id).reduce((t, p) => t + p.area, 0);
+  assert.equal(single.note, null); near(sum('main') / (51 * 27), (2100 / 42) ** 2, 25); near(sum('dot') / 81, (2100 / 42) ** 2, 25);
+  const mid = single.pieces.find(p => p.material.id === 'dot' && !p.cut && bounds([p.whole]).x0 > 1000 && bounds([p.whole]).y0 > 1000)!, m = bounds([mid.whole]);
+  assert.equal(single.pieces.filter(p => p !== mid && area(intersect([p.shape], [{ outer: rect(m.x0 - 3.1, m.y0 - 3.1, 15.2, 15.2), holes: [] }])) > 0).length, 4);
+  assert.throws(() => layoutSurface(floor([153, 150], { type: 'basketweave-dot', others: ['dot'] }, 600, 600, { dot: [22, 22] }), 's'), /too short for this pattern/);
   assert.throws(() => layoutSurface(floor([153, 50], { type: 'basketweave-dot', others: ['dot'] }, 600, 600, { dot: [30, 30] }), 's'), /leave a square of 22 mm/);
   assert.match(layoutSurface(floor([153, 50], { type: 'basketweave-dot', others: ['dot'] }, 600, 600, { dot: [18, 18] }), 's').layers[0].note!, /is 5 mm instead of 3 mm\. A tile of 22 mm would fit/);
   // Double: with one color for the upright ones, each has one of its own kind beside it along its whole length, and never two.

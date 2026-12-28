@@ -380,7 +380,7 @@ test('real products from the catalog, with their item numbers, on the buying lis
   assert.match((await good('find_products', { text: 'jolly anodized', forTileThickness: '3/8 in' })).text, /item J 100 AE/);
   assert.match((await good('find_products', { text: 'unobtainium' })).text, /Nothing in the catalog fits/);
   // Words that fit only tile without the slip resistance asked for: it is named as not meeting it, never as found.
-  const slip = (await good('find_products', { text: 'gray 12 x 24 matte', suits: ['floors', 'wet'], least_dcof: 0.42 })).text; assert.doesNotMatch(slip, /^Found:/m); assert.match(slip, /No tile whose maker prints a DCOF of 0\.42 or more fits these words\. .*do NOT meet it: /);
+  const slip = (await good('find_products', { text: 'Daltile gray 12 x 24 matte', suits: ['floors', 'wet'], least_dcof: 0.42 })).text; assert.doesNotMatch(slip, /^Found:/m); assert.match(slip, /No tile whose maker prints a DCOF of 0\.42 or more fits these words\. .*do NOT meet it: /);
   assert.match((await good('find_products', { text: 'unobtainium seat' })).text, /Nothing in the catalog has “unobtainium” in it/);
 
   const put = async (args: Record<string, unknown>) => /^([a-z0-9-]+)(?: \(|:)/m.exec((await good('use_product', { job, ...args })).text.split('\n')[1])![1];

@@ -1,0 +1,8041 @@
+{
+ "read": "2026-12-28",
+ "edition": "November 6, 2026",
+ "pages": [
+  {
+   "page": 5,
+   "title": "51 Shades of Grey",
+   "side": "NATURAL STONE",
+   "colors": [],
+   "tables": [
+    {
+     "title": "Dot-Less Weave Mosaics",
+     "rows": [
+      {
+       "Size": "1\"x1.5\" Bianco Carrara Dot-Less Weave",
+       "Finish": "Honed",
+       "UoM": "12.2\"x12.2\" Sheet",
+       "SKU": "BIACARWVH"
+      },
+      {
+       "Size": "1\"x1.5\" Calacatta Gold Dot-Less Weave",
+       "Finish": "Honed",
+       "UoM": "12.2\"x12.2\" Sheet",
+       "SKU": "CALAWVH"
+      },
+      {
+       "Size": "1\"x1.5\" Silverwood Dot-Less Weave",
+       "Finish": "Honed",
+       "UoM": "12.2\"x12.2\" Sheet",
+       "SKU": "SILWVH"
+      }
+     ]
+    },
+    {
+     "title": "Mini Chevron Mosaics",
+     "rows": [
+      {
+       "Size": "5/8\"x1\" Athens Grey Blend Mini Chevron",
+       "Finish": "Honed",
+       "UoM": "10.6\"x11\" Sheet",
+       "SKU": "AGBCVH"
+      },
+      {
+       "Size": "5/8\"x1\" Bianco Carrara Mini Chevron",
+       "Finish": "Honed",
+       "UoM": "10.6\"x11\" Sheet",
+       "SKU": "BIACARCVH"
+      },
+      {
+       "Size": "5/8\"x1\" Calacatta Gold Mini Chevron",
+       "Finish": "Honed",
+       "UoM": "10.6\"x11\" Sheet",
+       "SKU": "CALACVH"
+      },
+      {
+       "Size": "5/8\"x1\" Silverwood Mini Chevron",
+       "Finish": "Honed",
+       "UoM": "10.6\"x11\" Sheet",
+       "SKU": "SILCVH"
+      },
+      {
+       "Size": "5/8\"x1\" Steel Grey Blend Mini Chevron",
+       "Finish": "Honed",
+       "UoM": "10.6\"x11\" Sheet",
+       "SKU": "SGBCVH"
+      }
+     ]
+    },
+    {
+     "title": "Polk-A-Dot Mosaics",
+     "rows": [
+      {
+       "Size": "1\"x1\" Athens Grey Blend Polk-A-Dot",
+       "Finish": "Honed",
+       "UoM": "12.4\"x12.6\" Sheet",
+       "SKU": "AGB1X1DTH"
+      },
+      {
+       "Size": "1\"x1\" Bianco Carrara Polk-A-Dot",
+       "Finish": "Honed",
+       "UoM": "12.4\"x12.6\" Sheet",
+       "SKU": "BIACAR1X1DTH"
+      },
+      {
+       "Size": "1\"x1\" Calacatta Gold Polk-A-Dot",
+       "Finish": "Honed",
+       "UoM": "12.4\"x12.6\" Sheet",
+       "SKU": "CALA1X1DTH"
+      },
+      {
+       "Size": "1\"x1\" Silverwood Polk-A-Dot",
+       "Finish": "Honed",
+       "UoM": "12.4\"x12.6\" Sheet",
+       "SKU": "SIL1X1DTH"
+      },
+      {
+       "Size": "1\"x1\" Steel Grey Blend Polk-A-Dot",
+       "Finish": "Honed",
+       "UoM": "12.4\"x12.6\" Sheet",
+       "SKU": "SGB1X1DTH"
+      }
+     ]
+    },
+    {
+     "title": "Star Pattern Mosaics",
+     "rows": [
+      {
+       "Size": "Bianco Carrara / Thassos Blend Star Pattern",
+       "Finish": "Honed",
+       "UoM": "12.2\"x12.2\" Sheet",
+       "SKU": "BIACTHSTRH"
+      },
+      {
+       "Size": "Calacatta Gold / Thassos Blend Star Pattern",
+       "Finish": "Honed",
+       "UoM": "12.2\"x12.2\" Sheet",
+       "SKU": "CALATHSTRH"
+      },
+      {
+       "Size": "Silverwood / Thassos Blend Star Pattern",
+       "Finish": "Honed",
+       "UoM": "12.2\"x12.2\" Sheet",
+       "SKU": "SITHSTRH"
+      }
+     ]
+    }
+   ],
+   "band": {
+    "color": "#bcb6b3",
+    "spread": 18
+   }
+  },
+  {
+   "page": 6,
+   "title": "Altea",
+   "side": "CERAMIC",
+   "colors": [
+    {
+     "group": "",
+     "name": "Ivory",
+     "code": "IV",
+     "color": "#eeebdd",
+     "spread": 1
+    },
+    {
+     "group": "",
+     "name": "Sky",
+     "code": "SK",
+     "color": "#a4bebf",
+     "spread": 1
+    },
+    {
+     "group": "",
+     "name": "Taupe",
+     "code": "TP",
+     "color": "#90887c",
+     "spread": 2
+    },
+    {
+     "group": "",
+     "name": "White",
+     "code": "WH",
+     "color": "#f0ede8",
+     "spread": 1
+    }
+   ],
+   "tables": [
+    {
+     "title": "Field Tiles",
+     "rows": [
+      {
+       "Size": "3\"x12\"",
+       "Finish": "Glossy",
+       "Edge": "Handcrafted",
+       "UoM": "Sq Ft",
+       "Sq Ft/Box": "10.56",
+       "SKU": "AT__3X12GL**"
+      }
+     ]
+    },
+    {
+     "title": "Trim Pieces",
+     "rows": [
+      {
+       "Size": "1/2\"x12\" Quarter Round",
+       "Finish": "Glossy",
+       "UoM": "Pc",
+       "SKU": "AT__1/2X12QTRDGL"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "page": 7,
+   "title": "Amalfi",
+   "side": "CERAMIC",
+   "colors": [
+    {
+     "group": "",
+     "name": "Black",
+     "code": "BLK",
+     "color": "#302c2d",
+     "spread": 3
+    },
+    {
+     "group": "",
+     "name": "Blue",
+     "code": "BLU",
+     "color": "#d0d2cd",
+     "spread": 0
+    },
+    {
+     "group": "",
+     "name": "Cream",
+     "code": "CM",
+     "color": "#efe5da",
+     "spread": 2
+    },
+    {
+     "group": "",
+     "name": "Green",
+     "code": "GN",
+     "color": "#dbd8c9",
+     "spread": 1
+    },
+    {
+     "group": "",
+     "name": "Grey",
+     "code": "GY",
+     "color": "#ddd9d6",
+     "spread": 1
+    },
+    {
+     "group": "",
+     "name": "White",
+     "code": "WH",
+     "color": "#f6f2ef",
+     "spread": 1
+    }
+   ],
+   "tables": [
+    {
+     "title": "Field Tiles",
+     "rows": [
+      {
+       "Size": "2.5\"x8\"",
+       "Finish": "Satin",
+       "Edge": "Handcrafted",
+       "UoM": "Sq Ft",
+       "Sq Ft/Box": "5.32",
+       "SKU": "AMF__2.5X8STN**"
+      },
+      {
+       "Size": "4\"x4\"",
+       "Finish": "Satin",
+       "Edge": "Handcrafted",
+       "UoM": "Sq Ft",
+       "Sq Ft/Box": "5.50 or 6.60",
+       "SKU": "AMF__4X4STN**"
+      }
+     ]
+    },
+    {
+     "title": "Trim Pieces",
+     "rows": [
+      {
+       "Size": "2.5\"x8\" Bullnose",
+       "Finish": "Satin",
+       "UoM": "Pc",
+       "SKU": "AMF__2.5X8BNSTN"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "page": 8,
+   "title": "Aria",
+   "side": "PORCELAIN",
+   "colors": [],
+   "tables": [
+    {
+     "title": "Field Tiles",
+     "rows": [
+      {
+       "Size": "12\"x24\"",
+       "Finish": "Natural",
+       "Edge": "Rectified",
+       "UoM": "Sq Ft",
+       "Sq Ft/Box": "13.58",
+       "SKU": "ARIA12X24NAT**"
+      },
+      {
+       "Size": "12\"x24\"",
+       "Finish": "Polished",
+       "Edge": "Rectified",
+       "UoM": "Sq Ft",
+       "Sq Ft/Box": "13.58",
+       "SKU": "ARIA12X24PO**"
+      },
+      {
+       "Size": "24\"x48\"",
+       "Finish": "Natural",
+       "Edge": "Rectified",
+       "UoM": "Sq Ft",
+       "Sq Ft/Box": "15.50",
+       "SKU": "ARIA24X48NAT**"
+      },
+      {
+       "Size": "24\"x48\"",
+       "Finish": "Polished",
+       "Edge": "Rectified",
+       "UoM": "Sq Ft",
+       "Sq Ft/Box": "15.50",
+       "SKU": "ARIA24X48PO**"
+      }
+     ]
+    },
+    {
+     "title": "Trim Pieces",
+     "rows": [
+      {
+       "Size": "3\"x24\" Bullnose",
+       "Finish": "Natural",
+       "UoM": "Pc",
+       "SKU": "ARIA3X24BNNAT"
+      },
+      {
+       "Size": "3\"x24\" Bullnose",
+       "Finish": "Polished",
+       "UoM": "Pc",
+       "SKU": "ARIA3X24BNPO"
+      }
+     ]
+    },
+    {
+     "title": "Mosaics",
+     "rows": [
+      {
+       "Size": "2.2\"x3.5\" Basketweave",
+       "Dot/Verticals": "Silver",
+       "Finish": "Polished",
+       "UoM": "11.81\"x11.81\" Sheet",
+       "SKU": "ARIA2.2X3.5BSKTWVPO"
+      }
+     ]
+    }
+   ],
+   "band": {
+    "color": "#ede9e2",
+    "spread": 5
+   }
+  },
+  {
+   "page": 9,
+   "title": "Aura",
+   "side": "PORCELAIN",
+   "colors": [
+    {
+     "group": "",
+     "name": "Emerald",
+     "code": "EMD",
+     "color": "#d8d3c5",
+     "spread": 26
+    },
+    {
+     "group": "",
+     "name": "Indigo",
+     "code": "IND",
+     "color": "#cccdc9",
+     "spread": 16
+    },
+    {
+     "group": "",
+     "name": "Purple",
+     "code": "PUR",
+     "color": "#e3dad3",
+     "spread": 28
+    },
+    {
+     "group": "",
+     "name": "Onyx Emerald",
+     "code": "OXEMD",
+     "color": "#73715c",
+     "spread": 23
+    },
+    {
+     "group": "",
+     "name": "Onyx Indigo",
+     "code": "OXIND",
+     "color": "#a49597",
+     "spread": 37
+    },
+    {
+     "group": "",
+     "name": "Onyx Purple",
+     "code": "OXPUR",
+     "color": "#54678a",
+     "spread": 28
+    }
+   ],
+   "tables": [
+    {
+     "title": "Field Tiles",
+     "rows": [
+      {
+       "Size": "12\"x24\"",
+       "SKU": "AR__12X24NAT** **Onyx colors not available",
+       "Finish": "Natural",
+       "Edge": "Rectified",
+       "UoM": "SqFt",
+       "Sq Ft/Box": "13.56"
+      },
+      {
+       "Size": "12\"x24\"",
+       "SKU": "AR__12X24PO** **Onyx colors not available",
+       "Finish": "Polished",
+       "Edge": "Rectified",
+       "UoM": "Sq Ft",
+       "Sq Ft/Box": "13.56"
+      },
+      {
+       "Size": "24\"x48\"",
+       "Finish": "Natural",
+       "SKU": "AR__24X48NAT** **Onyx colors not available",
+       "Edge": "Rectified",
+       "UoM": "Sq Ft",
+       "Sq Ft/Box": "15.50"
+      },
+      {
+       "Size": "24\"x48\"",
+       "Finish": "Polished",
+       "SKU": "AR__24X48PO** **Available in ALL colors",
+       "Edge": "Rectified",
+       "UoM": "Sq Ft",
+       "Sq Ft/Box": "15.50"
+      }
+     ]
+    },
+    {
+     "title": "Trim Pieces",
+     "rows": [
+      {
+       "Size": "3\"x24\" Bullnose",
+       "SKU": "AR__3X24BNNAT **Onyx colors not available",
+       "Finish": "Natural",
+       "UoM": "Pc"
+      },
+      {
+       "Size": "3\"x24\" Bullnose",
+       "SKU": "AR__3X24BNPO **Available in ALL colors",
+       "Finish": "Polished",
+       "UoM": "Pc"
+      }
+     ]
+    },
+    {
+     "title": "Mosaics",
+     "rows": [
+      {
+       "Size": "3\" Hexagon",
+       "SKU": "AR__3HEXNAT **Onyx colors not available",
+       "Dot/Verticals": "N/A",
+       "Finish": "Natural",
+       "UoM": "12\"x13.5\" Sheet"
+      },
+      {
+       "Size": "3\" Hexagon",
+       "SKU": "**Onyx colors AR__3HEXPO ONLY",
+       "Dot/Verticals": "N/A",
+       "Finish": "Polished",
+       "UoM": "12\"x13.5\" Sheet"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "page": 10,
+   "title": "Austin",
+   "side": "PORCELAIN",
+   "colors": [
+    {
+     "group": "",
+     "name": "Blanco",
+     "code": "BLC",
+     "color": "#d9dad5",
+     "spread": 3
+    },
+    {
+     "group": "",
+     "name": "Perla",
+     "code": "PER",
+     "color": "#bdb5ab",
+     "spread": 4
+    }
+   ],
+   "tables": [
+    {
+     "title": "Field Tiles",
+     "rows": [
+      {
+       "Size": "2.5\"x8\"",
+       "Finish": "Matte",
+       "Edge": "Handcrafted",
+       "UoM": "Sq Ft",
+       "Sq Ft/Box": "3.92",
+       "SKU": "AUS__2.5X8MAT**"
+      }
+     ]
+    },
+    {
+     "title": "Trim Pieces",
+     "rows": [
+      {
+       "Size": "1/2\"x8\" Quarter Round",
+       "Finish": "Matte",
+       "UoM": "Pc",
+       "SKU": "AUS__1/2X8QTRDMAT"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "page": 11,
+   "title": "Bianco Lasa",
+   "side": "PORCELAIN",
+   "colors": [],
+   "tables": [
+    {
+     "title": "Field Tiles",
+     "rows": [
+      {
+       "Size": "3\"x12\"",
+       "Finish": "Natural",
+       "Edge": "Rectified",
+       "UoM": "Sq Ft",
+       "Sq Ft/Box": "10.58",
+       "SKU": "BILAS3X12NAT**"
+      },
+      {
+       "Size": "3\"x12\"",
+       "Finish": "Polished",
+       "Edge": "Rectified",
+       "UoM": "Sq Ft",
+       "Sq Ft/Box": "10.58",
+       "SKU": "BILAS3X12PO**"
+      },
+      {
+       "Size": "12\"x24\"",
+       "Finish": "Natural",
+       "Edge": "Rectified",
+       "UoM": "Sq Ft",
+       "Sq Ft/Box": "13.58",
+       "SKU": "BILAS12X24NAT**"
+      },
+      {
+       "Size": "12\"x24\"",
+       "Finish": "Polished",
+       "Edge": "Rectified",
+       "UoM": "Sq Ft",
+       "Sq Ft/Box": "13.58",
+       "SKU": "BILAS12X24PO**"
+      },
+      {
+       "Size": "18\"x36\"",
+       "Finish": "Natural",
+       "Edge": "Rectified",
+       "UoM": "Sq Ft",
+       "Sq Ft/Box": "13.14",
+       "SKU": "BILAS18X36NAT**"
+      },
+      {
+       "Size": "18\"x36\"",
+       "Finish": "Polished",
+       "Edge": "Rectified",
+       "UoM": "Sq Ft",
+       "Sq Ft/Box": "13.14",
+       "SKU": "BILAS18X36PO**"
+      }
+     ]
+    },
+    {
+     "title": "Trim Pieces",
+     "rows": [
+      {
+       "Size": "3/4\"x12\" Quarter Round",
+       "Finish": "Polished",
+       "UoM": "Pc",
+       "SKU": "BILAS3/4X12QTRDPO"
+      },
+      {
+       "Size": "3\"x24\" Bullnose",
+       "Finish": "Natural",
+       "UoM": "Pc",
+       "SKU": "BILAS3X24BNNAT"
+      },
+      {
+       "Size": "3\"x24\" Bullnose",
+       "Finish": "Polished",
+       "UoM": "Pc",
+       "SKU": "BILAS3X24BNPO"
+      }
+     ]
+    },
+    {
+     "title": "Mosaics",
+     "rows": [
+      {
+       "Size": "1.25\"x3.75\" Herringbone",
+       "Dot/Verticals": "N/A",
+       "Finish": "Natural",
+       "UoM": "11.81\"x11.81\" Sheet",
+       "SKU": "BILASHERRNAT"
+      },
+      {
+       "Size": "1 3/8\"x2 3/8\" Basketweave",
+       "Dot/Verticals": "Crema Marfil",
+       "Finish": "Polished",
+       "UoM": "11.81\"x11.81\" Sheet",
+       "SKU": "BILASBSKTWVPO"
+      }
+     ]
+    }
+   ],
+   "band": {
+    "color": "#f9f9f9",
+    "spread": 1
+   }
+  },
+  {
+   "page": 12,
+   "title": "Buckhead",
+   "side": "PORCELAIN",
+   "colors": [],
+   "tables": [
+    {
+     "title": "Black Mosaics",
+     "rows": [
+      {
+       "Size": "3/4\" Penny Round",
+       "Finish": "Matte",
+       "UoM": "Sheet",
+       "Sq Ft/Sheet": "1.05",
+       "SKU": "BHBLK3/4PNYMAT"
+      },
+      {
+       "Size": "1\" Hexagon",
+       "Finish": "Matte",
+       "UoM": "Sheet",
+       "Sq Ft/Sheet": "0.84",
+       "SKU": "BHBLK1HEXMAT"
+      },
+      {
+       "Size": "1\"x3\" Herringbone",
+       "Finish": "Matte",
+       "UoM": "Sheet",
+       "Sq Ft/Sheet": "0.94",
+       "SKU": "BHBLK1X3HERRMAT"
+      },
+      {
+       "Size": "2\" Hexagon",
+       "Finish": "Matte",
+       "UoM": "Sheet",
+       "Sq Ft/Sheet": "0.99",
+       "SKU": "BHBLK2HEXMAT"
+      }
+     ]
+    },
+    {
+     "title": "Grey Mosaics",
+     "rows": [
+      {
+       "Size": "3/4\" Penny Round Blend",
+       "Finish": "Glossy",
+       "UoM": "Sheet",
+       "Sq Ft/Sheet": "1.05",
+       "SKU": "BHGYBLD3/4PNYGL"
+      },
+      {
+       "Size": "1\" Hexagon",
+       "Finish": "Matte",
+       "UoM": "Sheet",
+       "Sq Ft/Sheet": "0.84",
+       "SKU": "BHGY1HEXMAT"
+      },
+      {
+       "Size": "1\"x3\" Brick Joint",
+       "Finish": "Glossy",
+       "UoM": "Sheet",
+       "Sq Ft/Sheet": "0.89",
+       "SKU": "BHGY1X3BRKJTGL"
+      },
+      {
+       "Size": "1\"x3\" Herringbone",
+       "Finish": "Glossy",
+       "UoM": "Sheet",
+       "Sq Ft/Sheet": "0.94",
+       "SKU": "BHGY1X3HERRGL"
+      }
+     ]
+    },
+    {
+     "title": "White Mosaics",
+     "rows": [
+      {
+       "Size": "1/2\"x2\" Herringbone",
+       "Finish": "Glossy",
+       "UoM": "Sheet",
+       "Sq Ft/Sheet": "0.99",
+       "SKU": "BHWH.5X2HERRGL"
+      },
+      {
+       "Size": "3/4\" Penny Round",
+       "Finish": "Glossy",
+       "UoM": "Sheet",
+       "Sq Ft/Sheet": "1.05",
+       "SKU": "BHWH3/4PNYGL"
+      },
+      {
+       "Size": "3/4\" Penny Round",
+       "Finish": "Matte",
+       "UoM": "Sheet",
+       "Sq Ft/Sheet": "1.05",
+       "SKU": "BHWH3/4PNYMAT"
+      },
+      {
+       "Size": "1\" Hexagon",
+       "Finish": "Matte",
+       "UoM": "Sheet",
+       "Sq Ft/Sheet": "0.84",
+       "SKU": "BHWH1HEXMAT"
+      },
+      {
+       "Size": "1\"x3\" Brick Joint",
+       "Finish": "Glossy",
+       "UoM": "Sheet",
+       "Sq Ft/Sheet": "0.89",
+       "SKU": "BHWH1X3BRKJTGL"
+      },
+      {
+       "Size": "1\"x3\" Herringbone",
+       "Finish": "Glossy",
+       "UoM": "Sheet",
+       "Sq Ft/Sheet": "0.94",
+       "SKU": "BHWH1X3HERRGL"
+      },
+      {
+       "Size": "2\" Hexagon",
+       "Finish": "Matte",
+       "UoM": "Sheet",
+       "Sq Ft/Sheet": "0.99",
+       "SKU": "BHWH2HEXMAT"
+      },
+      {
+       "Size": "Lantern",
+       "Finish": "Glossy",
+       "UoM": "Sheet",
+       "Sq Ft/Sheet": "0.74",
+       "SKU": "BHWHLANTGL"
+      },
+      {
+       "Size": "Lantern",
+       "Finish": "Matte",
+       "UoM": "Sheet",
+       "Sq Ft/Sheet": "0.74",
+       "SKU": "BHWHLANTMAT"
+      }
+     ]
+    },
+    {
+     "title": "White/Black Mixed Mosaics",
+     "rows": [
+      {
+       "Size": "1\" Hexagon",
+       "Finish": "Matte",
+       "UoM": "Sheet",
+       "Sq Ft/Sheet": "0.84",
+       "SKU": "BHWHBLK1HEXMATMIX"
+      },
+      {
+       "Size": "1\"x2\" Basketweave",
+       "Finish": "Matte/Glossy",
+       "UoM": "Sheet",
+       "Sq Ft/Sheet": "0.97",
+       "SKU": "BHWHBLK1X2BSKTWV"
+      },
+      {
+       "Size": "2\" Hexagon",
+       "Finish": "Matte",
+       "UoM": "Sheet",
+       "Sq Ft/Sheet": "0.99",
+       "SKU": "BHWHBLK2HEXMATMIX"
+      },
+      {
+       "Size": "Octagon",
+       "Finish": "Matte/Glossy",
+       "UoM": "Sheet",
+       "Sq Ft/Sheet": "0.94",
+       "SKU": "BHWHBLKOCT"
+      }
+     ]
+    }
+   ],
+   "band": {
+    "color": "#e1e0da",
+    "spread": 14
+   }
+  },
+  {
+   "page": 13,
+   "title": "Calacatta D'Oro Marble",
+   "side": "NATURAL STONE",
+   "colors": [],
+   "tables": [
+    {
+     "title": "Field Tiles",
+     "rows": [
+      {
+       "Size": "3\"x6\"",
+       "Finish": "Honed",
+       "Edge": "Straight",
+       "UoM": "Sq Ft",
+       "SKU": "CALA3X6HSE"
+      },
+      {
+       "Size": "4\"x8\"",
+       "Finish": "Honed",
+       "Edge": "Bevel",
+       "UoM": "Sq Ft",
+       "SKU": "CALA4X8HBVL"
+      },
+      {
+       "Size": "6\"x12\"",
+       "Finish": "Honed",
+       "Edge": "Micro Bevel",
+       "UoM": "Sq Ft",
+       "SKU": "CALA6X12HMBVL"
+      },
+      {
+       "Size": "12\"x24\"",
+       "Finish": "Honed",
+       "Edge": "Micro Bevel",
+       "UoM": "Sq Ft",
+       "SKU": "CALA12X24HMBVL"
+      },
+      {
+       "Size": "18\"x18\"",
+       "Finish": "Honed",
+       "Edge": "Micro Bevel",
+       "UoM": "Sq Ft",
+       "SKU": "CALA18X18HMBVL"
+      }
+     ]
+    },
+    {
+     "title": "Trim Pieces",
+     "rows": [
+      {
+       "Size": "5/8\"x12\" Pencil",
+       "Finish": "Honed",
+       "UoM": "Pc",
+       "SKU": "CALA5/8X12PENH"
+      },
+      {
+       "Size": "2\"x12\" Ogee",
+       "Finish": "Honed",
+       "UoM": "Pc",
+       "SKU": "CALA2X12OGH"
+      },
+      {
+       "Size": "4\"x12\" Bullnose",
+       "Finish": "Honed",
+       "UoM": "Pc",
+       "SKU": "CALA4X12BNH"
+      },
+      {
+       "Size": "6\"x12\" Base Molding",
+       "Finish": "Honed",
+       "UoM": "Pc",
+       "SKU": "CALA6X12BASEH"
+      }
+     ]
+    },
+    {
+     "title": "Mosaics",
+     "rows": [
+      {
+       "Size": "1\"x3\" Herringbone",
+       "Dot/Verticals": "N/A",
+       "Finish": "Honed",
+       "UoM": "12\"x12\" Sheet",
+       "SKU": "CALA1X3HERRHSE"
+      },
+      {
+       "Size": "1.2\"x2\" Basketweave",
+       "Dot/Verticals": "Calacatta D/Oro",
+       "Finish": "Honed",
+       "UoM": "12\"x12\" Sheet",
+       "SKU": "CALACALA1.2X2BSKTWVH"
+      },
+      {
+       "Size": "2\" Hexagon",
+       "Dot/Verticals": "N/A",
+       "Finish": "Honed",
+       "UoM": "11\"x12\" Sheet",
+       "SKU": "CALA2HEXHSE"
+      },
+      {
+       "Size": "2\"x4\" Brick Joint",
+       "Dot/Verticals": "N/A",
+       "Finish": "Honed",
+       "UoM": "12\"x12\" Sheet",
+       "SKU": "CALA2X4HSE"
+      }
+     ]
+    }
+   ],
+   "band": {
+    "color": "#bfbfbc",
+    "spread": 9
+   }
+  },
+  {
+   "page": 15,
+   "title": "Calpe",
+   "side": "CERAMIC",
+   "colors": [
+    {
+     "group": "",
+     "name": "Ivory",
+     "code": "IV",
+     "color": "#efe7d5",
+     "spread": 2
+    },
+    {
+     "group": "",
+     "name": "Sky",
+     "code": "SK",
+     "color": "#afc4c7",
+     "spread": 2
+    },
+    {
+     "group": "",
+     "name": "Taupe",
+     "code": "TP",
+     "color": "#968d83",
+     "spread": 2
+    },
+    {
+     "group": "",
+     "name": "White",
+     "code": "WH",
+     "color": "#f2efea",
+     "spread": 1
+    }
+   ],
+   "tables": [
+    {
+     "title": "Field Tiles",
+     "rows": [
+      {
+       "Size": "3\"x12\"",
+       "Finish": "Matte",
+       "Edge": "Handcrafted",
+       "UoM": "Sq Ft",
+       "Sq Ft/Box": "10.56",
+       "SKU": "CP__3X12MAT**"
+      }
+     ]
+    },
+    {
+     "title": "Trim Pieces",
+     "rows": [
+      {
+       "Size": "1/2\"x12\" Quarter Round",
+       "Finish": "Matte",
+       "UoM": "Pc",
+       "SKU": "CP__1/2X12QTRDMAT"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "page": 17,
+   "title": "Capri",
+   "side": "CERAMIC",
+   "colors": [
+    {
+     "group": "",
+     "name": "Amun",
+     "code": "AMN",
+     "color": "#154e57",
+     "spread": 8
+    },
+    {
+     "group": "",
+     "name": "Aqua",
+     "code": "AQ",
+     "color": "#a2d8cb",
+     "spread": 3
+    },
+    {
+     "group": "",
+     "name": "Black",
+     "code": "BLK",
+     "color": "#22261a",
+     "spread": 15
+    },
+    {
+     "group": "",
+     "name": "Rust",
+     "code": "RST",
+     "color": "#a05709",
+     "spread": 16
+    },
+    {
+     "group": "",
+     "name": "Tourmaline",
+     "code": "TM",
+     "color": "#38541e",
+     "spread": 8
+    },
+    {
+     "group": "",
+     "name": "White",
+     "code": "WH",
+     "color": "#dfdcd0",
+     "spread": 1
+    }
+   ],
+   "tables": [
+    {
+     "title": "Field Tiles",
+     "rows": [
+      {
+       "Size": "2.5\"x13\"",
+       "Finish": "Glossy Crackle",
+       "Edge": "Handcrafted",
+       "UoM": "Sq Ft",
+       "Sq Ft/Box": "6.46",
+       "SKU": "CPR___2.5X13CKL"
+      },
+      {
+       "Size": "4\"x4\"",
+       "Finish": "Glossy Crackle",
+       "Edge": "Handcrafted",
+       "UoM": "Sq Ft",
+       "Sq Ft/Box": "6.46",
+       "SKU": "CPR__4X4CKL"
+      }
+     ]
+    },
+    {
+     "title": "Trim Pieces",
+     "rows": [
+      {
+       "Size": "1/2\"x8\" Quarter Round",
+       "Finish": "Glossy Crackle",
+       "UoM": "Pc",
+       "SKU": "CPR__1/2X8QTRDCKL"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "page": 18,
+   "title": "Casa Bianca Marble",
+   "side": "NATURAL STONE",
+   "colors": [],
+   "tables": [
+    {
+     "title": "Field Tiles",
+     "rows": [
+      {
+       "Size": "3\"x8\"",
+       "Finish": "Honed",
+       "Edge": "Micro Bevel",
+       "UoM": "Sq Ft",
+       "SKU": "CASA3X8HMBVL"
+      },
+      {
+       "Size": "4\"x8\"",
+       "Finish": "Honed",
+       "Edge": "Bevel",
+       "UoM": "Sq Ft",
+       "SKU": "CASA4X8HBVL"
+      },
+      {
+       "Size": "6\"x12\"",
+       "Finish": "Honed",
+       "Edge": "Micro Bevel",
+       "UoM": "Sq Ft",
+       "SKU": "CASA6X12HMBVL"
+      },
+      {
+       "Size": "6\"x12\"",
+       "Finish": "Polished",
+       "Edge": "Bevel",
+       "UoM": "Sq Ft",
+       "SKU": "CASA6X12POBVL"
+      },
+      {
+       "Size": "8\"x18\"",
+       "Finish": "Honed",
+       "Edge": "Micro Bevel",
+       "UoM": "Sq Ft",
+       "SKU": "CASA8X18HMBVL"
+      },
+      {
+       "Size": "12\"x24\"",
+       "Finish": "Honed",
+       "Edge": "Micro Bevel",
+       "UoM": "Sq Ft",
+       "SKU": "CASA12X24HMBVL"
+      },
+      {
+       "Size": "18\"x18\"",
+       "Finish": "Honed",
+       "Edge": "Micro Bevel",
+       "UoM": "Sq Ft",
+       "SKU": "CASA18X18HMBVL"
+      }
+     ]
+    },
+    {
+     "title": "Trim Pieces",
+     "rows": [
+      {
+       "Size": "1/2\"x12\" Pencil",
+       "Finish": "Honed",
+       "UoM": "Pc",
+       "SKU": "CASA1/2X12PENH"
+      },
+      {
+       "Size": "3/4\"x12\" Pencil",
+       "Finish": "Honed",
+       "UoM": "Pc",
+       "SKU": "CASA3/4X12PENH"
+      },
+      {
+       "Size": "2\"x12\" Cornice",
+       "Finish": "Honed",
+       "UoM": "Pc",
+       "SKU": "CASA2X12COH"
+      },
+      {
+       "Size": "2\"x12\" Ogee",
+       "Finish": "Honed",
+       "UoM": "Pc",
+       "SKU": "CASA2X12OGH"
+      },
+      {
+       "Size": "6\"x12\" Base Molding",
+       "Finish": "Honed",
+       "UoM": "Pc",
+       "SKU": "CASA6X12BASEH"
+      },
+      {
+       "Size": "10\" Corner Shelf",
+       "Finish": "Honed",
+       "UoM": "Pc",
+       "SKU": "CASA10CNRH"
+      },
+      {
+       "Size": "18\" Shower Seat",
+       "Finish": "Honed",
+       "UoM": "Pc",
+       "SKU": "CASASHWR18H"
+      }
+     ]
+    }
+   ],
+   "band": {
+    "color": "#c4c4c7",
+    "spread": 15
+   }
+  },
+  {
+   "page": 19,
+   "title": "Casa Bianca Marble",
+   "side": "",
+   "colors": [],
+   "tables": [
+    {
+     "title": "Mosaics",
+     "rows": [
+      {
+       "Size": "1/2\"x1.2\" Mini Brick",
+       "Dot/Verticals": "Casa, Bella, Walnut",
+       "Finish": "Honed",
+       "UoM": "12\"x12\" Sheet",
+       "SKU": "CABEWA.5X1.2MINIH"
+      },
+      {
+       "Size": "1/2\"x1.2\" Mini Brick",
+       "Dot/Verticals": "Casa, Oyster, Faberge",
+       "Finish": "Polished",
+       "UoM": "12\"x12\" Sheet",
+       "SKU": "CAOYFA.5X1.2MINIPO"
+      },
+      {
+       "Size": "1/2\"x1.2\" Mini Brick",
+       "Dot/Verticals": "Casa, Oyster, Seagrass",
+       "Finish": "Honed",
+       "UoM": "12\"x12\" Sheet",
+       "SKU": "CAOYSE.5X1.2MINIH"
+      },
+      {
+       "Size": "5/8\"x 5/8\" Straight Joint",
+       "Dot/Verticals": "N/A",
+       "Finish": "Honed",
+       "UoM": "12\"x12\" Sheet",
+       "SKU": "CASA5/8X5/8HSE"
+      },
+      {
+       "Size": "1\"x3\" Herringbone",
+       "Dot/Verticals": "N/A",
+       "Finish": "Honed",
+       "UoM": "12\"x12\" Sheet",
+       "SKU": "CASA1X3HERRHSE"
+      },
+      {
+       "Size": "1.2\"x2\" Basketweave",
+       "Dot/Verticals": "Black",
+       "Finish": "Honed",
+       "UoM": "13.78\"x13.78\" Sheet",
+       "SKU": "CASABLK1.2X2BSKTWVH"
+      },
+      {
+       "Size": "1.2\"x2\" Basketweave",
+       "Dot/Verticals": "Casa Bianca",
+       "Finish": "Polished",
+       "UoM": "13.78\"x13.78\" Sheet",
+       "SKU": "CASACASA1.2X2BSKTWVPO"
+      },
+      {
+       "Size": "1.2\"x2\" Basketweave",
+       "Dot/Verticals": "Nero",
+       "Finish": "Polished",
+       "UoM": "13.78\"x13.78\" Sheet",
+       "SKU": "CASANERO1.2X2BSKTWVPO"
+      },
+      {
+       "Size": "1.2\"x2\" Basketweave",
+       "Dot/Verticals": "Oyster Bay",
+       "Finish": "Honed",
+       "UoM": "13.78\"x13.78\" Sheet",
+       "SKU": "CASAOYST1.2X2BSKTWVH"
+      },
+      {
+       "Size": "1.2\"x2\" Basketweave",
+       "Dot/Verticals": "Seagrass",
+       "Finish": "Polished",
+       "UoM": "13.78\"x13.78\" Sheet",
+       "SKU": "CASASEAG1.2X2BSKTWVPO"
+      },
+      {
+       "Size": "1.2\"x2\" Basketweave",
+       "Dot/Verticals": "Stormy Gray",
+       "Finish": "Honed",
+       "UoM": "13.78\"x13.78\" Sheet",
+       "SKU": "CASASTOR1.2X2BSKTWVH"
+      },
+      {
+       "Size": "1.75\"x2.75\" Diamondback",
+       "Dot/Verticals": "Stormy Gray",
+       "Finish": "Honed",
+       "UoM": "10\"x10\" Sheet",
+       "SKU": "CASASTORDMNDBCKH"
+      },
+      {
+       "Size": "2\" Hexagon",
+       "Dot/Verticals": "N/A",
+       "Finish": "Honed",
+       "UoM": "11\"x12\" Sheet",
+       "SKU": "CASA2HEXHSE"
+      },
+      {
+       "Size": "2\"x2\" Straight Joint",
+       "Dot/Verticals": "N/A",
+       "Finish": "Tumbled",
+       "UoM": "12\"x12\" Sheet",
+       "SKU": "CASA2X2TMBL"
+      },
+      {
+       "Size": "2\"x4\" Beveled Brick Joint",
+       "Dot/Verticals": "N/A",
+       "Finish": "Polished",
+       "UoM": "12\"x12\" Sheet",
+       "SKU": "CASA2X4POBVL"
+      },
+      {
+       "Size": "2\"x4\" Wickerworks",
+       "Dot/Verticals": "Casa Bianca",
+       "Finish": "Honed",
+       "UoM": "11.75\"x11.75\" Sheet",
+       "SKU": "WK2X4CASA/CASAH"
+      },
+      {
+       "Size": "2\"x4\" Wickerworks",
+       "Dot/Verticals": "Nero",
+       "Finish": "Honed",
+       "UoM": "11.75\"x11.75\" Sheet",
+       "SKU": "WK2X4CASA/NEROH"
+      },
+      {
+       "Size": "2\"x6\" Brick Joint",
+       "Dot/Verticals": "N/A",
+       "Finish": "Honed",
+       "UoM": "12\"x12\" Sheet",
+       "SKU": "CASA2X6HSE"
+      },
+      {
+       "Size": "2.5\"x4\" Diamondback",
+       "Dot/Verticals": "Oyster Bay",
+       "Finish": "Honed",
+       "UoM": "9.5\"x9.5\" Sheet",
+       "SKU": "CASAOYSTDMNDBCKH"
+      },
+      {
+       "Size": "3\" Hexagon",
+       "Dot/Verticals": "N/A",
+       "Finish": "Honed",
+       "UoM": "11.25\"x14.75\" Sheet",
+       "SKU": "CASA3HEXHSE"
+      },
+      {
+       "Size": "Metro Design",
+       "Dot/Verticals": "N/A",
+       "Finish": "Honed",
+       "UoM": "12\"x12\" Sheet",
+       "SKU": "CASAMETROHSE"
+      }
+     ]
+    }
+   ],
+   "band": {
+    "color": "#c5c5c9",
+    "spread": 14
+   }
+  },
+  {
+   "page": 20,
+   "title": "Cascade",
+   "side": "CERAMIC",
+   "colors": [
+    {
+     "group": "",
+     "name": "Pearl",
+     "code": "PE",
+     "color": "#bdbec0",
+     "spread": 3
+    },
+    {
+     "group": "",
+     "name": "Grey",
+     "code": "GY",
+     "color": "#6e7b84",
+     "spread": 6
+    },
+    {
+     "group": "",
+     "name": "Artic",
+     "code": "AR",
+     "color": "#eee6de",
+     "spread": 3
+    },
+    {
+     "group": "",
+     "name": "Jade",
+     "code": "JA",
+     "color": "#465f58",
+     "spread": 9
+    },
+    {
+     "group": "",
+     "name": "Dark Blue",
+     "code": "DB",
+     "color": "#43575f",
+     "spread": 9
+    }
+   ],
+   "tables": [
+    {
+     "title": "Field Tiles",
+     "rows": [
+      {
+       "Size": "3\"x9\"",
+       "Finish": "Glossy",
+       "Edge": "Straight",
+       "UoM": "Sq Ft",
+       "Sq Ft/Box": "5.38",
+       "SKU": "CSC__3X9GL** Jade, Dark Blue"
+      },
+      {
+       "Size": "3\"x9\"",
+       "Finish": "Glossy",
+       "Edge": "Straight",
+       "UoM": "Sq Ft",
+       "Sq Ft/Box": "5.38",
+       "SKU": "CSC__3X9GL** Artic, Grey, Pearl"
+      }
+     ]
+    },
+    {
+     "title": "Trim Pieces",
+     "rows": [
+      {
+       "Size": "1/2\"X12\" Quarter Round",
+       "Finish": "Glossy",
+       "UoM": "Pc",
+       "SKU": "CSC__1/2X12QTRDGL**"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "page": 21,
+   "title": "Chateau Marble",
+   "side": "NATURAL STONE",
+   "colors": [],
+   "tables": [
+    {
+     "title": "Field Tiles",
+     "rows": [
+      {
+       "Size": "3\"x6\"",
+       "Finish": "Tumbled",
+       "Edge": "Tumbled",
+       "UoM": "Sq Ft",
+       "SKU": "CHAT3X6TMBL"
+      },
+      {
+       "Size": "3\"x8\"",
+       "Finish": "Brushed",
+       "Edge": "Straight",
+       "UoM": "Sq Ft",
+       "SKU": "CHAT3X8BRSE"
+      },
+      {
+       "Size": "4\"x4\"",
+       "Finish": "Brushed",
+       "Edge": "Straight",
+       "UoM": "Sq Ft",
+       "SKU": "CHAT4X4BRSE"
+      },
+      {
+       "Size": "8\"x8\"",
+       "Finish": "Brushed",
+       "Edge": "Chiseled",
+       "UoM": "Sq Ft",
+       "SKU": "CHAT8X8BRCH"
+      },
+      {
+       "Size": "8\"x16\"",
+       "Finish": "Brushed",
+       "Edge": "Chiseled",
+       "UoM": "Sq Ft",
+       "SKU": "CHAT8X16BRCH"
+      },
+      {
+       "Size": "12\"x12\"",
+       "Finish": "Brushed",
+       "Edge": "Straight",
+       "UoM": "Sq Ft",
+       "SKU": "CHAT12X12BRSE"
+      },
+      {
+       "Size": "9\"x18\"",
+       "Finish": "Brushed",
+       "Edge": "Straight",
+       "UoM": "Sq Ft",
+       "SKU": "CHAT9X18BRSE"
+      },
+      {
+       "Size": "16\"x16\"",
+       "Finish": "Brushed",
+       "Edge": "Chiseled",
+       "UoM": "Sq Ft",
+       "SKU": "CHAT16X16BRCH"
+      },
+      {
+       "Size": "12\"x24\"",
+       "Finish": "Brushed",
+       "Edge": "Straight",
+       "UoM": "Sq Ft",
+       "SKU": "CHAT12X24BRSE"
+      },
+      {
+       "Size": "18\"x18\"",
+       "Finish": "Brushed",
+       "Edge": "Straight",
+       "UoM": "Sq Ft",
+       "SKU": "CHAT18X18BRSE"
+      },
+      {
+       "Size": "16\"x24\"",
+       "Finish": "Brushed",
+       "Edge": "Chiseled",
+       "UoM": "Sq Ft",
+       "SKU": "CHAT16X24BRCH"
+      }
+     ]
+    },
+    {
+     "title": "Trim Pieces",
+     "rows": [
+      {
+       "Size": "1/2\"x12\" Pencil",
+       "Finish": "Honed",
+       "UoM": "Pc",
+       "SKU": "CHAT1/2X12PENH"
+      },
+      {
+       "Size": "3/4\"x12\" Pencil",
+       "Finish": "Honed",
+       "UoM": "Pc",
+       "SKU": "CHAT3/4X12PENH"
+      },
+      {
+       "Size": "2\"x12\" Ogee",
+       "Finish": "Honed",
+       "UoM": "Pc",
+       "SKU": "CHAT2X12OGH"
+      }
+     ]
+    },
+    {
+     "title": "Pattern Sets",
+     "rows": [
+      {
+       "Size": "8\"x16\", 16\"x16\", 16\"x24\"",
+       "Finish": "Brushed",
+       "Edge": "Chiseled",
+       "UoM": "Sq Ft",
+       "SKU": "CHATPATTERN. PCBRCH"
+      }
+     ]
+    },
+    {
+     "title": "Mosaics",
+     "rows": [
+      {
+       "Size": "1/2\"x1.2\" Mini Brick",
+       "Dot/Verticals": "Polo, Chateau, French Vanilla",
+       "Finish": "Honed/Polished",
+       "UoM": "12\"x12\" Sheet",
+       "SKU": "POCHFV.5X1.2MINI"
+      },
+      {
+       "Size": "1\"x1\" Straight Joint",
+       "Dot/Verticals": "Polo, Chateau, French Vanilla",
+       "Finish": "Honed/Polished",
+       "UoM": "12\"x12\" Sheet",
+       "SKU": "POCHFV1X1"
+      },
+      {
+       "Size": "1\"x2\" Brick Joint",
+       "Dot/Verticals": "N/A",
+       "Finish": "Tumbled",
+       "UoM": "12\"x12\" Sheet",
+       "SKU": "CHAT1X2TMBL"
+      },
+      {
+       "Size": "1.2\"x2\" Basketweave",
+       "Dot/Verticals": "Polo",
+       "Finish": "Polished",
+       "UoM": "12\"x12\" Sheet",
+       "SKU": "CHATPOLO1.2X2BSKTWVPO"
+      },
+      {
+       "Size": "2\" Hexagon",
+       "Dot/Verticals": "N/A",
+       "Finish": "Tumbled",
+       "UoM": "11\"x12\" Sheet",
+       "SKU": "CHAT2HEXTMBL"
+      },
+      {
+       "Size": "2\" Madison Avenue Hexagon",
+       "Dot/Verticals": "Bella, Chateau, Light, Walnut",
+       "Finish": "Tumbled",
+       "UoM": "11\"x12\" Sheet",
+       "SKU": "MADIHEX"
+      },
+      {
+       "Size": "2\"x2\" Straight Joint",
+       "Dot/Verticals": "N/A",
+       "Finish": "Tumbled",
+       "UoM": "12\"x12\" Sheet",
+       "SKU": "CHAT2X2TMBL"
+      },
+      {
+       "Size": "2\"x4\" Brick Joint",
+       "Dot/Verticals": "N/A",
+       "Finish": "Polished/Beveled",
+       "UoM": "12\"x12\" Sheet",
+       "SKU": "CHAT2X4POBVL"
+      },
+      {
+       "Size": "2\"x4\" Brick Joint",
+       "Dot/Verticals": "N/A",
+       "Finish": "Polished/Beveled",
+       "UoM": "12\"x12\" Sheet",
+       "SKU": "CLAS2X4POBVL (Lighter)"
+      }
+     ]
+    }
+   ],
+   "band": {
+    "color": "#aca298",
+    "spread": 8
+   }
+  },
+  {
+   "page": 23,
+   "title": "Churchill Marble",
+   "side": "NATURAL STONE",
+   "colors": [],
+   "tables": [
+    {
+     "title": "Field Tiles",
+     "rows": [
+      {
+       "Size": "3\"x6\"",
+       "Finish": "Tumbled",
+       "Edge": "Tumbled",
+       "UoM": "Sq Ft",
+       "SKU": "CHUR3X6TMBL"
+      },
+      {
+       "Size": "3\"x8\"",
+       "Finish": "Honed",
+       "Edge": "Straight",
+       "UoM": "Sq Ft",
+       "SKU": "CHUR3X8HSE"
+      },
+      {
+       "Size": "4\"x4\"",
+       "Finish": "Tumbled",
+       "Edge": "Tumbled",
+       "UoM": "Sq Ft",
+       "SKU": "CHUR4X4TMBL"
+      },
+      {
+       "Size": "6\"x12\"",
+       "Finish": "Honed",
+       "Edge": "Micro Bevel",
+       "UoM": "Sq Ft",
+       "SKU": "CHUR6X12HMBVL"
+      },
+      {
+       "Size": "9\"x9\"",
+       "Finish": "Honed",
+       "Edge": "Micro Bevel",
+       "UoM": "Sq Ft",
+       "SKU": "CHUR9X9HMBVL"
+      },
+      {
+       "Size": "12\"x12\"",
+       "Finish": "Polished",
+       "Edge": "Micro Bevel",
+       "UoM": "Sq Ft",
+       "SKU": "CHUR12X12POMBVL"
+      },
+      {
+       "Size": "9\"x18\"",
+       "Finish": "Honed",
+       "Edge": "Micro Bevel",
+       "UoM": "Sq Ft",
+       "SKU": "CHUR9X18HMBVL"
+      },
+      {
+       "Size": "9\"x18\"",
+       "Finish": "Polished",
+       "Edge": "Micro Bevel",
+       "UoM": "Sq Ft",
+       "SKU": "CHUR9X18POMBVL"
+      },
+      {
+       "Size": "12\"x24\"",
+       "Finish": "Honed",
+       "Edge": "Micro Bevel",
+       "UoM": "Sq Ft",
+       "SKU": "CHUR12X24HMBVL"
+      },
+      {
+       "Size": "18\"x18\"",
+       "Finish": "Honed",
+       "Edge": "Micro Bevel",
+       "UoM": "Sq Ft",
+       "SKU": "CHUR18X18HMBVL"
+      },
+      {
+       "Size": "18\"x18\"",
+       "Finish": "Polished",
+       "Edge": "Micro Bevel",
+       "UoM": "Sq Ft",
+       "SKU": "CHUR18X18POMBVL"
+      }
+     ]
+    },
+    {
+     "title": "Trim Pieces",
+     "rows": [
+      {
+       "Size": "1/2\"x12\" Pencil",
+       "Finish": "Polished",
+       "UoM": "Pc",
+       "SKU": "CHUR1/2X12PENPO"
+      },
+      {
+       "Size": "3/4\"x12\" Pencil",
+       "Finish": "Honed",
+       "UoM": "Pc",
+       "SKU": "CHUR3/4X12PENH"
+      },
+      {
+       "Size": "2\"x12\" Ogee",
+       "Finish": "Honed",
+       "UoM": "Pc",
+       "SKU": "CHUR2X12OGH"
+      },
+      {
+       "Size": "2\"x12\" Ogee",
+       "Finish": "Polished",
+       "UoM": "Pc",
+       "SKU": "CHUR2X12OGPO"
+      },
+      {
+       "Size": "10\" Corner Shelf",
+       "Finish": "Honed",
+       "UoM": "Pc",
+       "SKU": "CHUR10CNRH"
+      },
+      {
+       "Size": "18\" Shower Seat",
+       "Finish": "Honed",
+       "UoM": "Pc",
+       "SKU": "CHURSHWR18H"
+      }
+     ]
+    },
+    {
+     "title": "Pattern Sets",
+     "rows": [
+      {
+       "Size": "9\"x9\", 9\"x18\", 18\"x18\"",
+       "Finish": "Honed",
+       "Edge": "Micro Bevel",
+       "UoM": "Sq Ft",
+       "SKU": "CHURPATTERN3PCHMBVL"
+      }
+     ]
+    },
+    {
+     "title": "Mosaics",
+     "rows": [
+      {
+       "Size": "1.75\"x2.75\" Diamondback",
+       "Dot/Verticals": "Burberry",
+       "Finish": "Honed",
+       "UoM": "10\"x10\" Sheet",
+       "SKU": "CHURBURBDMNDBCKH"
+      },
+      {
+       "Size": "2\"x2\" Straight Joint",
+       "Dot/Verticals": "N/A",
+       "Finish": "Tumbled",
+       "UoM": "12\"x12\" Sheet",
+       "SKU": "CHUR2X2TMBL"
+      },
+      {
+       "Size": "2\"x6\" Brick Joint",
+       "Dot/Verticals": "N/A",
+       "Finish": "Honed",
+       "UoM": "12\"x12\" Sheet",
+       "SKU": "CHUR2X6HSE"
+      },
+      {
+       "Size": "4\" Hexagon",
+       "Dot/Verticals": "N/A",
+       "Finish": "Honed",
+       "UoM": "8\"x11.75\" Sheet",
+       "SKU": "CHUR4HEXHSE"
+      },
+      {
+       "Size": "Mini 3 Pc Pattern",
+       "Dot/Verticals": "N/A",
+       "Finish": "Honed",
+       "UoM": "12\"x12\" Sheet",
+       "SKU": "CHURMINISETHSE"
+      },
+      {
+       "Size": "Mini Versailles 4 Pc Pattern",
+       "Dot/Verticals": "N/A",
+       "Finish": "Honed",
+       "UoM": "12\"x12\" Sheet",
+       "SKU": "CHURVERSETHSE"
+      }
+     ]
+    }
+   ],
+   "band": {
+    "color": "#c0bfbe",
+    "spread": 9
+   }
+  },
+  {
+   "page": 25,
+   "title": "Coastal",
+   "side": "PORCELAIN",
+   "colors": [
+    {
+     "group": "",
+     "name": "Blanco",
+     "code": "BLC",
+     "color": "#ddd8d9",
+     "spread": 1
+    },
+    {
+     "group": "",
+     "name": "Cielo",
+     "code": "CL",
+     "color": "#b9bab6",
+     "spread": 1
+    },
+    {
+     "group": "",
+     "name": "Gris",
+     "code": "GRS",
+     "color": "#beb9ad",
+     "spread": 0
+    },
+    {
+     "group": "",
+     "name": "Verde",
+     "code": "VD",
+     "color": "#b1b5a2",
+     "spread": 1
+    }
+   ],
+   "tables": [
+    {
+     "title": "Field Tiles",
+     "rows": [
+      {
+       "Size": "2\"x10\"",
+       "Finish": "Glossy",
+       "Edge": "Handcrafted",
+       "UoM": "Sq Ft",
+       "Sq Ft/Box": "8.07",
+       "SKU": "CST__2X10GL**"
+      },
+      {
+       "Size": "2\"x10\"",
+       "Finish": "Matte",
+       "Edge": "Handcrafted",
+       "UoM": "Sq Ft",
+       "Sq Ft/Box": "8.07",
+       "SKU": "CST__2X10MAT**"
+      }
+     ]
+    },
+    {
+     "title": "Trim Pieces",
+     "rows": [
+      {
+       "Size": "1/2\"x10\" Quarter Round",
+       "Finish": "Glossy",
+       "UoM": "Pc",
+       "SKU": "CST___1/2X10QTRDGL"
+      },
+      {
+       "Size": "1/2\"x10\" Quarter Round",
+       "Finish": "Matte",
+       "UoM": "Pc",
+       "SKU": "CST___1/2X10QTRDMAT"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "page": 26,
+   "title": "Colosseum",
+   "side": "PORCELAIN",
+   "colors": [
+    {
+     "group": "",
+     "name": "Alba",
+     "code": "AL",
+     "color": "#f2ede0",
+     "spread": 2
+    },
+    {
+     "group": "",
+     "name": "Arena",
+     "code": "AR",
+     "color": "#dbcaac",
+     "spread": 10
+    },
+    {
+     "group": "",
+     "name": "Aurea",
+     "code": "AU",
+     "color": "#e3d5bd",
+     "spread": 5
+    }
+   ],
+   "tables": [
+    {
+     "title": "Field Tiles",
+     "rows": [
+      {
+       "Size": "12\"x24\"",
+       "Finish": "Natural",
+       "Edge": "Rectified",
+       "UoM": "Sq Ft",
+       "Sq Ft/Box": "12",
+       "SKU": "COL__12X24NAT**"
+      },
+      {
+       "Size": "24\"x48\"",
+       "Finish": "Natural",
+       "Edge": "Rectified",
+       "UoM": "Sq Ft",
+       "Sq Ft/Box": "16",
+       "SKU": "COL__24X48NAT**"
+      }
+     ]
+    },
+    {
+     "title": "Mosaics",
+     "rows": [
+      {
+       "Size": "2x2 Dotless Weave",
+       "Dot/Verticals": "N/A",
+       "Finish": "Natural",
+       "UoM": "12\"x12\" Sheet",
+       "SKU": "COL__2X2NAT"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "page": 27,
+   "title": "Cottage",
+   "side": "CERAMIC",
+   "colors": [
+    {
+     "group": "",
+     "name": "White",
+     "code": "WH",
+     "color": "#f8f9f4",
+     "spread": 0
+    }
+   ],
+   "tables": [
+    {
+     "title": "Field Tiles",
+     "rows": [
+      {
+       "Size": "3\"x6\"",
+       "Finish": "Glossy",
+       "Edge": "Handcrafted",
+       "UoM": "Sq Ft",
+       "Sq Ft/Box": "6",
+       "SKU": "COTWH3X6GL**"
+      },
+      {
+       "Size": "3\"x12\"",
+       "Finish": "Glossy",
+       "Edge": "Handcrafted",
+       "UoM": "Sq Ft",
+       "Sq Ft/Box": "5.5",
+       "SKU": "COTWH3X12GL**"
+      }
+     ]
+    },
+    {
+     "title": "Trim Pieces",
+     "rows": [
+      {
+       "Size": "3\"x6\" Bullnose",
+       "Finish": "Glossy",
+       "UoM": "Pc",
+       "SKU": "COTWH3X6BNGL"
+      },
+      {
+       "Size": "3\"x12\" Bullnose",
+       "Finish": "Glossy",
+       "UoM": "Pc",
+       "SKU": "COTWH3X12BNGL"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "page": 28,
+   "title": "Creekside",
+   "side": "PORCELAIN",
+   "colors": [
+    {
+     "group": "",
+     "name": "Pearl",
+     "code": "PE",
+     "color": "#dbdcd7",
+     "spread": 1
+    },
+    {
+     "group": "",
+     "name": "Grey",
+     "code": "GY",
+     "color": "#969696",
+     "spread": 5
+    },
+    {
+     "group": "",
+     "name": "Turquoise",
+     "code": "TQ",
+     "color": "#6e7e80",
+     "spread": 6
+    },
+    {
+     "group": "",
+     "name": "Green",
+     "code": "GN",
+     "color": "#465f58",
+     "spread": 9
+    }
+   ],
+   "tables": [
+    {
+     "title": "Field Tiles",
+     "rows": [
+      {
+       "Size": "6\"x6\"",
+       "Finish": "Matte",
+       "Edge": "Rectified",
+       "UoM": "Sq Ft",
+       "Sq Ft/Box": "10.65",
+       "SKU": "CRK__6X6MAT**"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "page": 29,
+   "title": "Crescendo",
+   "side": "PORCELAIN",
+   "colors": [],
+   "tables": [
+    {
+     "title": "Field Tiles",
+     "rows": [
+      {
+       "Size": "12\"x24\"",
+       "Finish": "Natural",
+       "Edge": "Rectified",
+       "UoM": "Sq Ft",
+       "Sq Ft/Box": "11.63",
+       "SKU": "CRES12X24NAT**"
+      },
+      {
+       "Size": "12\"x24\"",
+       "Finish": "Polished",
+       "Edge": "Rectified",
+       "UoM": "Sq Ft",
+       "Sq Ft/Box": "11.63",
+       "SKU": "CRES12X24PO**"
+      },
+      {
+       "Size": "24\"x48\"",
+       "Finish": "Natural",
+       "Edge": "Rectified",
+       "UoM": "Sq Ft",
+       "Sq Ft/Box": "15.50",
+       "SKU": "CRES24X48NAT**"
+      },
+      {
+       "Size": "24\"x48\"",
+       "Finish": "Polished",
+       "Edge": "Rectified",
+       "UoM": "Sq Ft",
+       "Sq Ft/Box": "15.50",
+       "SKU": "CRES24X48PO**"
+      }
+     ]
+    },
+    {
+     "title": "Trim Pieces",
+     "rows": [
+      {
+       "Size": "2.75\"x24\" Bullnose",
+       "Finish": "Natural",
+       "UoM": "Pc",
+       "SKU": "CRES2.75X24BNNAT"
+      },
+      {
+       "Size": "2.75\"x24\" Bullnose",
+       "Finish": "Polished",
+       "UoM": "Pc",
+       "SKU": "CRES2.75X24BNPO"
+      }
+     ]
+    },
+    {
+     "title": "Mosaics",
+     "rows": [
+      {
+       "Size": "1\"x2.1\" Diagonal Basketweave",
+       "Dot/Verticals": "Crescendo",
+       "Finish": "Natural",
+       "UoM": "11.81\"x11.81\" Sheet",
+       "SKU": "CRES1X2.1DIABSKTWVNAT"
+      },
+      {
+       "Size": "1\"x2.1\" Diagonal Basketweave",
+       "Dot/Verticals": "Crescendo",
+       "Finish": "Polished",
+       "UoM": "11.81\"x11.81\" Sheet",
+       "SKU": "CRES1X2.1DIABSKTWVPO"
+      }
+     ]
+    }
+   ],
+   "band": {
+    "color": "#8f9090",
+    "spread": 26
+   }
+  },
+  {
+   "page": 30,
+   "title": "Dolomite Marble",
+   "side": "NATURAL STONE",
+   "colors": [],
+   "tables": [
+    {
+     "title": "Field Tiles",
+     "rows": [
+      {
+       "Size": "3\"x12\"",
+       "Finish": "Honed",
+       "Edge": "Straight",
+       "UoM": "Sq Ft",
+       "SKU": "DOLO3X12HMBVL"
+      },
+      {
+       "Size": "3\"x12\"",
+       "Finish": "Polished",
+       "Edge": "Straight",
+       "UoM": "Sq Ft",
+       "SKU": "DOLO3X12POMBVL"
+      },
+      {
+       "Size": "6\"x12\"",
+       "Finish": "Honed",
+       "Edge": "Micro Bevel",
+       "UoM": "Sq Ft",
+       "SKU": "DOLO6X12HMBVL"
+      },
+      {
+       "Size": "6\"x12\"",
+       "Finish": "Polished",
+       "Edge": "Micro Bevel",
+       "UoM": "Sq Ft",
+       "SKU": "DOLO6X12POMBVL"
+      },
+      {
+       "Size": "12\"x24\"",
+       "Finish": "Honed",
+       "Edge": "Micro Bevel",
+       "UoM": "Sq Ft",
+       "SKU": "DOLO12X24HMBVL"
+      },
+      {
+       "Size": "12\"x24\"",
+       "Finish": "Polished",
+       "Edge": "Micro Bevel",
+       "UoM": "Sq Ft",
+       "SKU": "DOLO12X24POMBVL"
+      }
+     ]
+    },
+    {
+     "title": "Trim Pieces",
+     "rows": [
+      {
+       "Size": "1/2\"x12\" Pencil",
+       "Finish": "Honed",
+       "UoM": "Pc",
+       "SKU": "DOLO1/2X12PENH"
+      },
+      {
+       "Size": "1/2\"x12\" Pencil",
+       "Finish": "Polished",
+       "UoM": "Pc",
+       "SKU": "DOLO1/2X12PENPO"
+      },
+      {
+       "Size": "2\"x12\" Cornice",
+       "Finish": "Honed",
+       "UoM": "Pc",
+       "SKU": "DOLO2X12COH"
+      },
+      {
+       "Size": "2\"x12\" Cornice",
+       "Finish": "Polished",
+       "UoM": "Pc",
+       "SKU": "DOLO2X12COPO"
+      }
+     ]
+    },
+    {
+     "title": "Mosaics",
+     "rows": [
+      {
+       "Size": "5/8\"x1.24\" Herringbone",
+       "Dot/Verticals": "N/A",
+       "Finish": "Honed",
+       "UoM": "11.4\"x11.4\" Sheet",
+       "SKU": "DOLO5/8X1.24HERRHSE"
+      },
+      {
+       "Size": "5/8\"x1.24\" Herringbone",
+       "Dot/Verticals": "N/A",
+       "Finish": "Polished",
+       "UoM": "11.4\"x11.4\" Sheet",
+       "SKU": "DOLO5/8X1.24HERRPOSE"
+      },
+      {
+       "Size": "1.2\"x2\" Basketweave",
+       "Dot/Verticals": "Black",
+       "Finish": "Honed",
+       "UoM": "12\"x12\" Sheet",
+       "SKU": "DOLOBLK1.2X2BSKTWVH"
+      },
+      {
+       "Size": "1.2\"x2\" Basketweave",
+       "Dot/Verticals": "Black",
+       "Finish": "Polished",
+       "UoM": "12\"x12\" Sheet",
+       "SKU": "DOLOBLK1.2X2BSKTWVPO"
+      },
+      {
+       "Size": "1.2\"x2\" Basketweave",
+       "Dot/Verticals": "Oyster Bay",
+       "Finish": "Honed",
+       "UoM": "12\"x12\" Sheet",
+       "SKU": "DOLOOYST1.2X2BSKTWVH"
+      },
+      {
+       "Size": "1.2\"x2\" Basketweave",
+       "Dot/Verticals": "Oyster Bay",
+       "Finish": "Polished",
+       "UoM": "12\"x12\" Sheet",
+       "SKU": "DOLOOYST1.2X2BSKTWVPO"
+      },
+      {
+       "Size": "2\" Hexagon",
+       "Dot/Verticals": "N/A",
+       "Finish": "Honed",
+       "UoM": "11\"x12\" Sheet",
+       "SKU": "DOLO2HEXHSE"
+      },
+      {
+       "Size": "2\" Hexagon",
+       "Dot/Verticals": "N/A",
+       "Finish": "Polished",
+       "UoM": "11\"x12\" Sheet",
+       "SKU": "DOLO2HEXPOSE"
+      },
+      {
+       "Size": "2.5\"x4\" Diamondback",
+       "Dot/Verticals": "Oyster Bay",
+       "Finish": "Honed",
+       "UoM": "9.5\"x9.75\" Sheet",
+       "SKU": "DOLOOYSTDMNDBCKH"
+      },
+      {
+       "Size": "2.5\"x4\" Diamondback",
+       "Dot/Verticals": "Oyster Bay",
+       "Finish": "Polished",
+       "UoM": "9.5\"x9.75\" Sheet",
+       "SKU": "DOLOOYSTDMNDBCKPO SKU SKU"
+      }
+     ]
+    }
+   ],
+   "band": {
+    "color": "#ededed",
+    "spread": 1
+   }
+  },
+  {
+   "page": 31,
+   "title": "Duella",
+   "side": "PORCELAIN",
+   "colors": [
+    {
+     "group": "",
+     "name": "Coffee",
+     "code": "CF",
+     "color": "#928473",
+     "spread": 10
+    },
+    {
+     "group": "",
+     "name": "Graphite",
+     "code": "GP",
+     "color": "#969591",
+     "spread": 8
+    },
+    {
+     "group": "",
+     "name": "Grey",
+     "code": "GY",
+     "color": "#bbb9b2",
+     "spread": 5
+    },
+    {
+     "group": "",
+     "name": "Sand",
+     "code": "SD",
+     "color": "#d1cbbc",
+     "spread": 7
+    },
+    {
+     "group": "",
+     "name": "White",
+     "code": "WH",
+     "color": "#e7e3de",
+     "spread": 5
+    }
+   ],
+   "tables": [
+    {
+     "title": "Field Tiles",
+     "rows": [
+      {
+       "Size": "5\"x5\" Cross",
+       "Finish": "Matte",
+       "Edge": "Straight",
+       "UoM": "Sq Ft",
+       "Sq Ft/Box": "5.30",
+       "SKU": "DLA___5X5CRS"
+      },
+      {
+       "Size": "6.5\"x6.5\" Star",
+       "Finish": "Matte",
+       "Edge": "Straight",
+       "UoM": "Sq Ft",
+       "Sq Ft/Box": "5.30",
+       "SKU": "DLA___6.5X6.5STR"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "page": 32,
+   "title": "Edino",
+   "side": "CERAMIC",
+   "colors": [
+    {
+     "group": "",
+     "name": "Beige",
+     "code": "BG",
+     "color": "#dee0db",
+     "spread": 1
+    },
+    {
+     "group": "",
+     "name": "Grey",
+     "code": "GY",
+     "color": "#d2cec9",
+     "spread": 2
+    },
+    {
+     "group": "",
+     "name": "White",
+     "code": "WH",
+     "color": "#e8e8e8",
+     "spread": 1
+    }
+   ],
+   "tables": [
+    {
+     "title": "Field Tiles",
+     "rows": [
+      {
+       "Size": "2.5\"x8\"",
+       "Finish": "Glossy",
+       "Edge": "Handcrafted",
+       "UoM": "Sq Ft",
+       "Sq Ft/Box": "3.92",
+       "SKU": "EDI__2.5X8GL**"
+      }
+     ]
+    },
+    {
+     "title": "Trim Pieces",
+     "rows": [
+      {
+       "Size": "1/2\"x8\" Quarter Round",
+       "Finish": "Glossy",
+       "UoM": "Pc",
+       "SKU": "EDI__1/2X8QTRDGL"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "page": 33,
+   "title": "Elements",
+   "side": "PORCELAIN",
+   "colors": [
+    {
+     "group": "",
+     "name": "Beige",
+     "code": "BG",
+     "color": "#d6ba9d",
+     "spread": 4
+    },
+    {
+     "group": "",
+     "name": "Blanco",
+     "code": "BLC",
+     "color": "#d2cec7",
+     "spread": 2
+    },
+    {
+     "group": "",
+     "name": "Cielo",
+     "code": "CL",
+     "color": "#59737b",
+     "spread": 10
+    },
+    {
+     "group": "",
+     "name": "Menta",
+     "code": "MNT",
+     "color": "#9f9e81",
+     "spread": 4
+    },
+    {
+     "group": "",
+     "name": "Perla",
+     "code": "PER",
+     "color": "#bfb7ad",
+     "spread": 6
+    }
+   ],
+   "tables": [
+    {
+     "title": "Field Tiles",
+     "rows": [
+      {
+       "Size": "2\"x20\"",
+       "Finish": "Glossy",
+       "Edge": "Straight",
+       "UoM": "Sq Ft",
+       "Sq Ft/Box": "8.07",
+       "SKU": "ELM___2X20GL"
+      },
+      {
+       "Size": "2\"x20\"",
+       "Finish": "Matte",
+       "Edge": "Straight",
+       "UoM": "Sq Ft",
+       "Sq Ft/Box": "8.07",
+       "SKU": "ELM___2X20MAT"
+      }
+     ]
+    },
+    {
+     "title": "Trim Pieces",
+     "rows": [
+      {
+       "Size": "1/2\"x10\" Quarter Round",
+       "Finish": "Glossy",
+       "UoM": "Pc",
+       "SKU": "ELM___1/2X10QTRDGL"
+      },
+      {
+       "Size": "1/2\"x10\" Quarter Round",
+       "Finish": "Matte",
+       "UoM": "Pc",
+       "SKU": "ELM___1/2X10QTRDMAT"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "page": 34,
+   "title": "Exeter",
+   "side": "PORCELAIN",
+   "colors": [
+    {
+     "group": "",
+     "name": "Crochet",
+     "code": "CRCT",
+     "color": "#cbcbbe",
+     "spread": 30
+    },
+    {
+     "group": "",
+     "name": "Cross-Stitch",
+     "code": "CROS",
+     "color": "#c6c7c3",
+     "spread": 62
+    },
+    {
+     "group": "",
+     "name": "Knit",
+     "code": "KNIT",
+     "color": "#d9d9d9",
+     "spread": 32
+    },
+    {
+     "group": "",
+     "name": "Needlepoint Blue",
+     "code": "NEEDBLU",
+     "color": "#c5cbcc",
+     "spread": 31
+    },
+    {
+     "group": "",
+     "name": "Needlepoint Green",
+     "code": "NEEDGN",
+     "color": "#c7cbc6",
+     "spread": 30
+    },
+    {
+     "group": "",
+     "name": "Quilt",
+     "code": "QUILT",
+     "color": "#a8acb3",
+     "spread": 37
+    }
+   ],
+   "tables": [
+    {
+     "title": "Field Tiles",
+     "rows": [
+      {
+       "Size": "8\"x8\" Decor",
+       "Finish": "Natural",
+       "Edge": "Straight",
+       "UoM": "Sq Ft",
+       "Sq Ft/Box": "11.18",
+       "SKU": "EXT____8X8NAT**"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "page": 35,
+   "title": "Fantasy",
+   "side": "PORCELAIN",
+   "colors": [
+    {
+     "group": "",
+     "name": "Ivory",
+     "code": "IV",
+     "color": "#efeadd",
+     "spread": 5
+    },
+    {
+     "group": "",
+     "name": "Ocean",
+     "code": "OC",
+     "color": "#bdc3bf",
+     "spread": 18
+    },
+    {
+     "group": "",
+     "name": "Pearl",
+     "code": "PE",
+     "color": "#d5d1c9",
+     "spread": 7
+    }
+   ],
+   "tables": [
+    {
+     "title": "Field Tiles",
+     "rows": [
+      {
+       "Size": "12\"x24\"",
+       "Finish": "Natural",
+       "Edge": "Rectified",
+       "UoM": "Sq Ft",
+       "Sq Ft/Box": "13.56",
+       "SKU": "FAN__12X24NAT**"
+      },
+      {
+       "Size": "12\"x24\"",
+       "Finish": "Polished",
+       "Edge": "Rectified",
+       "UoM": "Sq Ft",
+       "Sq Ft/Box": "13.56",
+       "SKU": "FAN__12X24PO**"
+      }
+     ]
+    },
+    {
+     "title": "Trim Pieces",
+     "rows": [
+      {
+       "Size": "3\"x24\" Bullnose",
+       "Finish": "Natural",
+       "UoM": "Pc",
+       "SKU": "FAN__3X24BNNAT"
+      },
+      {
+       "Size": "3\"x24\" Bullnose",
+       "Finish": "Polished",
+       "UoM": "Pc",
+       "SKU": "FAN__3X24BNPO"
+      }
+     ]
+    },
+    {
+     "title": "Mosaics",
+     "rows": [
+      {
+       "Size": "12\"x13.5\" Hexagon",
+       "Dot/Verticals": "Ivory",
+       "Finish": "Polished",
+       "UoM": "1.13 Sq Ft Sheet",
+       "SKU": "FANIV3HEXPO"
+      },
+      {
+       "Size": "12\"x13.5\" Hexagon",
+       "Dot/Verticals": "Ocean",
+       "Finish": "Polished",
+       "UoM": "1.13 Sq Ft Sheet",
+       "SKU": "FANOC3HEXPO"
+      },
+      {
+       "Size": "12\"x13.5\" Hexagon",
+       "Dot/Verticals": "Pearl",
+       "Finish": "Polished",
+       "UoM": "1.13 Sq Ft Sheet",
+       "SKU": "FANPE3HEXPO"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "page": 36,
+   "title": "Fineart",
+   "side": "PORCELAIN",
+   "colors": [
+    {
+     "group": "",
+     "name": "Ecru",
+     "code": "EC",
+     "color": "#b3a696",
+     "spread": 6
+    },
+    {
+     "group": "",
+     "name": "Grey",
+     "code": "GY",
+     "color": "#a49f9b",
+     "spread": 7
+    },
+    {
+     "group": "",
+     "name": "Pearl",
+     "code": "PE",
+     "color": "#bdb9b1",
+     "spread": 5
+    },
+    {
+     "group": "",
+     "name": "Sand",
+     "code": "SD",
+     "color": "#cabeb2",
+     "spread": 5
+    },
+    {
+     "group": "",
+     "name": "White",
+     "code": "WH",
+     "color": "#c9c4c0",
+     "spread": 4
+    }
+   ],
+   "tables": [
+    {
+     "title": "Field Tiles",
+     "rows": [
+      {
+       "Size": "12\"x24\"",
+       "Finish": "Textured",
+       "Edge": "Rectified",
+       "UoM": "Sq Ft",
+       "Sq Ft/Box": "13.58",
+       "SKU": "FIN__12X24TX**"
+      },
+      {
+       "Size": "24\"x24\"",
+       "Finish": "Textured",
+       "Edge": "Rectified",
+       "UoM": "Sq Ft",
+       "Sq Ft/Box": "15.52",
+       "SKU": "FIN__24X24TX**"
+      },
+      {
+       "Size": "24\"x24\" Dark Decor",
+       "Finish": "Textured",
+       "Edge": "Rectified",
+       "UoM": "Sq Ft",
+       "Sq Ft/Box": "15.52",
+       "SKU": "FINDCDK24X24TX**"
+      },
+      {
+       "Size": "24\"x24\" Light Decor",
+       "Finish": "Textured",
+       "Edge": "Rectified",
+       "UoM": "Sq Ft",
+       "Sq Ft/Box": "15.52",
+       "SKU": "FINDCLT24X24TX**"
+      }
+     ]
+    },
+    {
+     "title": "Trim Pieces",
+     "rows": [
+      {
+       "Size": "3\"x24\" Bullnose",
+       "Finish": "Textured",
+       "UoM": "Pc",
+       "SKU": "FIN__3X24BNTX"
+      }
+     ]
+    },
+    {
+     "title": "Mosaics",
+     "rows": [
+      {
+       "Size": "2\"x2\" Straight Joint",
+       "Dot/Verticals": "N/A",
+       "Finish": "Textured",
+       "UoM": "11.81\"x11.81\" Sheet",
+       "SKU": "FIN__2X2TX"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "page": 37,
+   "title": "Forte",
+   "side": "PORCELAIN",
+   "colors": [],
+   "tables": [
+    {
+     "title": "Field Tiles",
+     "rows": [
+      {
+       "Size": "12\"x24\"",
+       "Finish": "Natural",
+       "Edge": "Rectified",
+       "UoM": "Sq Ft",
+       "Sq Ft/Box": "13.58",
+       "SKU": "FORT12X24NAT**"
+      },
+      {
+       "Size": "12\"x24\"",
+       "Finish": "Polished",
+       "Edge": "Rectified",
+       "UoM": "Sq Ft",
+       "Sq Ft/Box": "13.58",
+       "SKU": "FORT12X24PO**"
+      },
+      {
+       "Size": "24\"x48\"",
+       "Finish": "Natural",
+       "Edge": "Rectified",
+       "UoM": "Sq Ft",
+       "Sq Ft/Box": "15.50",
+       "SKU": "FORT24X48NAT**"
+      },
+      {
+       "Size": "24\"x48\"",
+       "Finish": "Polished",
+       "Edge": "Rectified",
+       "UoM": "Sq Ft",
+       "Sq Ft/Box": "15.50",
+       "SKU": "FORT24X48PO**"
+      }
+     ]
+    },
+    {
+     "title": "Trim Pieces",
+     "rows": [
+      {
+       "Size": "3\"x24\" Bullnose",
+       "Finish": "Natural",
+       "UoM": "Pc",
+       "SKU": "FORT3X24BNNAT"
+      },
+      {
+       "Size": "3\"x24\" Bullnose",
+       "Finish": "Polished",
+       "UoM": "Pc",
+       "SKU": "FORT3X24BNPO"
+      }
+     ]
+    },
+    {
+     "title": "Mosaics",
+     "rows": [
+      {
+       "Size": "2.2\"x3.5\" Basketweave",
+       "Dot/Verticals": "Silver",
+       "Finish": "Polished",
+       "UoM": "11.81\"x11.81\" Sheet",
+       "SKU": "FORT2.2X3.5BSKTWVPO"
+      }
+     ]
+    }
+   ],
+   "band": {
+    "color": "#e8e4e0",
+    "spread": 8
+   }
+  },
+  {
+   "page": 38,
+   "title": "Fresco",
+   "side": "PORCELAIN",
+   "colors": [
+    {
+     "group": "",
+     "name": "Graphite",
+     "code": "GP",
+     "color": "#524a43",
+     "spread": 12
+    },
+    {
+     "group": "",
+     "name": "Marine",
+     "code": "MAR",
+     "color": "#84949b",
+     "spread": 5
+    },
+    {
+     "group": "",
+     "name": "Soft Grey",
+     "code": "SFGY",
+     "color": "#bebab7",
+     "spread": 3
+    },
+    {
+     "group": "",
+     "name": "Soft White",
+     "code": "SFWH",
+     "color": "#dedccd",
+     "spread": 2
+    },
+    {
+     "group": "",
+     "name": "Sky",
+     "code": "SK",
+     "color": "#b7bbb9",
+     "spread": 4
+    },
+    {
+     "group": "",
+     "name": "White",
+     "code": "WH",
+     "color": "#edede5",
+     "spread": 2
+    }
+   ],
+   "tables": [
+    {
+     "title": "Field Tiles",
+     "rows": [
+      {
+       "Size": "2.5\"x8\"",
+       "Finish": "Faux Crackle",
+       "Edge": "Handcrafted",
+       "UoM": "Sq Ft",
+       "Sq Ft/Box": "3.92",
+       "SKU": "FSC___2.5X8CKL**"
+      }
+     ]
+    },
+    {
+     "title": "Trim Pieces",
+     "rows": [
+      {
+       "Size": "1/2\"x8\" Quarter Round",
+       "Finish": "Faux Crackle",
+       "UoM": "Pc",
+       "SKU": "FSC___1/2X8QTRDCKL"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "page": 39,
+   "title": "Golden Age",
+   "side": "PORCELAIN",
+   "colors": [
+    {
+     "group": "",
+     "name": "Azul",
+     "code": "AZ",
+     "color": "#aab6c3",
+     "spread": 4
+    },
+    {
+     "group": "",
+     "name": "Beige",
+     "code": "BG",
+     "color": "#ada8aa",
+     "spread": 6
+    },
+    {
+     "group": "",
+     "name": "Humo",
+     "code": "HM",
+     "color": "#a6a6a6",
+     "spread": 4
+    },
+    {
+     "group": "",
+     "name": "Turquesa",
+     "code": "TQ",
+     "color": "#74939f",
+     "spread": 7
+    }
+   ],
+   "tables": [
+    {
+     "title": "Field Tiles",
+     "rows": [
+      {
+       "Size": "2.5\"x8.",
+       "Finish": "Glossy",
+       "Edge": "Straight",
+       "UoM": "Sq Ft",
+       "Sq Ft/Box": "3.92",
+       "SKU": "GLDN___2.5X8GL.."
+      }
+     ]
+    },
+    {
+     "title": "Trim Pieces",
+     "rows": [
+      {
+       "Size": "1/2\"x8\" Quarter Round",
+       "Finish": "Glossy",
+       "UoM": "Pc",
+       "SKU": "GLDN___1/2X8QTRDGL"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "page": 40,
+   "title": "Grunge",
+   "side": "CERAMIC",
+   "colors": [
+    {
+     "group": "",
+     "name": "Aqua",
+     "code": "AQ",
+     "color": "#95a19a",
+     "spread": 5
+    },
+    {
+     "group": "",
+     "name": "Blue",
+     "code": "BL",
+     "color": "#415361",
+     "spread": 3
+    },
+    {
+     "group": "",
+     "name": "Grey",
+     "code": "GY",
+     "color": "#9b9287",
+     "spread": 6
+    },
+    {
+     "group": "",
+     "name": "Iron",
+     "code": "IR",
+     "color": "#e6ebe5",
+     "spread": 2
+    },
+    {
+     "group": "",
+     "name": "Oxid",
+     "code": "OX",
+     "color": "#dbe1df",
+     "spread": 2
+    }
+   ],
+   "tables": [
+    {
+     "title": "Field Tiles",
+     "rows": [
+      {
+       "Size": "3\"x12\"",
+       "Finish": "Glossy",
+       "Edge": "Handcrafted",
+       "UoM": "Sq Ft",
+       "Sq Ft/Box": "4.84",
+       "SKU": "GN__3X12**"
+      }
+     ]
+    },
+    {
+     "title": "Trim Pieces",
+     "rows": [
+      {
+       "Size": "1/2\"x12\" Quarter Round",
+       "Finish": "Glossy",
+       "UoM": "Pc",
+       "SKU": "GN__1/2X12QTRD"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "page": 41,
+   "title": "Harmony",
+   "side": "PORCELAIN",
+   "colors": [
+    {
+     "group": "",
+     "name": "Black",
+     "code": "BLK",
+     "color": "#262626",
+     "spread": 4
+    },
+    {
+     "group": "",
+     "name": "Lichen",
+     "code": "LCN",
+     "color": "#656038",
+     "spread": 2
+    },
+    {
+     "group": "",
+     "name": "Silver",
+     "code": "SV",
+     "color": "#aeaaa7",
+     "spread": 1
+    },
+    {
+     "group": "",
+     "name": "Slate Blue",
+     "code": "SB",
+     "color": "#1a3f51",
+     "spread": 3
+    },
+    {
+     "group": "",
+     "name": "White",
+     "code": "WH",
+     "color": "#d5d1cb",
+     "spread": 1
+    }
+   ],
+   "tables": [
+    {
+     "title": "Field Tiles",
+     "rows": [
+      {
+       "Size": "2.5\"x8\"",
+       "Finish": "Glossy",
+       "Edge": "Straight",
+       "UoM": "Sq Ft",
+       "Sq Ft/Box": "5.38",
+       "SKU": "HRM__2.5X8GL**"
+      },
+      {
+       "Size": "2.5\"x8\" Framed",
+       "Finish": "Glossy",
+       "Edge": "Framed",
+       "UoM": "Sq Ft",
+       "Sq Ft/Box": "5.38",
+       "SKU": "HRM__2.5X8FRGL**"
+      }
+     ]
+    },
+    {
+     "title": "Trim Pieces",
+     "rows": [
+      {
+       "Size": "1/2\"x8\" Quarter Round",
+       "Finish": "Glossy",
+       "UoM": "Pc",
+       "SKU": "HRM__1/2X8QTRDGL"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "page": 42,
+   "title": "Hearthstone",
+   "side": "PORCELAIN",
+   "colors": [
+    {
+     "group": "",
+     "name": "Multicolor",
+     "code": "MT",
+     "color": "#8d8681",
+     "spread": 34
+    },
+    {
+     "group": "",
+     "name": "White",
+     "code": "WH",
+     "color": "#d0cbc7",
+     "spread": 10
+    }
+   ],
+   "tables": [
+    {
+     "title": "Field Tiles",
+     "rows": [
+      {
+       "Size": "6\"x24\" Ledger",
+       "Finish": "Natural",
+       "Edge": "Straight",
+       "UoM": "Sq Ft",
+       "Sq Ft/Box": "11",
+       "SKU": "HE__6X24NAT**"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "page": 43,
+   "title": "Heirloom",
+   "side": "BRICK",
+   "colors": [
+    {
+     "group": "Reclaimed Brick",
+     "name": "Barn Brick",
+     "code": "BB",
+     "color": "#a6847c",
+     "spread": 16
+    },
+    {
+     "group": "Reclaimed Brick",
+     "name": "Beach House",
+     "code": "BH",
+     "color": "#a4877c",
+     "spread": 24
+    },
+    {
+     "group": "Artisan Brick",
+     "name": "Brown Stone",
+     "code": "BS",
+     "color": "#978f95",
+     "spread": 22
+    },
+    {
+     "group": "Artisan Brick",
+     "name": "Sandstone",
+     "code": "SS",
+     "color": "#b8a699",
+     "spread": 23
+    },
+    {
+     "group": "Artisan Brick",
+     "name": "Vintage",
+     "code": "VT",
+     "color": "#a4918d",
+     "spread": 14
+    },
+    {
+     "group": "Artisan Brick",
+     "name": "Whitewash",
+     "code": "BSWW",
+     "color": "#b4aba7",
+     "spread": 23
+    },
+    {
+     "group": "Artisan Brick",
+     "name": "Whitewash",
+     "code": "SSWW",
+     "color": "#c4bebd",
+     "spread": 13
+    },
+    {
+     "group": "Artisan Brick",
+     "name": "Whitewash",
+     "code": "VTWW",
+     "color": "#bbb0ae",
+     "spread": 18
+    }
+   ],
+   "tables": [
+    {
+     "title": "Field Tiles- Reclaimed Brick",
+     "rows": [
+      {
+       "Size": "2\"x8\" Reclaimed Brick",
+       "Finish": "Barn Brick",
+       "UoM": "Sq Ft",
+       "Sq Ft/Box": "4.5",
+       "SKU": "HLOBB2X8RB**"
+      },
+      {
+       "Size": "2\"x8\" Reclaimed Brick",
+       "Finish": "Beach House",
+       "UoM": "Sq Ft",
+       "Sq Ft/Box": "4.5",
+       "SKU": "HLOBH2X8RB**"
+      }
+     ]
+    },
+    {
+     "title": "Field Tiles- Artisan Brick",
+     "rows": [
+      {
+       "Size": "2\"x8\"",
+       "UoM": "Sq Ft",
+       "Sq Ft/Box": "8",
+       "SKU": "HLO___2X8AB**"
+      },
+      {
+       "Size": "4\"x8\"",
+       "UoM": "Sq Ft",
+       "Sq Ft/Box": "8",
+       "SKU": "HLO___4X8AB**"
+      },
+      {
+       "Size": "6\" Hexagon",
+       "UoM": "Sq Ft",
+       "Sq Ft/Box": "9",
+       "SKU": "HLO___6HEXAB**"
+      },
+      {
+       "Size": "2\"x8\" WHITEWASH",
+       "UoM": "Sq Ft",
+       "Sq Ft/Box": "8",
+       "SKU": "HLO___2X8AB**"
+      },
+      {
+       "Size": "4\"x8\" WHITEWASH",
+       "UoM": "Sq Ft",
+       "Sq Ft/Box": "8",
+       "SKU": "HLO___4X8AB**"
+      },
+      {
+       "Size": "6\" Hex WHITEWASH",
+       "UoM": "Sq Ft",
+       "Sq Ft/Box": "9",
+       "SKU": "HLO___6HEXAB**"
+      }
+     ]
+    }
+   ],
+   "loose": [
+    "Brown Stone",
+    "Sandstone",
+    "Vintage"
+   ]
+  },
+  {
+   "page": 44,
+   "title": "Hera",
+   "side": "PORCELAIN",
+   "colors": [
+    {
+     "group": "",
+     "name": "Light",
+     "code": "LT",
+     "color": "#d3cec8",
+     "spread": 11
+    },
+    {
+     "group": "",
+     "name": "Mix",
+     "code": "MX",
+     "color": "#b89e87",
+     "spread": 26
+    },
+    {
+     "group": "",
+     "name": "Natural",
+     "code": "NAT",
+     "color": "#d6b9a1",
+     "spread": 7
+    }
+   ],
+   "tables": [
+    {
+     "title": "Field Tiles",
+     "rows": [
+      {
+       "Size": "16\"x24\"",
+       "Finish": "Natural",
+       "Edge": "Straight",
+       "UoM": "Sq Ft",
+       "Sq Ft/Box": "10.44",
+       "SKU": "HR_16X24HERRNAT** (Mix and Natural)"
+      },
+      {
+       "Size": "16\"x24\"",
+       "Finish": "Natural / Polished",
+       "Edge": "Straight",
+       "UoM": "Sq Ft",
+       "Sq Ft/Box": "10.44",
+       "SKU": "HRLT16X24HERRNAT** (Light Only)"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "page": 45,
+   "title": "Hexagon",
+   "side": "PORCELAIN",
+   "colors": [
+    {
+     "group": "",
+     "name": "Black",
+     "code": "BLK",
+     "color": "#191a15",
+     "spread": 0
+    },
+    {
+     "group": "",
+     "name": "Grey",
+     "code": "GREY",
+     "color": "#b3ab9e",
+     "spread": 0
+    },
+    {
+     "group": "",
+     "name": "Slate Grey",
+     "code": "SLAT",
+     "color": "#8f8b80",
+     "spread": 0
+    },
+    {
+     "group": "",
+     "name": "White",
+     "code": "WHIT",
+     "color": "#e8e7df",
+     "spread": 0
+    }
+   ],
+   "tables": [
+    {
+     "title": "Field Tiles",
+     "rows": [
+      {
+       "Size": "7\"x8\" Hexagon",
+       "Finish": "Matte",
+       "Edge": "Straight",
+       "UoM": "Sq Ft",
+       "Sq Ft/Box": "7.68",
+       "SKU": "HEX7____MAT**"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "page": 46,
+   "title": "Imperial",
+   "side": "PORCELAIN",
+   "colors": [
+    {
+     "group": "",
+     "name": "Greige",
+     "code": "GG",
+     "color": "#bdb3a4",
+     "spread": 11
+    },
+    {
+     "group": "",
+     "name": "Sky",
+     "code": "SK",
+     "color": "#acacac",
+     "spread": 9
+    },
+    {
+     "group": "",
+     "name": "White",
+     "code": "WH",
+     "color": "#ede9df",
+     "spread": 2
+    }
+   ],
+   "tables": [
+    {
+     "title": "Field Tiles",
+     "rows": [
+      {
+       "Size": "12\"x24\"",
+       "Finish": "Natural",
+       "Edge": "Rectified",
+       "UoM": "Sq Ft",
+       "Sq Ft/Box": "11.63",
+       "SKU": "IMP__12X24NAT**"
+      },
+      {
+       "Size": "24\"x48\"",
+       "Finish": "Natural",
+       "Edge": "Rectified",
+       "UoM": "Sq Ft",
+       "Sq Ft/Box": "15.5",
+       "SKU": "IMP__24X48NAT**"
+      },
+      {
+       "Size": "24\"x48\"",
+       "Finish": "Splitstone",
+       "Edge": "Rectified",
+       "UoM": "Sq Ft",
+       "Sq Ft/Box": "15.5",
+       "SKU": "IMP__24X48SPT**"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "page": 47,
+   "title": "Jitney",
+   "side": "PORCELAIN",
+   "colors": [
+    {
+     "group": "",
+     "name": "Bridgehampton",
+     "code": "BGH",
+     "color": "#e8e4df",
+     "spread": 11
+    },
+    {
+     "group": "",
+     "name": "Montauk",
+     "code": "MON",
+     "color": "#d1d1cf",
+     "spread": 17
+    },
+    {
+     "group": "",
+     "name": "Noyack",
+     "code": "NOY",
+     "color": "#ebede6",
+     "spread": 16
+    },
+    {
+     "group": "",
+     "name": "Shinnecock",
+     "code": "SHC",
+     "color": "#e5e4d9",
+     "spread": 11
+    }
+   ],
+   "tables": [
+    {
+     "title": "Field Tiles",
+     "rows": [
+      {
+       "Size": "6\"x6\"",
+       "Finish": "Matte",
+       "Edge": "Straight",
+       "UoM": "Sq Ft",
+       "Sq Ft/Box": "10.12",
+       "SKU": "JIT___6X6MAT**"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "page": 48,
+   "title": "Karabella",
+   "side": "PORCELAIN",
+   "colors": [
+    {
+     "group": "",
+     "name": "Black",
+     "code": "BLK",
+     "color": "#35393a",
+     "spread": 20
+    },
+    {
+     "group": "",
+     "name": "Grey",
+     "code": "GY",
+     "color": "#838481",
+     "spread": 39
+    },
+    {
+     "group": "",
+     "name": "Magma",
+     "code": "MGM",
+     "color": "#5e5148",
+     "spread": 27
+    },
+    {
+     "group": "",
+     "name": "White",
+     "code": "WH",
+     "color": "#d5d2cd",
+     "spread": 21
+    }
+   ],
+   "tables": [
+    {
+     "title": "Field Tiles",
+     "rows": [
+      {
+       "Size": "6.7\"x20.5\"",
+       "Finish": "Matte",
+       "Edge": "Straight",
+       "UoM": "Sq Ft",
+       "Sq Ft/Box": "9.58",
+       "SKU": "KB___6.7X20.5NAT**"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "page": 49,
+   "title": "Karista",
+   "side": "CERAMIC",
+   "colors": [
+    {
+     "group": "",
+     "name": "Blanco",
+     "code": "BLC",
+     "color": "#e5e4e0",
+     "spread": 0
+    },
+    {
+     "group": "",
+     "name": "Glass",
+     "code": "GLS",
+     "color": "#b5c6bf",
+     "spread": 3
+    },
+    {
+     "group": "",
+     "name": "Gris",
+     "code": "GRI",
+     "color": "#c4beb8",
+     "spread": 3
+    },
+    {
+     "group": "",
+     "name": "Pacifico",
+     "code": "PCF",
+     "color": "#1b4c5a",
+     "spread": 5
+    }
+   ],
+   "tables": [
+    {
+     "title": "Field Tiles",
+     "rows": [
+      {
+       "Size": "3\"x12\"",
+       "Finish": "Glossy",
+       "Edge": "Straight",
+       "UoM": "Sq Ft",
+       "Sq Ft/Box": "6.24",
+       "SKU": "KAR___3X12GLSE**"
+      }
+     ]
+    },
+    {
+     "title": "Trim Pieces",
+     "rows": [
+      {
+       "Size": "1/2\"x12\" Quarter Round",
+       "Finish": "Glossy",
+       "UoM": "Pc",
+       "SKU": "KAR___1/2X12QTRDGL"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "page": 50,
+   "title": "Legacy",
+   "side": "PORCELAIN",
+   "colors": [
+    {
+     "group": "",
+     "name": "Carbon",
+     "code": "CARB",
+     "color": "#646061",
+     "spread": 6
+    },
+    {
+     "group": "",
+     "name": "Indigo",
+     "code": "INDI",
+     "color": "#566067",
+     "spread": 4
+    },
+    {
+     "group": "",
+     "name": "Jungle",
+     "code": "JUNG",
+     "color": "#7f8177",
+     "spread": 7
+    },
+    {
+     "group": "",
+     "name": "Shadow",
+     "code": "SHAD",
+     "color": "#8c8b8e",
+     "spread": 5
+    },
+    {
+     "group": "",
+     "name": "Snow",
+     "code": "SNOW",
+     "color": "#d6d6d4",
+     "spread": 3
+    }
+   ],
+   "tables": [
+    {
+     "title": "Field Tiles",
+     "rows": [
+      {
+       "Size": "7\"x8\" Hexagon",
+       "Finish": "Matte",
+       "Edge": "Straight",
+       "UoM": "Sq Ft",
+       "Sq Ft/Box": "7.5",
+       "SKU": "LGY____7HEX**"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "page": 51,
+   "title": "Legato",
+   "side": "PORCELAIN",
+   "colors": [],
+   "tables": [
+    {
+     "title": "Field Tiles",
+     "rows": [
+      {
+       "Size": "12\"x24\"",
+       "Finish": "Natural",
+       "Edge": "Rectified",
+       "UoM": "Sq Ft",
+       "Sq Ft/Box": "11.64",
+       "SKU": "LEGA12X24NAT**"
+      },
+      {
+       "Size": "12\"x24\"",
+       "Finish": "Polished",
+       "Edge": "Rectified",
+       "UoM": "Sq Ft",
+       "Sq Ft/Box": "11.64",
+       "SKU": "LEGA12X24PO**"
+      },
+      {
+       "Size": "24\"x48\"",
+       "Finish": "Natural",
+       "Edge": "Rectified",
+       "UoM": "Sq Ft",
+       "Sq Ft/Box": "15.50",
+       "SKU": "LEGA24X48NAT**"
+      },
+      {
+       "Size": "24\"x48\"",
+       "Finish": "Polished",
+       "Edge": "Rectified",
+       "UoM": "Sq Ft",
+       "Sq Ft/Box": "15.50",
+       "SKU": "LEGA24X48PO**"
+      }
+     ]
+    },
+    {
+     "title": "Trim Pieces",
+     "rows": [
+      {
+       "Size": "2.75\"x24\" Bullnose",
+       "Finish": "Natural",
+       "UoM": "Pc",
+       "SKU": "LEGA2.75X24BNNAT"
+      },
+      {
+       "Size": "2.75\"x24\" Bullnose",
+       "Finish": "Polished",
+       "UoM": "Pc",
+       "SKU": "LEGA2.75X24BNPO"
+      }
+     ]
+    },
+    {
+     "title": "Mosaics",
+     "rows": [
+      {
+       "Size": "1\"x2.1\" Diagonal Basketweave",
+       "Dot/Verticals": "Legato",
+       "Finish": "Natural",
+       "UoM": "11.81\"x11.81\" Sheet",
+       "SKU": "LEGA1X2.1DIABSKTWVNAT"
+      },
+      {
+       "Size": "1\"x2.1\" Diagonal Basketweave",
+       "Dot/Verticals": "Legato",
+       "Finish": "Polished",
+       "UoM": "11.81\"x11.81\" Sheet",
+       "SKU": "LEGA1X2.1DIABSKTWVPO"
+      }
+     ]
+    }
+   ],
+   "band": {
+    "color": "#f3f3f3",
+    "spread": 4
+   }
+  },
+  {
+   "page": 52,
+   "title": "LIMORA",
+   "side": "PORCELAIN",
+   "colors": [
+    {
+     "group": "Glossy Colors",
+     "name": "Blue Moon",
+     "code": "BLMN",
+     "color": "#b5bebd",
+     "spread": 2
+    },
+    {
+     "group": "Glossy Colors",
+     "name": "Coffee",
+     "code": "CF",
+     "color": "#c2a690",
+     "spread": 3
+    },
+    {
+     "group": "Glossy Colors",
+     "name": "Morchella",
+     "code": "MOR",
+     "color": "#bdb0a6",
+     "spread": 3
+    },
+    {
+     "group": "Glossy Colors",
+     "name": "Oil Blue",
+     "code": "OB",
+     "color": "#899a90",
+     "spread": 6
+    },
+    {
+     "group": "Glossy Colors",
+     "name": "Pura",
+     "code": "PUR",
+     "color": "#ccbba6",
+     "spread": 4
+    },
+    {
+     "group": "Glossy Colors",
+     "name": "White",
+     "code": "WH",
+     "color": "#f8f5f0",
+     "spread": 2
+    },
+    {
+     "group": "Matte Colors",
+     "name": "Chalk White",
+     "code": "CHKWH",
+     "color": "#eeebe6",
+     "spread": 3
+    },
+    {
+     "group": "Matte Colors",
+     "name": "Coast",
+     "code": "CST",
+     "color": "#d4cabb",
+     "spread": 5
+    },
+    {
+     "group": "Matte Colors",
+     "name": "Desert",
+     "code": "DT",
+     "color": "#fae7cf",
+     "spread": 3
+    },
+    {
+     "group": "Matte Colors",
+     "name": "Ether",
+     "code": "ETH",
+     "color": "#bebaa7",
+     "spread": 6
+    },
+    {
+     "group": "Matte Colors",
+     "name": "Forest",
+     "code": "FST",
+     "color": "#98947a",
+     "spread": 5
+    },
+    {
+     "group": "Matte Colors",
+     "name": "Volcanic",
+     "code": "VOL",
+     "color": "#85807a",
+     "spread": 6
+    }
+   ],
+   "tables": [
+    {
+     "title": "Field Tiles",
+     "rows": [
+      {
+       "Size": "2\"x6\"",
+       "Finish": "Glossy",
+       "Edge": "Straight",
+       "UoM": "Sq Ft",
+       "Sq Ft/Box": "5.33",
+       "SKU": "LIM__2X6GL**"
+      },
+      {
+       "Size": "2\"x6\"",
+       "Finish": "Matte",
+       "Edge": "Straight",
+       "UoM": "Sq Ft",
+       "Sq Ft/Box": "5.33",
+       "SKU": "LIM__2X6MAT**"
+      },
+      {
+       "Size": "4\"x6\"",
+       "Finish": "Matte",
+       "Edge": "Straight",
+       "UoM": "Sq Ft",
+       "Sq Ft/Box": "6.46",
+       "SKU": "LIM__4X6MAT**"
+      }
+     ]
+    },
+    {
+     "title": "Trim Pieces",
+     "rows": [
+      {
+       "Size": "1/2\"x8\" Quarter Round",
+       "Finish": "Matte",
+       "UoM": "Pc",
+       "SKU": "LIM__1/2X8QTRDMAT"
+      },
+      {
+       "Size": "1/2\"x8\" Quarter Round",
+       "Finish": "Glossy",
+       "UoM": "Pc",
+       "SKU": "LIM__1/2X8QTRDGL"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "page": 53,
+   "title": "Luminous",
+   "side": "CERAMIC / PORCELAIN",
+   "colors": [
+    {
+     "group": "",
+     "name": "Acqua",
+     "code": "AQ",
+     "color": "#c9cbbf",
+     "spread": 1
+    },
+    {
+     "group": "",
+     "name": "Blue",
+     "code": "BL",
+     "color": "#c4c9cc",
+     "spread": 1
+    },
+    {
+     "group": "",
+     "name": "Green",
+     "code": "GN",
+     "color": "#536158",
+     "spread": 6
+    },
+    {
+     "group": "",
+     "name": "White",
+     "code": "WH",
+     "color": "#f2eee4",
+     "spread": 0
+    }
+   ],
+   "tables": [
+    {
+     "title": "Ceramic Field Tiles",
+     "rows": [
+      {
+       "Size": "4.5\"x4.5\"",
+       "Finish": "Glossy",
+       "Edge": "Straight",
+       "UoM": "Sq Ft",
+       "Sq Ft/Box": "4.41",
+       "SKU": "LUM.. 4.5X4.5GL**"
+      }
+     ]
+    },
+    {
+     "title": "Porcelain Field Tiles",
+     "rows": [
+      {
+       "Size": "5.5\" Hexagon",
+       "Finish": "Matte",
+       "Edge": "Straight",
+       "UoM": "Sq Ft",
+       "Sq Ft/Box": "4.52",
+       "SKU": "LUMWH5HEXMAT** !\"#$%&'(')$'*$+&)#&,-).+/"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "page": 54,
+   "title": "Marbella",
+   "side": "PORCELAIN",
+   "colors": [
+    {
+     "group": "",
+     "name": "Anthracite",
+     "code": "ANT",
+     "color": "#6b6a69",
+     "spread": 6
+    },
+    {
+     "group": "",
+     "name": "Blue",
+     "code": "BL",
+     "color": "#8e999e",
+     "spread": 6
+    },
+    {
+     "group": "",
+     "name": "Grey",
+     "code": "GY",
+     "color": "#bcbab9",
+     "spread": 9
+    },
+    {
+     "group": "",
+     "name": "Matcha",
+     "code": "MTC",
+     "color": "#bdbfac",
+     "spread": 4
+    },
+    {
+     "group": "",
+     "name": "Taupe",
+     "code": "TP",
+     "color": "#d3cab9",
+     "spread": 6
+    },
+    {
+     "group": "",
+     "name": "White",
+     "code": "WH",
+     "color": "#d5d1c8",
+     "spread": 4
+    }
+   ],
+   "tables": [
+    {
+     "title": "Field Tiles",
+     "rows": [
+      {
+       "Size": "3\"x24\"",
+       "Finish": "Matte",
+       "Edge": "Straight",
+       "UoM": "Sq Ft",
+       "Sq Ft/Box": "9.69",
+       "SKU": "MBL__3X24MAT**"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "page": 55,
+   "title": "Maui",
+   "side": "CERAMIC",
+   "colors": [
+    {
+     "group": "",
+     "name": "White",
+     "code": "WH",
+     "color": "#f0ebe1",
+     "spread": 3
+    },
+    {
+     "group": "",
+     "name": "Greige",
+     "code": "GG",
+     "color": "#9e9787",
+     "spread": 4
+    }
+   ],
+   "tables": [
+    {
+     "title": "Field Tiles",
+     "rows": [
+      {
+       "Size": "3\"x9\"",
+       "Finish": "Glossy",
+       "Edge": "Handcrafted",
+       "UoM": "Sq Ft",
+       "Sq Ft/Box": "5.55",
+       "SKU": "MAU___3X9GL**"
+      }
+     ]
+    },
+    {
+     "title": "Trim Pieces",
+     "rows": [
+      {
+       "Size": "1/2\"x12\" Quarter Round",
+       "Finish": "Glossy",
+       "UoM": "Pc",
+       "SKU": "MAU___1/2X12QTRDGL"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "page": 56,
+   "title": "Mediterranea",
+   "side": "PORCELAIN",
+   "colors": [
+    {
+     "group": "",
+     "name": "Arrow Chic",
+     "code": "ARC",
+     "color": "#ebeceb",
+     "spread": 19
+    },
+    {
+     "group": "",
+     "name": "Black",
+     "code": "BLK",
+     "color": "#000000",
+     "spread": 0
+    },
+    {
+     "group": "",
+     "name": "Clover",
+     "code": "CLO",
+     "color": "#b0b0b0",
+     "spread": 84
+    },
+    {
+     "group": "",
+     "name": "Gloucester Chic",
+     "code": "GLC",
+     "color": "#e5e9eb",
+     "spread": 16
+    },
+    {
+     "group": "",
+     "name": "Kali Chic",
+     "code": "KLC",
+     "color": "#e8e7e6",
+     "spread": 14
+    },
+    {
+     "group": "",
+     "name": "Providence Chic",
+     "code": "PVC",
+     "color": "#ecebe8",
+     "spread": 12
+    },
+    {
+     "group": "",
+     "name": "Star",
+     "code": "STAR",
+     "color": "#cfcfcf",
+     "spread": 73
+    },
+    {
+     "group": "",
+     "name": "White",
+     "code": "WH",
+     "color": "#fbfbfb",
+     "spread": 0
+    }
+   ],
+   "tables": [
+    {
+     "title": "Field Tiles",
+     "rows": [
+      {
+       "Size": "6\"x6\"",
+       "Finish": "Matte",
+       "Edge": "Straight",
+       "UoM": "Sq Ft",
+       "Sq Ft/Box": "10.12",
+       "SKU": "MED___6X6MAT**"
+      },
+      {
+       "Size": "6\"x6\" Solid Black",
+       "Finish": "Matte",
+       "Edge": "Straight",
+       "UoM": "Sq Ft",
+       "Sq Ft/Box": "10.12",
+       "SKU": "MEDBLK6X6MAT**"
+      },
+      {
+       "Size": "6\"x6\" Solid White",
+       "Finish": "Matte",
+       "Edge": "Straight",
+       "UoM": "Sq Ft",
+       "Sq Ft/Box": "10.12",
+       "SKU": "MEDWH6X6MAT**"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "page": 58,
+   "title": "Meridian",
+   "side": "PORCELAIIN",
+   "colors": [
+    {
+     "group": "",
+     "name": "Beige",
+     "code": "BG",
+     "color": "#d0c2af",
+     "spread": 9
+    },
+    {
+     "group": "",
+     "name": "Ivory",
+     "code": "IV",
+     "color": "#f5efe1",
+     "spread": 6
+    },
+    {
+     "group": "",
+     "name": "Pearl",
+     "code": "PE",
+     "color": "#e8e1d5",
+     "spread": 9
+    },
+    {
+     "group": "",
+     "name": "White",
+     "code": "WH",
+     "color": "#ece6dc",
+     "spread": 8
+    },
+    {
+     "group": "",
+     "name": "Amber",
+     "code": "AMB",
+     "color": "#a19081",
+     "spread": 23
+    }
+   ],
+   "tables": [
+    {
+     "title": "Field Tiles",
+     "rows": [
+      {
+       "Size": "12\"x24\"",
+       "Finish": "Natural",
+       "Edge": "Rectified",
+       "UoM": "Sq Ft",
+       "Sq Ft/Box": "13.56",
+       "SKU": "MER__12X24NAT**"
+      },
+      {
+       "Size": "12\"x24\"",
+       "Finish": "Polished",
+       "Edge": "Rectified",
+       "UoM": "Sq Ft",
+       "Sq Ft/Box": "13.56",
+       "SKU": "MER__12X24PO**"
+      },
+      {
+       "Size": "24\"x48\"",
+       "Finish": "Natural",
+       "Edge": "Rectified",
+       "UoM": "Sq Ft",
+       "Sq Ft/Box": "15.50",
+       "SKU": "MER__24X48NAT**"
+      },
+      {
+       "Size": "24\"x48\"",
+       "Finish": "Polished",
+       "Edge": "Rectified",
+       "UoM": "Sq Ft",
+       "Sq Ft/Box": "15.50",
+       "SKU": "MER__24X48PO**"
+      }
+     ]
+    },
+    {
+     "title": "Trim Pieces",
+     "rows": [
+      {
+       "Size": "3\"x24\" Bullnose",
+       "Finish": "Natural",
+       "UoM": "Pc",
+       "SKU": "MER__3X24BNNAT"
+      },
+      {
+       "Size": "3\"x24\" Bullnose",
+       "Finish": "Polished",
+       "UoM": "Pc",
+       "SKU": "MER__3X24BNPO"
+      }
+     ]
+    },
+    {
+     "title": "Mosaics",
+     "rows": [
+      {
+       "Size": "3\" Hexagon",
+       "Dot/Verticals": "N/A",
+       "Finish": "Natural",
+       "UoM": "12\"x13.5\" Sheet",
+       "SKU": "MER__3HEXNAT"
+      }
+     ]
+    }
+   ],
+   "loose": [
+    "ORDER"
+   ]
+  },
+  {
+   "page": 59,
+   "title": "Moderne",
+   "side": "PORCELAIN",
+   "colors": [],
+   "tables": [
+    {
+     "title": "Field Tiles",
+     "rows": [
+      {
+       "Size": "12\"x24\"",
+       "Finish": "Matte",
+       "Edge": "Straight",
+       "UoM": "Sq Ft",
+       "Sq Ft/Box": "9.68",
+       "SKU": "MOD12X24MAT**"
+      },
+      {
+       "Size": "12\"x24\"",
+       "Finish": "Polished",
+       "Edge": "Straight",
+       "UoM": "Sq Ft",
+       "Sq Ft/Box": "9.68",
+       "SKU": "MOD12X24PO**"
+      },
+      {
+       "Size": "24\"x48\"",
+       "Finish": "Matte",
+       "Edge": "Straight",
+       "UoM": "Sq Ft",
+       "Sq Ft/Box": "15.50",
+       "SKU": "MOD24X48MAT**"
+      },
+      {
+       "Size": "24\"x48\"",
+       "Finish": "Polished",
+       "Edge": "Straight",
+       "UoM": "Sq Ft",
+       "Sq Ft/Box": "15.50",
+       "SKU": "MOD24X48PO**"
+      }
+     ]
+    },
+    {
+     "title": "Mosaics",
+     "rows": [
+      {
+       "Size": "2\" Hexagon",
+       "Finish": "Matte",
+       "UoM": "11.65\"x11.65\" Sheet",
+       "SKU": "MOD2HEXMAT"
+      },
+      {
+       "Size": "2\" Hexagon",
+       "Finish": "Polished",
+       "UoM": "11.65\"x11.65\" Sheet",
+       "SKU": "MOD2HEXPO"
+      }
+     ]
+    }
+   ],
+   "band": {
+    "color": "#f9f7f5",
+    "spread": 10
+   }
+  },
+  {
+   "page": 60,
+   "title": "Nocturne",
+   "side": "PORCELAIN",
+   "colors": [],
+   "tables": [
+    {
+     "title": "Field Tiles",
+     "rows": [
+      {
+       "Size": "12\"x24\"",
+       "Finish": "Natural",
+       "Edge": "Rectified",
+       "UoM": "Sq Ft",
+       "Sq Ft/Box": "11.63",
+       "SKU": "NOCT12X24NAT**"
+      },
+      {
+       "Size": "12\"x24\"",
+       "Finish": "Polished",
+       "Edge": "Rectified",
+       "UoM": "Sq Ft",
+       "Sq Ft/Box": "11.63",
+       "SKU": "NOCT12X24PO**"
+      },
+      {
+       "Size": "24\"x48\"",
+       "Finish": "Natural",
+       "Edge": "Rectified",
+       "UoM": "Sq Ft",
+       "Sq Ft/Box": "15.50",
+       "SKU": "NOCT24X48NAT**"
+      },
+      {
+       "Size": "24\"x48\"",
+       "Finish": "Polished",
+       "Edge": "Rectified",
+       "UoM": "Sq Ft",
+       "Sq Ft/Box": "15.50",
+       "SKU": "NOCT24X48PO**"
+      }
+     ]
+    },
+    {
+     "title": "Trim Pieces",
+     "rows": [
+      {
+       "Size": "2.75\"x24\" Bullnose",
+       "Finish": "Natural",
+       "UoM": "Pc",
+       "SKU": "NOCT2.75X24BNNAT"
+      },
+      {
+       "Size": "2.75\"x24\" Bullnose",
+       "Finish": "Polished",
+       "UoM": "Pc",
+       "SKU": "NOCT2.75X24BNPO"
+      }
+     ]
+    },
+    {
+     "title": "Mosaics",
+     "rows": [
+      {
+       "Size": "1\"x2.1\" Diagonal Basketweave",
+       "Dot/Verticals": "Nocturne",
+       "Finish": "Natural",
+       "UoM": "11.81\"x11.81\" Sheet",
+       "SKU": "NOCT1X2.1DIABSKTWVNAT"
+      },
+      {
+       "Size": "1\"x2.1\" Diagonal Basketweave",
+       "Dot/Verticals": "Nocturne",
+       "Finish": "Polished",
+       "UoM": "11.81\"x11.81\" Sheet",
+       "SKU": "NOCT1X2.1DIABSKTWVPO"
+      }
+     ]
+    }
+   ],
+   "band": {
+    "color": "#343943",
+    "spread": 32
+   }
+  },
+  {
+   "page": 61,
+   "title": "Olympia",
+   "side": "PORCELAIN",
+   "colors": [
+    {
+     "group": "",
+     "name": "Calacatta Gold",
+     "code": "CALA",
+     "color": "#ced0cd",
+     "spread": 27
+    },
+    {
+     "group": "",
+     "name": "Creta",
+     "code": "CRE",
+     "color": "#d9d9da",
+     "spread": 25
+    },
+    {
+     "group": "",
+     "name": "Jade",
+     "code": "JA",
+     "color": "#9faba8",
+     "spread": 34
+    },
+    {
+     "group": "",
+     "name": "Marquina",
+     "code": "MAR",
+     "color": "#606162",
+     "spread": 45
+    },
+    {
+     "group": "",
+     "name": "Statuario",
+     "code": "ST",
+     "color": "#d9d9d9",
+     "spread": 22
+    },
+    {
+     "group": "",
+     "name": "White",
+     "code": "WH",
+     "color": "#f3f3f3",
+     "spread": 12
+    }
+   ],
+   "tables": [
+    {
+     "title": "Field Tiles",
+     "rows": [
+      {
+       "Size": "4.5\"x9\"",
+       "Finish": "Matte",
+       "Edge": "Straight",
+       "UoM": "Sq Ft",
+       "Sq Ft/Box": "6.29",
+       "SKU": "OLY___4.5X9MAT**"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "page": 62,
+   "title": "Oyster Bay Marble",
+   "side": "NATURAL STONE",
+   "colors": [],
+   "tables": [
+    {
+     "title": "Field Tiles",
+     "rows": [
+      {
+       "Size": "3\"x8\"",
+       "Finish": "Brushed",
+       "Edge": "Straight",
+       "UoM": "Sq Ft",
+       "SKU": "OYST3X8BRSE"
+      },
+      {
+       "Size": "4\"x4\"",
+       "Finish": "Brushed",
+       "Edge": "Straight",
+       "UoM": "Sq Ft",
+       "SKU": "OYST4X4BRSE"
+      },
+      {
+       "Size": "8\"x16\"",
+       "Finish": "Brushed",
+       "Edge": "Straight",
+       "UoM": "Sq Ft",
+       "SKU": "OYST8X16BRSE"
+      },
+      {
+       "Size": "16\"x16\"",
+       "Finish": "Brushed",
+       "Edge": "Straight",
+       "UoM": "Sq Ft",
+       "SKU": "OYST16X16BRSE"
+      },
+      {
+       "Size": "12\"x24\"",
+       "Finish": "Brushed",
+       "Edge": "Micro Bevel",
+       "UoM": "Sq Ft",
+       "SKU": "OYST12X24BRMBVL"
+      }
+     ]
+    },
+    {
+     "title": "Trim Pieces",
+     "rows": [
+      {
+       "Size": "3/4\"x12\" Pencil",
+       "Finish": "Honed",
+       "UoM": "Pc",
+       "SKU": "OYST3/4X12PENH"
+      },
+      {
+       "Size": "2\"x12\" Cornice",
+       "Finish": "Honed",
+       "UoM": "Pc",
+       "SKU": "OYST2X12COH"
+      },
+      {
+       "Size": "2\"x12\" Ogee",
+       "Finish": "Honed",
+       "UoM": "Pc",
+       "SKU": "OYST2X12OGH"
+      },
+      {
+       "Size": "10\" Corner Shelf",
+       "Finish": "Honed",
+       "UoM": "Pc",
+       "SKU": "OYST10CNRH"
+      },
+      {
+       "Size": "18\" Shower Seat",
+       "Finish": "Honed",
+       "UoM": "Pc",
+       "SKU": "OYSTSHWR18H"
+      }
+     ]
+    },
+    {
+     "title": "Mosaics",
+     "rows": [
+      {
+       "Size": "1/2\"x1.2\" Mini Brick",
+       "Dot/Verticals": "Casa, Oyster, Faberge",
+       "Finish": "Polished",
+       "UoM": "12\"x12\" Sheet",
+       "SKU": "CAOYFA.5X1.2MINIH"
+      },
+      {
+       "Size": "1/2\"x1.2\" Mini Brick",
+       "Dot/Verticals": "Casa, Oyster, Seagrass",
+       "Finish": "Honed",
+       "UoM": "12\"x12\" Sheet",
+       "SKU": "CAOYSE.5X1.2MINIH"
+      },
+      {
+       "Size": "1\"x1\" Straight Joint",
+       "Dot/Verticals": "N/A",
+       "Finish": "Brushed",
+       "UoM": "12\"x12\" Sheet",
+       "SKU": "OYST1X1BRSE"
+      },
+      {
+       "Size": "1.2\"x2\" Basketweave",
+       "Dot/Verticals": "Black",
+       "Finish": "Honed",
+       "UoM": "12\"x12\" Sheet",
+       "SKU": "OYSTBLK1.2X2BSKTWVH"
+      },
+      {
+       "Size": "1.2\"x2\" Casa Basketweave",
+       "Dot/Verticals": "Oyster Bay",
+       "Finish": "Honed",
+       "UoM": "12\"x12\" Sheet",
+       "SKU": "CASAOYST1.2X2BSKTWVH"
+      },
+      {
+       "Size": "1.2\"x2\" Dolomite Basketweave",
+       "Dot/Verticals": "Oyster Bay",
+       "Finish": "Honed",
+       "UoM": "12\"x12\" Sheet",
+       "SKU": "DOLOOYST1.2X2BSKTWVH"
+      },
+      {
+       "Size": "1.2\"x2\" Dolomite Basketweave",
+       "Dot/Verticals": "Oyster Bay",
+       "Finish": "Polished",
+       "UoM": "12\"x12\" Sheet",
+       "SKU": "DOLOOYST1.2X2BSKTWVPO"
+      },
+      {
+       "Size": "1.2\"x2\" Thassos Basketweave",
+       "Dot/Verticals": "Oyster Bay",
+       "Finish": "Honed",
+       "UoM": "12\"x12\" Sheet",
+       "SKU": "THASOYST1.2X2BSKTWVH"
+      },
+      {
+       "Size": "1.2\"x2\" Thassos Basketweave",
+       "Dot/Verticals": "Oyster Bay",
+       "Finish": "Polished",
+       "UoM": "12\"x12\" Sheet",
+       "SKU": "THASOYST1.2X2BSKTWVPO"
+      },
+      {
+       "Size": "1.75\"x2.75\" Diamondback",
+       "Dot/Verticals": "Burberry",
+       "Finish": "Honed",
+       "UoM": "10\"x10\" Sheet",
+       "SKU": "OYSTBURBDMNDBCKH"
+      },
+      {
+       "Size": "1.75\"x2.75\" Thassos Diamondback",
+       "Dot/Verticals": "Oyster Bay",
+       "Finish": "Honed",
+       "UoM": "10\"x10\" Sheet",
+       "SKU": "THASOYSTDMNDBCKH"
+      },
+      {
+       "Size": "1.75\"x2.75\" Thassos Diamondback",
+       "Dot/Verticals": "Oyster Bay",
+       "Finish": "Polished",
+       "UoM": "10\"x10\" Sheet",
+       "SKU": "THASOYSTDMNDBCKPO"
+      },
+      {
+       "Size": "2.5\"x4\" Casa Diamondback",
+       "Dot/Verticals": "Oyster Bay",
+       "Finish": "Honed",
+       "UoM": "9.5\"x9.75\" Sheet",
+       "SKU": "CASAOYSTDMNDBCKH"
+      },
+      {
+       "Size": "2.5\"x4\" Dolomite Diamondback",
+       "Dot/Verticals": "Oyster Bay",
+       "Finish": "Honed",
+       "UoM": "9.5\"x9.75\" Sheet",
+       "SKU": "DOLOOYSTDMNDBCKH"
+      },
+      {
+       "Size": "2.5\"x4\" Dolomite Diamondback",
+       "Dot/Verticals": "Oyster Bay",
+       "Finish": "Polished",
+       "UoM": "9.5\"x9.75\" Sheet",
+       "SKU": "DOLOOYSTDMNDBCKPO"
+      }
+     ]
+    }
+   ],
+   "band": {
+    "color": "#9b9b9b",
+    "spread": 13
+   }
+  },
+  {
+   "page": 64,
+   "title": "Paloma",
+   "side": "CERAMIC",
+   "colors": [
+    {
+     "group": "",
+     "name": "Beige",
+     "code": "BG",
+     "color": "#d9cdbd",
+     "spread": 7
+    },
+    {
+     "group": "",
+     "name": "Blanco",
+     "code": "BLC",
+     "color": "#e0dad9",
+     "spread": 9
+    },
+    {
+     "group": "",
+     "name": "Cielo",
+     "code": "CL",
+     "color": "#afaeb4",
+     "spread": 8
+    },
+    {
+     "group": "",
+     "name": "Musgo",
+     "code": "MSG",
+     "color": "#444b35",
+     "spread": 4
+    },
+    {
+     "group": "",
+     "name": "Verde",
+     "code": "VD",
+     "color": "#bbb59c",
+     "spread": 12
+    }
+   ],
+   "tables": [
+    {
+     "title": "Field Tiles",
+     "rows": [
+      {
+       "Size": "3\"x9\"",
+       "Finish": "Glossy",
+       "Edge": "Handcrafted",
+       "UoM": "Sq Ft",
+       "Sq Ft/Box": "5.6",
+       "SKU": "PAL___3X9GL**"
+      }
+     ]
+    },
+    {
+     "title": "Trim Pieces",
+     "rows": [
+      {
+       "Size": "1/2\"x9\" Quarter Round",
+       "Finish": "Glossy",
+       "UoM": "Pc",
+       "SKU": "PAL___1/2X9QTRDGL"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "page": 65,
+   "title": "Pastel",
+   "side": "CERAMIC",
+   "colors": [
+    {
+     "group": "",
+     "name": "Snow",
+     "code": "SNOW",
+     "color": "#e4e3e8",
+     "spread": 0
+    }
+   ],
+   "tables": [
+    {
+     "title": "Field Tiles",
+     "rows": [
+      {
+       "Size": "2\"x10\"",
+       "Finish": "Glossy",
+       "Edge": "Handcrafted",
+       "UoM": "Sq Ft",
+       "Sq Ft/Box": "6",
+       "SKU": "SNOW2X10GL**"
+      },
+      {
+       "Size": "2\"x20\"",
+       "Finish": "Glossy",
+       "Edge": "Handcrafted",
+       "UoM": "Sq Ft",
+       "Sq Ft/Box": "6",
+       "SKU": "SNOW2X20GL**"
+      }
+     ]
+    },
+    {
+     "title": "Trim Pieces",
+     "rows": [
+      {
+       "Size": "1/4\"x10\" Quarter Round",
+       "Finish": "Glossy",
+       "UoM": "Pc",
+       "SKU": "SNOW1/4X10QTRDGL"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "page": 67,
+   "title": "Phoenix",
+   "side": "CERAMIC",
+   "colors": [
+    {
+     "group": "",
+     "name": "Aqua",
+     "code": "AQ",
+     "color": "#b0c5be",
+     "spread": 3
+    },
+    {
+     "group": "",
+     "name": "Bianco",
+     "code": "BI",
+     "color": "#e3e3e3",
+     "spread": 1
+    },
+    {
+     "group": "",
+     "name": "Lavanda",
+     "code": "LV",
+     "color": "#cbd0cf",
+     "spread": 2
+    },
+    {
+     "group": "",
+     "name": "Taupe",
+     "code": "TP",
+     "color": "#ded8d5",
+     "spread": 1
+    },
+    {
+     "group": "",
+     "name": "Verdone",
+     "code": "VD",
+     "color": "#dae2d6",
+     "spread": 2
+    }
+   ],
+   "tables": [
+    {
+     "title": "Field Tiles",
+     "rows": [
+      {
+       "Size": "3\"x12\"",
+       "Finish": "Faux Crackle",
+       "Edge": "Handcrafted",
+       "UoM": "Sq Ft",
+       "Sq Ft/Box": "5.5",
+       "SKU": "PHX__3X12CKL**"
+      }
+     ]
+    },
+    {
+     "title": "Trim Pieces",
+     "rows": [
+      {
+       "Size": "1/2\"x12\" Quarter Round",
+       "Finish": "Faux Crackle",
+       "UoM": "Pc",
+       "SKU": "PHX__1/2X12QTRDCKL"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "page": 68,
+   "title": "Picket",
+   "side": "PORCELAIN",
+   "colors": [
+    {
+     "group": "",
+     "name": "Aqua Sea",
+     "code": "AQS",
+     "color": "#849998",
+     "spread": 2
+    },
+    {
+     "group": "",
+     "name": "Coconut Milk",
+     "code": "CTMK",
+     "color": "#e6e2dc",
+     "spread": 1
+    },
+    {
+     "group": "",
+     "name": "Obsidian",
+     "code": "OBS",
+     "color": "#4a4f4e",
+     "spread": 3
+    },
+    {
+     "group": "",
+     "name": "White",
+     "code": "WHIT",
+     "color": "#f7f8f1",
+     "spread": 0
+    }
+   ],
+   "tables": [
+    {
+     "title": "Field Tiles",
+     "rows": [
+      {
+       "Size": "2.5\"x10\"",
+       "Finish": "Matte",
+       "Edge": "Straight",
+       "UoM": "Sq Ft",
+       "Sq Ft/Box": "4.73",
+       "SKU": "PKT___2.5X10MAT**"
+      },
+      {
+       "Size": "2.5\"x10\"",
+       "Finish": "Glossy",
+       "Edge": "Straight",
+       "UoM": "Sq Ft",
+       "Sq Ft/Box": "4.73",
+       "SKU": "PKT___2.5X10GL**"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "page": 69,
+   "title": "Plantation",
+   "side": "PORCELAIN",
+   "colors": [
+    {
+     "group": "",
+     "name": "Ash",
+     "code": "AS",
+     "color": "#91867c",
+     "spread": 10
+    },
+    {
+     "group": "",
+     "name": "Burnt",
+     "code": "BU",
+     "color": "#554338",
+     "spread": 10
+    },
+    {
+     "group": "",
+     "name": "Cherry",
+     "code": "CY",
+     "color": "#724d39",
+     "spread": 9
+    },
+    {
+     "group": "",
+     "name": "Honey",
+     "code": "HN",
+     "color": "#c1ab95",
+     "spread": 13
+    },
+    {
+     "group": "",
+     "name": "Natural",
+     "code": "NT",
+     "color": "#a48365",
+     "spread": 14
+    },
+    {
+     "group": "",
+     "name": "White",
+     "code": "WH",
+     "color": "#c7b9ab",
+     "spread": 15
+    }
+   ],
+   "tables": [
+    {
+     "title": "Field Tiles",
+     "rows": [
+      {
+       "Size": "8\"x48\"",
+       "Finish": "Natural",
+       "Edge": "Rectified",
+       "UoM": "Sq Ft",
+       "Sq Ft/Box": "15.48",
+       "SKU": "PL__8X48**"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "page": 70,
+   "title": "Pompeii",
+   "side": "CERAMICCERAMIC",
+   "colors": [
+    {
+     "group": "",
+     "name": "Aquamarina",
+     "code": "AQMA",
+     "color": "#6d9396",
+     "spread": 4
+    },
+    {
+     "group": "",
+     "name": "Black Coal",
+     "code": "BLKC",
+     "color": "#312d2a",
+     "spread": 4
+    },
+    {
+     "group": "",
+     "name": "Coral Pink",
+     "code": "COPK",
+     "color": "#c2a092",
+     "spread": 3
+    },
+    {
+     "group": "",
+     "name": "Grey Stone",
+     "code": "GYST",
+     "color": "#949993",
+     "spread": 4
+    },
+    {
+     "group": "",
+     "name": "Malachite",
+     "code": "MALA",
+     "color": "#5a6447",
+     "spread": 3
+    },
+    {
+     "group": "",
+     "name": "Sahara",
+     "code": "SAHA",
+     "color": "#c9b8a4",
+     "spread": 1
+    },
+    {
+     "group": "",
+     "name": "Sea Blue",
+     "code": "SEAB",
+     "color": "#263751",
+     "spread": 4
+    },
+    {
+     "group": "",
+     "name": "White",
+     "code": "WHIT",
+     "color": "#ece3da",
+     "spread": 0
+    }
+   ],
+   "tables": [
+    {
+     "title": "Field Tiles",
+     "rows": [
+      {
+       "Size": "2.5\"x8\"",
+       "Finish": "Matte",
+       "Edge": "Handcrafted",
+       "UoM": "Sq Ft",
+       "Sq Ft/Box": "5.32",
+       "SKU": "PPI____2.5X8MAT**"
+      },
+      {
+       "Size": "5\"x5\"",
+       "Finish": "Matte",
+       "Edge": "Handcrafted",
+       "UoM": "Sq Ft",
+       "Sq Ft/Box": "10.83",
+       "SKU": "PPI____5X5MAT**"
+      }
+     ]
+    },
+    {
+     "title": "Trim Pieces",
+     "rows": [
+      {
+       "Size": ".2...5..\"..x.8..\".. .B..u.llnose",
+       "Finish": ".M..a..tte",
+       "UoM": "Pc",
+       "SKU": "PPI____2.5X8BNMAT"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "page": 71,
+   "title": "Prism",
+   "side": "PORCELAIN",
+   "colors": [
+    {
+     "group": "",
+     "name": "Bianco",
+     "code": "BI",
+     "color": "#d8d4ce",
+     "spread": 8
+    },
+    {
+     "group": "",
+     "name": "Miele",
+     "code": "ME",
+     "color": "#b7a286",
+     "spread": 10
+    },
+    {
+     "group": "",
+     "name": "Moro",
+     "code": "MO",
+     "color": "#77604e",
+     "spread": 15
+    }
+   ],
+   "tables": [
+    {
+     "title": "Field Tiles",
+     "rows": [
+      {
+       "Size": "24\"x24\"",
+       "Finish": "Natural",
+       "Edge": "Rectified",
+       "UoM": "Sq Ft",
+       "Sq Ft/Box": "16",
+       "SKU": "PRI__24X24NAT**"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "page": 72,
+   "title": "QuartzArt",
+   "side": "PORCELAIN",
+   "colors": [
+    {
+     "group": "",
+     "name": "Crystal Ambra",
+     "code": "AM",
+     "color": "#e5dfd7",
+     "spread": 5
+    },
+    {
+     "group": "",
+     "name": "Crystal Azure",
+     "code": "AZ",
+     "color": "#d9dfe3",
+     "spread": 5
+    },
+    {
+     "group": "",
+     "name": "Crystal White",
+     "code": "WH",
+     "color": "#f8f9f3",
+     "spread": 2
+    }
+   ],
+   "tables": [
+    {
+     "title": "Field Tiles",
+     "rows": [
+      {
+       "Size": "12\"x24.",
+       "Finish": "Natural",
+       "Edge": "Rectified",
+       "UoM": "Sq Ft",
+       "Sq Ft/Box": "11.63",
+       "SKU": "QU__12X24NAT**"
+      },
+      {
+       "Size": "12\"x24\"",
+       "Finish": "Polished",
+       "Edge": "Rectified",
+       "UoM": "Sq Ft",
+       "Sq Ft/Box": "11.63",
+       "SKU": "QU__12X24PO**"
+      },
+      {
+       "Size": "24\"x48\"",
+       "Finish": "Natural",
+       "Edge": "Rectified",
+       "UoM": "Sq Ft",
+       "Sq Ft/Box": "15.5",
+       "SKU": "QU__24X48NAT**"
+      },
+      {
+       "Size": "24\"x48\"",
+       "Finish": "Polished",
+       "Edge": "Rectified",
+       "UoM": "Sq Ft",
+       "Sq Ft/Box": "15.5",
+       "SKU": "QU__24X48PO**"
+      }
+     ]
+    },
+    {
+     "title": "Trim Pieces",
+     "rows": [
+      {
+       "Size": "2.75\"x24\" Bullnose",
+       "Finish": "Natural",
+       "UoM": "Pc",
+       "SKU": "QU__2.75X24BNNAT"
+      },
+      {
+       "Size": "2.75\"x24\" Bullnose",
+       "Finish": "Polished",
+       "UoM": "Pc",
+       "SKU": "QU__2.75X24BNPO"
+      }
+     ]
+    },
+    {
+     "title": "Mosaics",
+     "rows": [
+      {
+       "Size": "11.81\"x11.81\" Diagonal Basketweave",
+       "Dot/Verticals": "Crystal Ambra",
+       "Finish": "Natural",
+       "UoM": "0.97 Sq Ft Sheet",
+       "SKU": "QUAMBSKTWVNAT"
+      },
+      {
+       "Size": "11.81\"x11.81\" Diagonal Basketweave",
+       "Dot/Verticals": "Crystal Ambra",
+       "Finish": "Polished",
+       "UoM": "0.97 Sq Ft Sheet",
+       "SKU": "QUAMBSKTWVPO"
+      },
+      {
+       "Size": "11.81\"x11.81\" Diagonal Basketweave",
+       "Dot/Verticals": "Crystal Azure",
+       "Finish": "Natural",
+       "UoM": "0.97 Sq Ft Sheet",
+       "SKU": "QUAZBSKTWVNAT"
+      },
+      {
+       "Size": "11.81\"x11.81\" Diagonal Basketweave",
+       "Dot/Verticals": "Crystal Azure",
+       "Finish": "Polished",
+       "UoM": "0.97 Sq Ft Sheet",
+       "SKU": "QUAZBSKTWVPO"
+      },
+      {
+       "Size": "11.81\"x11.81\" Diagonal Basketweave",
+       "Dot/Verticals": "Crystal White",
+       "Finish": "Natural",
+       "UoM": "0.97 Sq Ft Sheet",
+       "SKU": "QUWHBSKTWVNAT"
+      },
+      {
+       "Size": "11.81\"x11.81\" Diagonal Basketweave",
+       "Dot/Verticals": "Crystal White",
+       "Finish": "Polished",
+       "UoM": "0.97 Sq Ft Sheet",
+       "SKU": "QUWHBSKTWVPO"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "page": 73,
+   "title": "Reed",
+   "side": "PORCELAIN",
+   "colors": [
+    {
+     "group": "",
+     "name": "Bone",
+     "code": "BO",
+     "color": "#b2a895",
+     "spread": 16
+    },
+    {
+     "group": "",
+     "name": "Forest",
+     "code": "FST",
+     "color": "#5f6e5c",
+     "spread": 23
+    },
+    {
+     "group": "",
+     "name": "Musk",
+     "code": "MK",
+     "color": "#948f6d",
+     "spread": 23
+    },
+    {
+     "group": "",
+     "name": "Ocean",
+     "code": "OC",
+     "color": "#66737b",
+     "spread": 15
+    },
+    {
+     "group": "",
+     "name": "Turquoise",
+     "code": "TQ",
+     "color": "#829084",
+     "spread": 21
+    },
+    {
+     "group": "",
+     "name": "White",
+     "code": "WH",
+     "color": "#bdbbb6",
+     "spread": 12
+    }
+   ],
+   "tables": [
+    {
+     "title": "Field Tiles",
+     "rows": [
+      {
+       "Size": "6\"x6\"",
+       "Finish": "Glossy",
+       "Edge": "Straight",
+       "UoM": "Sq Ft",
+       "Sq Ft/Box": "9.77",
+       "SKU": "RD__6X6GL**"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "page": 74,
+   "title": "Ridge",
+   "side": "PORCELAIN",
+   "colors": [
+    {
+     "group": "",
+     "name": "Ash",
+     "code": "ASH",
+     "color": "#c1bdb9",
+     "spread": 9
+    },
+    {
+     "group": "",
+     "name": "Cream",
+     "code": "CM",
+     "color": "#aca5a0",
+     "spread": 12
+    },
+    {
+     "group": "",
+     "name": "Dark",
+     "code": "DK",
+     "color": "#6f6d6e",
+     "spread": 29
+    },
+    {
+     "group": "",
+     "name": "Sea",
+     "code": "SEA",
+     "color": "#636672",
+     "spread": 30
+    },
+    {
+     "group": "",
+     "name": "Shade",
+     "code": "SH",
+     "color": "#9e9387",
+     "spread": 20
+    },
+    {
+     "group": "",
+     "name": "Turquoise",
+     "code": "TQ",
+     "color": "#849797",
+     "spread": 23
+    }
+   ],
+   "tables": [
+    {
+     "title": "Field Tiles",
+     "rows": [
+      {
+       "Size": "2\"x20\"",
+       "Finish": "Matte",
+       "Edge": "Straight",
+       "UoM": "Sq Ft",
+       "Sq Ft/Box": "8.07",
+       "SKU": "RDG__2X20MAT**"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "page": 75,
+   "title": "Riviera",
+   "side": "CERAMIC",
+   "colors": [
+    {
+     "group": "",
+     "name": "Alabaster",
+     "code": "ALB",
+     "color": "#a4a7a8",
+     "spread": 2
+    },
+    {
+     "group": "",
+     "name": "Aqua",
+     "code": "AQ",
+     "color": "#93a7a9",
+     "spread": 3
+    },
+    {
+     "group": "",
+     "name": "Colonial Blue",
+     "code": "CB",
+     "color": "#283b58",
+     "spread": 6
+    },
+    {
+     "group": "",
+     "name": "Graphite",
+     "code": "GP",
+     "color": "#09030d",
+     "spread": 2
+    },
+    {
+     "group": "",
+     "name": "Moss Green",
+     "code": "MG",
+     "color": "#2d382e",
+     "spread": 8
+    },
+    {
+     "group": "",
+     "name": "Ochre",
+     "code": "OCR",
+     "color": "#bbafa2",
+     "spread": 1
+    },
+    {
+     "group": "",
+     "name": "Rose Mallow",
+     "code": "RM",
+     "color": "#ab8e85",
+     "spread": 1
+    },
+    {
+     "group": "",
+     "name": "White",
+     "code": "WH",
+     "color": "#b6babb",
+     "spread": 0
+    }
+   ],
+   "tables": [
+    {
+     "title": "Field Tiles",
+     "rows": [
+      {
+       "Size": "2.5\"x8\"",
+       "Finish": "Glossy",
+       "Edge": "Handcrafted",
+       "UoM": "Sq Ft",
+       "Sq Ft/Box": "5.32",
+       "SKU": "RVA___2.5X8GL**"
+      },
+      {
+       "Size": "5\"x5\"",
+       "Finish": "Glossy",
+       "Edge": "Handcrafted",
+       "UoM": "Sq Ft",
+       "Sq Ft/Box": "10.83",
+       "SKU": "RVA___5X5GL**"
+      }
+     ]
+    },
+    {
+     "title": "Trim Pieces",
+     "rows": [
+      {
+       "Size": "2.5\"x8\" Bullnose",
+       "Finish": "Glossy",
+       "UoM": "Pc",
+       "SKU": "RVA___2.5X8BNGL"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "page": 76,
+   "title": "RusticArt",
+   "side": "PORCELAIN",
+   "colors": [
+    {
+     "group": "",
+     "name": "Beige",
+     "code": "BG",
+     "color": "#d3c4b2",
+     "spread": 12
+    },
+    {
+     "group": "",
+     "name": "Grey",
+     "code": "GY",
+     "color": "#b9b2ac",
+     "spread": 8
+    },
+    {
+     "group": "",
+     "name": "Ice",
+     "code": "IC",
+     "color": "#ede9e6",
+     "spread": 6
+    }
+   ],
+   "tables": [
+    {
+     "title": "Field Tiles",
+     "rows": [
+      {
+       "Size": "16\"x32\"",
+       "Finish": "Natural",
+       "Edge": "Rectified",
+       "UoM": "Sq Ft",
+       "Sq Ft/Box": "10.32",
+       "SKU": "RUS__16X32NAT**"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "page": 77,
+   "title": "Sable",
+   "side": "PORCELAIN",
+   "colors": [
+    {
+     "group": "",
+     "name": "Ivory",
+     "code": "IV",
+     "color": "#f8f4ed",
+     "spread": 3
+    },
+    {
+     "group": "",
+     "name": "Blue",
+     "code": "BL",
+     "color": "#7b818b",
+     "spread": 20
+    },
+    {
+     "group": "",
+     "name": "Green",
+     "code": "GN",
+     "color": "#6c858a",
+     "spread": 16
+    }
+   ],
+   "tables": [
+    {
+     "title": "Field Tiles",
+     "rows": [
+      {
+       "Size": "12\"x24\"",
+       "Finish": "Natural",
+       "Edge": "Rectified",
+       "UoM": "Sq Ft",
+       "Sq Ft/Box": "11.63",
+       "SKU": "SAB__12X24NAT**"
+      },
+      {
+       "Size": "12\"x24\"",
+       "Finish": "Polished",
+       "Edge": "Rectified",
+       "UoM": "Sq Ft",
+       "Sq Ft/Box": "11.63",
+       "SKU": "SAB__12X24PO**"
+      }
+     ]
+    },
+    {
+     "title": "Trim Pieces",
+     "rows": [
+      {
+       "Size": "2.75\"x24\" Bullnose",
+       "Finish": "Natural",
+       "UoM": "Pc",
+       "SKU": "SAB__2.75X24BNNAT"
+      },
+      {
+       "Size": "2.75\"x24\" Bullnose",
+       "Finish": "Polished",
+       "UoM": "Pc",
+       "SKU": "SAB__2.75X24BNPO"
+      }
+     ]
+    },
+    {
+     "title": "Mosaics",
+     "rows": [
+      {
+       "Size": "11.81\"x11.81\" Basketweave",
+       "Dot/Verticals": "Ivory",
+       "Finish": "Natural",
+       "UoM": "0.97 Sq Ft Sheet",
+       "SKU": "SABIVBSKTWVNAT"
+      },
+      {
+       "Size": "11.81\"x11.81\" Basketweave",
+       "Dot/Verticals": "Ivory",
+       "Finish": "Polished",
+       "UoM": "0.97 Sq Ft Sheet",
+       "SKU": "SABIVBSKTWVPO"
+      },
+      {
+       "Size": "11.81\"x11.81\" Basketweave",
+       "Dot/Verticals": "Blue",
+       "Finish": "Natural",
+       "UoM": "0.97 Sq Ft Sheet",
+       "SKU": "SABBLBSKTWVNAT"
+      },
+      {
+       "Size": "11.81\"x11.81\" Basketweave",
+       "Dot/Verticals": "Blue",
+       "Finish": "Polished",
+       "UoM": "0.97 Sq Ft Sheet",
+       "SKU": "SABBLBSKTWVPO"
+      },
+      {
+       "Size": "11.81\"x11.81\" Basketweave",
+       "Dot/Verticals": "Green",
+       "Finish": "Natural",
+       "UoM": "0.97 Sq Ft Sheet",
+       "SKU": "SABGNBSKTWVNAT"
+      },
+      {
+       "Size": "11.81\"x11.81\" Basketweave",
+       "Dot/Verticals": "Green",
+       "Finish": "Polished",
+       "UoM": "0.97 Sq Ft Sheet",
+       "SKU": "SABGNBSKTWVPO"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "page": 78,
+   "title": "Sanibel",
+   "side": "CERAMIC",
+   "colors": [
+    {
+     "group": "",
+     "name": "Greige",
+     "code": "GG",
+     "color": "#b4aa98",
+     "spread": 3
+    },
+    {
+     "group": "",
+     "name": "Pearl",
+     "code": "PE",
+     "color": "#f1ede2",
+     "spread": 2
+    }
+   ],
+   "tables": [
+    {
+     "title": "Field Tiles",
+     "rows": [
+      {
+       "Size": "3\"x9\"",
+       "Finish": "Glossy",
+       "UoM": "Sq Ft",
+       "Sq Ft/Box": "5.55",
+       "SKU": "SAN___3X9GL**"
+      }
+     ]
+    },
+    {
+     "title": "Trim Pieces",
+     "rows": [
+      {
+       "Size": "3\"x9\" Bullnose",
+       "Finish": "Glossy",
+       "UoM": "Pc",
+       "SKU": "SAN___3X9BNGL"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "page": 79,
+   "title": "Savannah",
+   "side": "PORCELAIN",
+   "colors": [
+    {
+     "group": "",
+     "name": "White",
+     "code": "WH",
+     "color": "#d8d6d2",
+     "spread": 2
+    },
+    {
+     "group": "",
+     "name": "Canvas",
+     "code": "CNVS",
+     "color": "#dacebb",
+     "spread": 5
+    },
+    {
+     "group": "",
+     "name": "Blue Grass",
+     "code": "BLGS",
+     "color": "#90989b",
+     "spread": 4
+    },
+    {
+     "group": "",
+     "name": "Blue Night",
+     "code": "BLN",
+     "color": "#525865",
+     "spread": 2
+    },
+    {
+     "group": "",
+     "name": "Amber Grey",
+     "code": "AMGY",
+     "color": "#c2bdb8",
+     "spread": 3
+    },
+    {
+     "group": "",
+     "name": "Black Hat",
+     "code": "BLKH",
+     "color": "#524e4b",
+     "spread": 3
+    },
+    {
+     "group": "",
+     "name": "Verd",
+     "code": "VD",
+     "color": "#786e45",
+     "spread": 3
+    }
+   ],
+   "tables": [
+    {
+     "title": "Field Tiles",
+     "rows": [
+      {
+       "Size": "2\"x6\"",
+       "Finish": "Glossy",
+       "Edge": "Straight",
+       "UoM": "Sq Ft",
+       "Sq Ft/Box": "5.32",
+       "SKU": "SVN__2X6GL**"
+      },
+      {
+       "Size": "2\"x6\"",
+       "Finish": "Matte",
+       "Edge": "Straight",
+       "UoM": "Sq Ft",
+       "Sq Ft/Box": "5.32",
+       "SKU": "SVN__2X6MAT**"
+      }
+     ]
+    },
+    {
+     "title": "Trim Pieces",
+     "rows": [
+      {
+       "Size": "1/2\"x8\" Quarter Round",
+       "Finish": "Glossy",
+       "UoM": "Pc",
+       "SKU": "SVN__1/2X8QTRDGL"
+      },
+      {
+       "Size": "1/2x8\" Quarter Round",
+       "Finish": "Matte",
+       "UoM": "Pc",
+       "SKU": "SVN__1/2X8QTRDMAT"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "page": 80,
+   "title": "Seasons",
+   "side": "CERAMIC / PORCELAIN",
+   "colors": [
+    {
+     "group": "Ceramic Colors",
+     "name": "Aqua",
+     "code": "AQ",
+     "color": "#e5ebdf",
+     "spread": 2
+    },
+    {
+     "group": "Ceramic Colors",
+     "name": "Black",
+     "code": "BLK",
+     "color": "#2d2d2d",
+     "spread": 13
+    },
+    {
+     "group": "Ceramic Colors",
+     "name": "Blue",
+     "code": "BLU",
+     "color": "#214e77",
+     "spread": 6
+    },
+    {
+     "group": "Ceramic Colors",
+     "name": "Bone",
+     "code": "BO",
+     "color": "#fefdee",
+     "spread": 1
+    },
+    {
+     "group": "Ceramic Colors",
+     "name": "Grey",
+     "code": "GY",
+     "color": "#a8a8a7",
+     "spread": 8
+    },
+    {
+     "group": "Ceramic Colors",
+     "name": "Ocre",
+     "code": "OCR",
+     "color": "#d7b959",
+     "spread": 3
+    },
+    {
+     "group": "Ceramic Colors",
+     "name": "Pearl",
+     "code": "PE",
+     "color": "#edeee8",
+     "spread": 1
+    },
+    {
+     "group": "Ceramic Colors",
+     "name": "Turquesa",
+     "code": "TQ",
+     "color": "#5c9a99",
+     "spread": 8
+    },
+    {
+     "group": "Porcelain Colors",
+     "name": "Aqua",
+     "code": "AQ",
+     "color": "#f7f7f3",
+     "spread": 1
+    },
+    {
+     "group": "Porcelain Colors",
+     "name": "Black",
+     "code": "BLK",
+     "color": "#3b3b3b",
+     "spread": 4
+    },
+    {
+     "group": "Porcelain Colors",
+     "name": "Blue",
+     "code": "BLU",
+     "color": "#547298",
+     "spread": 2
+    },
+    {
+     "group": "Porcelain Colors",
+     "name": "Bone",
+     "code": "BO",
+     "color": "#f8f4ee",
+     "spread": 1
+    },
+    {
+     "group": "Porcelain Colors",
+     "name": "Grey",
+     "code": "GY",
+     "color": "#a1a1a1",
+     "spread": 1
+    },
+    {
+     "group": "Porcelain Colors",
+     "name": "Ocre",
+     "code": "OCR",
+     "color": "#e6c592",
+     "spread": 1
+    },
+    {
+     "group": "Porcelain Colors",
+     "name": "Pearl",
+     "code": "PE",
+     "color": "#f6f5f1",
+     "spread": 1
+    },
+    {
+     "group": "Porcelain Colors",
+     "name": "Turquesa",
+     "code": "TQ",
+     "color": "#5f7e79",
+     "spread": 4
+    }
+   ],
+   "tables": [
+    {
+     "title": "Ceramic Field Tiles",
+     "rows": [
+      {
+       "Size": "5\"x5\"",
+       "Finish": "Glossy",
+       "Edge": "Handcrafted",
+       "UoM": "Sq Ft",
+       "Sq Ft/Box": "5.4",
+       "SKU": "SNS___5X5GL**"
+      }
+     ]
+    },
+    {
+     "title": "Ceramic Trim Pieces",
+     "rows": [
+      {
+       "Size": "1/2\"x5\" Quarter Round",
+       "Finish": "Glossy",
+       "UoM": "Pc",
+       "SKU": "SNS__1/2X5QTRDGL"
+      }
+     ]
+    },
+    {
+     "title": "Porcelain Field Tiles",
+     "rows": [
+      {
+       "Size": "5\" Hexagon",
+       "Finish": "Matte",
+       "Edge": "Handcrafted",
+       "UoM": "Sq Ft",
+       "Sq Ft/Box": "3.6",
+       "SKU": "SNS___5HEXMAT**"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "page": 81,
+   "title": "Sedona",
+   "side": "PORCELAIN",
+   "colors": [
+    {
+     "group": "",
+     "name": "Beige",
+     "code": "BG",
+     "color": "#cab9a4",
+     "spread": 4
+    },
+    {
+     "group": "",
+     "name": "Black",
+     "code": "BLK",
+     "color": "#5b5b5b",
+     "spread": 8
+    },
+    {
+     "group": "",
+     "name": "Caldera",
+     "code": "CAL",
+     "color": "#ad8c76",
+     "spread": 7
+    },
+    {
+     "group": "",
+     "name": "Light Blue",
+     "code": "LB",
+     "color": "#99adbb",
+     "spread": 5
+    },
+    {
+     "group": "",
+     "name": "White",
+     "code": "WH",
+     "color": "#d5d3d1",
+     "spread": 2
+    }
+   ],
+   "tables": [
+    {
+     "title": "Field Tiles",
+     "rows": [
+      {
+       "Size": "2.5\"x8\"",
+       "Finish": "Matte",
+       "Edge": "Handcrafted",
+       "UoM": "Sq Ft",
+       "Sq Ft/Box": "4.91",
+       "SKU": "SED__2.5X8MAT**"
+      },
+      {
+       "Size": "4.5\"x4.5\"",
+       "Finish": "Matte",
+       "Edge": "Handcrafted",
+       "UoM": "Sq Ft",
+       "Sq Ft/Box": "6.51",
+       "SKU": "SED___4.5X4.5MAT**"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "page": 82,
+   "title": "Sepia",
+   "side": "PORCELAIN",
+   "colors": [
+    {
+     "group": "",
+     "name": "Senda Aqua",
+     "code": "SDAQ",
+     "color": "#c9cfc3",
+     "spread": 9
+    },
+    {
+     "group": "",
+     "name": "Senda Beige",
+     "code": "SDBG",
+     "color": "#e0dacb",
+     "spread": 5
+    },
+    {
+     "group": "",
+     "name": "Senda Denim",
+     "code": "SDDM",
+     "color": "#c6d0d1",
+     "spread": 8
+    },
+    {
+     "group": "",
+     "name": "Senda Taupe",
+     "code": "SDTP",
+     "color": "#c9c8bf",
+     "spread": 10
+    },
+    {
+     "group": "",
+     "name": "Serena Aqua",
+     "code": "SRAQ",
+     "color": "#cfd3c8",
+     "spread": 8
+    },
+    {
+     "group": "",
+     "name": "Serena Beiga",
+     "code": "SRBG",
+     "color": "#dedacc",
+     "spread": 5
+    },
+    {
+     "group": "",
+     "name": "Serena Denim",
+     "code": "SRDM",
+     "color": "#ced5d2",
+     "spread": 7
+    },
+    {
+     "group": "",
+     "name": "Serena Taupe",
+     "code": "SRTP",
+     "color": "#d6d2c9",
+     "spread": 10
+    },
+    {
+     "group": "",
+     "name": "Siena Aqua",
+     "code": "SNAQ",
+     "color": "#cdd2c7",
+     "spread": 8
+    },
+    {
+     "group": "",
+     "name": "Siena Beige",
+     "code": "SNBG",
+     "color": "#e1ded1",
+     "spread": 5
+    },
+    {
+     "group": "",
+     "name": "Siena Denim",
+     "code": "SNDM",
+     "color": "#c9d2d2",
+     "spread": 6
+    },
+    {
+     "group": "",
+     "name": "Siena Taupe",
+     "code": "SNTP",
+     "color": "#cbcbc2",
+     "spread": 9
+    }
+   ],
+   "tables": [
+    {
+     "title": "Field Tiles",
+     "rows": [
+      {
+       "Size": "6\"x6\"",
+       "Finish": "Matte",
+       "Edge": "Straight",
+       "UoM": "Sq Ft",
+       "Sq Ft/Box": "6.35",
+       "SKU": "SEP___6X6NAT**"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "page": 83,
+   "title": "SlateArt",
+   "side": "PORCELAIN",
+   "colors": [
+    {
+     "group": "",
+     "name": "Beige",
+     "code": "BG",
+     "color": "#bfb3a2",
+     "spread": 9
+    },
+    {
+     "group": "",
+     "name": "Dark",
+     "code": "DK",
+     "color": "#3c3a3c",
+     "spread": 14
+    },
+    {
+     "group": "",
+     "name": "Grey",
+     "code": "GY",
+     "color": "#afaaa6",
+     "spread": 7
+    },
+    {
+     "group": "",
+     "name": "Multicolor",
+     "code": "MT",
+     "color": "#7b7270",
+     "spread": 15
+    },
+    {
+     "group": "",
+     "name": "Taupe",
+     "code": "TP",
+     "color": "#98857b",
+     "spread": 14
+    },
+    {
+     "group": "",
+     "name": "White",
+     "code": "WH",
+     "color": "#cbc8c2",
+     "spread": 7
+    }
+   ],
+   "tables": [
+    {
+     "title": "Field Tiles",
+     "rows": [
+      {
+       "Size": "12\"x24\"",
+       "Finish": "Strong",
+       "Edge": "Straight",
+       "UoM": "Sq Ft",
+       "Sq Ft/Box": "13.93",
+       "SKU": "SLT__12X24STRG**"
+      }
+     ]
+    },
+    {
+     "title": "Mosaics",
+     "rows": [
+      {
+       "Size": "2\"x2\" Straight Joint",
+       "Dot/Verticals": "N/A",
+       "Finish": "Natural",
+       "UoM": "11.81\"x11.81\" Sheet",
+       "SKU": "SLT__2X2NAT"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "page": 84,
+   "title": "Sonata",
+   "side": "PORCELAIN",
+   "colors": [],
+   "tables": [
+    {
+     "title": "Field Tiles",
+     "rows": [
+      {
+       "Size": "12\"x24\"",
+       "Finish": "Natural",
+       "Edge": "Rectified",
+       "UoM": "Sq Ft",
+       "Sq Ft/Box": "13.58",
+       "SKU": "SONA12X24NAT**"
+      },
+      {
+       "Size": "12\"x24\"",
+       "Finish": "Polished",
+       "Edge": "Rectified",
+       "UoM": "Sq Ft",
+       "Sq Ft/Box": "13.58",
+       "SKU": "SONA12X24PO**"
+      },
+      {
+       "Size": "24\"x48\"",
+       "Finish": "Natural",
+       "Edge": "Rectified",
+       "UoM": "Sq Ft",
+       "Sq Ft/Box": "15.50",
+       "SKU": "SONA24X48NAT**"
+      },
+      {
+       "Size": "24\"x48\"",
+       "Finish": "Polished",
+       "Edge": "Rectified",
+       "UoM": "Sq Ft",
+       "Sq Ft/Box": "15.50",
+       "SKU": "SONA24X48PO**"
+      }
+     ]
+    },
+    {
+     "title": "Trim Pieces",
+     "rows": [
+      {
+       "Size": "3\"x24\" Bullnose",
+       "Finish": "Natural",
+       "UoM": "Pc",
+       "SKU": "SONA3X24BNNAT"
+      },
+      {
+       "Size": "3\"x24\" Bullnose",
+       "Finish": "Polished",
+       "UoM": "Pc",
+       "SKU": "SONA3X24BNPO"
+      }
+     ]
+    },
+    {
+     "title": "Mosaics",
+     "rows": [
+      {
+       "Size": "1.4\"x2.4\" Basketweave",
+       "Dot/Verticals": "Grigio Savoia",
+       "Finish": "Polished",
+       "UoM": "11.81\"x11.81\" Sheet",
+       "SKU": "SONA1.4X2.4BSKTWVPO"
+      }
+     ]
+    }
+   ],
+   "band": {
+    "color": "#f2ebe1",
+    "spread": 6
+   }
+  },
+  {
+   "page": 85,
+   "title": "Statuario Venato",
+   "side": "PORCELAIN",
+   "colors": [],
+   "tables": [
+    {
+     "title": "Field Tiles",
+     "rows": [
+      {
+       "Size": "3\"x12\"",
+       "Finish": "Natural",
+       "Edge": "Rectified",
+       "UoM": "Sq Ft",
+       "Sq Ft/Box": "10.58",
+       "SKU": "STVE3X12NAT**"
+      },
+      {
+       "Size": "3\"x12\"",
+       "Finish": "Polished",
+       "Edge": "Rectified",
+       "UoM": "Sq Ft",
+       "Sq Ft/Box": "10.58",
+       "SKU": "STVE3X12PO**"
+      },
+      {
+       "Size": "12\"x24\"",
+       "Finish": "Natural",
+       "Edge": "Rectified",
+       "UoM": "Sq Ft",
+       "Sq Ft/Box": "13.58",
+       "SKU": "STVE12X24NAT**"
+      },
+      {
+       "Size": "12\"x24\"",
+       "Finish": "Polished",
+       "Edge": "Rectified",
+       "UoM": "Sq Ft",
+       "Sq Ft/Box": "13.58",
+       "SKU": "STVE12X24PO**"
+      },
+      {
+       "Size": "24\"x24\"",
+       "Finish": "Natural",
+       "Edge": "Rectified",
+       "UoM": "Sq Ft",
+       "Sq Ft/Box": "15.52",
+       "SKU": "STVE24X24NAT**"
+      },
+      {
+       "Size": "24\"x24\"",
+       "Finish": "Polished",
+       "Edge": "Rectified",
+       "UoM": "Sq Ft",
+       "Sq Ft/Box": "15.52",
+       "SKU": "STVE24X24PO**"
+      },
+      {
+       "Size": "18\"x36\"",
+       "Finish": "Natural",
+       "Edge": "Rectified",
+       "UoM": "Sq Ft",
+       "Sq Ft/Box": "13.14",
+       "SKU": "STVE18X36NAT**"
+      },
+      {
+       "Size": "18\"x36\"",
+       "Finish": "Polished",
+       "Edge": "Rectified",
+       "UoM": "Sq Ft",
+       "Sq Ft/Box": "13.14",
+       "SKU": "STVE18X36PO**"
+      }
+     ]
+    },
+    {
+     "title": "Trim Pieces",
+     "rows": [
+      {
+       "Size": "3/4\"x12\" Quarter Round",
+       "Finish": "Polished",
+       "UoM": "Pc",
+       "SKU": "STVE3/4X12QTRDPO"
+      },
+      {
+       "Size": "3\"x24\" Bullnose",
+       "Finish": "Natural",
+       "UoM": "Pc",
+       "SKU": "STVE3X24BNNAT"
+      },
+      {
+       "Size": "3\"x24\" Bullnose",
+       "Finish": "Polished",
+       "UoM": "Pc",
+       "SKU": "STVE3X24BNPO"
+      }
+     ]
+    },
+    {
+     "title": "Mosaics",
+     "rows": [
+      {
+       "Size": "1.25\"x3.75\" Herringbone",
+       "Dot/Verticals": "N/A",
+       "Finish": "Natural",
+       "UoM": "11.81\"x11.81\" Sheet",
+       "SKU": "STVEHERRNAT"
+      },
+      {
+       "Size": "1 3/8\"x2 3/8\" Basketweave",
+       "Dot/Verticals": "Grigio Savoia",
+       "Finish": "Polished",
+       "UoM": "11.81\"x11.81\" Sheet",
+       "SKU": "STVEBSKTWVPO"
+      }
+     ]
+    }
+   ],
+   "band": {
+    "color": "#f3f4f5",
+    "spread": 10
+   }
+  },
+  {
+   "page": 86,
+   "title": "Striata Cross Cut",
+   "side": "PORCELAIN",
+   "colors": [
+    {
+     "group": "",
+     "name": "Deco",
+     "code": "DECO",
+     "color": "#e7ddcc",
+     "spread": 13
+    },
+    {
+     "group": "",
+     "name": "Beige",
+     "code": "BG",
+     "color": "#d6c6af",
+     "spread": 8
+    },
+    {
+     "group": "",
+     "name": "Ivory",
+     "code": "IV",
+     "color": "#eee6d7",
+     "spread": 4
+    },
+    {
+     "group": "",
+     "name": "Pearl",
+     "code": "PE",
+     "color": "#e0dace",
+     "spread": 7
+    },
+    {
+     "group": "",
+     "name": "White",
+     "code": "WH",
+     "color": "#f2eee4",
+     "spread": 4
+    }
+   ],
+   "tables": [
+    {
+     "title": "Field Tiles",
+     "rows": [
+      {
+       "Size": "12\"x24\"",
+       "Finish": "Natural",
+       "Edge": "Rectified",
+       "UoM": "Sq Ft",
+       "Sq Ft/Box": "13.56",
+       "SKU": "STRCC__12X24NAT**"
+      },
+      {
+       "Size": "24\"x24\"",
+       "Finish": "Natural",
+       "Edge": "Rectified",
+       "UoM": "Sq Ft",
+       "Sq Ft/Box": "15.50",
+       "SKU": "STRCC__24X24NAT**"
+      },
+      {
+       "Size": "24\"x48\"",
+       "Finish": "Natural",
+       "Edge": "Rectified",
+       "UoM": "Sq Ft",
+       "Sq Ft/Box": "15.50",
+       "SKU": "STRCC__24X48NAT**"
+      }
+     ]
+    },
+    {
+     "title": "Trim Pieces",
+     "rows": [
+      {
+       "Size": "3\"x24\" Bullnose",
+       "Finish": "Natural",
+       "UoM": "Pc",
+       "SKU": "STRCC__3X24BNNAT"
+      }
+     ]
+    },
+    {
+     "title": "Mosaics",
+     "rows": [
+      {
+       "Size": "3\" Hexagon",
+       "Dot/Verticals": "N/A",
+       "Finish": "Natural",
+       "UoM": "12\"x13.5\" Sheet",
+       "SKU": "STRCC__3HEXNAT"
+      }
+     ]
+    }
+   ],
+   "loose": [
+    "Comes in 24\"x24\" ONLY"
+   ]
+  },
+  {
+   "page": 87,
+   "title": "Striata Vein Cut",
+   "side": "PORCELAIN",
+   "colors": [
+    {
+     "group": "",
+     "name": "Beige",
+     "code": "BG",
+     "color": "#e3ddcc",
+     "spread": 5
+    },
+    {
+     "group": "",
+     "name": "Ivory",
+     "code": "IV",
+     "color": "#f0ece1",
+     "spread": 2
+    },
+    {
+     "group": "",
+     "name": "Pearl",
+     "code": "PE",
+     "color": "#e6e3d5",
+     "spread": 5
+    },
+    {
+     "group": "",
+     "name": "White",
+     "code": "WH",
+     "color": "#eeebe2",
+     "spread": 5
+    }
+   ],
+   "tables": [
+    {
+     "title": "Field Tiles",
+     "rows": [
+      {
+       "Size": "12\"x24\"",
+       "Finish": "Natural",
+       "Edge": "Rectified",
+       "UoM": "Sq Ft",
+       "Sq Ft/Box": "13.56",
+       "SKU": "STR__12X24NAT**"
+      },
+      {
+       "Size": "12\"x24\"",
+       "Finish": "Polished",
+       "Edge": "Rectified",
+       "UoM": "Sq Ft",
+       "Sq Ft/Box": "13.56",
+       "SKU": "STR__12X24PO**"
+      },
+      {
+       "Size": "24\"x48\"",
+       "Finish": "Natural",
+       "Edge": "Rectified",
+       "UoM": "Sq Ft",
+       "Sq Ft/Box": "15.50",
+       "SKU": "STR__24X48NAT**"
+      },
+      {
+       "Size": "24\"x48\"",
+       "Finish": "Polished",
+       "Edge": "Rectified",
+       "UoM": "Sq Ft",
+       "Sq Ft/Box": "15.50",
+       "SKU": "STR__24X48PO**"
+      }
+     ]
+    },
+    {
+     "title": "Trim Pieces",
+     "rows": [
+      {
+       "Size": "3\"x24\" Bullnose",
+       "Finish": "Natural",
+       "UoM": "Pc",
+       "SKU": "STR__3X24BNNAT"
+      },
+      {
+       "Size": "3\"x24\" Bullnose",
+       "Finish": "Polished",
+       "UoM": "Pc",
+       "SKU": "STR__3X24BNPO"
+      }
+     ]
+    },
+    {
+     "title": "Mosaics",
+     "rows": [
+      {
+       "Size": "3\" Hexagon",
+       "Dot/Verticals": "N/A",
+       "Finish": "Polished",
+       "UoM": "12\"x13.5\" Sheet",
+       "SKU": "STR__3HEXPO"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "page": 88,
+   "title": "Tekoa",
+   "side": "PORCELAIN",
+   "colors": [
+    {
+     "group": "",
+     "name": "Brown",
+     "code": "BWN",
+     "color": "#6c5d50",
+     "spread": 14
+    },
+    {
+     "group": "",
+     "name": "Dark Grey",
+     "code": "DG",
+     "color": "#8a8d90",
+     "spread": 17
+    },
+    {
+     "group": "",
+     "name": "Aura",
+     "code": "AR",
+     "color": "#d2d0ce",
+     "spread": 2
+    },
+    {
+     "group": "",
+     "name": "Matisse",
+     "code": "MTS",
+     "color": "#77807d",
+     "spread": 27
+    }
+   ],
+   "tables": [
+    {
+     "title": "Field Tiles",
+     "rows": [
+      {
+       "Size": "6.7\"x20.5\"",
+       "Finish": "Matte",
+       "Edge": "Straight",
+       "UoM": "Sq Ft",
+       "Sq Ft/Box": "9.58",
+       "SKU": "TK___6.7X20.5NAT**"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "page": 89,
+   "title": "Teton",
+   "side": "CERAMIC",
+   "colors": [
+    {
+     "group": "",
+     "name": "Glacier",
+     "code": "GCR",
+     "color": "#01515f",
+     "spread": 6
+    },
+    {
+     "group": "",
+     "name": "Mint",
+     "code": "MNT",
+     "color": "#becabc",
+     "spread": 2
+    },
+    {
+     "group": "",
+     "name": "Ocean Blue",
+     "code": "OCBL",
+     "color": "#253d57",
+     "spread": 3
+    },
+    {
+     "group": "",
+     "name": "White",
+     "code": "WH",
+     "color": "#e3dedb",
+     "spread": 0
+    },
+    {
+     "group": "",
+     "name": "Beige Argile",
+     "code": "BGA",
+     "color": "#d3bfa4",
+     "spread": 1
+    },
+    {
+     "group": "",
+     "name": "Blue Moon",
+     "code": "BLMN",
+     "color": "#99a2a9",
+     "spread": 3
+    }
+   ],
+   "tables": [
+    {
+     "title": "Field Tiles",
+     "rows": [
+      {
+       "Size": "2.5\"x16\"",
+       "Finish": "Glossy",
+       "Edge": "Handcrafted",
+       "UoM": "Sq Ft",
+       "Sq Ft/Box": "10.64",
+       "SKU": "TET___2.5X16GL**"
+      },
+      {
+       "Size": "4\"x4\"",
+       "Finish": "Glossy",
+       "Edge": "Handcrafted",
+       "UoM": "Sq Ft",
+       "Sq Ft/Box": "5.5",
+       "SKU": "TET___4X4GL**"
+      }
+     ]
+    },
+    {
+     "title": "Trim Pieces",
+     "rows": [
+      {
+       "Size": "1/2\"x8\" Quarter Round",
+       "Finish": "Glossy",
+       "UoM": "Pc",
+       "SKU": "TET___1/2X8QTRDGL"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "page": 90,
+   "title": "Thassos Marble",
+   "side": "NATURAL STONE",
+   "colors": [],
+   "tables": [
+    {
+     "title": "Field Tiles",
+     "rows": [
+      {
+       "Size": "3\"x6\"",
+       "Finish": "Honed",
+       "Edge": "Straight",
+       "UoM": "Sq Ft",
+       "SKU": "THAS3X6HSE"
+      },
+      {
+       "Size": "3\"x6\"",
+       "Finish": "Polished",
+       "Edge": "Straight",
+       "UoM": "Sq Ft",
+       "SKU": "THAS3X6POSE"
+      },
+      {
+       "Size": "4\"x12\"",
+       "Finish": "Honed",
+       "Edge": "Micro Bevel",
+       "UoM": "Sq Ft",
+       "SKU": "THAS4X12HMBVL"
+      },
+      {
+       "Size": "4\"x12\"",
+       "Finish": "Polished",
+       "Edge": "Micro Bevel",
+       "UoM": "Sq Ft",
+       "SKU": "THAS4X12POMBVL"
+      },
+      {
+       "Size": "6\"x12\"",
+       "Finish": "Honed",
+       "Edge": "Micro Bevel",
+       "UoM": "Sq Ft",
+       "SKU": "THAS6X12HMBVL"
+      },
+      {
+       "Size": "6\"x12\"",
+       "Finish": "Polished",
+       "Edge": "Micro Bevel",
+       "UoM": "Sq Ft",
+       "SKU": "THAS6X12POMBVL"
+      },
+      {
+       "Size": "12\"x24\"",
+       "Finish": "Honed",
+       "Edge": "Micro Bevel",
+       "UoM": "Sq Ft",
+       "SKU": "THAS12X24HMBVL"
+      },
+      {
+       "Size": "12\"x24\"",
+       "Finish": "Polished",
+       "Edge": "Micro Bevel",
+       "UoM": "Sq Ft",
+       "SKU": "THAS12X24POMBVL"
+      }
+     ]
+    },
+    {
+     "title": "Trim Pieces",
+     "rows": [
+      {
+       "Size": "1/2\"x12\" Pencil",
+       "Finish": "Honed",
+       "UoM": "Pc",
+       "SKU": "THAS1/2X12PENH"
+      },
+      {
+       "Size": "1/2\"x12\" Pencil",
+       "Finish": "Polished",
+       "UoM": "Pc",
+       "SKU": "THAS1/2X12PENPO"
+      },
+      {
+       "Size": "2\"x12\" Cornice",
+       "Finish": "Honed",
+       "UoM": "Pc",
+       "SKU": "THAS2X12COH"
+      },
+      {
+       "Size": "2\"x12\" Cornice",
+       "Finish": "Polished",
+       "UoM": "Pc",
+       "SKU": "THAS2X12COPO"
+      }
+     ]
+    },
+    {
+     "title": "Mosaics",
+     "rows": [
+      {
+       "Size": "5/8\"x1.24\" Herringbone",
+       "Dot/Verticals": "N/A",
+       "Finish": "Honed",
+       "UoM": "11.4\"x11.4\" Sheet",
+       "SKU": "THAS5/8X1.24HERRHSE"
+      },
+      {
+       "Size": "5/8\"x1.24\" Herringbone",
+       "Dot/Verticals": "N/A",
+       "Finish": "Polished",
+       "UoM": "11.4\"x11.4\" Sheet",
+       "SKU": "THAS5/8X1.24HERRPOSE"
+      },
+      {
+       "Size": "1.2\"x2\" Basketweave",
+       "Dot/Verticals": "Black",
+       "Finish": "Honed",
+       "UoM": "12\"x12\" Sheet",
+       "SKU": "THASBLK1.2X2BSKTWVH"
+      },
+      {
+       "Size": "1.2\"x2\" Basketweave",
+       "Dot/Verticals": "Black",
+       "Finish": "Polished",
+       "UoM": "12\"x12\" Sheet",
+       "SKU": "THASBLK1.2X2BSKTWVPO"
+      },
+      {
+       "Size": "1.2\"x2\" Basketweave",
+       "Dot/Verticals": "Oyster Bay",
+       "Finish": "Honed",
+       "UoM": "12\"x12\" Sheet",
+       "SKU": "THASOYST1.2X2BSKTWVH"
+      },
+      {
+       "Size": "1.2\"x2\" Basketweave",
+       "Dot/Verticals": "Oyster Bay",
+       "Finish": "Polished",
+       "UoM": "12\"x12\" Sheet",
+       "SKU": "THASOYST1.2X2BSKTWVPO"
+      },
+      {
+       "Size": "2.5\"x4\" Diamondback",
+       "Dot/Verticals": "Oyster Bay",
+       "Finish": "Honed",
+       "UoM": "10\"x10\" Sheet",
+       "SKU": "THASOYSTDMNDBCKH"
+      },
+      {
+       "Size": "2.5\"x4\" Diamondback",
+       "Dot/Verticals": "Oyster Bay",
+       "Finish": "Polished",
+       "UoM": "10\"x10\" Sheet",
+       "SKU": "THASOYSTDMNDBCKPO"
+      },
+      {
+       "Size": "2\" Hexagon",
+       "Dot/Verticals": "N/A",
+       "Finish": "Honed",
+       "UoM": "11\"x12\" Sheet",
+       "SKU": "THAS2HEXHSE"
+      },
+      {
+       "Size": "2\" Hexagon",
+       "Dot/Verticals": "N/A",
+       "Finish": "Polished",
+       "UoM": "11\"x12\" Sheet",
+       "SKU": "THAS2HEXPOSE"
+      }
+     ]
+    }
+   ],
+   "band": {
+    "color": "#e9e9e9",
+    "spread": 1
+   }
+  },
+  {
+   "page": 91,
+   "title": "Tuxedo",
+   "side": "PORCELAIN",
+   "colors": [
+    {
+     "group": "",
+     "name": "Black",
+     "code": "BLK",
+     "color": "#000000",
+     "spread": 0
+    },
+    {
+     "group": "",
+     "name": "White",
+     "code": "WH",
+     "color": "#ece8ea",
+     "spread": 1
+    }
+   ],
+   "tables": [
+    {
+     "title": "Field Tiles",
+     "rows": [
+      {
+       "Size": "12\"x12\"",
+       "Finish": "Glossy",
+       "Edge": "Straight",
+       "UoM": "Sq Ft",
+       "Sq Ft/Box": "11.16",
+       "SKU": "TUX___12X12GL**"
+      },
+      {
+       "Size": "12\"x12\"",
+       "Finish": "Matte",
+       "Edge": "Straight",
+       "UoM": "Sq Ft",
+       "Sq Ft/Box": "11.16",
+       "SKU": "TUX___12X12MAT**"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "page": 92,
+   "title": "Verona",
+   "side": "CERAMIC / PORCELAIN",
+   "colors": [
+    {
+     "group": "",
+     "name": "Grey",
+     "code": "GY",
+     "color": "#d9d6d1",
+     "spread": 5
+    },
+    {
+     "group": "",
+     "name": "White",
+     "code": "WH",
+     "color": "#f0f1ec",
+     "spread": 4
+    }
+   ],
+   "tables": [
+    {
+     "title": "Ceramic Field Tiles",
+     "rows": [
+      {
+       "Size": "3\"x12\"",
+       "Finish": "Natural",
+       "Edge": "Straight",
+       "UoM": "Sq Ft",
+       "Sq Ft/Box": "4.84",
+       "SKU": "VR__3X12NAT**"
+      }
+     ]
+    },
+    {
+     "title": "Ceramic Trim Pieces",
+     "rows": [
+      {
+       "Size": "1/2\"x12\" Quarter Round",
+       "Finish": "Natural",
+       "UoM": "Pc",
+       "SKU": "VR__1/2X12QTRDNAT"
+      }
+     ]
+    },
+    {
+     "title": "Porcelain Field Tiles",
+     "rows": [
+      {
+       "Size": "5\" Hexagon",
+       "Finish": "Natural",
+       "Edge": "Straight",
+       "UoM": "Sq Ft",
+       "Sq Ft/Box": "4.5",
+       "SKU": "VR__5HEXNAT**"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "page": 93,
+   "title": "Vivace",
+   "side": "PORCELAIN",
+   "colors": [],
+   "tables": [
+    {
+     "title": "Field Tiles",
+     "rows": [
+      {
+       "Size": "12\"x24\"",
+       "Finish": "Natural",
+       "Edge": "Rectified",
+       "UoM": "Sq Ft",
+       "Sq Ft/Box": "13.58",
+       "SKU": "VIVA12X24NAT**"
+      },
+      {
+       "Size": "12\"x24\"",
+       "Finish": "Polished",
+       "Edge": "Rectified",
+       "UoM": "Sq Ft",
+       "Sq Ft/Box": "13.58",
+       "SKU": "VIVA12X24PO**"
+      },
+      {
+       "Size": "24\"x48\"",
+       "Finish": "Natural",
+       "Edge": "Rectified",
+       "UoM": "Sq Ft",
+       "Sq Ft/Box": "15.50",
+       "SKU": "VIVA24X48NAT**"
+      },
+      {
+       "Size": "24\"x48\"",
+       "Finish": "Polished",
+       "Edge": "Rectified",
+       "UoM": "Sq Ft",
+       "Sq Ft/Box": "15.50",
+       "SKU": "VIVA24X48PO**"
+      }
+     ]
+    },
+    {
+     "title": "Trim Pieces",
+     "rows": [
+      {
+       "Size": "3\"x24\" Bullnose",
+       "Finish": "Natural",
+       "UoM": "Pc",
+       "SKU": "VIVA3X24BNNAT"
+      },
+      {
+       "Size": "3\"x24\" Bullnose",
+       "Finish": "Polished",
+       "UoM": "Pc",
+       "SKU": "VIVA3X24BNPO"
+      }
+     ]
+    },
+    {
+     "title": "Mosaics",
+     "rows": [
+      {
+       "Size": "2.2\"x3.5\" Basketweave",
+       "Dot/Verticals": "Ocean",
+       "Finish": "Polished",
+       "UoM": "11.81\"x11.81\" Sheet",
+       "SKU": "VIVA2.2X3.5BSKTWVPO"
+      }
+     ]
+    }
+   ],
+   "band": {
+    "color": "#f6f2eb",
+    "spread": 4
+   }
+  },
+  {
+   "page": 95,
+   "title": "Walnut Travertine",
+   "side": "NATURAL STONE",
+   "colors": [],
+   "tables": [
+    {
+     "title": "Field Tiles",
+     "rows": [
+      {
+       "Size": "3\"x6\"",
+       "Finish": "Tumbled",
+       "Edge": "Tumbled",
+       "UoM": "Sq Ft",
+       "SKU": "WALN3X6TMBL"
+      },
+      {
+       "Size": "4\"x4\"",
+       "Finish": "Tumbled",
+       "Edge": "Tumbled",
+       "UoM": "Sq Ft",
+       "SKU": "WALN4X4TMBL"
+      },
+      {
+       "Size": "8\"x8\"",
+       "Finish": "Honed Unfilled",
+       "Edge": "Chiseled",
+       "UoM": "Sq Ft",
+       "SKU": "WALN8X8HUFCH"
+      },
+      {
+       "Size": "9\"x9\"",
+       "Finish": "Honed Filled",
+       "Edge": "Straight",
+       "UoM": "Sq Ft",
+       "SKU": "WALN9X9HFSE"
+      },
+      {
+       "Size": "8\"x16\"",
+       "Finish": "Honed Unfilled",
+       "Edge": "Chiseled",
+       "UoM": "Sq Ft",
+       "SKU": "WALN8X16HUFCH"
+      },
+      {
+       "Size": "9\"x18\"",
+       "Finish": "Honed Filled",
+       "Edge": "Straight",
+       "UoM": "Sq Ft",
+       "SKU": "WALN9X18HFSE"
+      },
+      {
+       "Size": "16\"x16\"",
+       "Finish": "Honed Unfilled",
+       "Edge": "Chiseled",
+       "UoM": "Sq Ft",
+       "SKU": "WALN16X16HUFCH"
+      },
+      {
+       "Size": "18\"x18\"",
+       "Finish": "Honed Filled",
+       "Edge": "Straight",
+       "UoM": "Sq Ft",
+       "SKU": "WALN18X18HFSE"
+      },
+      {
+       "Size": "18\"x18\" Lighter",
+       "Finish": "Honed Filled",
+       "Edge": "Straight",
+       "UoM": "Sq Ft",
+       "SKU": "LTWALN18X18HFSE"
+      },
+      {
+       "Size": "16\"x24\"",
+       "Finish": "Honed Unfilled",
+       "Edge": "Chiseled",
+       "UoM": "Sq Ft",
+       "SKU": "WALN16X24HUFCH"
+      }
+     ]
+    },
+    {
+     "title": "Trim Pieces",
+     "rows": [
+      {
+       "Size": "3/4\"x12\" Pencil",
+       "Finish": "Honed Unfilled",
+       "UoM": "Pc",
+       "SKU": "WALN3/4X12PENHUF"
+      },
+      {
+       "Size": "2\"x12\" Ogee",
+       "Finish": "Honed Unfilled",
+       "UoM": "Pc",
+       "SKU": "WALN2X12OGHUF"
+      },
+      {
+       "Size": "10\" Corner",
+       "Finish": "Honed Filled",
+       "UoM": "Pc",
+       "SKU": "WALN10CNRHF"
+      }
+     ]
+    },
+    {
+     "title": "Pattern Sets",
+     "rows": [
+      {
+       "Size": "9\"x9\", 9\"x18\", 18\"x18\"",
+       "Finish": "Honed Filled",
+       "Edge": "Straight",
+       "UoM": "Sq Ft",
+       "SKU": "WALNPATTERN3PCHFSE"
+      },
+      {
+       "Size": "8\"x8\", 8\"x16\", 16\"x16\", 16\"x24\"",
+       "Finish": "Honed Unfilled",
+       "Edge": "Chiseled",
+       "UoM": "Sq Ft",
+       "SKU": "WALNPATTERN4PCHUFCH"
+      }
+     ]
+    }
+   ],
+   "band": {
+    "color": "#b0a395",
+    "spread": 20
+   }
+  },
+  {
+   "page": 96,
+   "title": "Walnut Travertine",
+   "side": "",
+   "colors": [],
+   "tables": [
+    {
+     "title": "Mosaics",
+     "rows": [
+      {
+       "Size": "1/2\"x1.2\" Mini Brick",
+       "Dot/Verticals": "Casa, Bella, Walnut",
+       "Finish": "Honed",
+       "UoM": "12\"x12\" Sheet",
+       "SKU": "CABEWA.5X1.2MINIH"
+      },
+      {
+       "Size": "1\"x1\" Straight Joint",
+       "Dot/Verticals": "N/A",
+       "Finish": "Honed Filled",
+       "UoM": "12\"x12\" Sheet",
+       "SKU": "WALN1X1HFSE"
+      },
+      {
+       "Size": "1\"x1\" Straight Joint",
+       "Dot/Verticals": "N/A",
+       "Finish": "Tumbled",
+       "UoM": "12\"x12\" Sheet",
+       "SKU": "WALN1X1TMBL"
+      },
+      {
+       "Size": "1\"x2\" Brick Joint",
+       "Dot/Verticals": "N/A",
+       "Finish": "Honed Filled",
+       "UoM": "12\"x12\" Sheet",
+       "SKU": "WALN1X2HFSE"
+      },
+      {
+       "Size": "1\"x2\" Brick Joint",
+       "Dot/Verticals": "N/A",
+       "Finish": "Tumbled",
+       "UoM": "12\"x12\" Sheet",
+       "SKU": "WALN1X2TMBL"
+      },
+      {
+       "Size": "2\" Madison Avenue Hexagon",
+       "Dot/Verticals": "Bella, Chateau, Light, Walnut",
+       "Finish": "Tumbled",
+       "UoM": "11\"x12\" Sheet",
+       "SKU": "MADIHEX"
+      },
+      {
+       "Size": "2\"x2\" Straight Joint",
+       "Dot/Verticals": "N/A",
+       "Finish": "Tumbled",
+       "UoM": "12\"x12\" Sheet",
+       "SKU": "WALN2X2TMBL"
+      },
+      {
+       "Size": "2\"x4\" (3D) Wavy Mix",
+       "Dot/Verticals": "Light/Walnut",
+       "Finish": "Honed Unfilled",
+       "UoM": "12\"x12\" Sheet",
+       "SKU": "LITE/WALN2X4(3D)WAVYHUF"
+      },
+      {
+       "Size": "2\"x4\" Brick Joint",
+       "Dot/Verticals": "N/A",
+       "Finish": "Honed Filled",
+       "UoM": "12\"x12\" Sheet",
+       "SKU": "WALN2X4HFSE"
+      },
+      {
+       "Size": "2\"x6\" Brick Joint",
+       "Dot/Verticals": "N/A",
+       "Finish": "Honed Unfilled",
+       "UoM": "12\"x12\" Sheet",
+       "SKU": "WALN2X6HUFSE"
+      },
+      {
+       "Size": "Mini 3 Pc Pattern",
+       "Dot/Verticals": "N/A",
+       "Finish": "Tumbled",
+       "UoM": "12\"x12\" Sheet",
+       "SKU": "WALNMINISETTMBL"
+      },
+      {
+       "Size": "Mini Versailles 4 Pc Pattern",
+       "Dot/Verticals": "N/A",
+       "Finish": "Tumbled",
+       "UoM": "12\"x12\" Sheet",
+       "SKU": "WALNVERSETTMBL SKU SKU"
+      }
+     ]
+    }
+   ],
+   "band": {
+    "color": "#b4aba0",
+    "spread": 17
+   }
+  },
+  {
+   "page": 97,
+   "title": "Woodwork",
+   "side": "PORCELAIN",
+   "colors": [
+    {
+     "group": "",
+     "name": "Barkwood Honey",
+     "code": "BHN",
+     "color": "#c3a481",
+     "spread": 10
+    },
+    {
+     "group": "",
+     "name": "Primewood Natural",
+     "code": "PNAT",
+     "color": "#cdad89",
+     "spread": 5
+    },
+    {
+     "group": "",
+     "name": "Primewood Nut",
+     "code": "PNUT",
+     "color": "#a9896c",
+     "spread": 7
+    },
+    {
+     "group": "",
+     "name": "Barkwood Natural",
+     "code": "BNAT",
+     "color": "#ae906e",
+     "spread": 11
+    }
+   ],
+   "tables": [
+    {
+     "title": "Field Tiles",
+     "rows": [
+      {
+       "Size": "36\"x36\"",
+       "Finish": "Natural",
+       "Edge": "Rectified",
+       "UoM": "Sq Ft",
+       "Sq Ft/Box": "17.43",
+       "SKU": "WW___36X36**"
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "discontinued": [
+  "BHBLK1X3BRKJTMAT",
+  "CASA12X12POMBVL",
+  "CASA18X18POMBVL",
+  "CASA6X12POSE",
+  "CASA6X48SILL",
+  "CASAFV1.2X2BSKTWV",
+  "CHAT10CNRH",
+  "CHAT16X16PO",
+  "CHAT1X1TMBL",
+  "CHAT1X2PO",
+  "CHAT4X4TMBL",
+  "CHAT6X12POBVL",
+  "CHAT9X9BRSE",
+  "CHATPATTERN3PCBRSE",
+  "CHATSHWR18H",
+  "CHUR1/2X12PENH",
+  "CHUR4X8HBVL",
+  "COTIV1/2X12QTRDGL",
+  "COTIV3X12BNGL",
+  "COTIV3X12GL",
+  "COTIV3X6BNGL",
+  "COTIV3X6GL",
+  "COTSMK1/2X12QTRDGL",
+  "COTSMK3X12BNGL",
+  "COTSMK3X12GL",
+  "COTSMK3X6BNGL",
+  "COTSMK3X6GL",
+  "GNAQ4X16SE",
+  "GNBL4X16SE",
+  "GNIR4X16SE",
+  "GNOX4X16SE",
+  "GNSK4X16SE",
+  "GRSA18X36NAT",
+  "GRSA18X36PO",
+  "GRSA24X24NAT",
+  "GRSA24X24PO",
+  "GRSA3/4X12QTRDPO",
+  "GRSA3X12NAT",
+  "GRSA3X12PO",
+  "HEBG6X24NAT",
+  "HEBGOUTCNRNAT",
+  "HEGY6X24NAT",
+  "HEGYOUTCNRNAT",
+  "HEMTOUTCNRNAT",
+  "HEWHOUTCNRNAT",
+  "HEX7BEIGMAT",
+  "LAVA1/2X12PENHUF",
+  "LAVA18X18PO",
+  "LGYROSE7HEX",
+  "LGYWHEA7HEX",
+  "LGYWINE7HEX",
+  "LITE1/2X12PENHUF",
+  "LITE2X6HUFSE",
+  "LITE3/4X12PENHUF",
+  "LITE3X6TMBL",
+  "LITE4X4TMBL",
+  "LITE4X8HUFBVL",
+  "LITE6X48SILL",
+  "MAUDCWH3X9GL",
+  "MEDNPC6X6MAT",
+  "MEDOGM6X6MAT",
+  "MEDSTP6X6MAT",
+  "NERO1X1PO",
+  "OYST1.5X2.5HERRPOSE",
+  "OYST12X24POMBVL",
+  "OYST24X24BRSE",
+  "OYST6X20CHEVPLKPO",
+  "OYST6X48SILLOYSTTRTN",
+  "OYSTCHEVPOSE",
+  "OYSTHAR2POSE",
+  "OYSTHAR4POSE",
+  "OYSTPLK24POMBVL",
+  "PPIAUTN2.5X8BNMAT",
+  "PPIAUTN2.5X8MAT",
+  "PPIAUTN5X5MAT",
+  "RALMAR10HEXMAT",
+  "RALPER10HEXMAT",
+  "SLTBG24X24SMPO",
+  "SLTGY24X24SMPO",
+  "SLTWH24X24SMPO",
+  "WALN1/2X12PENHUF",
+  "WALN10CNRHUF",
+  "WALN12X24VFPODARK",
+  "WALN12X24VFPOLITE",
+  "WALN18X27HFSE",
+  "WALN1X2SPLT",
+  "WALN2X2HFSE",
+  "WALN3X8HFSE",
+  "WALN4X4HFSE",
+  "WALN6X48SILL",
+  "WALN6X6TMBL",
+  "WALN8X16VFPO",
+  "WALNSHWR18HUF",
+  "WK2X4OYST/OYSTBR"
+ ],
+ "site": {
+  "51-shades-of-grey-8003": {
+   "body": "Natural Stone",
+   "variation": [],
+   "rated": ""
+  },
+  "altea-ceramic-7908": {
+   "body": "Ceramic",
+   "variation": [
+    "V3"
+   ],
+   "rated": "Wall Rated"
+  },
+  "amalfi-ceramic-7909": {
+   "body": "Ceramic",
+   "variation": [
+    "V4"
+   ],
+   "rated": "Wall Rated"
+  },
+  "aria-porcelain-7910": {
+   "body": "Porcelain",
+   "variation": [
+    "V2"
+   ],
+   "rated": "Wall Rated Floor Rated Exterior Rated Wall Only"
+  },
+  "aura-porcelain-19851": {
+   "body": "Porcelain",
+   "variation": [
+    "V3"
+   ],
+   "rated": "Wall Rated Floor Rated Pool Rated"
+  },
+  "austin-porcelain-7911": {
+   "body": "Porcelain",
+   "variation": [
+    "V4"
+   ],
+   "rated": "Wall Rated Floor Rated Exterior Rated Pool Rated"
+  },
+  "bianco-lasa-porcelain-7913": {
+   "body": "Porcelain",
+   "variation": [
+    "V2"
+   ],
+   "rated": "Wall Rates Floor Rated Exterior Rated Wall Only"
+  },
+  "buckhead-porcelain-7915": {
+   "body": "Porcelain",
+   "variation": [
+    "V1"
+   ],
+   "rated": "Wall Rated Floor Rated Exterior Rated Wall Only"
+  },
+  "calacatta-d-oro-marble-8004": {
+   "body": "Natural Stone",
+   "variation": [],
+   "rated": ""
+  },
+  "calpe-ceramic-7916": {
+   "body": "Ceramic",
+   "variation": [
+    "V3"
+   ],
+   "rated": "Wall Rated"
+  },
+  "capri-ceramic-19863": {
+   "body": "Ceramic",
+   "variation": [
+    "V4"
+   ],
+   "rated": "Wall Rated"
+  },
+  "casa-bianca-marble-8005": {
+   "body": "Natural Stone",
+   "variation": [],
+   "rated": ""
+  },
+  "cascade-ceramic-7917": {
+   "body": "Ceramic",
+   "variation": [
+    "V4"
+   ],
+   "rated": "Wall Rated"
+  },
+  "chateau-marble-8006": {
+   "body": "Natural Stone",
+   "variation": [],
+   "rated": ""
+  },
+  "churchill-marble-8007": {
+   "body": "Natural Stone",
+   "variation": [],
+   "rated": ""
+  },
+  "coastal-porcelain-7867": {
+   "body": "Porcelain",
+   "variation": [
+    "V3"
+   ],
+   "rated": "Wall Rated Floor Rated Matte Only Exterior Rated Pool Rated"
+  },
+  "colosseum-porcelain-23503": {
+   "body": "Porcelain",
+   "variation": [],
+   "rated": ""
+  },
+  "cottage-ceramic-7921": {
+   "body": "Ceramic",
+   "variation": [
+    "V2"
+   ],
+   "rated": "Wall Rated"
+  },
+  "creekside-porcelain-7922": {
+   "body": "Porcelain",
+   "variation": [
+    "V3"
+   ],
+   "rated": "Wall Rated Floor Rated Exterior Rated Pool Rated"
+  },
+  "crescendo-porcelain-7923": {
+   "body": "Porcelain",
+   "variation": [
+    "V3"
+   ],
+   "rated": "Wall Rated Floor Rated Exterior Rated Natural and Wall Only"
+  },
+  "dolomite-marble-8008": {
+   "body": "Natural Stone",
+   "variation": [
+    "V2"
+   ],
+   "rated": "Wall Rated Floor Rated Exterior Rated"
+  },
+  "duella-porcelain-23194": {
+   "body": "Porcelain",
+   "variation": [
+    "V3"
+   ],
+   "rated": "Wall Rated Floor Rated Exterior Rated Pool Rated"
+  },
+  "edino-porcelain-7925": {
+   "body": "Porcelain",
+   "variation": [
+    "V2"
+   ],
+   "rated": "Wall Rated Exterior Rated Pool Rated"
+  },
+  "elements-porcelain-8015": {
+   "body": "Porcelain",
+   "variation": [
+    "V3"
+   ],
+   "rated": "Wall Rated Exterior Rated Pool Rated Floor Rated Matte Only"
+  },
+  "exeter-porcelain-7926": {
+   "body": "Porcelain",
+   "variation": [
+    "V3"
+   ],
+   "rated": "Wall Rated Floor Rated Exterior Rated Pool Rated"
+  },
+  "fantasy-porcelain-7949": {
+   "body": "Porcelain",
+   "variation": [
+    "V3"
+   ],
+   "rated": "Wall Rated Floor Rated Exterior Rated Wall Rated"
+  },
+  "fineart-porcelain-7950": {
+   "body": "Porcelain",
+   "variation": [
+    "V2"
+   ],
+   "rated": "Wall Rated Floor Rated Exterior Rated"
+  },
+  "forte-porcelain-7952": {
+   "body": "Porcelain",
+   "variation": [
+    "V3"
+   ],
+   "rated": "Wall Rated Floor Rated Exterior Rated Wall Only"
+  },
+  "fresco-porcelain-7953": {
+   "body": "Porcelain",
+   "variation": [
+    "V3"
+   ],
+   "rated": "Wall Rated"
+  },
+  "golden-age-porcelain-7955": {
+   "body": "Porcelain",
+   "variation": [
+    "V3"
+   ],
+   "rated": "Wall Rated Exterior Rated Pool Rated"
+  },
+  "grunge-ceramic-7957": {
+   "body": "Ceramic",
+   "variation": [
+    "V4"
+   ],
+   "rated": "Wall Rated"
+  },
+  "harmony-ceramic-7958": {
+   "body": "Ceramic",
+   "variation": [
+    "V3"
+   ],
+   "rated": "Wall Rated"
+  },
+  "hearthstone-porcelain-7959": {
+   "body": "Porcelain",
+   "variation": [
+    "V4"
+   ],
+   "rated": "Wall Rated Exterior Rated"
+  },
+  "heirloom-brick-23468": {
+   "body": "Brick",
+   "variation": [
+    "V4"
+   ],
+   "rated": "Wall Rated Floor Rated Covered Outdoor Recommended for covered outdoor only"
+  },
+  "hera-porcelain-22231": {
+   "body": "Porcelain",
+   "variation": [
+    "V2",
+    "V4"
+   ],
+   "rated": "Colors Light and Natural V4 Variation Color Mix Wall Rated Floor Rated Exterior Rated Pool Rated"
+  },
+  "hexagon-porcelain-7960": {
+   "body": "Porcelain",
+   "variation": [
+    "V2"
+   ],
+   "rated": "Wall Rated Floor Rated Exterior Rated Pool Rated"
+  },
+  "imperial-porcelain-7961": {
+   "body": "Porcelain",
+   "variation": [
+    "V4"
+   ],
+   "rated": "Wall Rated Floor Rated Exterior Rated"
+  },
+  "jitney-porcelain-7962": {
+   "body": "Porcelain",
+   "variation": [
+    "V2"
+   ],
+   "rated": "Wall Rated Floor Rated Exterior Rated Pool Rated"
+  },
+  "karabella-porcelain-7870": {
+   "body": "Porcelain",
+   "variation": [
+    "V2"
+   ],
+   "rated": "Wall Rated Exterior Rated Pool Rated"
+  },
+  "karista-ceramic-7964": {
+   "body": "Ceramic",
+   "variation": [
+    "V2"
+   ],
+   "rated": "Wall Rated"
+  },
+  "legacy-porcelain-7965": {
+   "body": "Porcelain",
+   "variation": [
+    "V4"
+   ],
+   "rated": "Wall Rated Floor Rated Exterior Rated Pool Rated"
+  },
+  "legato-porcelain-7966": {
+   "body": "Porcelain",
+   "variation": [
+    "V3"
+   ],
+   "rated": "Wall Rated Floor Rated Exterior Rated Wall Only"
+  },
+  "limora-porcelain-23454": {
+   "body": "Porcelain",
+   "variation": [
+    "V2",
+    "V4"
+   ],
+   "rated": "Glossy Colors V4 Variation Matte Colors Wall Rated Glossy and Matte Floor Rated Matte Only Exterior Rated Glossy and Matte Pool Rated Glossy and Matte"
+  },
+  "luminous-ceramic-and-porcelain-7967": {
+   "body": "",
+   "variation": [
+    "V2"
+   ],
+   "rated": "Wall Rated Floor Rated Porcelain Only Exterior Rated Porcelain Only Wall Only Pool Rated Porcelain Only"
+  },
+  "marbella-porcelain-22498": {
+   "body": "Porcelain",
+   "variation": [
+    "V4"
+   ],
+   "rated": "Wall Rated Floor Rated Exterior Rated Pool Rated"
+  },
+  "maui-ceramic-7968": {
+   "body": "Ceramic",
+   "variation": [
+    "V2"
+   ],
+   "rated": "Wall Rated"
+  },
+  "mediterranea-porcelain-7969": {
+   "body": "Porcelain",
+   "variation": [
+    "V2"
+   ],
+   "rated": "Wall Rated Floor Rated Exterior Rated Pool Rated"
+  },
+  "meridian-porcelain-23475": {
+   "body": "Porcelain",
+   "variation": [
+    "V2"
+   ],
+   "rated": "Wall Rated Floor Rated"
+  },
+  "moderne-porcelain-7970": {
+   "body": "Porcelain",
+   "variation": [
+    "V2"
+   ],
+   "rated": "Wall Rated Floor Rated Exterior Rated Wall Only"
+  },
+  "nocturne-porcelain-7973": {
+   "body": "Porcelain",
+   "variation": [
+    "V3"
+   ],
+   "rated": "Wall Rated Floor Rated Exterior Rated Wall Only"
+  },
+  "olympia-porcelain-8016": {
+   "body": "Porcelain",
+   "variation": [
+    "V1"
+   ],
+   "rated": "Wall Rated Exterior Rated Pool Rated"
+  },
+  "oyster-bay-marble-8010": {
+   "body": "Natural Stone",
+   "variation": [],
+   "rated": ""
+  },
+  "paloma-ceramic-22573": {
+   "body": "Ceramic",
+   "variation": [],
+   "rated": ""
+  },
+  "pastel-ceramic-7974": {
+   "body": "Ceramic",
+   "variation": [
+    "V1"
+   ],
+   "rated": "Wall Rated"
+  },
+  "phoenix-ceramic-7975": {
+   "body": "Ceramic",
+   "variation": [
+    "V4"
+   ],
+   "rated": "Wall Rated"
+  },
+  "picket-porcelain-7976": {
+   "body": "Porcelain",
+   "variation": [
+    "V3"
+   ],
+   "rated": "Wall Rated Floor Rated Matte Only Exterior Rated Pool Rated"
+  },
+  "plantation-porcelain-7977": {
+   "body": "Porcelain",
+   "variation": [
+    "V3"
+   ],
+   "rated": "Wall Rated Floor Rated Exterior Rated"
+  },
+  "pompeii-ceramic-7978": {
+   "body": "Ceramic",
+   "variation": [
+    "V4"
+   ],
+   "rated": "Wall Rated"
+  },
+  "prism-porcelain-7979": {
+   "body": "Porcelain",
+   "variation": [
+    "V3"
+   ],
+   "rated": "Wall Rated Floor Rated Exterior Rated"
+  },
+  "quartzart-porcelain-7980": {
+   "body": "Porcelain",
+   "variation": [
+    "V3"
+   ],
+   "rated": "Wall Rated Floor Rated Exterior Rated Wall Only"
+  },
+  "reed-porcelain-22499": {
+   "body": "Porcelain",
+   "variation": [
+    "V3"
+   ],
+   "rated": "Wall Rated Exterior Rated Pool Rated"
+  },
+  "ridge-porcelain-23612": {
+   "body": "Porcelain",
+   "variation": [
+    "V3"
+   ],
+   "rated": "Wall Rated Floor Rated Exterior Rated Pool Rated"
+  },
+  "riviera-ceramic-7982": {
+   "body": "Ceramic",
+   "variation": [
+    "V4"
+   ],
+   "rated": "Wall Rated"
+  },
+  "rusticart-porcelain-7983": {
+   "body": "Porcelain",
+   "variation": [
+    "V4"
+   ],
+   "rated": "Wall Rated Floor Rated Exterior Rated"
+  },
+  "sable-porcelain-7984": {
+   "body": "Porcelain",
+   "variation": [
+    "V3"
+   ],
+   "rated": "Wall Rated Floor Rated Exterior Rated Wall Only"
+  },
+  "sanibel-ceramic-7985": {
+   "body": "Ceramic",
+   "variation": [
+    "V3"
+   ],
+   "rated": "Wall Rated"
+  },
+  "savannah-porcelain-7986": {
+   "body": "Porcelain",
+   "variation": [
+    "V3"
+   ],
+   "rated": "Wall Rated Floor Rated Matte Only Exterior Rated Pool Rated"
+  },
+  "seasons-ceramic-7987": {
+   "body": "Ceramic",
+   "variation": [
+    "V4"
+   ],
+   "rated": "Wall Rated"
+  },
+  "seasons-porcelain-7988": {
+   "body": "Porcelain",
+   "variation": [
+    "V4"
+   ],
+   "rated": "Wall Rated Floor Rated Exterior Rated Pool Rated"
+  },
+  "sedona-porcelain-8017": {
+   "body": "Porcelain",
+   "variation": [
+    "V3"
+   ],
+   "rated": "Wall Rated Floor Rated Exterior Rated"
+  },
+  "sepia-porcelain-22198": {
+   "body": "Porcelain",
+   "variation": [
+    "V2"
+   ],
+   "rated": "Wall Rated Floor Rated Exterior Rated Pool Rated"
+  },
+  "slateart-porcelain-7990": {
+   "body": "Porcelain",
+   "variation": [
+    "V4"
+   ],
+   "rated": "Wall Rated Floor Rated Exterior Rated"
+  },
+  "sonata-porcelain-7991": {
+   "body": "Porcelain",
+   "variation": [
+    "V2"
+   ],
+   "rated": "Adaptable Durable Exterior Rated Wall Only"
+  },
+  "statuario-venato-porcelain-7993": {
+   "body": "Porcelain",
+   "variation": [
+    "V3"
+   ],
+   "rated": "Wall Rated Floor Rated Exterior Rated Wall Only"
+  },
+  "striata-cross-cut-porcelain-22195": {
+   "body": "Porcelain",
+   "variation": [
+    "V2"
+   ],
+   "rated": "Wall Rated Floor Rated Exterior Rated Covered Pool Rated"
+  },
+  "striata-vein-cut-porcelain-7994": {
+   "body": "Porcelain",
+   "variation": [
+    "V2"
+   ],
+   "rated": "Wall Rated Floor Rated Exterior Rated Wall Only Pool Rated"
+  },
+  "teton-ceramic-7995": {
+   "body": "Ceramic",
+   "variation": [
+    "V3"
+   ],
+   "rated": "Wall Rated"
+  },
+  "thassos-marble-8011": {
+   "body": "Natural Stone",
+   "variation": [
+    "V2"
+   ],
+   "rated": "Wall Rated Floor Rated Exterior Rated"
+  },
+  "tuxedo-porcelain-19855": {
+   "body": "Porcelain",
+   "variation": [
+    "V1"
+   ],
+   "rated": "Wall Rated Floor Rated Exterior Rated"
+  },
+  "verona-ceramic-7998": {
+   "body": "Ceramic",
+   "variation": [
+    "V3"
+   ],
+   "rated": "Wall Rated"
+  },
+  "verona-porcelain-7999": {
+   "body": "Porcelain",
+   "variation": [
+    "V3"
+   ],
+   "rated": "Wall Rated Floor Rated Exterior Rated Pool Rated"
+  },
+  "vivace-porcelain-8000": {
+   "body": "Porcelain",
+   "variation": [
+    "V3"
+   ],
+   "rated": "Wall Rated Floor Rated Exterior Rated Wall Only"
+  },
+  "walnut-travertine-8012": {
+   "body": "Natural Stone",
+   "variation": [
+    "V4"
+   ],
+   "rated": "Wall Rated Floor Rated Exterior Rated"
+  },
+  "woodwork-porcelain-8002": {
+   "body": "Porcelain",
+   "variation": [
+    "V3"
+   ],
+   "rated": "Wall Rated Floor Rated"
+  }
+ }
+}

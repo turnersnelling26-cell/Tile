@@ -4,15 +4,16 @@ import type { CatalogFile } from '../../src/core/catalog.ts';
 import { DALTILE, daltileCatalog, MARAZZI, productPages, readPage, type Brand, type Page } from './daltile.ts';
 import { MSI_MAP, msiCatalog, readMsi, tilePages, type MsiPage } from './msi.ts';
 import { readRiad, RIAD_MAP, riadCatalog, riadPages, type RiadPage } from './riad.ts';
+import { readWow, WOW_MAP, wowCatalog, wowPages, type WowPage } from './wow.ts';
 
 /** What was read of one page. */
-export type Known = { /** The day the site said it changed. */ changed: string; read: string; /** Null when the page is not laid out as expected. */ page: Page | MsiPage | RiadPage | null };
+export type Known = { /** The day the site said it changed. */ changed: string; read: string; /** Null when the page is not laid out as expected. */ page: Page | MsiPage | RiadPage | WowPage | null };
 export type Maker = {
   id: string; name: string; /** Its list of pages; where that is a list of lists, `lists` says which of them hold products. */ sitemap: string; lists?: RegExp;
   /** For a site that asked for patience: ms between two requests, when more than the usual, and to wait and go on when it answers 429. */ slow?: { pause: number };
   /** What its site says about using it, read by a person or an LLM, in our words. robots.txt is kept by polite.ts; this is for the user to decide on. */ terms: { says: string; url: string; read: string };
   /** The product pages among all pages of the site. */ pages(all: { url: string; changed: string }[]): { url: string; changed: string }[];
-  read(url: string, html: string): Page | MsiPage | RiadPage | null;
+  read(url: string, html: string): Page | MsiPage | RiadPage | WowPage | null;
   /** What is left out goes into `left`, each with why. */ build(known: Record<string, Known>, left?: string[]): CatalogFile;
 };
 
@@ -38,4 +39,7 @@ export const MAKERS: Maker[] = [
   { id: 'riad', name: 'Riad Tile', sitemap: RIAD_MAP, lists: /sitemap_products/, slow: { pause: 12_000 }, pages: riadPages, read: readRiad,
     terms: { says: 'Its terms allow personal, non-commercial use of the site and no copying of its content. They say nothing about programs that read it. Only facts are kept here: numbers, sizes, uses. If you use this for paid work, ask Riad Tile; until then you can switch this off.', url: 'https://riadtile.com/policies/terms-of-service', read: '2026-12-27' },
     build: (known, left) => riadCatalog(Object.values(known).filter(k => k.page).map(k => ({ page: k.page as RiadPage, read: k.read })), left) },
+  { id: 'wow', name: 'WOW', sitemap: WOW_MAP, pages: wowPages, read: readWow,
+    terms: { says: 'Its legal notice (in Spanish) reserves the designs, texts and pictures of the site and forbids copying them for commercial ends without permission. It says nothing about programs that read it. Only facts are kept here: numbers, sizes, uses. If you use this for paid work, ask WOW; until then you can switch this off.', url: 'https://www.wowdesigneu.com/legal-disclaimer/', read: '2026-12-28' },
+    build: (known, left) => wowCatalog(Object.values(known).filter(k => k.page).map(k => ({ page: k.page as WowPage, read: k.read })), left) },
 ];

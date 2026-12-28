@@ -156,8 +156,8 @@ export function fillProblems(job: Job, surface: Surface): string[] {
 
 /** The joint (mm) the maker names for a tile, as the catalog has it: its narrowest. Null where the source names none, or only one for outdoors and this is indoors. */
 export function makersJoint(p: Product, outdoors: boolean): number | null {
-  const said = p.facts.find(f => /^(joint its maker recommends|grout joint)$/i.test(f.label))?.value, n = said && (outdoors || !/^exterior/i.test(said)) && /(\d+)(?:\/(\d+))?\s*(?:in\b|")/.exec(said);
-  return n ? inches(Number(n[1]) / Number(n[2] ?? 1)) : null;
+  const said = p.facts.find(f => /^(joint its maker recommends|grout joint)$/i.test(f.label))?.value, all = said && (outdoors || !/^exterior/i.test(said)) ? [...said.matchAll(/(\d+)(?:\/(\d+))?\s*(?:in\b|")/g)].map(n => inches(Number(n[1]) / Number(n[2] ?? 1))) : [];
+  return all.length ? Math.min(...all) : null;
 }
 /** Tile laid with a narrower joint than its maker names. Something to know and to decide, not a fault: the job does not carry the catalog, so its products are handed in. */
 export function jointNotes(job: Job, surface: Surface, products: Product[], layers?: string[]): string[] {

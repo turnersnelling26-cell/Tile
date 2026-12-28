@@ -117,15 +117,15 @@ export function patternTiles(pattern: Pattern, size: [number, number], joint: nu
       return { tiles, note };
     }
     case 'basketweave-dot': {
-      // Pairs sit on a grid of half their length and width together, level and upright in turn. That leaves a square where four of them meet.
-      const long = Math.max(w, h), short = Math.min(w, h), L = long + joint, S = short + joint, step = (L + 2 * S) / 2, gap = (L - 2 * S) / 2, dot = others[0][0], room = gap - dot;
-      if (room < -0.01) throw new Error(gap - joint < 1 ? `This tile is too short for this pattern: it has to be longer than two of them are wide, by twice the small tile and three joints.` : `The small tile is too large: the long ones leave a square of ${len(gap - joint)} for it.`);
+      // Pairs sit on a grid of half their length and width together, level and upright in turn. That leaves a square where four of them meet. Tiles too short for pairs weave one by one, as most marble sheets do (1 by 2 with 3/8 dots).
+      const long = Math.max(w, h), short = Math.min(w, h), L = long + joint, S = short + joint, dot = others[0][0], pair = (L - 2 * S) / 2, n = pair - dot < -0.01 && pair - joint < short / 4 ? 1 : 2, step = (L + n * S) / 2, gap = (L - n * S) / 2, room = gap - dot;
+      if (room < -0.01) throw new Error(gap - joint < 1 ? `This tile is too short for this pattern: it has to be longer than it is wide, by twice the small tile and two joints.` : `The small tile is too large: the long ones leave a square of ${len(gap - joint)} for it.`);
       const [r0, r1] = span(box.y0, box.y1, step), [c0, c1] = span(box.x0, box.x1, step);
       for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) {
         const x = c * step, y = r * step, up = Math.abs(r + c) % 2 === 1; // the pair with its lower left at (0, 0) lies level
-        for (let i = 0; i < 2; i++) if (up) add(`${r}:${c}:${i}`, x + gap + i * S, y - gap, S, L, short, long, r, c, true); else add(`${r}:${c}:${i}`, x, y + i * S, L, S, long, short, r, c, false);
+        for (let i = 0; i < n; i++) if (up) add(`${r}:${c}:${i}`, x + gap + i * S, y - gap, S, L, short, long, r, c, true); else add(`${r}:${c}:${i}`, x, y + i * S, L, S, long, short, r, c, false);
         // The square to the upper right of the middle of each pair.
-        add(`${r}:${c}:dot`, x + L - gap, y + 2 * S, gap, gap, dot, dot, r, c, undefined, 1);
+        add(`${r}:${c}:dot`, x + L - gap, y + n * S, gap, gap, dot, dot, r, c, undefined, 1);
       }
       return { tiles, note: Math.abs(room - joint) < 0.5 ? null : `The joint round the small tile is ${len((joint + room) / 2)} instead of ${len(joint)}. A tile of ${len(gap - joint)} would fit evenly.` };
     }
