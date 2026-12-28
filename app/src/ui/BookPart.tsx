@@ -8,7 +8,7 @@ import { PdfButton, useAtHome } from './PdfButtons.tsx';
 import { FILE, useSpeech } from './SpeechChoice.tsx';
 import { todayWords } from './today.ts';
 
-const FOR: Record<Reader, string> = { complete: 'Everything, for yourself: with costs and notes', client: 'The design, products, days, price and care. No costs of yours', installer: 'How to build it, cut lists and what to buy. No prices', buyer: 'Products and the buying list, with what you entered as prices' };
+const FOR: Record<Reader, string> = { complete: 'Everything, for yourself: with costs and notes', client: 'Picture, design, drawings with sizes, materials and the price. No costs of yours', installer: 'Drawings with sizes, order of setting, cuts and materials. No prices', buyer: 'The bill of materials, with what you entered as prices' };
 
 /** The whole job as one PDF, in a copy for whoever gets it. */
 export function BookPart({ job, first }: { job: Job; /** The copy that is chosen to begin with. */ first: Reader }) {

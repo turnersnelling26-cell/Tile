@@ -24,5 +24,5 @@ export function stamped(html: string, job: Job, day: string): string {
   const foot = `@bottom-left { content: ${css(cut(title, upright ? 62 : 95))}; ${box} } @bottom-right { content: ${css(`${version} ${versionOf(job)}, ${on}. ${leaf} `)} counter(page) ${css(` ${of} `)} counter(pages); ${box} }`;
   const margin = upright ? '14mm 14mm 16mm' : '10mm 10mm 14mm';
   // At the left and not in the middle: a drawing that runs past the side of any page makes the browser print every page smaller, and no scale would be true.
-  return html.replace('</body>', () => `<style>@page { size: ${page} ${upright ? 'portrait' : 'landscape'}; margin: ${margin}; ${foot} } @page large { size: ${large} landscape; margin: 10mm 10mm 14mm; ${foot} } .large { page: large } body { padding: 0; margin: 0 }</style></body>`);
+  return html.replace('</body>', () => `<style>@page { size: ${page} ${upright ? 'portrait' : 'landscape'}; margin: ${margin}; ${foot} } @page large { size: ${large} landscape; margin: 10mm 10mm 14mm; ${foot} } .large { page: large } @page upright { size: ${page} portrait; margin: 10mm 10mm 14mm; ${foot} } .upright { page: upright } body { padding: 0; margin: 0 }</style></body>`);
 }

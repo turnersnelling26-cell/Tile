@@ -63,7 +63,7 @@ export function colorSvg(job: Job, surface: Surface, layout: SurfaceLayout, room
 export const isCurrent = (job: Job, p: Picture, now = sceneMark(job)): boolean => p.made === now;
 
 /** With how it was beside it, when the picture was made from where the room was filmed. Both are cut to the same upright shape round their middle. */
-const figure = (p: Picture, current: boolean, other?: string, before: string | null = null) => `<figure${before ? ' class="pair"' : ''}>${before ? `<div><div><img src="${before}" alt="Before"><b>Before</b></div><div><img src="${p.jpeg}" alt="${e(p.name)}"><b>After, as designed</b></div></div>` : `<img src="${p.jpeg}" alt="${e(p.name)}">`}<figcaption>${before ? 'The room as it was filmed, and the new design from the same place' : e(p.name)}${other ? `, design ${e(other)}` : current ? '' : ' <span class="bad">Made before the last change of the design.</span>'}</figcaption></figure>`;
+export const figure = (p: Picture, current: boolean, other?: string, before: string | null = null) => `<figure${before ? ' class="pair"' : ''}>${before ? `<div><div><img src="${before}" alt="Before"><b>Before</b></div><div><img src="${p.jpeg}" alt="${e(p.name)}"><b>After, as designed</b></div></div>` : `<img src="${p.jpeg}" alt="${e(p.name)}">`}<figcaption>${before ? 'The room as it was filmed, and the new design from the same place' : e(p.name)}${other ? `, design ${e(other)}` : current ? '' : ' <span class="bad">Made before the last change of the design.</span>'}</figcaption></figure>`;
 const STYLE = `<style>figure { margin: 0 0 4mm; break-inside: avoid } figure img { display: block; max-width: 100%; max-height: 150mm; margin: 0 auto } figure.pair > div { display: grid; grid-template-columns: 1fr 1fr; gap: 3mm; max-width: 172mm; margin: 0 auto } figure.pair img { width: 100%; height: 146mm; object-fit: cover } figure.pair b { display: block; margin-top: 1mm } figcaption { text-align: center; color: #5d676b; margin-top: 1.5mm } .swatch { display: inline-block; width: 9mm; height: 9mm; border: 1px solid #c9cfd0; vertical-align: middle; margin-right: 2mm; -webkit-print-color-adjust: exact; print-color-adjust: exact } .cover { font-size: 12pt } .intro { white-space: pre-line } table.price { max-width: 130mm }</style>`;
 
 function materialRow(job: Job, m: Material, where: string[]): string {
@@ -79,9 +79,14 @@ export function priceTable(job: Job, p: Price): string {
   return `<table class="price">${[...lines, ...tax].join('')}<tr><th>Total</th><th class="n">${amount(p.total)}</th></tr></table>${p.missing.length ? `<p class="bad">Not in this price yet: ${e(p.missing.join(', '))}.</p>` : ''}${p.gaps.length ? '<p class="bad">Some materials are still to be chosen or counted, so this price will change.</p>' : ''}`;
 }
 
+/** The pictures of a job, those that show the design as it is now first, and those of another design last. */
+export function picturesOf(job: Job): { picture: Picture; current: boolean; /** The design it shows, when that is not the open one. */ other?: string }[] {
+  const now = sceneMark(job), other = otherPictures(job), strange = (p: Picture) => Number(!isCurrent(job, p, now) && other.has(p.made));
+  return job.pictures.toSorted((a, b) => strange(a) - strange(b)).map(p => ({ picture: p, current: isCurrent(job, p, now), ...isCurrent(job, p, now) ? {} : { other: other.get(p.made) } }));
+}
 /** What the presentation is made of; the complete book takes its pictures and drawings. No price is in it. */
 export function presentationParts(job: Job, list: Sheet[] = sheets(job)) {
-  const now = sceneMark(job), other = otherPictures(job), [first, ...others] = job.pictures.toSorted((a, b) => Number(!isCurrent(job, a, now) && other.has(a.made)) - Number(!isCurrent(job, b, now) && other.has(b.made))).map(p => figure(p, isCurrent(job, p, now), isCurrent(job, p, now) ? undefined : other.get(p.made), beforeOf(job, p)));
+  const [first, ...others] = picturesOf(job).map(({ picture: p, current, other }) => figure(p, current, other, beforeOf(job, p)));
   const shown = list.filter(s => s.layout), layers = job.layers.filter(l => list.some(s => s.surface.id === l.surface)), len = (v: number) => formatLength(v, job.units);
   const used = new Map<Material, Set<string>>();
   for (const l of layers) for (const id of [...cutFrom(l), l.grout]) {

@@ -44,6 +44,7 @@ export function ClientView({ job, history, onEdit, id, onApprove }: { job: Job; 
       <div className="actions"><PaperActions job={job} html={() => html} what="presentation" file="presentation" disabled={!list.length} /></div>
       <BookPart job={job} first="client" />
       <Row label="Client"><TextInput optional label="Client" value={job.client} onChange={client => onEdit({ client })} /></Row>
+      <Row label="PO number"><TextInput optional label="PO number" value={job.po ?? ''} onChange={po => onEdit({ po: po.trim() || undefined })} /></Row>
       <label className="long">Words at the start<Words label="Words at the start" value={offer.intro} onChange={intro => setOffer({ intro })} /></label>
 
       <h2>Pictures</h2>

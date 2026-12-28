@@ -684,7 +684,7 @@ const jobShape = obj({
   pictures: list(picture), offer, approvals: list(approval), site,
   /** One entry for each time the job was saved with changes, oldest first. `at` is UTC. */
   history: list(obj({ at: str(/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(\.\d+)?Z$/), changes: list(str()) })),
-}, { build, heat: list(heat), prep: list(prep), stairs, entry, plan: workPlan, tearout, scans: list(fromScan), room: roomLook, glass: list(glassOrder), orders: list(order), bills: list(bill), supply: list(supplyOrder), spent, choices: list(choice, 2), /** Which of them the job itself is. */ openChoice: id,
+}, { /** The number of the purchase order the work is done under, as the client or designer gave it. On the first page and at the foot of the book. */ po: str(), build, heat: list(heat), prep: list(prep), stairs, entry, plan: workPlan, tearout, scans: list(fromScan), room: roomLook, glass: list(glassOrder), orders: list(order), bills: list(bill), supply: list(supplyOrder), spent, choices: list(choice, 2), /** Which of them the job itself is. */ openChoice: id,
   /** Designs that were taken away: their ids, so that no letter is given twice, and what the customer had said of them, with the kind and make-up it was said of. */ gone: list(obj({ id, name: str(), kind: str(), look: str() }, { said: saidOf })),
   /** With one design left there are no choices any more: what this one was called, and what was said of it. */ left: obj({ id, name: str(), note: str() }, { said: saidOf, asked: askedFor }),
   /** Pictures for tile, and where they lie (prints.ts). */ artworks: list(artwork), prints: list(print),

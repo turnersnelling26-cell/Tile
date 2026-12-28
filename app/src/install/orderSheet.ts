@@ -17,6 +17,12 @@ export const ceilingWords = (job: Job): string[] => { const turns = setOrder(job
 /** The same as lines of text. */
 export const orderLines = (job: Job): string[] => setOrder(job).map((t, i) => `${i + 1}. ${t.surface.name}${t.part === 'all' ? '' : t.part === 'upper' ? ', all but the lowest row' : ', the lowest row'}${t.to.length ? `: cut to ${t.to.map(s => s.name).join('; ')}` : ''}${t.later.length ? ` (${t.later.map(s => s.name).join('; ')} comes later: hold a tile of it in place and cut to that)` : ''}`).concat(setOrder(job).length > 1 ? ceilingWords(job) : []);
 
+/** How long to wait before each thing, the longest of what the makers ask for, and what an entrance without a curb needs first. */
+export function waitsOf(job: Job): { before: string; hours: number }[] {
+  const { steps, ready, steam } = planDays(job), after = (task: string): Wait[] => steps.find(s => s.task === task)?.after ?? [];
+  return ([['Grouting', after('grout')], ['Sealant', after('seal')], ['Sealing the stone', after('stone')], ['Water in the shower', ready], ['Steam in the shower', steam]] as [string, Wait[]][]).flatMap(([before, all]) => all.length ? [{ before, hours: Math.max(...all.map(w => w.hours)) }] : []);
+}
+export const recessOf = (job: Job): string[] => planDays(job).recess;
 /** Nothing for a single surface: its own sheet says all. `list` holds the sheets with their numbers. */
 export function orderSection(job: Job, list: { surface: Surface; number: number }[]): string {
   const number = new Map(list.map(s => [s.surface.id, s.number])), turns = setOrder(job).filter(t => number.has(t.surface.id)); if (turns.length < 2) return '';

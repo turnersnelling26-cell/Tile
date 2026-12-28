@@ -65,7 +65,7 @@ test('the client agrees to the change order: book 2 says what changed, and book 
   await assert.rejects(async () => { const { text, rev } = await mcp.read(id), j = readJob(text); await mcp.write(id, writeJob({ ...j, orders: j.orders!.map(o => ({ ...o, state: 'agreed' as const, settled: { by: 'Ann Example', on: '2026-12-26' } })) }), rev); }, /Only a person/);
   const { text: now, rev } = await person.read(id), j = readJob(now); await person.write(id, writeJob({ ...j, orders: j.orders!.map(o => ({ ...o, state: 'agreed' as const, settled: { by: 'Ann Example', on: '2026-12-26' } })) }), rev);
   const two = await settled(2); assert.equal(two.state, 'ready', two.problem); assert.equal(two.on, '2026-12-26');
-  for (const copy of ['installer', 'client']) { let found = ''; for (let n = 3; n < 6 && !found; n++) { const t = text(await pageOf(two, copy, n)); if (/Since book 1/.test(t) && /takes the place/.test(t)) found = t; } assert.match(found, /This is book 2\. It takes the place of book 1.*joints: /, copy); }
+  for (const copy of ['installer', 'client']) { let found = ''; for (let n = 2; n < 6 && !found; n++) { const t = text(await pageOf(two, copy, n)); if (/Since book 1/.test(t) && /takes the place/.test(t)) found = t; } assert.match(found, /This is book 2\. It takes the place of book 1.*joints: /, copy); }
   if (process.env.SCREENSHOTS) for (const n of [1, 2, 3]) writeFileSync(join(process.env.SCREENSHOTS, `book2-${n}.jpg`), (await run('approval', { job: id, page: n, copy: 'installer' })).jpeg!);
   assert.deepEqual(readFileSync(join(jobs, id, 'books', '1', (await settled(1)).files[0].name)), first);
   // Going back to an earlier version keeps what a person wrote down.

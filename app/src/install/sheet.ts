@@ -116,9 +116,48 @@ export function partSvg(job: Job, surface: Surface, part: Part, leaf: Leaf = USU
   return `<svg xmlns="http://www.w3.org/2000/svg" class="surface" role="img" aria-label="${escape(surface.name)}, part ${name}" width="${n(W / k)}mm" height="${n(H / k)}mm" viewBox="${n(x0 - PAST * k)} ${n(-y1 - PAST * k)} ${n(W)} ${n(H)}" font-family="Arial, sans-serif"><use href="#${drawingId(job, surface)}"/><path fill="none" stroke="#2f5d62" stroke-width="${n(0.3 * k)}" stroke-dasharray="${n(k)} ${n(k)}" d="${path([[x0, y0], [x1, y0], [x1, y1], [x0, y1]])}"/></svg>`;
 }
 
-/** The surface as it will be tiled, seen from the front, with everything needed to set it out. With `parts`, it shows where they are. */
-export function surfaceSvg(job: Job, surface: Surface, layout: SurfaceLayout, { cuts, rest = [] }: SurfaceCuts, level: LevelLine | null = null, parts: Part[] = [], leaf: Leaf = USUAL): string {
-  const b = bounds([surface.outline]), w = b.x1 - b.x0, h = b.y1 - b.y0, left = LEFT, below = BELOW, spare = SPARE, k = scaleOf(surface, job.units, leaf);
+/** How far out the dimension lines run (mm on paper): past the numbers of the corners, then the whole size past that. */
+const NEAR = 9.5, FAR = 15.5, /** Places closer together than this are one place on a line; the table of sides has them all. */ ONE = 1.3;
+/** The lines a setter snaps, at right angles to the sides of the paper; the first field that has any. */
+const redLines = (surface: Surface, layout: SurfaceLayout, axis: 0 | 1, k: number): number | null => {
+  const b = bounds([surface.outline]), s = layout.layers.flatMap(l => l.layer.type === 'field' && l.layer.rotationDeg % 90 === 0 ? [setOut(surface, l)] : []).find(x => x?.at && x.lines[axis ? 0 : 1]); if (!s) return null;
+  const v = s.at![axis] - (axis ? b.y0 : b.x0), whole = axis ? b.y1 - b.y0 : b.x1 - b.x0; return v > ONE * k && whole - v > ONE * k ? v : null;
+};
+/** The room round a drawing with dimension lines (mm on paper), as much as its lines take. */
+export function roomRound(surface: Surface, layout: SurfaceLayout, level: boolean, k: number): { left: number; right: number; top: number; below: number } {
+  const side = (axis: 0 | 1) => stations(surface, axis).length > 2 ? 18.5 : 12.5, red = (axis: 0 | 1) => redLines(surface, layout, axis, k) === null ? 7.5 : 13;
+  return { left: side(1), below: side(0), top: red(0), right: level ? 31 : red(1) };
+}
+/** Dimension lines, as on a plan: each stretch and the whole at the left and below, and in red, at the right and on top, from the edges to the lines the setter snaps. */
+function dimensions(job: Job, surface: Surface, layout: SurfaceLayout, k: number): string {
+  const b = bounds([surface.outline]), out: string[] = [], n = (v: number) => fixed(v), SIZE = 2.5, wide = (words: string) => 0.56 * SIZE * words.length + 0.8;
+  /** Along x or y, `off` mm on paper from the edge: below or at the left when negative. */
+  const chain = (axis: 0 | 1, at: number[], off: number, color: string, what: string) => {
+    const base = axis ? (off < 0 ? b.x0 : b.x1) : off < 0 ? b.y0 : b.y1, line = base + off * k, start = axis ? b.y0 : b.x0, pt = (a: number, c: number): Point => axis ? [c, a] : [a, c], t = 0.9 * k, sign = Math.sign(off);
+    const strokes = at.map(v => path([pt(start + v, base + sign * 6.6 * k), pt(start + v, line + sign * 1.2 * k)], false) + path([pt(start + v - t, line - t), pt(start + v + t, line + t)], false)).join('') + path([pt(start + at[0], line), pt(start + at.at(-1)!, line)], false);
+    out.push(`<path data-dims="${what}" fill="none" stroke="${color}" stroke-width="${n(0.18 * k)}" d="${strokes}"/>`);
+    let beside = false;
+    at.slice(1).forEach((v, i) => {
+      const long = v - at[i], words = short(long, job.units), fits = long / k >= wide(words); beside = !fits && !beside;
+      // On its line, broken for it, where there is room; otherwise past the line, one near and the next far.
+      const mid = start + at[i] + long / 2, [x, y] = pt(mid, fits ? line : line + (beside ? -1 : 1) * 2.1 * k);
+      out.push(`<text x="${n(x)}" y="${n(-y)}" font-size="${n(SIZE * k)}" text-anchor="middle" dominant-baseline="central" fill="${color}" stroke="#fff" stroke-width="${n(1.1 * k)}" stroke-linejoin="round" paint-order="stroke" data-dim="${n(long)}"${axis ? ` transform="rotate(-90 ${n(x)} ${n(-y)})"` : ''}>${escape(words)}</text>`);
+    });
+  };
+  const apart = (all: number[], end: number) => { const kept = all.filter((v, i) => !i || v - all[i - 1] > ONE * k); return kept.at(-1) === end || kept.length < 2 ? kept : end - kept.at(-1)! > ONE * k ? [...kept, end] : [...kept.slice(0, -1), end]; };
+  for (const axis of [0, 1] as const) {
+    const whole = axis ? b.y1 - b.y0 : b.x1 - b.x0, at = apart(stations(surface, axis), whole);
+    if (at.length > 2) chain(axis, at, -NEAR, '#2f5d62', 'sizes');
+    chain(axis, [0, whole], at.length > 2 ? -FAR : -NEAR, '#2f5d62', 'whole');
+    // One red line a side: a second field has its lines in the list beside the drawing.
+    const red = redLines(surface, layout, axis, k); if (red !== null) chain(axis, [0, red, whole], NEAR, '#c0281c', 'lines');
+  }
+  return out.join('');
+}
+
+/** The surface as it will be tiled, seen from the front, with everything needed to set it out. With `parts`, it shows where they are. `plate`: with dimension lines, at this scale. */
+export function surfaceSvg(job: Job, surface: Surface, layout: SurfaceLayout, { cuts, rest = [] }: SurfaceCuts, level: LevelLine | null = null, parts: Part[] = [], leaf: Leaf = USUAL, plate: number | null = null): string {
+  const b = bounds([surface.outline]), w = b.x1 - b.x0, h = b.y1 - b.y0, k = plate ?? scaleOf(surface, job.units, leaf), { left, below, top: spare, right } = plate ? roomRound(surface, layout, !!level, plate) : { left: LEFT, below: BELOW, top: SPARE, right: SPARE };
   const n = (v: number) => fixed(v), all = shapePath;
   const text = (x: number, y: number, size: number, words: string, more = '') => `<text x="${n(x)}" y="${n(-y)}" font-size="${n(size * k)}" ${more}>${escape(words)}</text>`;
   const middle = 'text-anchor="middle" dominant-baseline="central"', out: string[] = [], /** Names of doorways, over everything else. */ late: string[] = [], kinds = hatched(layout);
@@ -189,7 +228,7 @@ export function surfaceSvg(job: Job, surface: Surface, layout: SurfaceLayout, { 
   });
   if (level) { // past the right edge, where no other line has words
     const p = level.line.a.at, q = level.line.b.at;
-    out.push(`<path data-level="" fill="none" stroke="#7a3db8" stroke-width="${n(0.45 * k)}" stroke-dasharray="${n(5 * k)} ${n(1 * k)} ${n(1 * k)} ${n(1 * k)}" d="${path([[p[0] - 3 * k, p[1]], [q[0] + 3 * k, q[1]]], false)}"/>`, text(q[0] + 3.4 * k, q[1], 2.2, 'level', 'dominant-baseline="central" fill="#7a3db8"'));
+    out.push(`<path data-level="" fill="none" stroke="#7a3db8" stroke-width="${n(0.45 * k)}" stroke-dasharray="${n(5 * k)} ${n(1 * k)} ${n(1 * k)} ${n(1 * k)}" d="${path([[p[0] - 3 * k, p[1]], [q[0] + (plate ? 11 : 3) * k, q[1]]], false)}"/>`, plate ? text(q[0] + 11.6 * k, q[1], 2.4, `level ${short(q[1] - b.y0, job.units)}`, 'dominant-baseline="central" fill="#7a3db8" font-weight="700"') : text(q[0] + 3.4 * k, q[1], 2.2, 'level', 'dominant-baseline="central" fill="#7a3db8"'));
   }
   out.push(...late);
   const turn = signedArea(surface.outline) < 0 ? -1 : 1, r = surface.outline, c = r.length;
@@ -201,9 +240,12 @@ export function surfaceSvg(job: Job, surface: Surface, layout: SurfaceLayout, { 
   // Running dimensions from the lowest and the leftmost point.
   const line = (a: Ring) => `<path fill="none" stroke="#2f5d62" stroke-width="${n(0.18 * k)}" d="${path(a, false)}"/>`;
   const across = stations(surface, 0), up = stations(surface, 1), xs = spread(across, 3.2 * k, w + 5 * k), ys = spread(up, 3.2 * k, h + 5 * k);
+  if (plate) out.push(dimensions(job, surface, layout, k));
+  else {
   across.forEach((v, i) => { const y = b.y0 - 11 * k; out.push(line([[b.x0 + v, b.y0 - 7 * k], [b.x0 + v, b.y0 - 8 * k], [b.x0 + xs[i], y]]), text(b.x0 + xs[i], y - 0.5 * k, 2.4, short(v, job.units), `text-anchor="end" dominant-baseline="central" fill="#2f5d62" data-across="${n(v)}" transform="rotate(-90 ${n(b.x0 + xs[i])} ${n(-(y - 0.5 * k))})"`)); });
   up.forEach((v, i) => { const x = b.x0 - 11 * k; out.push(line([[b.x0 - 7 * k, b.y0 + v], [b.x0 - 8 * k, b.y0 + v], [x, b.y0 + ys[i]]]), text(x - 0.5 * k, b.y0 + ys[i], 2.4, short(v, job.units), `text-anchor="end" dominant-baseline="central" fill="#2f5d62" data-up="${n(v)}"`)); });
-  const W = w + (left + spare) * k, H = h + (below + spare) * k;
+  }
+  const W = w + (left + right) * k, H = h + (below + spare) * k;
   // Outside the group, so that the parts, which show the group again, do not repeat it.
   const map = parts.map(({ name, from: [x0, y0], to: [x1, y1] }) => `<path data-part="${name}" fill="none" stroke="#2f5d62" stroke-width="${n(0.4 * k)}" stroke-dasharray="${n(k)} ${n(k)}" d="${path([[x0, y0], [x1, y0], [x1, y1], [x0, y1]])}"/>${text((x0 + x1) / 2, (y0 + y1) / 2, 9, name, `${middle} fill="#2f5d62" fill-opacity="0.55" font-weight="700" stroke="#fff" stroke-width="${n(0.8 * k)}" stroke-opacity="0.7" paint-order="stroke"`)}`).join('');
   return `<svg xmlns="http://www.w3.org/2000/svg" class="surface" role="img" aria-label="${escape(surface.name)}" width="${n(W / k)}mm" height="${n(H / k)}mm" viewBox="${n(b.x0 - left * k)} ${n(-b.y1 - spare * k)} ${n(W)} ${n(H)}" font-family="Arial, sans-serif"><g id="${drawingId(job, surface)}">${out.join('')}</g>${map}</svg>`;
@@ -263,7 +305,7 @@ export const unlabelled = ({ shape, tile, kind, rounds }: TileCut): number[] => 
 };
 /** What the drawing of a cut cannot say by itself: holes, notches and short sides, in words. */
 export function cutNotes(c: TileCut, u: Units): string[] {
-  const small = unlabelled(c), holes = c.shape.holes.filter(h => !onRound(c.rounds, h[0], h[1])).map(h => { const b = bounds([h]); return `Hole ${short(b.x1 - b.x0, u)} × ${short(b.y1 - b.y0, u)}, ${short(b.x0, u)} from the left and ${short(b.y0, u)} from the bottom of the tile.`; });
+  const small = unlabelled(c).filter(d => short(d, u) !== '0'), holes = c.shape.holes.filter(h => !onRound(c.rounds, h[0], h[1])).map(h => { const b = bounds([h]); return `Hole ${short(b.x1 - b.x0, u)} × ${short(b.y1 - b.y0, u)}, ${short(b.x0, u)} from the left and ${short(b.y0, u)} from the bottom of the tile.`; });
   const from = (v: number, low: string) => v < -0.05 ? `${short(-v, u)} outside the ${low} edge` : `${short(v, u)} from the ${low} edge`, [tw, th] = [bounds([c.tile]).x1, bounds([c.tile]).y1];
   const rounds = c.rounds.map(({ at: [x, y], d }) => `Hole ${short(d, u)} across. Its middle, marked in red, is ${from(x, 'left')} and ${from(y, 'bottom')} of the whole tile${x < 0 || y < 0 || x > tw || y > th ? ', so it lies off this tile' : ''}.`);
   return [...c.into ? [`Lies across the doorway into ${c.into.join(' and ')}. Cut it in one piece.`] : [], ...rounds, ...holes, ...smallNotches(c, u).map(x => x.words), ...(small.length ? [`Short ${small.length === 1 ? 'side' : 'sides'} not marked: ${small.map(d => short(d, u)).join(', ')}.`] : [])];

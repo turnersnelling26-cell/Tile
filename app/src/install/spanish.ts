@@ -4,6 +4,7 @@ import type { Job } from '../core/job.ts';
 import { escape } from '../make/cutfile.ts';
 import { PHRASES } from './phrases.ts';
 import { PHRASES_ACCESS } from './phrasesAccess.ts';
+import { PHRASES_BOOK } from './phrasesBook.ts';
 import { PHRASES_FLOOR } from './phrasesFloor.ts';
 import { PHRASES_GLASS } from './phrasesGlass.ts';
 import { PHRASES_MAP } from './phrasesMap.ts';
@@ -19,7 +20,7 @@ type Phrase = { test: RegExp; kinds: Kind[]; /** The longest part without a slot
 const quote = (s: string) => s.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&');
 const isSlot = (s: string): s is Kind => s === '#' || s === '@' || s === '*' || s === '~';
 
-const BOOK: Phrase[] = `${PHRASES}${PHRASES_ACCESS}${PHRASES_FLOOR}${PHRASES_GLASS}${PHRASES_MAP}${PHRASES_PANELS}`.split('\n').filter(l => l.includes(' → ')).map((line): Phrase => {
+const BOOK: Phrase[] = `${PHRASES}${PHRASES_ACCESS}${PHRASES_BOOK}${PHRASES_FLOOR}${PHRASES_GLASS}${PHRASES_MAP}${PHRASES_PANELS}`.split('\n').filter(l => l.includes(' → ')).map((line): Phrase => {
   const [en, es] = line.split(' → '), bits = en.split(/([#@*~])/), plain = bits.filter(b => !isSlot(b));
   return { test: new RegExp(`^${bits.map(b => isSlot(b) ? SLOT[b] : quote(b)).join('')}$`), kinds: bits.filter(isSlot), has: plain.reduce((a, b) => b.length > a.length ? b : a, ''), weight: plain.join('').length, es };
 }).sort((a, b) => b.weight - a.weight);
@@ -40,6 +41,8 @@ function namesOf(job: Job): Set<string> {
   walk(job);
   // A sentence often leaves the size of a product off: “LevelQuik RS” for “LevelQuik RS, 50 lb bag”.
   for (const m of [...job.materials, ...job.parts]) { const short = m.name.split(', ')[0]; if (short.length > 6) out.add(short); }
+  // And a sheet with several tiles of one series says only what tells them apart: “Twilight”.
+  for (const m of job.materials) for (const part of m.name.split(', ')) if (part.length > 2) out.add(part);
   return out;
 }
 

@@ -34,9 +34,9 @@ test('papers are saved as PDFs from the app', async () => {
 test('the whole job is saved as one book, in a copy for its reader', async () => {
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 } }); page.on('pageerror', e => { throw e; }); await page.goto(server.url); await page.getByRole('button', { name: /marble bathroom/i }).first().click();
   const save = async () => { const [d] = await Promise.all([page.waitForEvent('download', { timeout: 60000 }), page.getByRole('button', { name: 'Save the book as PDF' }).click()]); const { sheet } = await readPlan('a.pdf', readFileSync(await d.path())); return { name: d.suggestedFilename(), text: sheet.words.map(w => w.s).join(' ') }; };
-  await page.getByRole('button', { name: 'Install', exact: true }).click(); const crew = await save(); assert.match(crew.name, /-book-installer\.pdf$/); assert.match(crew.text, /Installer’s copy.*Draft, not approved/); await shot(page, 'book-install');
+  await page.getByRole('button', { name: 'Install', exact: true }).click(); const crew = await save(); assert.match(crew.name, /-book-installer\.pdf$/); assert.match(crew.text, /installer’s copy.*Draft, not approved/); await shot(page, 'book-install');
   await page.getByRole('button', { name: 'Client', exact: true }).click(); assert.match((await save()).name, /-book-client\.pdf$/); await shot(page, 'book-client');
-  await page.getByLabel('Whose copy').selectOption('complete'); const all = await save(); assert.match(all.name, /-book\.pdf$/); assert.match(all.text, /Complete book/);
+  await page.getByLabel('Whose copy').selectOption('complete'); const all = await save(); assert.match(all.name, /-book\.pdf$/); assert.match(all.text, /complete book/);
 });
 
 test('a PDF that cannot be made says why and can be tried again', async () => {

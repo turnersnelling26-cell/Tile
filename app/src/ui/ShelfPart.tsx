@@ -10,7 +10,7 @@ import { bookUrl, booksOf, hear, HomeError, makeBook } from './home.ts';
 import { today } from './today.ts';
 import './forHome.css';
 
-const COPY_WORDS: Record<CopyOf, [string, string]> = { complete: ['Complete book', 'For yourself: everything, with costs and notes'], client: ['Client’s copy', 'Design, products, days, price and care'], installer: ['Installer’s copy', 'How to build it, cut lists, what to buy. No prices'], buyer: ['Buyer’s copy', 'Products and the buying list, with your prices'] };
+const COPY_WORDS: Record<CopyOf, [string, string]> = { complete: ['Complete book', 'For yourself: everything, with costs and notes'], client: ['Client’s copy', 'Design, drawings with sizes, materials and price'], installer: ['Installer’s copy', 'Drawings, order of setting, cuts, materials. No prices'], buyer: ['Buyer’s copy', 'The bill of materials, with your prices'] };
 
 /** The books of a job in the folder, kept up to date while they are made; null until they are read. */
 export function useShelf(id: string): Shelf | null {

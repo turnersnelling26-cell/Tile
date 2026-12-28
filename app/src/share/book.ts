@@ -1,32 +1,42 @@
-// The complete book of a job: every part of the work in one PDF with a cover, contents and bookmarks, put together from the same sections as the separate papers.
-// Each reader has a copy of their own. What things cost the contractor, notes and hours are in the complete copy or nowhere.
-import { liveParts } from '../core/amounts.ts';
+// The book of a job: what the designer, the client and the installer hold in their hands. The first page is the picture; after it come drawings and measurements in the order
+// they are needed on site, and one bill of materials. Papers with every step in words (the installer's package, waterproofing, boards) are printed by themselves.
+// Each reader has a copy of their own. What things cost the contractor and notes are in the complete copy or nowhere.
 import type { OutOfDate } from '../core/assembly.ts';
-import { basePoints, bases, baseSteps } from '../core/base.ts';
-import { closingOf, closingPoints } from '../core/closing.ts';
-import { planDays } from '../core/days.ts';
-import { ringArea } from '../core/geometry.ts';
-import { framing } from '../core/framing.ts';
-import { fixtureProblems, schedule } from '../core/fixtures.ts';
-import { cutFrom, isTile, settingOf, type Job, type Material } from '../core/job.ts';
+import { beforeOf } from '../core/before.ts';
+import { undecidedEdges } from '../core/edges.ts';
+import { bounds } from '../core/geometry.ts';
+import { cutFrom, type Job, type Material } from '../core/job.ts';
 import { approvalNow, differs, otherPrice } from '../core/issue.ts';
 import { dateWords, signed } from '../core/orders.ts';
 import { priceOf } from '../core/price.ts';
 import type { Catalog } from '../core/products.ts';
+import { setTight } from '../core/raised.ts';
+import { meetings, type Meeting } from '../core/sides.ts';
 import { faceWords } from '../core/tileShape.ts';
-import { formatCut, formatLength } from '../core/units.ts';
-import { usedIn } from '../core/warranty.ts';
-import { KIND_WORDS, madeBy, money } from '../core/words.ts';
-import { buyingTable } from '../install/buying.ts';
+import { formatLength } from '../core/units.ts';
+import { laidWords, money } from '../core/words.ts';
+import { accessSection } from '../install/accessSheet.ts';
+import { baseSection, frameSection } from '../install/baseSheet.ts';
+import { BOM_STYLE, bomHtml } from '../install/bom.ts';
+import { hourWords } from '../core/days.ts';
+import { floorDrainSection } from '../install/floorDrainSheet.ts';
+import { heatSection } from '../install/heatSheet.ts';
 import { lateHtml, lateNow, lateTitle } from '../install/late.ts';
-import { clientPlan, tellable } from '../install/daySheet.ts';
-import { page, packageParts, sheets, type Sheet } from '../install/package.ts';
-import { undecidedEdges } from '../core/edges.ts';
+import { levelLines, type LevelLine } from '../install/levelLine.ts';
+import { ceilingWords, recessOf, waitsOf } from '../install/orderSheet.ts';
+import { page, sheets, type Sheet } from '../install/package.ts';
+import { panelSection } from '../install/panelSheet.ts';
+import { PLATE_STYLE, plates, telling } from '../install/plates.ts';
+import { prepSection } from '../install/prepSheet.ts';
 import { agreedHtml, isRecorded, recordHtml } from '../install/record.ts';
+import { short } from '../install/sheet.ts';
+import { stairSection } from '../install/stairSheet.ts';
+import { tapeHtml, tearoutSection } from '../install/tearoutSheet.ts';
+import { mapSections } from '../install/tileMap.ts';
+import { detailsHtml, isTrim, numbersOf, roomSvg, standpoints, stepsHtml, unfoldedHtml } from '../install/views.ts';
 import { escape as e } from '../make/cutfile.ts';
-import { careHtml, LOOK, warrantyHtml } from './closing.ts';
-import { colorSvg, presentationParts } from './presentation.ts';
-import { design, STYLE as SIGNED } from './proposal.ts';
+import { figure, picturesOf } from './presentation.ts';
+import { priceHtml, STYLE as SIGNED } from './proposal.ts';
 import { versionOf } from './stamp.ts';
 
 /** Whose copy it is. `complete` is the contractor's own. */
@@ -42,78 +52,82 @@ export type Edition = { number: number; before: { number: number; job: Job; by: 
 function changed(job: Job, { number, before }: Edition, cash: boolean): string {
   if (!before) return '';
   const { changes, seen } = differs(before.job, job), on = job.surfaces.filter(s => seen.has(s.id)).map(s => s.name), [a, b] = [before.job, job].map(j => priceOf(j).total), names = before.job.name !== job.name;
-  return `<section data-changed=""><h2>Since book ${before.number}</h2><p>This is book ${number}. It takes the place of book ${before.number}, version ${versionOf(before.job)}, approved by ${e(before.by)} on ${dateWords(before.on)}. Put every page of that one away.</p>${changes.length ? `<ul>${changes.map(c => `<li>${e(c)}</li>`).join('')}</ul>` : '<p>Nothing in the design or its products is different.</p>'}${on.length ? `<p>Look at the new sheets of: <b>${on.map(e).join(', ')}</b>.</p>` : ''}${cash && Math.abs(a - b) >= 0.005 ? `<p>Price: ${e(money(a, before.job.currency))} before, ${e(money(b, job.currency))} now.</p>` : ''}${names ? `<p>The job was called ${e(before.job.name)}.</p>` : ''}</section>`;
+  return `<section data-changed=""><h2>Since book ${before.number}</h2><p>This is book ${number}. It takes the place of book ${before.number}, version ${versionOf(before.job)}, approved by ${e(before.by)} on ${dateWords(before.on)}. Put every page of that one away.</p>${changes.length ? `<ul>${changes.map(c => `<li>${e(c).replaceAll(' → ', ' <span>→</span> ')}</li>`).join('')}</ul>` : '<p>Nothing in the design or its products is different.</p>'}${on.length ? `<p>Look at the new sheets of: <b>${on.map(e).join(', ')}</b>.</p>` : ''}${cash && Math.abs(a - b) >= 0.005 ? `<p>Price: ${e(money(a, before.job.currency))} before, ${e(money(b, job.currency))} now.</p>` : ''}${names ? `<p>The job was called ${e(before.job.name)}.</p>` : ''}</section>`;
 }
 
 /** The rules of a paper, holding only inside its own part of the book. */
 const within = (name: string, style: string) => `@scope (.${name}) { ${style.replace(/<\/?style>/g, '').replace(/@page \{[^}]*\}/g, '').replace(/\bbody \{[^}]*\}/g, '')} }`;
-const LOOKS = `.cover { min-height: 165mm; display: flex; flex-direction: column } .cover h1 { font-size: 30pt; margin: 2mm 0 1mm } .cover .kind { font-size: 13pt } .cover figure { margin: 5mm 0 0 } .cover figure img { max-width: 100%; max-height: 104mm; display: block; margin: 0 } .cover figure.pair > div { display: grid; grid-template-columns: 1fr 1fr; gap: 3mm; max-width: 190mm } .cover figure.pair img { width: 100%; height: 100mm; object-fit: cover } .cover figcaption { font-size: 8.5pt; color: #5d676b; margin-top: 1mm } .cover .who { white-space: pre-line; margin-top: auto; padding-top: 4mm }
-.contents { break-before: page } .contents > div { columns: 3; column-gap: 9mm } .contents li { font-size: 9.5pt } .contents ul { list-style: none; padding: 0; margin: 0 } .contents li { break-inside: avoid; margin: 0 } .contents li.top { font-weight: 600; margin-top: 3mm; break-after: avoid } .contents a { display: flex; gap: 3mm; justify-content: space-between; color: inherit; text-decoration: none; border-bottom: 1px dotted #b8c0c2; padding: .7mm 0 } .contents li:not(.top) a { padding-left: 4mm } .contents a span:last-child { min-width: 9mm; text-align: right }
-.bookpart { break-before: page } .bookpart > h1 { border-bottom: 2px solid #1d2224; padding-bottom: 1.5mm; margin-bottom: 4mm; break-after: avoid } .bookpart > h1 + section, .bookpart > style + section { break-before: auto } .as-shown .faces h3 { margin-top: 1mm; font-size: 12pt } section.on { break-before: auto; margin-top: 7mm } .many { columns: 2; column-gap: 10mm } .chip { display: inline-block; width: 8mm; height: 5mm; border: 1px solid #b8c0c2; margin-right: 2mm; vertical-align: -1mm } td a, li a { color: #1f5a78 }`;
+const LOOKS = `.cover { display: flex; flex-direction: column; height: 188mm } .cover.upright { height: 252mm } .cover header { display: flex; justify-content: space-between; align-items: flex-end; gap: 8mm; border-bottom: .8mm solid #1d2224; padding-bottom: 2mm; margin-bottom: 3mm } .cover h1 { font-size: 25pt; line-height: 1.1; margin: 0 } .cover p { margin: .6mm 0 0 } .cover .po { text-align: right; white-space: nowrap; font-size: 9.5pt; color: #5d676b } .cover .po b { display: block; font-size: 17pt; color: #1d2224; min-width: 42mm; min-height: 8mm; border-bottom: 1px solid #8b9599 } .cover .po b.set { border: 0 } .cover .render { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center } .cover .render img { width: 100%; height: 100%; object-fit: contain } .cover .render.fill img { object-fit: cover } .cover footer { font-size: 8.5pt; color: #5d676b; margin-top: 1.5mm }
+.views { display: flex; justify-content: center; gap: 8mm; align-items: flex-end; margin: 1mm 0 2mm } .names { columns: 4; column-gap: 6mm; font-size: 8pt; margin-bottom: 2mm } .names div { break-inside: avoid } .finish { font-size: 9pt } .finish td, .finish th { padding: .7mm 3mm .7mm 0 } .swatch { display: inline-block; width: 10mm; height: 6.4mm; border: 1px solid #8b9599 } .pics { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4mm; margin-top: 3mm } .pics figure { margin: 0 } .pics img { width: 100%; max-height: 62mm; object-fit: cover } .pics figcaption { font-size: 8pt; color: #5d676b } .pics figure.pair { grid-column: span 2 } .pics figure.pair > div { display: grid; grid-template-columns: 1fr 1fr; gap: 2mm }
+.steps { display: grid; gap: 3mm 3mm } .step { break-inside: avoid; border: 1px solid #c9cfd0; border-radius: 1mm; padding: 1.5mm; font-size: 8.5pt; line-height: 1.3 } .step .pic { display: flex; align-items: center; justify-content: center } .step p { margin: 1mm 0 0 } .step .num { background: #d9531e; color: #fff; border-color: #d9531e } .waits { font-size: 9pt; margin: 3mm 0 0 } .waits span { margin-right: 5mm; white-space: nowrap }
+.settle { columns: 3; column-gap: 7mm; font-size: 8pt; line-height: 1.25; margin: 1mm 0 0 } .settle li { margin-bottom: .5mm; break-inside: avoid } .details { display: flex; flex-wrap: wrap; gap: 2.5mm 4.5mm } .corners { gap: 2.5mm 6mm } [data-frame-sheet] .soft { font-size: 8pt; margin: .5mm 0 } [data-frame-sheet], [data-base-sheet] { font-size: 8.5pt } [data-frame-sheet] table, [data-base-sheet] table { font-size: 8.5pt } [data-frame-sheet] td, [data-base-sheet] td { padding-top: .5mm; padding-bottom: .5mm } [data-frame-sheet] td { padding-top: .2mm; padding-bottom: .2mm; font-size: 8pt } [data-frame-sheet] ul { columns: 3; margin: .5mm 0 0; line-height: 1.25; font-size: 8pt } [data-frame-sheet] h3, [data-base-sheet] h3 { margin: 1.5mm 0 .5mm } [data-frame-sheet] > p { margin-bottom: 1mm } .detail { break-inside: avoid; font-size: 8.5pt } .detail p { margin: .5mm 0 0; line-height: 1.3 } .corners .detail { width: 45.5mm } .green { color: #2c7a3c } .blue { color: #2c67a8 } .on { break-before: auto !important; margin-top: 5mm }
+section { break-before: page } section.on { break-inside: avoid } ${PLATE_STYLE} ${BOM_STYLE}`;
 
-const ADDRESS = /https?:\/\/[^\s,;)]+/;
-const addressIn = (source: string): string | null => ADDRESS.exec(source)?.[0] ?? null;
-const link = (url: string, words = new URL(url).hostname.replace(/^www\./, '')) => `<a href="${e(url)}">${e(words)}</a>`;
-
-/** What a page is called in the note of where a fact was read: the words before its address. */
-const pageName = (source: string): string | undefined => source.slice(0, source.search(ADDRESS)).replace(/[\s,:(]+$/, '') || undefined;
-
-/** Every product once: what it is, its item number and finish, where it goes and where its maker says so. */
-function productTable(job: Job, list: Sheet[], used: Material[]): string {
-  const len = (n: number) => formatLength(n, job.units);
-  const places = (m: Material) => { const on = list.filter(s => settingOf(job, s.surface).includes(m.id) || job.layers.some(l => l.surface === s.surface.id && (l.grout === m.id || cutFrom(l).includes(m.id) || (l.type === 'field' && l.soldAs === m.id)))).map(s => s.surface.name); return on.length === list.length && on.length > 1 ? 'Everywhere' : on.join('; '); };
-  return `<table data-products=""><tr><th>Product</th><th>What it is</th><th>Size</th><th>Finish</th><th>Where</th><th>Read in</th></tr>${used.toSorted((a, b) => Number(isTile(b)) - Number(isTile(a))).map(m => { const url = addressIn(m.source); return `<tr><td class="wide">${isTile(m) || m.type === 'grout' ? `<span class="chip" style="background:${m.color}"></span>` : ''}${e(m.name)}${madeBy(m) ? `<br><span class="soft">${e(madeBy(m))}</span>` : ''}</td><td>${KIND_WORDS[m.type]}</td><td>${isTile(m) ? `${e(faceWords(m, len))}, ${len(m.thickness)} thick` : ''}</td><td>${isTile(m) ? m.finish : ''}</td><td>${e(places(m))}</td><td>${url ? link(url, pageName(m.source)) : '<span class="soft">none noted</span>'}</td></tr>`; }).join('')}</table>`;
+const chip = (c: string) => `<span class="chip" style="background:${c}"></span>`;
+/** The number alone, also where it was typed with PO before it. */
+export const poOf = (job: Job): string => (job.po ?? '').trim().replace(/^P\.?\s?O\.?(?:\s*(?:number\b|no\b\.?|#)[\s:]*|[\s:]+)/i, '');
+/** The first page: the name of the job, its purchase order, and the picture as large as the paper takes it. */
+function cover(job: Job, day: string, list: Sheet[], said: string): string {
+  const [first] = picturesOf(job), p = first?.picture, tall = p ? p.height > p.width : false, room = tall ? 196 / 228 : 259 / 164, shape = p ? p.width / p.height : room;
+  // Trimmed a little rather than set in a white frame, where that is all it takes.
+  const fill = Math.min(shape / room, room / shape) > 0.82, turn = list.length ? standpoints(list)[0] : 0;
+  const picture = p ? `<div class="render${fill ? ' fill' : ''}"><img src="${p.jpeg}" alt="${e(p.name)}"></div>` : `<div class="render">${roomSvg(job, list, turn, { room: [250, 150] })}</div>`;
+  const stale = !p ? '' : first.other ? ` Shown: design ${e(first.other)}.` : first.current ? '' : ' <span class="bad">Made before the last change of the design.</span>';
+  return `<div class="cover${tall ? ' upright' : ''}"><header><div><h1>${e(job.name)}</h1><p>${job.client ? `For ${e(job.client)}. ` : ''}${e(day)}.${stale}</p>${said}</div><div class="po">PO<b${poOf(job) ? ' class="set"' : ''}>${e(poOf(job))}</b></div></header>${picture}${job.offer.from.trim() ? `<footer class="who">${e(job.offer.from.trim().split(/\s*\n\s*/).join(' · '))}</footer>` : ''}</div>`;
 }
 
-/** What nobody has settled or checked yet. An empty list says so. */
-function openPoints(job: Job, list: Sheet[], used: Material[], reader: Reader): string {
-  const unproven = [...used, ...liveParts(job).filter(p => p.count > 0)].filter(m => !m.verified), names = [...new Set(unproven.map(m => m.name))], price = reader === 'complete' ? priceOf(job) : null, after = reader === 'complete' && isRecorded(job) ? closingPoints(job).filter(p => !p.done) : [];
-  const ul = (items: string[], many = false) => `<ul${many ? ' class="many"' : ''}>${items.map(t => `<li>${e(t)}</li>`).join('')}</ul>`, faults = list.filter(s => s.problems.length), loose = fixtureProblems(job), floors = bases(job), nowhere = schedule(job).filter(r => !r.where && !r.depth && !floors.some(b => b.glass.some(g => job.things.some(t => t.part === r.part.id && t.name === g.name)))).map(r => r.part.name), unread = floors.filter(b => !baseSteps(b)), points = floors.flatMap(b => basePoints(b, v => formatCut(v, job.units)).map(t => `${b.name}: ${t}`)), edges = undecidedEdges(job, list), frames = framing(job).some(x => x.gaps.length || x.blocks.length);
-  return `<section data-open=""><h2>Not known or not checked</h2>${faults.map(s => `<h3>${e(s.surface.name)}</h3>${ul(s.problems)}`).join('')}${loose.length ? `<h3>Fixtures and glass</h3>${ul(loose.map(x => x.text))}` : ''}
-${nowhere.length ? `<h3>Its place is not in this book</h3>${ul(nowhere)}` : ''}
-${edges.length ? `<h3>Edges nobody has decided</h3>${ul(edges)}` : ''}${points.length ? `<h3>The base of the shower</h3>${ul(points)}` : ''}
-${names.length ? `<h3>Products nobody has compared with the real thing</h3><p>Their sizes and item numbers come from the maker’s pages or were typed in. Measure tile before cutting it, and read the label of the rest.</p>${ul(names, true)}` : ''}
-${price?.missing.length ? `<h3>Without a price</h3>${ul([...new Set(price.missing)], true)}` : ''}${after.length ? `<h3>Missing for the closing file</h3>${ul(after.map(p => p.text))}` : ''}
-<h3>What this book does not tell or judge</h3>${ul([...unread.length ? [`How the shower tray${unread.some(b => !b.curbless) ? ', drain and curb' : ' and drain'} go together: the instructions of their makers were not read. Follow the ones that come with the parts.`] : [], frames ? 'How the framing is nailed together, and whether a wall carries load: this book has only its openings and where solid wood goes.' : 'How the framing is built: the studs round a niche, and solid wood for glass, valve, seat and grab bars.', 'Whether the framing, the floor and the pipes are sound, and what is hidden behind the old work.', 'The local code, permits and inspections.', 'Heat near a fireplace or cooktop, and handrails.', 'Whether products of different makers may be used together, beyond what their pages say.'])}</section>`;
+/** The whole design on one page: every surface numbered as on its sheet, and what goes where. */
+function designPage(job: Job, list: Sheet[]): string {
+  const shown = list.filter(s => s.layout), find = (id: string) => job.materials.find(m => m.id === id)!, len = (v: number) => formatLength(v, job.units), turns = standpoints(shown);
+  const rows = new Map<string, { tiles: Material[]; laid: string; joint: string; grout: Material | null; on: number[] }>();
+  for (const s of shown) for (const l of job.layers) if (l.surface === s.surface.id) {
+    const tiles = cutFrom(l).map(find), laid = l.type === 'field' ? laidWords(l, tiles[0]) : l.name, tight = setTight(job, l), key = [tiles.map(m => m.id), laid, l.joint, l.grout].join('|'), had = rows.get(key);
+    if (had) had.on.push(s.number); else rows.set(key, { tiles, laid, joint: tight ? 'none, set tight' : len(l.joint), grout: tight ? null : find(l.grout), on: [s.number] });
+  }
+  const trims = new Map<Material, number[]>(); for (const s of shown) for (const id of new Set([...s.surface.edges.flatMap(x => x.strips), ...job.layers.flatMap(l => l.type === 'field' && l.surface === s.surface.id && l.trim ? [l.trim.strip] : [])])) { const m = find(id); if (isTrim(m)) trims.set(m, [...trims.get(m) ?? [], s.number]); }
+  const maker = (m: Material) => [m.maker, m.sku && `item ${m.sku}`].filter(Boolean).join(', '), pics = picturesOf(job).slice(1).filter(p => p.current).slice(0, 6), pair = picturesOf(job)[0], before = pair && beforeOf(job, pair.picture);
+  // Colors of one series: what they share once, then each by its own name.
+  const several = (all: Material[]) => `<b>${e(all[0].name.split(', ').filter(p => all.every(m => m.name.split(', ').includes(p))).join(', '))}</b><br>${all.map(m => `${chip(m.color)}${e(telling(m, all))}${m.sku ? ` <span class="soft">${e(m.sku)}</span>` : ''}`).join(', ')}`;
+  const table = [...rows.values()].map(r => `<tr><td>${r.tiles.slice(0, 5).map(m => `<span class="swatch" style="background:${m.color}"></span>`).join(' ')}</td><td>${r.tiles.length > 2 && r.tiles.every(m => telling(m, r.tiles)) ? several(r.tiles) : r.tiles.map(m => `<b>${e(m.name)}</b>${maker(m) ? ` <span class="soft">${e(maker(m))}</span>` : ''}`).join('<br>')}</td><td>${[...new Set(r.tiles.map(m => e(faceWords(m, len))))].join('<br>')}</td><td>${e(r.laid)}</td><td>${r.joint}</td><td>${r.grout ? `${chip(r.grout.color)}${e(r.grout.name)}` : ''}</td><td><b>${numbersOf(r.on)}</b></td></tr>`).join('') + [...trims].map(([m, on]) => `<tr><td><span class="swatch" style="background:${m.color}"></span></td><td><b>${e(m.name)}</b>${maker(m) ? ` <span class="soft">${e(maker(m))}</span>` : ''}</td><td></td><td>Trim</td><td></td><td></td><td><b>${numbersOf(on)}</b></td></tr>`).join('');
+  return `<section data-design=""><h2>Design <small>Colors are our own likeness: judge tile and grout from real samples in the light of the room.</small></h2>${shown.length ? `<div class="views">${turns.map(t => roomSvg(job, shown, t, { room: turns.length > 1 ? [126, 90] : [240, 90], tags: true })).join('')}</div>` : ''}
+<div class="names">${list.map(s => { const b = bounds([s.surface.outline]), at = (v: number) => short(v, job.units); return `<div><b>${s.number}</b> ${e(s.surface.name)} <span class="soft">${at(b.x1 - b.x0)} × ${at(b.y1 - b.y0)} ${job.units}</span>${s.layout ? '' : ' <span class="bad">not laid out</span>'}</div>`; }).join('')}</div>
+<table class="finish" data-finish=""><tr><th></th><th>Finish</th><th>Size</th><th>Laid</th><th>Joint</th><th>Grout</th><th>Surfaces</th></tr>${table}</table>${pics.length || before ? `<div class="pics">${before ? figure(pair.picture, pair.current, pair.other, before) : ''}${pics.map(p => figure(p.picture, true)).join('')}</div>` : ''}</section>`;
 }
 
-/** Where every product fact comes from. */
-function sources(job: Job, used: Material[]): string {
-  const by = new Map<string, Set<string>>(), none: string[] = [];
-  for (const m of [...used, ...liveParts(job).filter(p => p.count > 0)]) { const url = addressIn(m.source); if (url) by.set(url, (by.get(url) ?? new Set()).add(m.name)); else none.push(m.name); }
-  return `<section data-sources=""><h2>Sources</h2>${by.size ? `<table><tr><th>Read for</th><th>Page</th></tr>${[...by].map(([url, names]) => `<tr><td class="wide">${[...names].map(e).join('<br>')}</td><td style="overflow-wrap: anywhere">${link(url, url)}</td></tr>`).join('')}</table>` : ''}${none.length ? `<p>No page is noted for: ${e([...new Set(none)].join(', '))}.</p>` : ''}</section>`;
+/** What nobody has settled yet, each thing once with the numbers of the surfaces it is about. Nothing when all is settled. */
+function settle(job: Job, list: Sheet[], all: Meeting[]): string {
+  const said = new Map<string, number[]>(), sided = new Map<string, string[]>(), side = (t: string) => t.replace(/ \([^()]*\)$/, '').replace(/^side (\d+) to (\d+)$/i, '$1–$2');
+  // What is missing at sides of many surfaces is one point, with all of them.
+  for (const s of list) for (const t of s.problems) {
+    const at = /^(.+?) at: (.+?)\. (Choose .+?)(?:, under Setting)?\.$/.exec(t); if (!at) { said.set(t, [...said.get(t) ?? [], s.number]); continue; }
+    const key = `${at[1]}. ${at[3]}.`; sided.set(key, [...sided.get(key) ?? [], `${s.number} (${at[2].split('; ').map(side).join(', ')})`]);
+  }
+  const edges = Map.groupBy(undecidedEdges(job, list, all).map(t => { const s = list.find(x => t.startsWith(`${x.surface.name}, `))!, [, side, why] = /^(.*?): (.*)$/.exec(t.slice(s.surface.name.length + 2))!; return { why, where: `${s.number} (${side.replace(/^Side (\d+) to (\d+)$/, '$1–$2')})` }; }), x => x.why);
+  const stand = [...new Set(list.flatMap(s => job.layers.filter(l => l.surface === s.surface.id).flatMap(l => cutFrom(l))))].map(id => job.materials.find(m => m.id === id)!).filter(m => !m.verified).map(m => m.name);
+  const items = [...[...said].map(([t, on]) => `<li><b>${numbersOf(on)}</b> <span>${e(t)}</span></li>`), ...[...sided].map(([t, on]) => `<li><b>${on.map(e).join(', ')}</b> <span>${e(t)}</span></li>`), ...[...edges].map(([why, on]) => `<li><b>${on.map(x => e(x.where)).join(', ')}</b> <span>${e(why)}</span></li>`), ...stand.length ? [`<li><span>Measure the real tile before cutting:</span> ${e([...new Set(stand)].join('; '))}</li>`] : []];
+  return items.length ? `<h2>Settle before work starts</h2><ul class="settle" data-open="">${items.join('')}</ul>` : '';
+}
+/** The order of setting in pictures, the waits after it, and before all of it what is still open. */
+function sequence(job: Job, list: Sheet[], all: Meeting[]): string {
+  const steps = stepsHtml(job, list), waits = waitsOf(job), first = [...recessOf(job), ...ceilingWords(job)], open = settle(job, list, all);
+  return `${steps ? `<section data-order=""><h2>Setting sequence</h2><p class="soft">Orange goes on now, in color is set already. Numbers are those of the surfaces. Cut each to the tile that is there.</p>${first.map(t => `<p>${e(t)}</p>`).join('')}${steps}${waits.length ? `<p class="waits"><b>Wait before:</b> ${waits.map(w => `<span>${w.before} <b>${e(hourWords(w.hours))}</b></span>`).join(' ')}</p>` : ''}</section>` : ''}${open || tapeHtml(job) ? `<section class="${steps ? 'on' : ''}">${tapeHtml(job)}${open}</section>` : ''}`;
 }
 
 export function bookHtml(job: Job, day: string, { catalog, reader = 'complete', list = sheets(job), edition, late = reader === 'client' ? null : lateNow(job, catalog) }: { catalog: Catalog; reader?: Reader; list?: Sheet[]; edition?: Edition; /** What the buying list lacks; worked out when it is not given. The client does not order, so that copy never says it. */ late?: OutOfDate | null }): string {
-  const mine = (...who: Reader[]) => who.includes(reader), full = mine('complete'), used = usedIn(job), p = packageParts(job, list, true), look = presentationParts(job, list), { care, warranties } = closingOf(job, catalog), { offer } = job;
-  const plan = job.plan, days = plan && tellable(plan, planDays(job, plan)), priced = offer.labor.length > 0 || offer.lines.length > 0, agreed = (job.orders ?? []).filter(o => o.state === 'agreed'), yes = approvedBy(job);
-  const section = (title: string, body: string, on = false) => body ? `<section${on ? ' class="on"' : ''}><h2>${title}</h2>${body}</section>` : '';
-  const other = yes && priced && mine('complete', 'client') ? otherPrice(job) : null;
-  const parts: { title: string; look?: string; body: string[] }[] = [
-    { title: 'What changed', body: edition ? [changed(job, edition, priced && mine('complete', 'client'))] : [] },
-    { title: 'The design', look: 'as-shown', body: mine('buyer') ? [] : [look.others.length ? section('More pictures', look.others.join('')) : '', look.drawings.length ? section('Every surface in its colors', `<div class="faces">${look.drawings.join('\n').replace(/<(\/?)h2>/g, '<$1h3>')}</div>`) : '', look.missing.length ? `<p class="bad">Not shown yet: ${e(look.missing.join(', '))}.</p>` : '', look.note] },
-    { title: 'Products', body: [section('Tile, stone and setting materials', productTable(job, list, used)), mine('client') ? look.fixtures.replace(' style="break-before: auto"', ' class="on"') : p.parts ? section('Fixtures and what is behind the tile', p.parts) : ''] },
-    { title: 'Before the tile', body: mine('complete', 'installer') ? [section('Start here', `${p.start}</div></div>`), p.tearout, p.prep, p.stairs, p.frame, p.boards, p.base, p.glass, p.access, p.wet, p.heat] : [] },
-    { title: 'Setting the tile', body: mine('complete', 'installer') ? [section('Which tile goes where', p.where.replace(/^<h3>.*?<\/h3>/, '')), p.order, p.saw, p.panels, ...p.surfaces] : [] },
-    { title: 'Days', body: mine('complete', 'installer') ? [p.plan] : mine('client') && plan && days ? [`<section>${clientPlan(job, plan)}</section>`] : [] },
-    { title: 'Buying', body: mine('client') ? [] : [section('Buying list', `${lateHtml(late)}<p class="bad">Counted from the drawings. Check it against the measured surfaces and the makers’ data sheets before ordering.</p>${buyingTable(job, true, !mine('installer'))}`)] },
-    { title: 'Price', look: 'as-signed', body: mine('complete', 'client') && priced ? [other ? `<p class="bad">The price agreed on is ${e(money(other.agreed, job.currency))}. The one below was worked out later, with other rates, prices or tile already bought.</p>` : '', `<section>${design(job, list, priceOf(job))}</section>`, agreed.length ? section('Agreed changes', `<table>${agreed.map(o => `<tr><td>${o.number}. ${e(o.title)}</td><td class="n">${e(signed(o.amount, job.currency))}</td></tr>`).join('')}</table>`, true) : '', offer.excludes.trim() ? section('Not included', `<p class="lines">${e(offer.excludes.trim())}</p>`, true) : '', offer.terms.trim() ? section('Conditions', `<p class="lines">${e(offer.terms.trim())}</p>`, true) : '', job.approvals.length ? section('Agreed', agreedHtml(job), true) : ''] : [] },
-    { title: 'Looking after it', look: 'as-kept', body: mine('buyer') ? [] : [mine('installer') || !care.length ? '' : section('Care', careHtml(care)), section('Warranties', warrantyHtml(warranties)), mine('client') && offer.from.trim() && job.site.closing?.promise.trim() ? section('Our own warranty', `<p class="lines">${e(job.site.closing.promise.trim())}</p>`, true) : ''] },
-    { title: 'Open points and sources', body: [mine('complete', 'installer') ? openPoints(job, list, used, reader) : '', full && job.notes.trim() ? section('Notes', `<p class="lines">${e(job.notes.trim())}</p>`, true) : '', sources(job, used), full && isRecorded(job) ? section('As built', recordHtml(job)) : ''] },
-  ].filter(x => x.body.some(Boolean));
-
-  // Every heading of the first two ranks gets a name of its own, so the contents can point to it and say its page.
-  const rows: string[] = []; let n = 0;
-  const row = (id: string, title: string, top: boolean) => { rows.push(`<li${top ? ' class="top"' : ''}><a href="#${id}"><span>${title}</span><span data-page-of="${id}"></span></a></li>`); };
-  const body = parts.map((x, i) => {
-    const id = `part-${i + 1}`; row(id, x.title, true);
-    const inner = x.body.filter(Boolean).join('\n').replace(/<h2>(.*?)<\/h2>/g, (_, t: string) => { const at = `at-${++n}`; row(at, t.replace(/<[^>]*>/g, ''), false); return `<h2 id="${at}">${t}</h2>`; });
-    return `<div class="bookpart${x.look ? ` ${x.look}` : ''}"><h1 id="${id}">${x.title}</h1>${inner}</div>`;
-  }).join('\n');
-  const state = yes ? `<p><b>Approved by ${e(yes.by)} on ${dateWords(yes.on)}.</b>${edition ? ` Book ${edition.number}, version ${versionOf(job)}.` : ''}</p>` : '<p class="bad"><b>Draft, not approved.</b></p>', order = late && !mine('client') ? `<p class="bad"><b>${lateTitle(late)}</b> What is missing or left over is named under Buying.</p>` : '';
-  // Without a picture the largest surface stands on the cover, in its colors.
-  const [largest] = look.shown.toSorted((a, b) => ringArea(b.surface.outline) - ringArea(a.surface.outline)), drawn = largest ? `<figure>${colorSvg(job, largest.surface, largest.layout!, [180, 100])}<figcaption>${e(largest.surface.name)}</figcaption></figure>` : '';
-  const cover = `<div class="cover"><p class="kind">${READERS[reader]}</p><h1>${e(job.name)}</h1><p>${job.client ? `For ${e(job.client)}. ` : ''}${e(day)}.</p>${state}${order}${look.first ?? drawn}<p class="who">${e(offer.from.trim())}</p></div>`;
-  const style = `<style>${LOOKS} ${within('as-shown', look.style)} ${within('as-signed', SIGNED)} ${within('as-kept', LOOK)}</style>`;
-  return page(`${job.name}: ${READERS[reader].toLowerCase()}${yes ? '' : ', draft, not approved'}`, `${style}${cover}<div class="contents"><h1>Contents</h1><div><ul>${rows.join('')}</ul></div></div>\n${body}`);
+  const mine = (...who: Reader[]) => who.includes(reader), full = mine('complete'), crew = mine('complete', 'installer'), draw = !mine('buyer'), all = meetings(job), levels: Map<string, LevelLine> = levelLines(job, list, all), { offer } = job;
+  const priced = offer.labor.length > 0 || offer.lines.length > 0, agreed = (job.orders ?? []).filter(o => o.state === 'agreed'), yes = approvedBy(job), other = yes && priced && mine('complete', 'client') ? otherPrice(job) : null;
+  const section = (title: string, body: string, on = false) => body ? `<section${on ? ' class="on"' : ''}><h2>${title}</h2>${body}</section>` : '', lines = (t: string) => t.trim() ? `<p class="lines">${e(t.trim())}</p>` : '';
+  const walls = draw ? unfoldedHtml(job, list, levels, all) : '', details = crew && list.some(s => s.layout) ? detailsHtml(job, list.filter(s => s.layout), all) : '';
+  const parts = [
+    edition ? changed(job, edition, priced && mine('complete', 'client')) : '',
+    draw ? designPage(job, list) : '', section('Elevations', walls),
+    ...crew ? [sequence(job, list, all), tearoutSection(job), prepSection(job), floorDrainSection(job), stairSection(job), frameSection(job, true), baseSection(job, true), accessSection(job), heatSection(job), section('Build-up and corners', details, !details.includes('data-corner'))] : [],
+    ...draw ? plates(job, list, levels, all) : [], ...draw ? mapSections(job, list) : [], crew ? panelSection(job) : '',
+    section('Bill of materials', `${mine('client') ? '' : lateHtml(late)}${bomHtml(job, list, full || mine('buyer'))}`),
+    ...mine('complete', 'client') && priced ? [`<div class="as-signed">${other ? `<p class="bad" style="break-before: page">The price agreed on is ${e(money(other.agreed, job.currency))}. The one below was worked out later, with other rates, prices or tile already bought.</p>` : ''}<section${other ? ' class="on"' : ''}><h2>Price</h2>${priceHtml(job, priceOf(job), 'h3')}</section>${agreed.length ? section('Agreed changes', `<table>${agreed.map(o => `<tr><td>${o.number}. ${e(o.title)}</td><td class="n">${e(signed(o.amount, job.currency))}</td></tr>`).join('')}</table>`, true) : ''}${section('Not included', lines(offer.excludes), true)}${section('Conditions', lines(offer.terms), true)}${job.approvals.length ? section('Agreed', agreedHtml(job), true) : ''}</div>`] : [],
+    full ? section('Notes', lines(job.notes), true) : '', full && isRecorded(job) ? section('As built', recordHtml(job)) : '',
+  ].filter(Boolean);
+  const state = `${yes ? `<p><b>Approved by ${e(yes.by)} on ${dateWords(yes.on)}.</b>${edition ? ` Book ${edition.number}, version ${versionOf(job)}.` : ''}</p>` : '<p class="bad"><b>Draft, not approved.</b></p>'}${late && !mine('client') ? `<p class="bad"><b>${lateTitle(late)}</b></p>` : ''}`;
+  const style = `<style>${LOOKS} ${within('as-signed', SIGNED)}</style>`;
+  return page(`${job.name}${poOf(job) ? `, PO ${poOf(job)}` : ''}: ${READERS[reader].toLowerCase()}${yes ? '' : ', draft, not approved'}`, `${style}${cover(job, day, list.filter(s => s.layout), state)}\n${parts.join('\n')}`);
 }

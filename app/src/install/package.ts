@@ -96,7 +96,7 @@ table { border-collapse: collapse; width: 100%; font-size: 9.5pt } th, td { text
 .photos { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5mm } .photos figure { margin: 0; break-inside: avoid } .photos img { display: block; max-width: 100%; max-height: 80mm } .photos figcaption { font-size: 8.5pt }
 .labels { display: flex; flex-wrap: wrap } .label { width: 50mm; height: 25mm; border: 1px dashed #aaa; padding: 2mm; font-size: 8pt; line-height: 1.25; overflow: hidden; break-inside: avoid } .label b { font-size: 17pt; line-height: 1.1 }`;
 /** The first line of a table says what its columns are, again on every page the table runs on to. */
-const headed = (body: string) => body.replace(/(<table[^>]*>)(<tr>(?:<th[^>]*>(?:(?!<\/?t[hdr]\b).)*<\/th>)+<\/tr>)(?=<tr)/g, '$1<thead>$2</thead>');
+export const headed = (body: string) => body.replace(/(<table[^>]*>)(<tr>(?:<th[^>]*>(?:(?!<\/?t[hdr]\b).)*<\/th>)+<\/tr>)(?=<tr)/g, '$1<thead>$2</thead>');
 export const page = (title: string, body: string) => `<!doctype html>\n<html lang="en"><head><meta charset="utf-8"><title>${e(title)}</title><style>${STYLE}</style></head><body>\n${headed(body)}\n</body></html>\n`;
 
 const KINDS = { straight: 'Straight cut', angled: 'Angled cut', notch: 'Notch', hole: 'Hole', round: 'Round hole', shaped: 'Shaped: use the full-size template' };
@@ -110,7 +110,7 @@ function cutCard(c: TileCut, job: Job, named = true): string {
   return `<div class="cut">${cutSvg(c, u)}<b>${c.number}</b> &nbsp;cut ${c.pieces.length}<br>${KINDS[c.kind]}, ${short(c.size[0], u)} × ${short(c.size[1], u)}${named ? `<br><span class="soft">${e(c.material.name)}</span>` : ''}${notes.map(t => `<br>${e(t)}`).join('')}${c.narrow ? '<br><span class="bad">Has a very narrow part</span>' : ''}</div>`;
 }
 
-const markWords = (m: Mark, job: Job) => m.distance < 0.5 ? `corner ${m.from}` : `${short(m.distance, job.units)} ${job.units} from corner ${m.from} towards corner ${m.towards}`;
+export const markWords = (m: Mark, job: Job) => m.distance < 0.5 ? `corner ${m.from}` : `${short(m.distance, job.units)} ${job.units} from corner ${m.from} towards corner ${m.towards}`;
 
 /** What to do on site, in an order to start from. Every number comes from the job; nothing here is a rule of the trade. */
 function steps(job: Job, { surface, layout, cuts }: Sheet, level: LevelLine | null): string[] {
@@ -236,6 +236,18 @@ function saidOnce(job: Job, list: Sheet[], levels: Map<string, LevelLine>): Once
 const onceSection = (once: Once): string => once.size ? `<section data-once="" style="break-before: auto; margin-top: 8mm"><h2>On every surface</h2><p class="soft">The sheets of the surfaces name these by their letter.</p>${[...once].map(([t, letter]) => `<p style="break-inside: avoid"><b>${letter}</b> <span>${e(t)}</span></p>`).join('')}</section>` : '';
 const isSmall = (s: Surface): boolean => { const b = bounds([s.outline]); return Math.min(b.x1 - b.x0, b.y1 - b.y0) <= SMALL; };
 
+/** What only some tile has on its sheet: what stands out of a wall, chips for each section, sheets to trim, tile that locks together, and pictures on it. */
+export function extrasHtml(job: Job, { surface: s, layout }: Sheet, all: Meeting[]): string {
+  const chips = layout?.layers.some(l => l.layer.type === 'mosaic') ? patterns(job, s.id).patterns : [];
+  return `${raisedHtml(job, s, layout, all)}
+${chips.map(p => `<h3>${e(p.layer.name)}, pattern ${p.letter}: chips for each section</h3><p class="soft">Nipped chips are counted too. Sections are numbered from the upper left, row by row.</p><table><tr><th>Section</th>${[...p.keys].map(([m, k]) => `<th class="n">${k}: ${e(m.name)}</th>`).join('')}</tr>${p.sections.map(x => `<tr><td>${x.label}</td>${[...p.keys].map(([m]) => `<td class="n">${x.counts.get(m) ?? ''}</td>`).join('')}</tr>`).join('')}</table>`).join('')}
+${(layout?.layers ?? []).map(l => sheetsHtml(job, l)).join('')}
+${(layout?.layers ?? []).filter(l => l.pieces.length).map(l => lockHtml(job, l.layer)).join('')}
+${job.prints ? (layout?.layers ?? []).map(l => printHtml(job, l.layer)).join('') : ''}`;
+}
+/** What has to wait on site at one surface, because a part that is bought lies a little beside where it is drawn, or a plate has to cover its hole. */
+export const siteNotes = (job: Job, s: Surface, cut: boolean): string[] => [...offCurb(job).has(s.id) ? [CURB_OFF] : besideCurb(job).has(s.id) ? [CURB_BESIDE] : [], ...besideGrate(job).has(s.id) && cut ? [GRATE] : [], ...guards(job).filter(g => g.surface === s).map(g => g.text)];
+
 /** With `large`, a drawing whose numbers would be too small gets a large sheet of its own, and what belongs to it follows on the usual paper. */
 function surfaceSection(job: Job, sheet: Sheet, all: ReturnType<typeof meetings>, level: LevelLine | null, large: boolean, once: Once | null = null): string {
   const { surface: s, number, layout, cuts, problems } = sheet, u = job.units, len = (mm: number) => formatLength(mm, u);
@@ -245,7 +257,6 @@ function surfaceSection(job: Job, sheet: Sheet, all: ReturnType<typeof meetings>
   const areas = (layout?.layers ?? []).flatMap(({ layer: l, pieces, plan }) => l.type === 'border' && l.strip && plan ? [spot(l.name, plan.band.outer)] : isDrawing(l) && pieces.length ? [spot(`${l.name} (map ${letterOf(job, l)})`, inlayOutline(l))] : l.type === 'field' && l.region ? [spot(l.name, l.region)] : []);
   const bands = (layout?.layers ?? []).flatMap(({ layer: l }) => l.type === 'border' ? [`${l.name}${inlayOf(l) ? ` (map ${letterOf(job, l)})` : ''}: ${l.strip ? `a straight ${l.strip.upright ? 'upright' : 'level'} strip ${len(l.width)} wide. Its place is under Places.` : `a band ${len(l.width)} wide, ${l.inset ? `${len(l.inset)} inside` : 'just inside'} ${l.region ? 'an outline of its own' : 'the edge of the surface'}.`}`] : []);
   const places = [...s.openings.map(o => spot(o.name, o, o.id)), ...areas];
-  const chips = layout?.layers.some(l => l.layer.type === 'mosaic') ? patterns(job, s.id).patterns : [];
   const slabs = !!layout?.layers.some(l => l.pieces.some(p => isPanel(p.material))), sawn = cuts.cuts.filter(c => !onPanelSheet(c)), cut = sawn.reduce((n, c) => n + c.pieces.length, 0), leaf = large && layout && partsOf(s, cuts, u).length ? LARGE : USUAL, parts = layout ? partsOf(s, cuts, u, leaf) : [], low = bounds([s.outline]);
   // In the package all of it runs on in two columns, so no room is left under the shorter one; in the book these are a block of their own.
   const [behind, edges] = behindTile(job, sheet, all), alike = once && new Set(sawn.map(c => c.material)).size === 1, plain = once && sawn.every(c => c.kind === 'straight' || c.kind === 'angled');
@@ -262,11 +273,7 @@ ${layout && hatched(layout).length ? `<p data-key="">${hatchKey(layout, `s${numb
 ${beside ? '' : once ? '<div class="flow">' : '<div class="columns"><div>'}<h3>Check on site first</h3><table><tr><th>Size</th><th class="n">In the drawing</th><th>Measured</th></tr>${siteChecks(s).map(c => `<tr><td>${c.what}</td><td class="n">${short(c.size, u)}</td><td>${measured(c.check) ?? blank}</td></tr>`).join('')}</table>
 ${places.length ? `<h3>Places</h3><table><tr><th></th><th class="n">From the left</th><th class="n">From the bottom</th><th class="n">Size</th><th>Measured</th></tr>${places.join('')}</table><p class="soft">From the left and from the bottom: straight across and straight down to the edge of this surface, before tile.</p>` : ''}${s.openings.some(o => o.type === 'outlet') ? `<p>${e(boxNote(u))}</p>` : ''}${guards(job).filter(g => g.surface === s).map(g => `<p class="bad" data-guard="">${e(g.text)}</p>`).join('')}${bands.map(b => `<p>${e(b)}</p>`).join('')}${once ? behind + edges : '</div>\n<div>'}<h3>Setting out, in an order to start from</h3><ol>${steps(job, sheet, level).map(t => { const letter = once?.get(t); return letter ? `<li><b>${letter}</b> <span>${e(EVERYWHERE.find(([is]) => is.test(t))![1])}</span></li>` : `<li>${e(t)}</li>`; }).join('')}</ol></div>${once ? '' : '</div>'}
 ${once ? '' : `<div class="columns"><div>${behind}</div><div>${edges}</div></div>`}
-${raisedHtml(job, s, layout, all)}
-${chips.map(p => `<h3>${e(p.layer.name)}, pattern ${p.letter}: chips for each section</h3><p class="soft">Nipped chips are counted too. Sections are numbered from the upper left, row by row.</p><table><tr><th>Section</th>${[...p.keys].map(([m, k]) => `<th class="n">${k}: ${e(m.name)}</th>`).join('')}</tr>${p.sections.map(x => `<tr><td>${x.label}</td>${[...p.keys].map(([m]) => `<td class="n">${x.counts.get(m) ?? ''}</td>`).join('')}</tr>`).join('')}</table>`).join('')}
-${(layout?.layers ?? []).map(l => sheetsHtml(job, l)).join('')}
-${(layout?.layers ?? []).filter(l => l.pieces.length).map(l => lockHtml(job, l.layer)).join('')}
-${job.prints ? (layout?.layers ?? []).map(l => printHtml(job, l.layer)).join('') : ''}
+${extrasHtml(job, sheet, all)}
 ${slabs ? '<h3>Large panels</h3><p data-to-panels="">Sizes, cut-outs and the place of every piece in its whole panel are under Large panels. Cut each from the place where it is drawn.</p>' : ''}
 ${sawn.length ? `<h3>Cuts: ${plural(cut, 'piece')} in ${plural(sawn.length, 'kind')}</h3><p class="soft">Face up, on the outline of the whole tile. ${sawn.some(c => c.material.motif) ? 'Patterned tile lies here with its pattern as shown: look which end is cut off. ' : ''}Some are used turned round. Cuts that differ by less than ${u === 'in' ? 'about 1/64 in' : `${SAME} mm`} share a number. ${once ? 'What the sizes in corners count on is on the first page: measure the last tile at each corner in place before cutting it.' : INSIDE} Whole tiles: ${[...cuts.whole].map(([l, n]) => `${e(l.name)} ${n}`).join(', ')}.${alike ? ` All cuts are of ${e(sawn[0].material.name)}.` : ''}</p><div class="cuts"${plain ? ' style="grid-template-columns: repeat(5, 1fr)"' : ''}>${sawn.map(c => cutCard(c, job, !alike)).join('')}</div>` : ''}
 ${parts.map(p => `<div class="part${leaf === LARGE ? ' large' : ''}"><h3>${number}. ${e(s.name)}, part ${p.name}</h3><p class="soft">From ${len(p.from[0] - low.x0)} to ${len(p.to[0] - low.x0)} from the left, and from ${len(p.from[1] - low.y0)} to ${len(p.to[1] - low.y0)} from the bottom.</p>${partSvg(job, s, p, leaf)}${scaleNote(partScale(p, u, leaf), u)}</div>`).join('\n')}</section>${once && isSmall(s) && leaf !== LARGE ? '</div>' : ''}`;
