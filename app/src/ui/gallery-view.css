@@ -1,0 +1,26 @@
+/* The gallery (GalleryView.tsx). The pictures are the only strong color; the large view is a dark stage in both themes, as when watching the AI work. */
+.gallery-view { --side: clamp(14px, 2.4vw, 40px); padding: 0 var(--side) 48px; min-height: 100vh; }
+.gallery-view > header { display: flex; align-items: center; gap: 12px; height: 60px; } .gallery-view > header h1 { margin: 0 auto 0 0; font: 600 24px var(--display); letter-spacing: -.01em; }
+.gallery-view .switch { display: flex; gap: 2px; } .gallery-view .switch button[aria-pressed=true], .gallery-view .rooms button[aria-pressed=true]:not(.away) { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.gallery-view .rooms { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 14px; } .gallery-view .rooms b { font-weight: 400; opacity: .7; } .gallery-view .away { margin-left: auto; }
+/* Rows of one height: each picture grows by its own shape, and an empty last item takes what is left of the last row. */
+.hung { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; --row: clamp(230px, 34vh, 400px); } .hung li { position: relative; flex: var(--ratio) 1 calc(var(--ratio) * var(--row)); aspect-ratio: var(--ratio); min-width: 0; max-width: 100%; } .hung .rest { flex: 100 0 0; aspect-ratio: auto; height: 0; }
+.hung .frame { position: absolute; inset: 0; width: 100%; height: 100%; padding: 0; overflow: hidden; border: 0; border-radius: 3px; background: var(--canvas); } .hung .frame:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.hung img { width: 100%; height: 100%; object-fit: cover; transition: scale .5s ease; } .hung .frame:hover img { scale: 1.025; } .hung .none { width: 100%; height: 100%; }
+.hung .label { position: absolute; inset: auto 0 0; padding: 40px 14px 12px; color: #fff; background: linear-gradient(#0000, #000c); text-align: left; } .hung .label b { display: block; font: 600 17px/1.25 var(--display); } .hung .label small { display: block; color: #fffd; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hung .take { position: absolute; top: 8px; right: 8px; min-height: 28px; opacity: 0; } .hung li:hover .take, .hung .take:focus-visible { opacity: 1; } @media (hover: none) { .hung .take { opacity: .85; } }
+
+.gallery-large { color-scheme: dark; --paper: #1b1d20; --field: #1b1d20; --hover: #2a2e32; --ink: #f1f2f3; --soft: #a8adb3; --line: #26292d; --edge: #3d4247; --accent: #93abff; --on-accent: #0f1733;
+  width: 100vw; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: #0e0f10; color: var(--ink); } .gallery-large[open] { display: grid; grid-template-rows: minmax(0, 1fr) auto; } .gallery-large:focus { outline: none; }
+.gallery-large .scene { position: relative; min-height: 0; touch-action: pan-y; } .gallery-large .scene > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; user-select: none; }
+.gallery-large .scene > .none { position: absolute; inset: 0; background: none; }
+.gallery-large .step { position: absolute; top: 50%; left: 16px; translate: 0 -50%; width: 48px; height: 64px; background: #0e0f10b3; border-color: transparent; } .gallery-large .step:hover:not(:disabled) { background: #2a2e32; } .gallery-large .next { left: auto; right: 16px; } .gallery-large .next svg { rotate: 180deg; }
+.gallery-large .making { position: absolute; left: 50%; bottom: 14px; translate: -50% 0; padding: 5px 12px; border-radius: var(--r); background: #0e0f10d9; }
+.gallery-large footer { display: flex; align-items: center; gap: 14px 28px; padding: 14px 24px 16px; border-top: 1px solid var(--line); } .gallery-large footer > :first-child { flex: 1; min-width: 0; } .gallery-large h2 { margin: 0; font: 600 22px/1.25 var(--display); } .gallery-large footer p { margin: 2px 0 0; color: var(--soft); }
+.gallery-large .tiles { list-style: none; display: flex; flex-wrap: wrap; gap: 4px 18px; margin: 6px 0 0; padding: 0; } .gallery-large .tiles li { display: flex; align-items: center; gap: 7px; } .gallery-large .tiles i { width: 18px; height: 18px; border-radius: 2px; box-shadow: inset 0 0 0 1px #ffffff38; } .gallery-large .tiles small { color: var(--soft); }
+.gallery-large .others { display: flex; gap: 6px; } .gallery-large .others button { padding: 0; width: 72px; height: 48px; overflow: hidden; border: 2px solid transparent; } .gallery-large .others button[aria-pressed=true] { border-color: var(--accent); } .gallery-large .others img { width: 100%; height: 100%; object-fit: cover; }
+.gallery-large .does { display: flex; align-items: center; gap: 8px; } .gallery-large .does small { color: var(--soft); margin-right: 8px; white-space: nowrap; } .gallery-large .does button { min-height: 36px; }
+@media (max-width: 760px) {
+  .gallery-view > header { flex-wrap: wrap; height: auto; padding: 10px 0; gap: 8px; } .gallery-view > header h1 { font-size: 20px; } .hung { --row: 200px; } .hung li { flex-basis: 100%; }
+  .gallery-large footer { flex-direction: column; align-items: stretch; padding: 12px 16px 16px; } .gallery-large .does { flex-wrap: wrap; } .gallery-large .does button { flex: 1; } .gallery-large .step { left: 6px; width: 40px; } .gallery-large .next { left: auto; right: 6px; }
+}

@@ -2,29 +2,10 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { newId, readJob, writeJob, type Job } from '../core/job.ts';
 import { startedJob } from '../core/starter.ts';
 import type { Units } from '../core/units.ts';
-import herringbonePicture from '../assets/samples/herringbone-shower.webp';
-import emeraldPicture from '../assets/samples/emerald-shower.webp';
-import greenToWhitePicture from '../assets/samples/green-to-white-shower.webp';
-import deepPicture from '../assets/samples/deep-water-shower.webp';
-import whiteStarPicture from '../assets/samples/white-star-tub.webp';
-import greenPicture from '../assets/samples/green-kitchen.webp';
-import cubePicture from '../assets/samples/cube-kitchen.webp';
-import curtainPicture from '../assets/samples/curtain-powder-room.webp';
-import stringPicture from '../assets/samples/golden-string-bar.webp';
-import ringsPicture from '../assets/samples/tree-ring-tub.webp';
-import starPicture from '../assets/samples/star-entry.webp';
-import backsplashPicture from '../assets/samples/kitchen-backsplash.webp';
-import entrywayPicture from '../assets/samples/entryway.webp';
-import hillCountryPicture from '../assets/samples/hill-country-shower.webp';
-import cornerPicture from '../assets/samples/corner-shower.webp';
-import paintedPicture from '../assets/samples/painted-kitchen.webp';
-import marblePicture from '../assets/samples/marble-bathroom.webp';
-import barPicture from '../assets/samples/restaurant-bar.webp';
-import rosesPicture from '../assets/samples/rose-wall-bath.webp';
-import muralPicture from '../assets/samples/mural-wall.webp';
-import mosaicPicture from '../assets/samples/mosaic-panel.webp';
-import showerPicture from '../assets/samples/walk-in-shower.webp';
 import { CopiesPart } from './CopiesPart.tsx';
+import { MePart } from './Door.tsx';
+import { ownerHere, useMe } from './me.ts';
+import { PeoplePart } from './PeoplePart.tsx';
 import { dropDraft, leftDrafts, type Draft } from './drafts.ts';
 import { download, openJob, reopenJob, type Beginning, type Opened } from './files.ts';
 import { Icon, Mark } from './icons.tsx';
@@ -42,6 +23,7 @@ import { CalendarPart } from './Calendar.tsx';
 import { RoughPart } from './Rough.tsx';
 import { SessionForm } from './SessionForm.tsx';
 import { money } from '../core/words.ts';
+import { ROOMS, sampleJob, SAMPLES, type Sample } from './samples.ts';
 
 /** What to start from: its drawing, its name, what comes next, and what the editor opens with. */
 const SPACES: [art: SpaceKind, name: string, words: string, begin: Beginning][] = [
@@ -50,44 +32,16 @@ const SPACES: [art: SpaceKind, name: string, words: string, begin: Beginning][] 
   ['fireplace', 'Fireplace', 'Surround, hearth, mantel', 'fireplace'], ['tub', 'Tub surround', 'Three walls and a niche', 'tub'],
   ['steps', 'Steps', 'Treads, risers, landing', 'steps'], ['patio', 'Patio', 'Outdoors, with its fall', 'patio'], ['draw', 'Another shape', 'Draw its outline', 'draw'],
 ];
-/** The sample jobs are only read when one is opened, so that they do not hold up the start page. */
-const FILES = import.meta.glob<string>('../../samples/*.json', { query: '?raw', import: 'default' });
-/** Whole rooms of tile one can buy, each made from one idea. */
-const ROOMS = [
-  { file: 'emerald-shower', picture: emeraldPicture, name: 'Emerald shower', button: 'emerald shower', words: 'Hand-cut emerald zellige, pale marble, solid brass. Riad Tile New Wave, 2 x 6' },
-  { file: 'white-star-tub', picture: whiteStarPicture, name: 'White star tub', button: 'white star tub', words: 'White star and cross drawn by clay grout, a clay floor, brass. Marazzi Constellaire' },
-  { file: 'green-to-white-shower', picture: greenToWhitePicture, name: 'Green to white shower', button: 'green to white shower', words: 'Deep green thins through sage into warm white, higher by the bench. Daltile Remedy, 2 x 10' },
-  { file: 'green-kitchen', picture: greenPicture, name: 'Green kitchen', button: 'green kitchen', words: 'One green glaze in small pickets, white oak and brass. Daltile Miramo, 2 x 5' },
-  { file: 'deep-water-shower', picture: deepPicture, name: 'Deep water shower', button: 'deep water shower', words: 'Navy rises to cream in one inch mosaic, tone by tone. Daltile Keystones' },
-  { file: 'herringbone-shower', picture: herringbonePicture, name: 'Petrol shower', button: 'petrol herringbone shower', words: 'One glaze, one pattern, brass. Marazzi Zellige Neo, 3 x 12' },
-];
-const SAMPLES = [
-  { file: 'hill-country-shower', picture: hillCountryPicture, name: 'Hill Country shower', button: 'Hill Country shower', words: 'Real tile, bronze fixtures and glass, all with item numbers' },
-  { file: 'marble-bathroom', picture: marblePicture, name: 'Marble bathroom', button: 'marble bathroom', words: 'Calacatta look walls, a black and white floor, black fixtures, all with item numbers' },
-  { file: 'painted-kitchen', picture: paintedPicture, name: 'Painted kitchen', button: 'painted kitchen', words: 'A lemon tree painted on tile for your own kiln, with firings, days and cost' },
-  { file: 'corner-shower', picture: cornerPicture, name: 'Corner shower', button: 'corner shower', words: 'Stone fronds that open from the corner over the drain, with curb and niche to match' },
-  { file: 'restaurant-bar', picture: barPicture, name: 'Restaurant bar', button: 'restaurant bar', words: 'Green glaze in herringbone, a bar front of whole tile' },
-  { file: 'rose-wall-bath', picture: rosesPicture, name: 'Rose wall bath', button: 'rose wall bath', words: 'Opus sectile roses in veined marble, floor to ceiling behind the tub' },
-  { file: 'mural-wall', picture: muralPicture, name: 'Mural wall', button: 'mural wall', words: 'Magnolia and moon in waterjet stone, framed by a border' },
-  { file: 'walk-in-shower', picture: showerPicture, name: 'Walk-in shower', button: 'walk-in shower', words: 'Sloped pan, linear drain, bench, niche' },
-  { file: 'entryway', picture: entrywayPicture, name: 'Entryway floor', button: 'entryway floor', words: 'Octagons, vine border, medallion' },
-  { file: 'kitchen-backsplash', picture: backsplashPicture, name: 'Kitchen backsplash', button: 'kitchen backsplash', words: 'Brick bond, herringbone panel, outlets' },
-  { file: 'mosaic-panel', picture: mosaicPicture, name: 'Mosaic panel', button: 'mosaic panel', words: 'Cut stone chips in shaded colors' },
-  { file: 'golden-string-bar', picture: stringPicture, name: 'Whisky bar', button: 'whisky bar', words: 'Seven strings swing in gold on black, from fine to bold. Daltile Color Wheel penny rounds' },
-  { file: 'cube-kitchen', picture: cubePicture, name: 'Cube kitchen', button: 'cube kitchen', words: 'Blue cubes turn white along one sweep, toward the window. Daltile Color Wheel, 2 x 3' },
-  { file: 'star-entry', picture: starPicture, name: 'Entry of stars', button: 'entry of stars', words: 'A carpet of clay stars in an ochre frame. Marazzi Constellaire star and cross' },
-  { file: 'curtain-powder-room', picture: curtainPicture, name: 'Powder room', button: 'curtain powder room', words: 'A curtain of ochre lines parts round the mirror. Marazzi Cotto Revival, 1 x 6' },
-  { file: 'tree-ring-tub', picture: ringsPicture, name: 'Tree ring tub', button: 'tree ring tub', words: 'The rings of an old tree, one of them a dry year. Daltile hexagons, 1 in' },
-];
 const day = (at: string) => new Date(at).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
 
 /** `home`: jobs are kept in the jobs folder by themselves, and listed here. Without it they are files the user picks. */
-export function Start({ home, problem, onOpen, onRate, onScan, onPlan, onWatch }: { /** Follow the AI as it designs. */ onWatch: () => void; home: boolean; problem: string; /** `designs`: opens on the page its designs are shown to the customer on. */ onOpen: (o: Opened, designs?: boolean) => void; onRate: (units: Units) => void; onScan: (units: Units) => void; onPlan: (units: Units, name: string) => void }) {
+export function Start({ onGallery, home, problem, onOpen, onRate, onScan, onPlan, onWatch }: { onGallery: () => void; /** Follow the AI as it designs. */ onWatch: () => void; home: boolean; problem: string; /** `designs`: opens on the page its designs are shown to the customer on. */ onOpen: (o: Opened, designs?: boolean) => void; onRate: (units: Units) => void; onScan: (units: Units) => void; onPlan: (units: Units, name: string) => void }) {
   const [name, setName] = useState(''), [units, setUnits] = useState<Units>('in'), [error, setError] = useState(problem), [asking, setAsking] = useState(false);
   const [drafts, setDrafts] = useState<Draft[]>([]), look = () => leftDrafts().then(setDrafts, () => setDrafts([]));
   const [recent, setRecent] = useState<Recent[]>([]), looks = useRef(0), lookBack = () => { const n = ++looks.current, show = (r: Recent[]) => { if (n === looks.current) setRecent(r); }; recentJobs().then(show, () => show([])); }; // only the newest look counts
   const [jobs, setJobs] = useState<Listed[]>([]), lookHome = () => { if (home) listJobs().then(setJobs, e => setError((e as Error).message)); };
   useEffect(() => { look(); lookBack(); lookHome(); return home ? hear(lookHome) : undefined; }, []);
+  const mine = ownerHere(useMe());
   useEffect(() => { addEventListener(RENEWED, lookBack); return () => removeEventListener(RENEWED, lookBack); }, []);
   useEffect(() => { if (problem) setError(problem); }, [problem]);
   const own = home ? { kept: null } : {};
@@ -111,15 +65,15 @@ export function Start({ home, problem, onOpen, onRate, onScan, onPlan, onWatch }
   const again = async (r: Recent) => {
     try { const o = await reopenJob(r.handle); if (o && home) { await keep(keepNew(writeJob(o.job)).then(k => k.id)); void forgetJob(r.key); } else if (o) onOpen(o); } catch (e) { setError((e as Error).name === 'NotFoundError' ? `${r.file} is not where it was. If you moved it, use “Open a job file”.` : `${r.file} could not be opened. ${(e as Error).message}`); }
   };
-  const sample = async (file: string) => { try { onOpen({ job: readJob(await FILES[`../../samples/${file}.json`]()), file: null, saved: false, ...own }); } catch (e) { setError(`That sample could not be opened. ${(e as Error).message}`); } };
-  const card = (s: typeof ROOMS[number]) => <button key={s.name} className="card" aria-label={`Open the ${s.button} sample`} onClick={() => void sample(s.file)}><img src={s.picture} alt="" /><span><b>{s.name}</b><small>{s.words}</small></span></button>;
+  const sample = async (file: string) => { try { onOpen({ job: await sampleJob(file), file: null, saved: false, ...own }); } catch (e) { setError(`That sample could not be opened. ${(e as Error).message}`); } };
+  const card = (s: Sample) => <button key={s.name} className="card" aria-label={`Open the ${s.button} sample`} onClick={() => void sample(s.file)}><img src={s.picture} alt="" /><span><b>{s.name}</b><small>{s.words}</small></span></button>;
   /** Six designs are laid: kept like any new job, then shown. */
   const laid = (job: Job) => { if (home) void keep(keepNew(writeJob(job)).then(k => k.id), true).finally(() => setAsking(false)); else onOpen({ job, file: null, saved: false }, true); };
   return <main className="start">
     {asking && <SessionForm units={units} name={title => name.trim() || free(title)} onDone={laid} onClose={() => setAsking(false)} />}
     <div className="hero"><TiledWall />
     <header><Mark /><b>Tile</b><span>Tile and stonework studio</span>
-      <button onClick={() => onRate(units)}>Rate the designs</button><button onClick={open}><Icon name="file" />Open a job file</button>
+      <button onClick={onGallery}><Icon name="picture" />Gallery</button><button onClick={() => onRate(units)}>Rate the designs</button><button onClick={open}><Icon name="file" />Open a job file</button><MePart />
       <button className="bare theme" aria-label="Light or dark" title="Light or dark" onClick={switchTheme}><Icon name="light" /><Icon name="dark" /></button></header>
     {error && <p className="problem" role="alert">{error}</p>}
     {drafts.length > 0 && <section aria-label="Work that was not saved" className="unsaved"><h2>Not saved the last time</h2>
@@ -140,11 +94,12 @@ export function Start({ home, problem, onOpen, onRate, onScan, onPlan, onWatch }
         <button className="card scan-in" onClick={() => onPlan(units, name.trim())}><Icon name="plan" /><span><b>Start from a floor plan</b><small>Take the rooms off a PDF or picture from the architect or builder</small></span></button>
         <button className="card scan-in" onClick={onWatch}><Icon name="ideas" /><span><b>Watch the AI work</b><small>For a second screen: follow a design as it is made, step by step</small></span></button>
         <RoughPart units={units} onOpen={id => void keep(Promise.resolve(id))} /></section>}
-    {jobs.length > 0 && <Jobs jobs={jobs} onOpen={id => void keep(Promise.resolve(id))} onRemove={j => { if (confirm(`Take ${j.name} off this list? Its folder moves to “removed” in the jobs folder, so it can be put back.`)) removeKept(j.id).then(lookHome, e => setError((e as Error).message)); }} />}
+    {jobs.length > 0 && <Jobs jobs={jobs} onOpen={id => void keep(Promise.resolve(id))} onRemove={!mine ? undefined : j => { if (confirm(`Take ${j.name} off this list? Its folder moves to “removed” in the jobs folder, so it can be put back.`)) removeKept(j.id).then(lookHome, e => setError((e as Error).message)); }} />}
     {jobs.length > 0 && <AllJobsPart onOpen={id => void keep(Promise.resolve(id))} beside={<CalendarPart onOpen={id => void keep(Promise.resolve(id))} />} />}
     <Coming jobs={jobs} onOpen={id => void keep(Promise.resolve(id))} />
     <Owed jobs={jobs} onOpen={id => void keep(Promise.resolve(id))} />
-    {home && <CopiesPart any={jobs.length > 0} />}
+    {home && <CopiesPart any={jobs.length > 0} own={mine} />}
+    {home && <PeoplePart />}
     {home && <TastePart jobs={jobs} />}
     {recent.length > 0 && <section aria-label="Recent jobs"><h2>{home ? 'Files opened before' : 'Recent'}</h2>
       <ul className="recent">{recent.map(r => <li key={r.key}>
@@ -163,7 +118,7 @@ const TiledWall = () => <svg className="tiled-wall" viewBox="0 0 1920 540" prese
 /** So many are shown at first. */
 const FEW = 8;
 /** The jobs of the folder, newest first, and found by name or client once there are many. */
-function Jobs({ jobs, onOpen, onRemove }: { jobs: Listed[]; onOpen: (id: string) => void; onRemove: (j: Listed) => void }) {
+function Jobs({ jobs, onOpen, onRemove }: { jobs: Listed[]; onOpen: (id: string) => void; /** Only an owner may. */ onRemove?: (j: Listed) => void }) {
   const [find, setFind] = useState(''), [all, setAll] = useState(false), [only, setOnly] = useState<Stand['state'] | null>(null), stand = useStands(jobs), words = find.trim().toLowerCase(), now = today();
   const count = new Map((Object.keys(STANDS) as Stand['state'][]).map(k => [k, jobs.filter(j => stand(j)?.state === k).length])), pick = only && count.get(only) ? only : null;
   const found = jobs.filter(j => `${j.name} ${j.client}`.toLowerCase().includes(words) && (!pick || stand(j)?.state === pick)), shown = all || words || pick ? found : found.slice(0, FEW), picture = useCards(shown);
@@ -173,7 +128,7 @@ function Jobs({ jobs, onOpen, onRemove }: { jobs: Listed[]; onOpen: (id: string)
     {!found.length && <p>No job or client has “{find.trim()}” in its name.</p>}
     <ul className="recent">{shown.map(j => { const url = picture(j), s = stand(j); return <li key={j.id}>
       <button className="card" disabled={!!j.problem} title={j.problem} onClick={() => onOpen(j.id)}>{url ? <img src={url} alt="" /> : <span className="none"><Mark /></span>}<b>{j.name}</b><small>{j.problem ? 'Cannot be opened' : [j.client, day(j.at)].filter(Boolean).join(', ')}</small>{s && <small className={`stand ${s.state}`}><i />{standWords(s, now)}</small>}</button>
-      <button className="bare forget" aria-label={`Take ${j.name} off this list`} title="Take off this list" onClick={() => onRemove(j)}>×</button></li>; })}</ul>
+      {onRemove && <button className="bare forget" aria-label={`Take ${j.name} off this list`} title="Take off this list" onClick={() => onRemove(j)}>×</button>}</li>; })}</ul>
     {shown.length < found.length && <button onClick={() => setAll(true)}>Show all {found.length}</button>}</section>;
 }
 

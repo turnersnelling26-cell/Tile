@@ -7,7 +7,7 @@ import type { Table } from '../src/core/brand.ts';
 import type { BroughtBack, CopyListed, CopyState } from './copies.ts';
 import type { Stand } from '../src/core/answers.ts';
 import type { Issue, Shelf } from '../src/core/issue.ts';
-import type { FileIn, Listed, SharedName, Version } from './store.ts';
+import type { FileIn, Hung, Listed, SharedName, Version } from './store.ts';
 
 export class Refused extends Error {
   readonly status: number;
@@ -47,12 +47,12 @@ const TRIES = 4;
 class CutOff extends Error {}
 
 export class Client {
-  readonly url: string; readonly by: string; readonly #start: (() => Promise<unknown>) | null;
-  /** `start` starts the app again when nobody answers any more. */
-  constructor(url: string, by: string, start: (() => Promise<unknown>) | null = null) { this.url = url; this.by = by; this.#start = start; }
+  readonly url: string; readonly by: string; readonly #start: (() => Promise<unknown>) | null; readonly #key: () => string | null;
+  /** `start` starts the app again when nobody answers any more. `key`: of this PC (people.ts), for when sign-in is on. */
+  constructor(url: string, by: string, start: (() => Promise<unknown>) | null = null, key: () => string | null = () => null) { this.url = url; this.by = by; this.#start = start; this.#key = key; }
   /** `again`: may be asked twice, because it changes nothing or leaves the same behind. Anything else is only sent again when it certainly did not arrive. */
   async #ask(path: string, options: RequestInit = {}, again = !options.method): Promise<Response> {
-    const send = () => fetch(new URL(`api/${path}`, this.url), { ...options, headers: { 'X-Tile-By': this.by, ...calling.getStore() ? { 'X-Tile-Step': calling.getStore()! } : {}, ...options.headers } });
+    const key = this.#key(), send = () => fetch(new URL(`api/${path}`, this.url), { ...options, headers: { 'X-Tile-By': this.by, ...key ? { 'X-Tile-Key': key } : {}, ...calling.getStore() ? { 'X-Tile-Step': calling.getStore()! } : {}, ...options.headers } });
     let answer: Response | undefined;
     for (let i = 1; !answer; i++) try { answer = await send(); }
     catch (e) {
@@ -87,6 +87,9 @@ export class Client {
   pdf = async (html: string) => Buffer.from(await (await this.#ask('pdf', { method: 'POST', body: html }, true)).arrayBuffer());
   setFiles = (id: string, folder: string, files: FileIn[]) => this.#json<{ folder: string }>(`jobs/${encodeURIComponent(id)}/files/${folder}`, { method: 'PUT', body: JSON.stringify(files) }, true);
   show = (id: string, approve = false) => this.#json<{ windows: number }>(`jobs/${encodeURIComponent(id)}/show`, { method: 'POST', body: approve ? 'approve' : '' });
+  gallery = () => this.#json<Hung[]>('gallery');
+  /** Shows the gallery in the windows that are open, and says how many there are. */
+  showGallery = () => this.#json<{ windows: number }>('gallery/show', { method: 'POST' }, true);
   /** Told to those who watch the AI work: why, and what it is busy with. */
   why = (id: string, words: string) => this.#json<{ windows: number }>(`jobs/${encodeURIComponent(id)}/why`, { method: 'POST', body: words });
   doing = (tool: string, job: string) => this.#json('doing', { method: 'POST', body: `${tool} ${job}` });
@@ -118,5 +121,7 @@ export class Client {
   copiesList = () => this.#json<CopyListed[]>('copies/list');
   copiesNow = () => this.#json<CopyState>('copies/now', { method: 'POST' });
   copiesBack = (copy: string, jobs: string[] | null) => this.#json<BroughtBack>('copies/back', { method: 'POST', body: JSON.stringify({ copy, jobs }) });
+  /** Everybody at this PC may open the app again: for an owner who forgot their password. */
+  signInOff = () => this.#json('people/on', { method: 'PUT', body: 'false' }, true);
   stop = () => this.#json('stop', { method: 'POST' });
 }

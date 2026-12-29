@@ -12,6 +12,7 @@ import { join } from 'node:path';
 import { Copies } from './copies.ts';
 import { Issues, speaksFor } from './issues.ts';
 import { Press } from './press.ts';
+import { cookieName, forbidden, keyOf, People, type Caller, type Me } from './people.ts';
 import { readPlan } from './readers/plan.ts';
 import { readTables, Unreadable } from './readers/table.ts';
 import { Phone, type Address } from './phone.ts';
@@ -28,7 +29,7 @@ const NOT_YOURS = { error: 'Only a person can record or remove an approval, an a
 export const ANSWERED = 'app:answer';
 const TYPES: Record<string, string> = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.svg': 'image/svg+xml', '.webp': 'image/webp', '.png': 'image/png', '.jpg': 'image/jpeg', '.woff2': 'font/woff2', '.wasm': 'application/wasm', '.txt': 'text/plain; charset=utf-8' };
 /** What the windows hear. `by` is whoever did it, as they named themselves. */
-export type Told = { type: 'job' | 'removed' | 'show' | 'shared' | 'catalog' | 'scan' | 'copies' | 'phone' | 'books'; /** With `show`: the page to approve the job on, and not the job itself. */ approve?: boolean; /** Of the job or scan, or the name of what is shared. */ id: string; rev?: string; by: string };
+export type Told = { type: 'job' | 'removed' | 'show' | 'shared' | 'catalog' | 'scan' | 'copies' | 'phone' | 'books' | /** Show the gallery. */ 'gallery'; /** With `show`: the page to approve the job on, and not the job itself. */ approve?: boolean; /** Of the job or scan, or the name of what is shared. */ id: string; rev?: string; by: string };
 /** What only the view for watching the AI hears (ui/Watch.tsx). `doing` has empty words when a tool is finished. */
 export type Seen = { type: 'step'; id: string; by: string; step: Step } | { type: 'why' | 'doing'; id: string; by: string; words: string };
 export type Hello = { app: 'tile'; version: string; jobs: string; /** App windows that are open. */ windows: number };
@@ -41,9 +42,9 @@ export async function startServer({ port, jobs, dist, version, idle, onStop, kee
   /** Stops by itself after this long (ms) without an open window or a question; never when left out. */ idle?: number; onStop?: () => void;
   /** Another keeper of the catalog, for tests. */ keeper?: (tell: () => void) => Keeper; /** Looks for changes at the makers by itself when they are due. */ renew?: boolean; /** Another program to read videos with, for tests. */ scanner?: string[]; /** Where phones are answered, and for how long, for tests. */ phone?: { addresses?: () => Address[]; minutes?: number };
 }): Promise<Running> {
-  const store = new Store(jobs), root = resolve(dist), windows = new Set<ServerResponse>();
+  const store = new Store(jobs), root = resolve(dist), people = new People(jobs), /** Open windows, and the person each belongs to. */ windows = new Map<ServerResponse, string>();
   let own = 0, asked = Date.now();
-  const tell = (t: Told | Seen) => { for (const w of windows) w.write(`data: ${JSON.stringify(t)}\n\n`); };
+  const tell = (t: Told | Seen) => { for (const w of windows.keys()) w.write(`data: ${JSON.stringify(t)}\n\n`); };
   const news = () => tell({ type: 'catalog', id: '', by: 'keeper' }), keeper = given?.(news) ?? new Keeper({ folder: join(jobs, CATALOG_FOLDER), makers: MAKERS, bundled: bundledFiles, tell: news });
   if (renew) keeper.start();
   const scans = new Scans(jobs, id => tell({ type: 'scan', id, by: 'scanner' }), scanner), phone = new Phone(scans, () => tell({ type: 'phone', id: '', by: 'phone' }), near);
@@ -55,7 +56,7 @@ export async function startServer({ port, jobs, dist, version, idle, onStop, kee
     setImmediate(() => { try { const s = steps.add(id, tool, call, before === null ? null : readJob(before), readJob(after)); if (s) tell({ type: 'step', id, by, step: s }); } catch (e) { console.error(e); } });
   };
 
-  const press = new Press(), issues = new Issues(store, id => tell({ type: 'books', id, by: 'books' }), press, () => `http://${HOST}:${own}/`);
+  const press = new Press(), issues = new Issues(store, id => tell({ type: 'books', id, by: 'books' }), press, () => `http://${HOST}:${own}/`, () => keyOf(jobs));
   const copies = new Copies(store, () => tell({ type: 'copies', id: '', by: 'copies' }));
   copies.start();
 
@@ -81,12 +82,40 @@ export async function startServer({ port, jobs, dist, version, idle, onStop, kee
     return null;
   };
 
+  const cookieOf = (req: IncomingMessage): string | null => { const name = `${cookieName(own)}=`; return (req.headers.cookie ?? '').split(/; */).find(c => c.startsWith(name))?.slice(name.length) || null; };
+  const callerOf = (req: IncomingMessage): Caller | null => { const key = req.headers['x-tile-key']; return people.caller(cookieOf(req), typeof key === 'string' && key ? key : null); };
+  /** The browser holds it, no script can read it, and no other site's page can make the browser send it. */
+  const hold = (token: string | null) => ({ 'Set-Cookie': `${cookieName(own)}=${token ?? ''}; Path=/; HttpOnly; SameSite=Strict; Max-Age=${token ? 30 * 86400 : 0}` });
+  /** Windows of somebody who is signed out hear nothing more; each then asks who it is. `null`: all of them. */
+  const deafen = (person: string | null) => { for (const [w, who] of windows) if (person === null || who === person) { windows.delete(w); w.end(); } };
+  const words = async (req: IncomingMessage): Promise<Record<string, unknown>> => { try { const a: unknown = JSON.parse((await body(req)).toString('utf8')); if (a && typeof a === 'object') return a as Record<string, unknown>; } catch (e) { if (e instanceof StoreError) throw e; } throw new StoreError(422, 'That could not be read.'); };
+
+  /** Signing in and out, and who may. `forbidden` has let through who may ask. */
+  async function door(req: IncomingMessage, res: ServerResponse, path: string[]): Promise<void> {
+    const at = `${req.method} ${path.join('/')}`, caller = callerOf(req), me = caller?.kind === 'person' ? caller.person : null, [, id] = path;
+    const enter = (token: string) => { const c = people.caller(token, null); return send(res, 200, JSON.stringify({ on: people.on, who: c?.kind === 'person' ? c.person : null } satisfies Me), 'application/json', hold(token)); };
+    if (at === 'GET me') return json(res, { on: people.on, who: me } satisfies Me);
+    if (at === 'POST me/in') { const a = await words(req); return enter(await people.signIn(a.name, a.password)); }
+    if (at === 'POST me/out') { people.signOut(cookieOf(req)); if (me) deafen(me.id); return send(res, 200, '{}', 'application/json', hold(null)); }
+    if (at === 'PUT me/password') { if (!me) return json(res, { error: 'Sign in first.' }, 401); const a = await words(req), token = await people.change(me.id, a.now, a.next); deafen(me.id); return enter(token); }
+    if (at === 'GET people') return json(res, people.list());
+    if (at === 'POST people/start') { const a = await words(req), token = await people.start(a.name, a.password); deafen(null); return enter(token); }
+    if (at === 'PUT people/on') { if ((await body(req)).toString('utf8') !== 'false') throw new StoreError(422, 'Sign-in is turned on with a name and a password.'); people.stop(); deafen(null); return send(res, 200, '{}', 'application/json', hold(null)); }
+    if (at === 'POST people') { if (!people.on) throw new StoreError(409, 'Turn sign-in on first.'); const a = await words(req); return json(res, await people.add(a.name, a.role, a.password), 201); }
+    if (at === `PUT people/${id}` && path.length === 2) { if (me?.id === id) throw new StoreError(422, 'Somebody else has to change this for you. Your own password is under your name.'); const a = await words(req), p = await people.alter(id, a); deafen(id); return json(res, p); }
+    if (at === `DELETE people/${id}` && path.length === 2) { if (me?.id === id) throw new StoreError(422, 'You cannot take yourself off the list.'); people.remove(id); deafen(id); return json(res, { id }); }
+    json(res, { error: `There is no ${req.method} /api/${path.join('/')} here.` }, 404);
+  }
+
   async function api(req: IncomingMessage, res: ServerResponse, path: string[]): Promise<void> {
+    const caller = callerOf(req), stopped = forbidden(caller, req.method ?? 'GET', path, String(req.headers['x-tile-by'] ?? ''));
+    if (stopped) return json(res, { error: stopped.error }, stopped.status);
+    if (path[0] === 'me' || path[0] === 'people') return door(req, res, path);
     const [what, id, , which] = path, how = req.method ?? 'GET', by = String(req.headers['x-tile-by'] ?? ''), is = (method: string, ...at: (string | true)[]) => how === method && at.length === path.length && at.every((a, i) => a === true ? path[i] !== '' : a === path[i]);
-    if (is('GET', 'hello')) return json(res, { app: 'tile', version, jobs: store.folder, windows: windows.size } satisfies Hello);
+    if (is('GET', 'hello')) return json(res, { app: 'tile', version, jobs: caller ? store.folder : '', windows: caller ? windows.size : 0 } satisfies Hello);
     if (is('GET', 'events')) {
       res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-store' }).write(`retry: 2000\ndata: ${JSON.stringify({ type: 'hello', version })}\n\n`);
-      windows.add(res);
+      windows.set(res, caller?.kind === 'person' ? caller.person.id : '');
       req.on('close', () => { windows.delete(res); asked = Date.now(); });
       return;
     }
@@ -95,6 +124,8 @@ export async function startServer({ port, jobs, dist, version, idle, onStop, kee
     if (is('POST', 'jobs')) { const text = (await body(req)).toString('utf8'); if (by.startsWith('mcp') && speaksFor(null, text)) return json(res, NOT_YOURS, 403); const made = store.create(text, by); tell({ type: 'job', id: made.id, rev: made.rev, by }); step(req, by, made.id, null, made.text); return json(res, { id: made.id, rev: made.rev }, 201); }
     // What the AI is busy with, for those who watch. It is told and forgotten.
     if (is('POST', 'doing')) { const [tool, job = ''] = (await body(req)).toString('utf8').split(' '); tell({ type: 'doing', id: job, by, words: doingWords(tool) }); return json(res, {}); }
+    if (is('GET', 'gallery')) return json(res, store.gallery());
+    if (is('POST', 'gallery', 'show')) { tell({ type: 'gallery', id: '', by }); return json(res, { windows: windows.size }); }
     if (is('GET', 'steps')) return json(res, steps.last);
     if (is('GET', 'shared', true)) { const { rev, text } = store.shared(id); return send(res, 200, text ?? '', 'application/json', { 'X-Tile-Rev': rev }); }
     if (is('PUT', 'shared', true)) {
@@ -154,6 +185,7 @@ export async function startServer({ port, jobs, dist, version, idle, onStop, kee
       if (is('GET', 'jobs', true, 'steps')) return json(res, steps.list(id));
       if (is('POST', 'jobs', true, 'why')) { const words = (await body(req)).toString('utf8').trim().slice(0, 200); steps.why(id, words); tell({ type: 'why', id, by, words }); return json(res, { windows: windows.size }); }
       if (is('GET', 'jobs', true, 'picture')) { const p = store.picture(id); return p ? send(res, 200, p, pictureType(p)!) : json(res, { error: 'This job has no picture yet.' }, 404); }
+      if (is('GET', 'jobs', true, 'pictures', true)) { const p = store.finished(id, which); return send(res, 200, p, pictureType(p) ?? 'image/jpeg'); }
       if (is('PUT', 'jobs', true, 'picture')) { store.setPicture(id, await body(req)); return json(res, { id }); }
       if (is('PUT', 'jobs', true, 'files', true)) return json(res, { folder: store.setFiles(id, which, JSON.parse((await body(req)).toString('utf8'))) });
       if (is('POST', 'jobs', true, 'show')) { store.read(id); const approve = (await body(req)).toString('utf8') === 'approve'; tell({ type: 'show', id, by, ...approve ? { approve } : {} }); return json(res, { windows: windows.size }); }
@@ -209,13 +241,13 @@ export async function startServer({ port, jobs, dist, version, idle, onStop, kee
   own = (server.address() as { port: number }).port;
 
   const beat = setInterval(() => {
-    for (const w of windows) w.write(': still here\n\n'); // a window that is gone is noticed when it is written to
+    for (const w of windows.keys()) w.write(': still here\n\n'); // a window that is gone is noticed when it is written to
     if (idle !== undefined && !windows.size && !issues.busy && !scans.list().some(s => s.state === 'waiting' || s.state === 'reading') && Date.now() - asked > idle) void close().then(onStop);
   }, Math.min(25000, idle ?? 25000));
   let closing: Promise<void> | null = null;
   const close = () => closing ??= copies.stop().then(() => new Promise<void>(done => {
     clearInterval(beat); keeper.stop(); void issues.close(); void press.close(); phone.close(); scans.close();
-    for (const w of windows) w.end();
+    for (const w of windows.keys()) w.end();
     server.close(() => done());
     server.closeAllConnections();
   }));

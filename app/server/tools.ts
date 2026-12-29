@@ -105,6 +105,7 @@ import { PICTURE_STONE_LENGTHS, PICTURE_STONE_SAYS, pictureStoneReport, pictureS
 import { roughPrice, ROUGH_SAYS, roughShape } from './roughTool.ts';
 import { keepTest, kilnTestShape, testList, testsSaid } from './kilnTools.ts';
 import { StoreError, type FileIn } from './store.ts';
+import { hide, readHidden, ROOMS, sampleKey, tileWords, writeHidden } from '../src/core/gallery.ts';
 import { readFavorites, starred as star, writeFavorites } from '../src/core/favorites.ts';
 import { artList, artReport, designNames, library as artLibrary, putArt, STONES, type ArtAsk } from './art.ts';
 import { standWords } from '../src/core/answers.ts';
@@ -1309,6 +1310,22 @@ export function makeTools({ client, eyes, open }: { client: Client; eyes: Eyes; 
       for (const j of jobs) if (j.stand === undefined && !j.problem) j.stand = await client.stand(j.id).catch(() => null);
       return { text: `${jobs.length ? jobs.map(j => `- ${j.id}: “${j.name}”${j.client ? ` for ${j.client}` : ''}, ${plural(j.surfaces, 'surface')}, changed ${j.at.slice(0, 16).replace('T', ' ')} UTC${j.problem ? `. Cannot be opened: ${j.problem}` : ''}${j.stand ? `. ${standWords(j.stand, now)}` : ''}${j.owed.map(o => `. Invoice ${o.invoice}: ${money(o.amount, o.currency)} not paid${o.due ? `, due ${o.due}${o.due < dayOf(new Date()) ? ', LATE' : ''}` : ''}`).join('')}${j.coming.map(o => `. Order ${o.number} to ${o.to}: ${o.sent ? `${plural(o.lines, 'line')} still to come` : 'not sent yet'}${o.need ? `, needed by ${o.need}${o.need < dayOf(new Date()) ? ', LATE' : ''}` : ''}`).join('')}`).join('\n') : 'No jobs yet.'}\n\nSamples for create_job: ${sampleNames().join(', ')}.` };
     }, true),
+
+    tool('gallery', 'The gallery', 'The gallery of the app: large pictures of the user’s designs and of the finished samples, by room, to look through alone or with a customer. No client, price or note is in it. Lists what hangs there, with the tile of each and whether there is a finished picture of it. “show” opens it on the user’s screen. “take_out” and “put_back” choose what is in it; the jobs themselves stay as they are. Take something out only when the user asks.', {
+      show: z.boolean().optional().describe('true: opens the gallery on the user’s screen'),
+      take_out: z.array(z.string().min(1)).max(200).optional().describe('Ids of jobs, or names of samples, that should not be in the gallery'), put_back: z.array(z.string().min(1)).max(200).optional().describe('Those that were taken out and should be in it again'),
+    }, async a => {
+      const hung = await client.gallery(), samples = sampleNames(), { text, rev } = await client.shared('gallery'), was = (() => { try { return text === null ? [] : readHidden(text); } catch (e) { throw new ToolError((e as Error).message); } })();
+      // A job may have the name of the sample it began as: the job is meant then, and “sample/…” names the sample.
+      const key = (n: string) => { if (hung.some(h => h.id === n)) return n; const file = n.replace(/^sample\//, ''); if (samples.includes(file)) return sampleKey(file); throw new ToolError(`“${n}” is not in the gallery. Jobs: ${hung.map(h => h.id).join(', ') || 'none with tile yet'}. Samples: ${samples.join(', ')}.`); };
+      const out = (a.take_out ?? []).map(key), back = (a.put_back ?? []).map(key), both = out.find(k => back.includes(k)); if (both) throw new ToolError(`“${both}” is in take_out and in put_back.`);
+      const now = back.reduce((all, k) => hide(all, k, false), out.reduce((all, k) => hide(all, k, true), was));
+      if (out.length || back.length) await client.setShared('gallery', writeHidden(now), rev);
+      let shown = ''; if (a.show) { const { windows } = await client.showGallery(); if (!windows) open('#gallery'); shown = windows ? 'The app is open. It shows the gallery, or offers to if the user is working on something else.\n\n' : 'Opened the app with the gallery.\n\n'; }
+      const line = (h: (typeof hung)[number]) => `- ${h.id}: “${h.name}”, ${ROOMS[h.room].toLowerCase()}${h.tile.length ? `, ${tileWords(h.tile)}` : ''}; ${h.pictures.length ? `${plural(h.pictures.length, 'finished picture')}${h.pictures.every(p => p.old) ? ', taken before the design was changed' : ''}` : h.drawn ? 'no picture of the room yet, so a quick one is made while the gallery is open' : 'a picture taken through the tools'}`;
+      const own = hung.filter(h => !now.includes(h.id)), ours = samples.filter(s => !now.includes(sampleKey(s))), gone = [...hung.filter(h => now.includes(h.id)).map(h => h.id), ...samples.map(sampleKey).filter(k => now.includes(k))];
+      return { text: `${shown}${own.length ? `Designs of the user:\n${own.map(line).join('\n')}` : 'No design of the user hangs in it.'}\n\nSamples: ${ours.join(', ') || 'none'}.${gone.length ? `\n\nTaken out: ${gone.join(', ')}.` : ''}` };
+    }),
 
     tool('start_session', 'Start a design session', SESSION_SAYS, sessionShape, async a => {
       const said = <T>(f: () => T): T => { try { return f(); } catch (e) { throw e instanceof ToolError ? e : new ToolError((e as Error).message); } };

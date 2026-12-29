@@ -48,7 +48,7 @@ export function papersOf({ url, by }: { url: string; by: string }, id: string) {
 export class Issues {
   readonly #store: Store; readonly #tell: (id: string) => void; readonly #press: Pick<Press, 'print'>; readonly #eyes: () => Eyes;
   #seen: Eyes | null = null; #line: Promise<unknown> = Promise.resolve(); #working = new Set<string>(); #ended = false;
-  constructor(store: Store, tell: (id: string) => void, press: Pick<Press, 'print'>, url: () => string) { this.#store = store; this.#tell = tell; this.#press = press; this.#eyes = () => this.#seen ??= new Eyes(url()); }
+  constructor(store: Store, tell: (id: string) => void, press: Pick<Press, 'print'>, url: () => string, key: () => string | null = () => null) { this.#store = store; this.#tell = tell; this.#press = press; this.#eyes = () => this.#seen ??= new Eyes(url(), key); }
 
   #dir = (id: string, number?: number) => join(this.#store.dir(id), 'books', ...number === undefined ? [] : [String(number)]);
   #write(id: string, i: Issue): void { replace(join(this.#dir(id, i.number), 'issue.json'), JSON.stringify(i, null, 2) + '\n'); this.#tell(id); }

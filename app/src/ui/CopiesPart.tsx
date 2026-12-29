@@ -5,10 +5,10 @@ import { bringBack, copyNow, copyState, copyTo, hear, listCopies, type CopyListe
 import { Icon } from './icons.tsx';
 
 const when = (at: string) => { const d = new Date(at), today = d.toDateString() === new Date().toDateString(), time = d.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' }); return today ? `today, ${time}` : `${d.toLocaleDateString(undefined, { month: 'short', day: 'numeric', ...d.getFullYear() === new Date().getFullYear() ? {} : { year: 'numeric' } })}, ${time}`; };
-const SHARED: Record<string, string> = { materials: 'material library', ratings: 'ratings', usual: 'rates', ways: 'usual ways', brands: 'price lists', favorites: 'favorite designs', kiln: 'kiln', learning: 'choice of what is learned from' };
+const SHARED: Record<string, string> = { materials: 'material library', ratings: 'ratings', usual: 'rates', ways: 'usual ways', brands: 'price lists', favorites: 'favorite designs', kiln: 'kiln', learning: 'choice of what is learned from', gallery: 'choice for the gallery' };
 
 /** `any`: whether there are jobs to lose. */
-export function CopiesPart({ any }: { any: boolean }) {
+export function CopiesPart({ any, own }: { any: boolean; /** Whether the user may choose the place and bring things back. */ own: boolean }) {
   const [state, setState] = useState<CopyState | null>(null), [open, setOpen] = useState(false), [path, setPath] = useState(''), [list, setList] = useState<CopyListed[] | null>(null), [shown, setShown] = useState(''), [said, setSaid] = useState<string[]>([]), [error, setError] = useState('');
   const look = () => void copyState().then(setState, () => {}), fail = (e: unknown) => setError((e as Error).message);
   useEffect(() => { look(); return hear(t => { if (t.type === 'copies' || t.type === 'back') look(); }); }, []);
@@ -20,8 +20,8 @@ export function CopiesPart({ any }: { any: boolean }) {
   return <section aria-label="Copies" className="copies">
     <p className={state.problem || state.to === null ? 'line caution' : 'line'}><Icon name={state.problem || state.to === null ? 'warn' : 'good'} />
       <span>{state.problem ? `${state.last ? `No new copy since ${when(state.last)}. ` : 'No copy yet. '}${state.problem}` : state.to === null ? 'Your jobs are only on this one disk.' : state.busy ? 'Making a copy.' : state.last ? `Last copy ${when(state.last)}, to ${state.to}` : 'No copy yet.'}</span>
-      <button aria-expanded={open} onClick={() => setOpen(!open)}>{open ? 'Close' : state.to === null ? 'Keep copies somewhere else' : 'Copies'}</button></p>
-    {open && <div className="copies-open">
+      {own && <button aria-expanded={open} onClick={() => setOpen(!open)}>{open ? 'Close' : state.to === null ? 'Keep copies somewhere else' : 'Copies'}</button>}</p>
+    {open && own && <div className="copies-open">
       <h3>Where they go</h3>
       {state.to === null ? <p>Choose another disk or a synced folder. Tile then copies all jobs there by itself, at most once an hour and only after a change. It keeps two weeks of days and one copy of each month before that.</p>
         : <p><b>{state.to}</b> <button disabled={state.busy} onClick={() => { setError(''); copyNow().then(setState, fail); }}>{state.busy ? 'Copying' : 'Copy now'}</button> <button className="bare" onClick={() => choose(null)}>Stop copying</button></p>}

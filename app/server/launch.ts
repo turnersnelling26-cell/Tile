@@ -4,12 +4,14 @@
 //   node server/launch.ts --quiet    start if needed, open nothing
 //   node server/launch.ts --here     run in this terminal until Ctrl+C
 //   node server/launch.ts --stop     stop the one that is running
+//   node server/launch.ts --sign-in-off   for an owner who forgot the password: everybody at this PC may open Tile again, until sign-in is turned on anew
 import { spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { closeSync, existsSync, mkdirSync, openSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Client, hello } from './client.ts';
+import { keyOf } from './people.ts';
 import { HOST, startServer } from './server.ts';
 
 const APP = fileURLToPath(new URL('..', import.meta.url)), ROOT = join(APP, '..');
@@ -58,7 +60,7 @@ export async function ensure(say: (words: string) => void = () => {}, newest = f
   }
   if (now) {
     say('Changing over to the newer version.');
-    await new Client(url, 'launcher').stop();
+    await new Client(url, 'launcher', null, () => keyOf(JOBS)).stop();
     for (let i = 0; await hello(PORT).catch(() => null); i++) { if (i > 50) throw new Error('The older Tile did not stop. Restart the PC, or end “node” in the Task Manager.'); await wait(100); }
   }
   mkdirSync(JOBS, { recursive: true });
@@ -88,11 +90,12 @@ export function openBrowser(url: string): void {
 if (process.argv[1] && fileURLToPath(import.meta.url).toLowerCase() === resolve(process.argv[1]).toLowerCase()) {
   const has = (flag: string) => process.argv.includes(flag);
   try {
-    const strange = process.argv.slice(2).find(x => !['--serve', '--stop', '--here', '--quiet'].includes(x));
+    const strange = process.argv.slice(2).find(x => !['--serve', '--stop', '--here', '--quiet', '--sign-in-off'].includes(x));
     // A word it does not know starts nothing: `--help` once opened the app over the owner's jobs.
-    if (strange) console.log(`${strange === '--help' || strange === '-h' ? '' : `“${strange}” is not known here.\n`}node server/launch.ts            start if needed, and open the app\n  --quiet    start if needed, open nothing\n  --here     run in this terminal until Ctrl+C\n  --stop     stop the one that is running\nTILE_PORT and TILE_JOBS choose another port and folder.`);
+    if (strange) console.log(`${strange === '--help' || strange === '-h' ? '' : `“${strange}” is not known here.\n`}node server/launch.ts            start if needed, and open the app\n  --quiet    start if needed, open nothing\n  --here     run in this terminal until Ctrl+C\n  --stop     stop the one that is running\n  --sign-in-off   forgot the owner’s password: Tile opens without one until sign-in is turned on again\nTILE_PORT and TILE_JOBS choose another port and folder.`);
     else if (has('--serve')) await startServer({ port: PORT, jobs: JOBS, dist: DIST, version: process.env.TILE_VERSION ?? versionOf(), idle: IDLE, renew: RENEW, onStop: () => process.exit(0) });
-    else if (has('--stop')) { if (await hello(PORT)) { await new Client(`http://${HOST}:${PORT}/`, 'launcher').stop(); console.log('Tile is stopped.'); } else console.log('Tile is not running.'); }
+    else if (has('--stop')) { if (await hello(PORT)) { await new Client(`http://${HOST}:${PORT}/`, 'launcher', null, () => keyOf(JOBS)).stop(); console.log('Tile is stopped.'); } else console.log('Tile is not running.'); }
+    else if (has('--sign-in-off')) { const url = await ensure(console.log); await new Client(url, 'launcher', null, () => keyOf(JOBS)).signInOff(); console.log('Sign-in is off. Open Tile and turn it on again with a new password; the other people are kept.'); if (!has('--quiet')) openBrowser(url); }
     else if (has('--here')) {
       if (await hello(PORT)) throw new Error('Tile is running already. Stop it first with: node server/launch.ts --stop');
       await build(versionOf(), console.log);

@@ -11,6 +11,8 @@
 //   jobs/ratings.json         what the user thinks of the inlay designs, until it is saved beside them
 //   jobs/favorites.json       the designs of the library the user marked with a star
 //   jobs/learning.json        whether the AI may learn from what customers said, and which jobs are left out
+//   jobs/_people/             who may sign in (people.ts)
+//   jobs/gallery.json         what the user took out of the gallery
 //   jobs/usual.json           the contractor's rates and conditions
 //   jobs/ways.json            how the contractor builds: system, boards, grout, trim, by name
 //   jobs/kiln.json            the user's own kiln, and how they load and fire it
@@ -23,6 +25,8 @@ import { join } from 'node:path';
 import { gunzipSync, gzipSync } from 'node:zlib';
 import { JOB_ID, newId, readJob, writeJob } from '../src/core/job.ts';
 import { readMaterials, writeMaterials } from '../src/core/library.ts';
+import { galleryTile, readHidden, roomKind, writeHidden, type GalleryTile, type RoomKind } from '../src/core/gallery.ts';
+import { picturesOf } from '../src/share/presentation.ts';
 import { readFavorites, writeFavorites } from '../src/core/favorites.ts';
 import { readLearning, writeLearning } from '../src/core/taste.ts';
 import { readAllRatings, writeAllRatings } from '../src/core/ratings.ts';
@@ -36,10 +40,12 @@ import { readMyKiln, writeMyKiln } from '../src/core/myKiln.ts';
 
 export type Listed = { id: string; name: string; client: string; surfaces: number; units: 'in' | 'mm'; /** When it was last changed. */ at: string; /** Changes when the picture does; null without one. */ picture: string | null; /** Why it cannot be opened, or empty. */ problem: string; /** Invoices with something still open on them. */ owed: Owed[]; /** The numbers of all its invoices. */ invoices: string[]; /** Orders to suppliers of which something has not come. */ coming: Coming[]; /** Whom its orders went to. */ suppliers: string[]; /** Whether a client's answer or the end of the work is written in it. */ heard: boolean; /** Where it stands with the client: null while it is being drawn, left out while that is not worked out. */ stand?: Stand | null };
 export type Owed = { invoice: string; amount: number; due: string | null; currency: string };
+/** A design of the gallery: finished pictures first, those of the design as it is now before older ones. */
+export type Hung = { id: string; name: string; room: RoomKind; tile: GalleryTile[]; at: string; pictures: { id: string; name: string; width: number; height: number; /** Taken before the design was changed. */ old: boolean }[]; /** The picture of its card, as in `Listed`. */ picture: string | null; /** There is no picture of the room, only the small drawing the app makes for its card. */ drawn: boolean };
 export type Version = { version: string; /** When it stopped being the newest. */ at: string; /** Who changed it then: `app` or `mcp`. */ by: string };
 export type Kept = { id: string; rev: string; text: string };
 /** What is kept for all jobs together, and how it is checked before it is. */
-const SHARED = { materials: (text: string) => writeMaterials(readMaterials(text)), ratings: (text: string) => writeAllRatings(readAllRatings(text)), usual: (text: string) => writeUsual(readUsual(text)), ways: (text: string) => writeWays(readWays(text)), brands: (text: string) => writeBrands(readBrands(text)), favorites: (text: string) => writeFavorites(readFavorites(text)), kiln: (text: string) => writeMyKiln(readMyKiln(text)), learning: (text: string) => writeLearning(readLearning(text)) };
+const SHARED = { materials: (text: string) => writeMaterials(readMaterials(text)), ratings: (text: string) => writeAllRatings(readAllRatings(text)), usual: (text: string) => writeUsual(readUsual(text)), ways: (text: string) => writeWays(readWays(text)), brands: (text: string) => writeBrands(readBrands(text)), favorites: (text: string) => writeFavorites(readFavorites(text)), kiln: (text: string) => writeMyKiln(readMyKiln(text)), learning: (text: string) => writeLearning(readLearning(text)), gallery: (text: string) => writeHidden(readHidden(text)) };
 /** `brands`: price lists the user brought (core/brand.ts). */
 export type SharedName = keyof typeof SHARED;
 export const SHARED_NAMES = Object.keys(SHARED) as SharedName[];
@@ -110,6 +116,28 @@ export class Store {
       this.#seen.set(id, { mark, listed });
       return { ...listed, picture: existsSync(shown) ? String(Math.round(statSync(shown).mtimeMs)) : null };
     }).sort((a, b) => b.at.localeCompare(a.at));
+  }
+  #hung = new Map<string, { at: string; hung: Omit<Hung, 'picture' | 'drawn'> | null }>();
+  /** The jobs with tile in them, as the gallery shows them: newest first, and after them those that nobody took a picture of. */
+  gallery(): Hung[] {
+    return this.list().flatMap((l): Hung[] => {
+      if (l.problem) return [];
+      const had = this.#hung.get(l.id); let hung = had?.hung ?? null;
+      if (had?.at !== l.at) {
+        const job = readJob(readFileSync(this.#file(l.id), 'utf8'));
+        hung = job.layers.length ? { id: l.id, name: job.name, room: roomKind(job), tile: galleryTile(job), at: l.at, pictures: picturesOf(job).sort((a, b) => Number(b.current) - Number(a.current)).map(({ picture: p, current }) => ({ id: p.id, name: p.name, width: p.width, height: p.height, old: !current })) } : null;
+        this.#hung.set(l.id, { at: l.at, hung });
+      }
+      // The app draws its cards as WebP; a picture somebody took through the tools is a JPEG.
+      const card = hung && !hung.pictures.length ? this.picture(l.id) : null;
+      return hung ? [{ ...hung, picture: l.picture, drawn: !hung.pictures.length && (!card || pictureType(card) === 'image/webp') }] : [];
+    }).sort((a, b) => Number(a.drawn) - Number(b.drawn));
+  }
+  /** One finished picture of a job. */
+  finished(id: string, picture: string): Buffer {
+    const found = readJob(readFileSync(this.#file(id), 'utf8')).pictures.find(p => p.id === picture);
+    if (!found) throw new StoreError(404, 'This job does not have that picture any more.');
+    return Buffer.from(found.jpeg.slice(found.jpeg.indexOf(',') + 1), 'base64');
   }
   #read(id: string, file: string, time: number): Omit<Listed, 'picture'> {
     const at = new Date(time).toISOString();

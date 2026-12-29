@@ -1,6 +1,6 @@
 // The jobs folder on this PC, through the app's own server (server/server.ts). When the app was opened another way, there is no such folder, and jobs are
 // files the user picks, as in files.ts.
-import type { Listed, Version } from '../../server/store.ts';
+import type { Hung, Listed, Version } from '../../server/store.ts';
 import type { Hello, KeeperState, Seen, Told } from '../../server/server.ts';
 import type { Step } from '../../server/steps.ts';
 
@@ -14,7 +14,7 @@ import type { Issue, Shelf } from '../core/issue.ts';
 import { readJob } from '../core/job.ts';
 import type { Opened } from './files.ts';
 
-export type { Listed, Version };
+export type { Hung, Listed, Version };
 /** A job of the folder, as this window last saw it there. */
 export type Kept = { id: string; rev: string };
 /** What this window calls itself, to know its own changes when they are told to everyone. */
@@ -24,14 +24,20 @@ export class HomeError extends Error {
   /** The HTTP status; 0 when the app's server does not answer. */ readonly status: number;
   constructor(status: number, message: string) { super(message); this.status = status; }
 }
+/** Told to this window when the app does not know any more who it is (ui/Door.tsx). */
+export const SIGNED_OUT = 'tile-signed-out';
 async function ask(path: string, options: RequestInit = {}): Promise<Response> {
   let answer: Response;
   try { answer = await fetch(`/api/${path}`, { ...options, headers: { 'X-Tile-By': ME, ...options.headers } }); }
   catch { throw new HomeError(0, 'Tile was stopped. Double-click Tile to start it again.'); }
+  if (answer.status === 401 && path !== 'me/in') dispatchEvent(new Event(SIGNED_OUT));
   if (!answer.ok) throw new HomeError(answer.status, (await answer.json().catch(() => null))?.error ?? `The app answered ${answer.status}.`);
   return answer;
 }
 const json = async <T>(path: string, options?: RequestInit): Promise<T> => (await ask(path, options)).json();
+
+/** For ui/me.ts. */
+export const askAs = json;
 
 let found: Promise<boolean> | null = null, version = '';
 /** Whether this window has the jobs folder. Asked once. */
@@ -87,6 +93,9 @@ export const scanAgain = (id: string) => json<ScanState>(`scans/${id}/again`, { 
 export const removeScan = (id: string) => json(`scans/${id}`, { method: 'DELETE' });
 export const scanResult = (id: string) => json<unknown>(`scans/${id}/result`);
 export const scanPictureUrl = (id: string, name: string) => `/api/scans/${id}/pictures/${name}`;
+/** The jobs as the gallery shows them. */
+export const listGallery = () => json<Hung[]>('gallery');
+export const finishedUrl = (id: string, picture: string, at: string) => `/api/jobs/${id}/pictures/${picture}?${Date.parse(at)}`;
 export const pictureUrl = (j: Listed) => j.picture && `/api/jobs/${j.id}/picture?${j.picture}`;
 
 /** What the AI did to a job, step by step, and which job it worked on last (server/steps.ts). */
@@ -97,21 +106,25 @@ export type { Seen, Step };
 /** Those with `true` also hear every step of the AI. The others would look up their lists again at each. */
 const hearing = new Map<(t: Told) => void, boolean>();
 let events: EventSource | null = null;
+/** Listens again after somebody signed in: a browser gives up for good when it is refused. */
+export function hearAgain(): void { if (events?.readyState === EventSource.CLOSED) { events = null; if (hearing.size) connect(); } }
 /** Tells what others change in the folder, for as long as somebody listens. `newer` is told when the app itself was replaced by a newer one. */
 export function hear(heard: (t: Told | { type: 'newer' } | { type: 'back' }) => void): () => void { return listen(heard as (t: Told) => void, false); }
 export const watch = (heard: (t: Told | Seen | { type: 'newer' } | { type: 'back' }) => void): () => void => listen(heard as (t: Told) => void, true);
 function listen(heard: (t: Told) => void, steps: boolean): () => void {
   hearing.set(heard, steps);
-  if (!events) {
-    events = new EventSource('/api/events');
-    events.onmessage = e => {
-      const t = JSON.parse(e.data) as Told | { type: 'hello'; version: string };
-      // Every new connection starts with a greeting: something may have changed while there was none.
-      if (t.type === 'hello') { const say = { type: t.version === version ? 'back' : 'newer' } as unknown as Told; hearing.forEach((_, h) => h(say)); return; }
-      const step = ['step', 'why', 'doing'].includes(t.type);
-      if (t.by !== ME) hearing.forEach((steps, h) => { if (steps || !step) h(t); });
-    };
-  }
+  if (!events) connect();
   return () => { hearing.delete(heard); setTimeout(() => { if (!hearing.size) { events?.close(); events = null; } }, 1000); };
+}
+function connect(): void {
+  const own = events = new EventSource('/api/events');
+  own.onerror = () => { if (own.readyState === EventSource.CLOSED && own === events) dispatchEvent(new Event(SIGNED_OUT)); };
+  own.onmessage = e => {
+    const t = JSON.parse(e.data) as Told | { type: 'hello'; version: string };
+    // Every new connection starts with a greeting: something may have changed while there was none.
+    if (t.type === 'hello') { const say = { type: t.version === version ? 'back' : 'newer' } as unknown as Told; hearing.forEach((_, h) => h(say)); return; }
+    const step = ['step', 'why', 'doing'].includes(t.type);
+    if (t.by !== ME) hearing.forEach((steps, h) => { if (steps || !step) h(t); });
+  };
 }
 export const whoWords = (by: string) => by.startsWith('mcp') ? 'the assistant' : 'another window';

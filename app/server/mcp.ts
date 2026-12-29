@@ -6,6 +6,7 @@ import { calling, Client } from './client.ts';
 import { Eyes } from './eyes.ts';
 import { useJobs } from './catalog.ts';
 import { ensure, JOBS, openBrowser } from './launch.ts';
+import { keyOf } from './people.ts';
 import { sayWhy } from './steps.ts';
 import { makeTools, ToolError } from './tools.ts';
 
@@ -23,7 +24,7 @@ You are the designer; this is your studio. Read design_guide once before the fir
 const say = (words: string) => console.error(words);
 useJobs(JOBS);
 let url = await ensure(say);
-const by = `mcp:${crypto.randomUUID()}`, eyes = new Eyes(url), client = new Client(url, by, () => ensure(say)), tools = [...makeTools({ client, eyes, open: hash => openBrowser(url + hash) }), sayWhy(client)];
+const by = `mcp:${crypto.randomUUID()}`, key = () => keyOf(JOBS), eyes = new Eyes(url, key), client = new Client(url, by, () => ensure(say), key), tools = [...makeTools({ client, eyes, open: hash => openBrowser(url + hash) }), sayWhy(client)];
 /** Tells those who watch, in order, and never keeps a tool waiting. */
 let telling: Promise<unknown> = Promise.resolve(), calls = 0;
 const doing = (tool: string, job: unknown) => { telling = telling.then(() => client.doing(tool, typeof job === 'string' && /^[\w-]+$/.test(job) ? job : '')).catch(() => {}); };
