@@ -12,3 +12,4 @@ node_modules/
 inlay/tools/out/
 .autopilot/
 jobs/
+jobs-copies/

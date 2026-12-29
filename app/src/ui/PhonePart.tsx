@@ -20,7 +20,7 @@ export function PhonePart({ state, units, onState, onFail }: { state: PhoneState
         <p className="hint">For one video only. It closes by itself when the video is here, or at {time(state.until)}. Nothing else of this PC can be reached through it.</p>
         <button onClick={() => go(false)}>Close it</button></div></div>
     {!state.seen && <details open={slow || undefined}><summary>The page does not open on the phone</summary><ul>
-      <li>The first time, Windows asks whether <b>Node.js</b> may be reached from the network. That is Tile: allow it, also for public networks if yours is marked that way.</li>
+      <li>The first time, Windows asks whether <b>Node.js</b> may be reached from the network. That is Ceramic Studio: allow it, also for public networks if yours is marked that way.</li>
       <li>If you said no before: Windows Security, Firewall, Allow an app, then tick Node.js.</li>
       <li>Switch off mobile data and any VPN on the phone for a moment.</li>
       {state.others.map(a => <li key={a.address}>This PC is also connected by {a.name}. <button onClick={() => go(true, a.address)}>Use {a.address}</button></li>)}

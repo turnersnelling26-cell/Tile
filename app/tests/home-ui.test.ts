@@ -119,7 +119,7 @@ test('nothing is lost when the app’s server stops, and it goes on when it is b
   const { port } = server;
   await server.close();
   await type(page, 'Surface name', 'Typed meanwhile');
-  await status(page, /^Not saved\. Tile was stopped/);
+  await status(page, /^Not saved\. Ceramic Studio was stopped/);
   await shot(page, 'home-stopped');
   server = await startServer({ port, jobs, dist, version: 'v' });
   await until(() => kept(id).surfaces.some(s => s.name === 'Typed meanwhile'), 'it was not saved after the server came back');

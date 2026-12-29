@@ -16,7 +16,7 @@ test('turn it on, add a designer, sign in as them, and go on after being signed 
   const open = async (width = 1440, height = 900) => { const page = await (await browser.newContext({ viewport: { width, height } })).newPage(); page.setDefaultTimeout(60000); page.on('pageerror', e => { throw e; }); page.on('dialog', d => void d.accept()); await page.goto(server.url); return page; };
   const own = await open(), other = await open(), part = own.getByRole('region', { name: 'People', exact: true }), shot = async (page: typeof own, name: string) => { if (process.env.SCREENSHOTS) await page.screenshot({ path: join(process.env.SCREENSHOTS, name + '.png') }); };
   await other.getByText('What are you tiling?').waitFor();
-  await part.getByText('Anybody at this PC can open Tile.').waitFor(); await part.getByRole('button', { name: 'Turn on sign-in' }).click(); const form = part.locator('form');
+  await part.getByText('Anybody at this PC can open Ceramic Studio.').waitFor(); await part.getByRole('button', { name: 'Turn on sign-in' }).click(); const form = part.locator('form');
   await form.getByLabel('Your name').fill('Sam Lee'); await form.getByLabel('Your password').fill('short'); await form.getByRole('button', { name: 'Turn on sign-in' }).click(); await part.getByText(/at least 10 characters\. A few words are/).first().waitFor();
   await form.getByLabel('Your password').fill('four white tiles'); await form.getByRole('button', { name: 'Turn on sign-in' }).click(); await part.getByText('Sign-in is on for one person.').waitFor();
   // The other window is asked who it is, by itself, and shows nothing of the jobs.

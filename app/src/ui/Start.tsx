@@ -72,7 +72,7 @@ export function Start({ onGallery, home, problem, onOpen, onRate, onScan, onPlan
   return <main className="start">
     {asking && <SessionForm units={units} name={title => name.trim() || free(title)} onDone={laid} onClose={() => setAsking(false)} />}
     <div className="hero"><TiledWall />
-    <header><Mark /><b>Tile</b><span>Tile and stonework studio</span>
+    <header><Mark /><b>Ceramic Studio</b><span>Tile and stonework</span>
       <button onClick={onGallery}><Icon name="picture" />Gallery</button><button onClick={() => onRate(units)}>Rate the designs</button><button onClick={open}><Icon name="file" />Open a job file</button><MePart />
       <button className="bare theme" aria-label="Light or dark" title="Light or dark" onClick={switchTheme}><Icon name="light" /><Icon name="dark" /></button></header>
     {error && <p className="problem" role="alert">{error}</p>}
@@ -127,7 +127,7 @@ function Jobs({ jobs, onOpen, onRemove }: { jobs: Listed[]; onOpen: (id: string)
       {[...count].filter(([, n]) => n > 0).map(([k, n]) => <button key={k} className={k} aria-pressed={pick === k} onClick={() => setOnly(pick === k ? null : k)}><i />{STANDS[k]} <b>{n}</b></button>)}</div>}
     {!found.length && <p>No job or client has “{find.trim()}” in its name.</p>}
     <ul className="recent">{shown.map(j => { const url = picture(j), s = stand(j); return <li key={j.id}>
-      <button className="card" disabled={!!j.problem} title={j.problem} onClick={() => onOpen(j.id)}>{url ? <img src={url} alt="" /> : <span className="none"><Mark /></span>}<b>{j.name}</b><small>{j.problem ? 'Cannot be opened' : [j.client, day(j.at)].filter(Boolean).join(', ')}</small>{s && <small className={`stand ${s.state}`}><i />{standWords(s, now)}</small>}</button>
+      <button className="card" disabled={!!j.problem} title={j.problem} onClick={() => onOpen(j.id)}>{url ? <img src={url} alt="" /> : <span className="none"><Mark /></span>}<b>{j.name}</b><small>{j.problem ? 'Cannot be opened' : [j.client, day(j.at), j.who && `by ${j.who}`].filter(Boolean).join(', ')}</small>{s && <small className={`stand ${s.state}`}><i />{standWords(s, now)}</small>}</button>
       {onRemove && <button className="bare forget" aria-label={`Take ${j.name} off this list`} title="Take off this list" onClick={() => onRemove(j)}>×</button>}</li>; })}</ul>
     {shown.length < found.length && <button onClick={() => setAll(true)}>Show all {found.length}</button>}</section>;
 }

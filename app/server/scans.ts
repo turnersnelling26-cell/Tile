@@ -17,7 +17,7 @@ export const SCANS_FOLDER = '_scans';
 const ROOT = fileURLToPath(new URL('../../', import.meta.url)), WINDOWS = process.platform === 'win32';
 const PYTHON = join(ROOT, '.venv', ...WINDOWS ? ['Scripts', 'python.exe'] : ['bin', 'python']);
 /** Said when Python or the program is not there. Everything else in the app works without it. */
-const MISSING = `The part of Tile that reads videos is not set up yet. It needs Python 3.11 or newer. Open a terminal in ${ROOT} and run: python -m venv .venv   and then: ${WINDOWS ? '.venv\\Scripts\\python.exe' : '.venv/bin/python'} -m pip install -e scan   Then read the video again.`;
+const MISSING = `The part of Ceramic Studio that reads videos is not set up yet. It needs Python 3.11 or newer. Open a terminal in ${ROOT} and run: python -m venv .venv   and then: ${WINDOWS ? '.venv\\Scripts\\python.exe' : '.venv/bin/python'} -m pip install -e scan   Then read the video again.`;
 export const FILMS = ['.mp4', '.mov', '.m4v', '.avi', '.mkv', '.webm', '.3gp'], MESHES = ['.obj', '.ply'];
 /** An hour of phone video is less than this. */
 const LARGEST = 8 * 1024 ** 3;
@@ -33,7 +33,7 @@ export class Scans {
     if (existsSync(this.folder)) for (const id of readdirSync(this.folder)) try {
       const s = JSON.parse(readFileSync(join(this.folder, id, 'scan.json'), 'utf8')) as ScanState;
       // It was under way when the app stopped.
-      this.#all.set(id, s.state === 'waiting' || s.state === 'reading' ? { ...s, state: 'failed', error: 'Tile was closed before this was finished. Read it again.' } : s);
+      this.#all.set(id, s.state === 'waiting' || s.state === 'reading' ? { ...s, state: 'failed', error: 'Ceramic Studio was closed before this was finished. Read it again.' } : s);
     } catch { /* not a scan */ }
   }
   list(): ScanState[] { return [...this.#all.values()].sort((a, b) => b.at.localeCompare(a.at)); }

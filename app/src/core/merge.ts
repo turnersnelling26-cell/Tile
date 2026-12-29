@@ -16,6 +16,20 @@ export function mergeJobs(base: Job, mine: Job, theirs: Job): Job | null {
   }
   return merged(base, mine, theirs);
 }
+/** What both changed in different ways, in words for a person. In a merge `mine` wins there, so theirs has to be kept somewhere else. */
+export function bothChanged(base: Job, mine: Job, theirs: Job): string[] {
+  const out: string[] = [], quiet = new Set(['history', 'gone', 'openChoice', 'choices', 'id']);
+  for (const key of new Set([...Object.keys(mine), ...Object.keys(base)]) as Set<keyof Job>) {
+    const [b, m, t] = [base[key], mine[key], theirs[key]] as unknown[]; if (same(b, m) || same(b, t) || same(m, t)) continue;
+    if (!items(b) || !items(m) || !items(t)) { if (!quiet.has(key)) out.push(key === 'name' || key === 'client' || key === 'notes' ? `the ${key === 'name' ? 'name of the job' : key}` : 'settings of the job'); continue; }
+    const [own, other] = [m, t].map(l => new Map(l.map(x => [x.id, x])));
+    // One that only one of the two took away counts too: the other had changed it.
+    for (const was of b) { const [x, y] = [own.get(was.id), other.get(was.id)]; if (!same(was, x) && !same(was, y) && !same(x, y)) out.push(String((x as { name?: string } | undefined)?.name ?? (y as { name?: string } | undefined)?.name ?? key)); }
+  }
+  // Of a design that is not open only the whole is compared.
+  if (mine.choices && theirs.choices && base.choices && mine.openChoice !== theirs.openChoice && !out.length) out.push('the open design');
+  return [...new Set(out)];
+}
 function merged(base: Job, mine: Job, theirs: Job): Job | null {
   const out: Record<string, unknown> = { ...theirs };
   for (const key of new Set([...Object.keys(mine), ...Object.keys(base)]) as Set<keyof Job>) {

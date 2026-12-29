@@ -1,4 +1,4 @@
-# Tile
+# Ceramic Studio
 
 A tile and stonework design suite: from a designer's idea to the installed work, for showers, backsplashes, entryways,
 floors and murals.
@@ -25,8 +25,8 @@ python check.py
 
 ## Running the app
 
-Double-click `Tile.cmd`. It sets the app up the first time, starts it, and opens it in your browser at http://127.0.0.1:8317. Double-click it again to open it again.
-It runs only on this PC, and stops by itself an hour after its last window is closed. `Tile.cmd --stop` stops it at once.
+Double-click `Ceramic Studio.cmd`. It sets the app up the first time, starts it, and opens it in your browser at http://127.0.0.1:8317. Double-click it again to open it again.
+It runs only on this PC, and stops by itself an hour after its last window is closed. `"Ceramic Studio.cmd" --stop` stops it at once.
 
 Every change is saved by itself, in the `jobs` folder: one folder for each job, with its earlier versions. That folder is not in Git, so back it up yourself.
 

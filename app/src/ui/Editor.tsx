@@ -31,6 +31,7 @@ import { takeoff, type TileUse } from '../core/takeoff.ts';
 import { formatArea, formatLength, inches, tidy } from '../core/units.ts';
 import { dropDraft, holdDraft, keepDraft } from './drafts.ts';
 import { download, saveJob, type Opened } from './files.ts';
+import { HerePart } from './HerePart.tsx';
 import { useKeeping } from './keeping.ts';
 import { Versions } from './Versions.tsx';
 import { BoxFields, Choice, Corners, LengthInput, NumberInput, Row, TextInput } from './fields.tsx';
@@ -105,6 +106,8 @@ import { PickTray, Wearing, type Picking } from './PickTray.tsx';
 const RoomView = lazy(() => import('./RoomView.tsx')), Preview = lazy(() => import('./Preview.tsx')); // the 3D code is large, so it loads when first shown
 const SURFACES = [['wall', 'Wall'], ['floor', 'Floor'], ['countertop', 'Countertop'], ['panel', 'Panel'], ['other', 'Other']] as const;
 /** The steps of a job, in the groups they are done in: design it, prepare it, build it, show it. */
+/** So many steps of Undo stay after somebody else changed the job: each has to be put together with their change. */
+const KEPT_STEPS = 30;
 const STEPS = [[['drawing', 'Drawing'], ['room', '3D view'], ['materials', 'Materials']], [['setting', 'Setting'], ['buying', 'Buying list'], ['estimate', 'Estimate'], ['cutting', 'Cutting']], [['install', 'Install'], ['site', 'On site']], [['client', 'Client']]] as const;
 const TABS = STEPS.flat();
 type Tab = typeof TABS[number][0] | /** Not a step of its own: opened from the bar at the top. */ 'choices';
@@ -158,7 +161,7 @@ export function Editor({ opened, onClose, onApprove }: { opened: Opened; onClose
   const started = saved === null && job === opened.job && !opened.draft; // a new job or a sample nobody has touched
   const home = opened.kept !== undefined; // kept in the jobs folder by itself
   const keeping = useKeeping({ opened, job, saved, history, waiting: dirty && !started, onSaved: (as, next) => { setSaved(as); setHistory(next); },
-    onTaken: (next, theirs, words) => { setPast(p => [...p.slice(-199), job]); setFuture([]); setJob(next); setSaved(theirs); setHistory(theirs.history); setMessage(words); } });
+    onTaken: (next, theirs, words, mine) => { setPast(p => mine ? p.slice(-KEPT_STEPS).flatMap(j => mine(j) ?? []) : [...p.slice(-199), job]); setFuture([]); setJob(next); setSaved(theirs); setHistory(theirs.history); setMessage(words); } });
   const save = async (to = file) => {
     if (home) { if (!started) { setBusy(true); if (await keeping.now()) setMessage('Saved.'); setBusy(false); } return; }
     setBusy(true);
@@ -441,7 +444,7 @@ export function Editor({ opened, onClose, onApprove }: { opened: Opened; onClose
       <span className={keeping.problem ? 'status failed' : 'status'} role="status">{keeping.problem || message || (home ? started ? '' : dirty ? 'Saving' : 'All changes saved' : dirty ? `Unsaved changes${unkept ? '. This browser cannot keep a copy of them, so save often.' : ''}` : '')}</span>
       <button className="bare" aria-label="Side panels" title="Show or hide the side panels (Ctrl+\)" aria-pressed={!wide} onClick={() => setWide(!wide)} disabled={!!redrawing}><Icon name="panels" /></button>
       <button className="bare theme" aria-label="Light or dark" title="Light or dark" onClick={switchTheme}><Icon name="light" /><Icon name="dark" /></button>
-      {home ? <>{keeping.kept && <Versions id={keeping.kept.id} rev={keeping.kept.rev} job={job} onPick={(old, words) => { edit({ build: undefined, choices: undefined, openChoice: undefined, ...old, id: job.id }); setMessage(words); }} />}
+      {home ? <>{keeping.kept && <HerePart id={keeping.kept.id} />}{keeping.kept && <Versions id={keeping.kept.id} rev={keeping.kept.rev} job={job} onPick={(old, words) => { edit({ build: undefined, choices: undefined, openChoice: undefined, ...old, id: job.id }); setMessage(words); }} />}
         <button id="save" title="Every change is saved by itself. This saves a file to send or keep elsewhere." onClick={() => download(writeJob({ ...job, history }), `${keeping.kept?.id ?? job.id}.json`)} disabled={!!redrawing}>Save a copy</button></>
       : <><button onClick={() => save(null)} disabled={busy || !!redrawing}>Save as</button>
       <button id="save" className="main" title="Save (Ctrl+S)" onClick={() => save()} disabled={busy || !dirty || !!redrawing}>Save</button></>}

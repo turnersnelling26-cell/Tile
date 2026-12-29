@@ -1,13 +1,13 @@
-# Driving Tile with Claude
+# Driving Ceramic Studio with Claude
 
-Tile has an MCP server: a set of tools that let an LLM such as Claude design a job for you. You say what you want, and it makes the space, picks and lays the
-tile, looks at the result, corrects it and writes the papers. Its changes appear in your open Tile window as it makes them, and Undo takes them back.
+Ceramic Studio has an MCP server: a set of tools that let an LLM such as Claude design a job for you. You say what you want, and it makes the space, picks and lays the
+tile, looks at the result, corrects it and writes the papers. Its changes appear in your open Ceramic Studio window as it makes them, and Undo takes them back.
 
 Everything runs on this PC. Tile needs no account and pays for nothing; you connect it to the Claude you already use.
 
 ## Connect it once
 
-Run Tile once by double-clicking `Tile.cmd`, so it is set up. Then do one of these. If Tile is in another folder, change the path.
+Run Ceramic Studio once by double-clicking `Ceramic Studio.cmd`, so it is set up. Then do one of these. If Ceramic Studio is in another folder, change the path.
 
 **Claude Code**, in a terminal:
 

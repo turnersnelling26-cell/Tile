@@ -15,11 +15,11 @@ export function PeoplePart() {
   const run = (what: () => Promise<unknown>, words = '') => { setBusy(true); setError(''); setSaid(''); what().then(() => { setSaid(words); look(); }, e => setError((e as Error).message)).finally(() => setBusy(false)); };
   const clear = () => { setName(''); setPassword(''); };
   return <section aria-label="People" className="copies people">
-    <p className="line"><Icon name="person" /><span>{on ? `Sign-in is on for ${people.length === 1 ? 'one person' : plural(people.length, 'person', 'people')}.` : 'Anybody at this PC can open Tile.'}</span>
+    <p className="line"><Icon name="person" /><span>{on ? `Sign-in is on for ${people.length === 1 ? 'one person' : plural(people.length, 'person', 'people')}.` : 'Anybody at this PC can open Ceramic Studio.'}</span>
       <button aria-expanded={open} onClick={() => setOpen(!open)}>{open ? 'Close' : on ? 'People' : 'Turn on sign-in'}</button></p>
     {open && <div className="copies-open">
       {!on ? <form className="fields" onSubmit={e => { e.preventDefault(); run(() => turnOn(name, password).then(clear)); }}>
-        <h3>You are the owner</h3><p>Everybody then needs a name and a password to open Tile. You add your designers afterwards.{people.length > 1 ? ` The ${people.length} people from before are still there.` : ''}</p>
+        <h3>You are the owner</h3><p>Everybody then needs a name and a password to open Ceramic Studio. You add your designers afterwards.{people.length > 1 ? ` The ${people.length} people from before are still there.` : ''}</p>
         <label>Your name<input autoComplete="username" value={name} onChange={e => setName(e.target.value)} /></label>
         <label>Your password<input type="password" autoComplete="new-password" value={password} onChange={e => setPassword(e.target.value)} /><small>At least 10 characters. A few words are easy to remember.</small></label>
         <button className="main" disabled={busy || !name.trim() || !password}>Turn on sign-in</button></form>
@@ -35,7 +35,7 @@ export function PeoplePart() {
           <button className="main" disabled={busy || !name.trim() || !password}>Add</button></form></>}
       {error && <p className="problem" role="alert">{error}</p>}{said && <p role="status">{said}</p>}
       <p className="hint">A designer works on all jobs, with prices and papers. Only an owner manages people, takes jobs off the list, and says where copies go or brings them back.{on && ' The AI assistant on this PC needs no password and works on all jobs.'}</p>
-      {on && <p><button className="bare" disabled={busy} onClick={() => { if (confirm('Turn sign-in off? Anybody at this PC can then open Tile. The people are kept for the next time.')) run(turnOff); }}>Turn sign-in off</button></p>}
+      {on && <p><button className="bare" disabled={busy} onClick={() => { if (confirm('Turn sign-in off? Anybody at this PC can then open Ceramic Studio. The people are kept for the next time.')) run(turnOff); }}>Turn sign-in off</button></p>}
     </div>}
   </section>;
 }

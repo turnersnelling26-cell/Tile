@@ -1,7 +1,7 @@
 // The words of the page a phone gets (phonePage.ts) in Spanish: what stands there in English, and what to show in its place. The page goes through its own text with this list,
 // so a sentence that is changed there and not here stays English on the phone; tests/phone.test.ts looks for that. * stands for a file name, a size or a number, and stays as it is.
 export const PHONE_SPANISH: Record<string, string> = {
-  'Tile: send a video': 'Tile: enviar un video',
+  'Ceramic Studio: send a video': 'Ceramic Studio: enviar un video',
   'Film the shower, tub or room': 'Grabe la ducha, la tina o el cuarto',
   'How to film': 'Cómo grabar',
   'Seen from above: walk from one side of the shower to the other and back, with the phone turned to the walls': 'Visto desde arriba: camine de un lado de la ducha al otro y de regreso, con el teléfono hacia las paredes',

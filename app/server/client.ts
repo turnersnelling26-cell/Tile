@@ -31,10 +31,10 @@ export async function hello(port: number, patience = met.has(port) ? PATIENCE : 
   catch (e) {
     if (refused(e)) return null;
     if (brokeOff(e) && Date.now() < until) { await wait(100); continue; }
-    throw new Error(met.has(port) ? `Tile is busy and has not answered for ${Math.round(patience / 1000)} seconds. Try again in a moment.` : `Another program is using port ${port} and does not answer as Tile would. Close it, or restart the PC.`);
+    throw new Error(met.has(port) ? `Ceramic Studio is busy and has not answered for ${Math.round(patience / 1000)} seconds. Try again in a moment.` : `Another program is using port ${port} and does not answer as Ceramic Studio would. Close it, or restart the PC.`);
   }
   const said = await answer.json().catch(() => null) as Hello | null;
-  if (said?.app !== 'tile') throw new Error(`Another program is using port ${port}, perhaps an older Tile that was started in a terminal. Close that window, then try again.`);
+  if (said?.app !== 'tile') throw new Error(`Another program is using port ${port}, perhaps an older Ceramic Studio that was started in a terminal. Close that window, then try again.`);
   met.add(port); return said;
 }
 

@@ -3,7 +3,7 @@
 For whoever tries it the first time. It takes one evening, no typing of sizes into forms, and nothing here orders or pays for anything.
 
 ## Before you begin
-1. Double-click `Tile.cmd`. The start page opens.
+1. Double-click `Ceramic Studio.cmd`. The start page opens.
 2. Connect Claude once, as `MCP.md` says under “Connect it once”.
 3. On the start page press **Watch the AI work**. Put that window on the second screen, or beside Claude. It opens the job by itself.
 4. Only if you want to hear costs: tell Claude where one price list lies on this PC (PDF, Excel or CSV, such as the one from your Daltile showroom): “Read my price list, it is at C:\Lists\daltile.xlsx.” It shows how it read the columns before it keeps them. No prices come with the program, and it never makes one up.

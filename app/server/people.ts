@@ -43,7 +43,7 @@ export class People {
     // A list that cannot be read must not open the door, so the app does not start with it.
     if (!existsSync(at)) this.#file = { on: false, people: [], sessions: [] };
     else try { const f = JSON.parse(readFileSync(at, 'utf8')) as File; if (typeof f.on !== 'boolean' || !Array.isArray(f.people) || !Array.isArray(f.sessions) || f.on && !f.people.some(p => p.role === 'owner')) throw new Error('it is not complete'); this.#file = f; }
-    catch (e) { throw new Error(`The list of people who may sign in cannot be read (${at}): ${(e as Error).message}. Take it back from a copy. Without it Tile would be open to everybody at this PC.`); }
+    catch (e) { throw new Error(`The list of people who may sign in cannot be read (${at}): ${(e as Error).message}. Take it back from a copy. Without it Ceramic Studio would be open to everybody at this PC.`); }
   }
   get on(): boolean { return this.#file.on; }
   list(): Person[] { return this.#file.people.map(open); }
@@ -149,7 +149,7 @@ const OWNERS: [method: string, path: RegExp, words: string][] = [
   ['DELETE', /^jobs\/[^/]+$/, 'take a job off the list'],
   ['PUT', /^copies$/, 'choose where copies go'],
   ['POST', /^copies\/back$/, 'bring something back from a copy'],
-  ['POST', /^stop$/, 'stop Tile'],
+  ['POST', /^stop$/, 'stop Ceramic Studio'],
 ];
 /** Why this may not be done by who asks, or null. `by` is what they call themselves. */
 export function forbidden(caller: Caller | null, method: string, path: string[], by: string): { status: number; error: string } | null {

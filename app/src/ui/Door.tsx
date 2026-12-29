@@ -29,7 +29,12 @@ export function Door({ children }: { children: ReactNode }) {
 function SignIn({ over }: { over: boolean }) {
   const { who } = useMe(), [name, setName] = useState(''), [password, setPassword] = useState(''), [given, setGiven] = useState(''), [error, setError] = useState(''), [busy, setBusy] = useState(false), field = useRef<HTMLInputElement>(null), box = useRef<HTMLDialogElement>(null);
   // Modal, so that it also lies over a large picture or any other box that is open, and nothing behind it can be reached.
-  const shut = () => { if (box.current && !box.current.open) box.current.showModal(); }; useEffect(shut, []);
+  const shut = () => { if (box.current && !box.current.open) box.current.showModal(); }; useEffect(() => {
+    shut();
+    // A second Escape closes such a box whatever it says, and for a moment what is behind it would show.
+    const stay = (e: KeyboardEvent) => { if (e.key === 'Escape') e.preventDefault(); };
+    addEventListener('keydown', stay, true); return () => removeEventListener('keydown', stay, true);
+  }, []);
   const run = (what: () => Promise<unknown>) => { setBusy(true); setError(''); what().then(() => setPassword(''), e => { setError((e as Error).message); field.current?.select(); }).finally(() => setBusy(false)); };
   return <dialog ref={box} className="door" onCancel={e => e.preventDefault()} onClose={shut} aria-label={who ? 'Choose your password' : 'Sign in'}>
     {who ? <form key="own" onSubmit={e => { e.preventDefault(); const given2 = given; run(() => ownPassword(given2, password).then(() => setGiven(''))); }}>
@@ -40,7 +45,7 @@ function SignIn({ over }: { over: boolean }) {
       {error && <p className="problem" role="alert">{error}</p>}
       <button className="main" disabled={busy || !given || !password}>{busy ? 'One moment' : 'Save and go on'}</button> <button type="button" className="bare" onClick={() => void signOut()}>Not {who.name}?</button></form>
     : <form key="in" onSubmit={e => { e.preventDefault(); run(() => signIn(name, password)); setGiven(password); }}>
-      <h1>{over ? 'Sign in again' : 'Sign in to Tile'}</h1>{over && <p>Your work is still here and is saved when you are back.</p>}
+      <h1>{over ? 'Sign in again' : 'Sign in to Ceramic Studio'}</h1>{over && <p>Your work is still here and is saved when you are back.</p>}
       <label>Name<input autoComplete="username" autoFocus value={name} onChange={e => setName(e.target.value)} /></label>
       <label>Password<input ref={field} type="password" autoComplete="current-password" value={password} onChange={e => setPassword(e.target.value)} /></label>
       {error && <p className="problem" role="alert">{error}</p>}

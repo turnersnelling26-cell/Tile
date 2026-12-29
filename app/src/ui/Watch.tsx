@@ -167,7 +167,7 @@ export default function Watch({ replay, onClose }: { /** The job to play again, 
   const toSteps = () => { away.current = true; open(); const s = steps.at(-1); if (s) { setCaption(s); setAt(s.n); } };
   const empty = !name, atWork = mode.live && busy;
   return <main className="watch" ref={page} data-seen={seen || undefined} data-end={end ?? undefined}>
-    <header><Mark /><b>{name || 'Tile'}</b>
+    <header><Mark /><b>{name || 'Ceramic Studio'}</b>
       <span className={`state${atWork ? ' on' : ''}`} role="status">{end === 'approved' ? 'Approved' : end === 'done' && !doing ? 'Ready to look at' : mode.live ? atWork ? <><i />{doing || (quiet ? 'Thinking, or done for now' : 'Thinking about the next step')}</> : empty ? '' : 'Resting' : 'Replay'}</span>
       {elsewhere && !mode.live && <button className="main" onClick={goLive}>The AI is at work: watch it live</button>}
       <button onClick={() => { if (document.fullscreenElement) void document.exitFullscreen(); else void page.current?.requestFullscreen?.().catch(() => {}); }}><Icon name="fit" /><span>Full screen</span></button>

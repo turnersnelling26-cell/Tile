@@ -56,7 +56,7 @@ export class Issues {
   list(id: string): Shelf {
     const folder = this.#dir(id), issues = (existsSync(folder) ? readdirSync(folder) : []).filter(n => /^\d{1,4}$/.test(n)).flatMap((n): Issue[] => { try { return [JSON.parse(readFileSync(join(folder, n, 'issue.json'), 'utf8')) as Issue]; } catch { return []; } }).sort((a, b) => b.number - a.number);
     // One that was being made when the app stopped will not go on by itself.
-    return { folder, papers: this.#papers(id), sent: this.#paperDir(id), issues: issues.map(i => i.state === 'making' && !this.#working.has(`${id}/${i.number}`) ? { ...i, state: 'failed', problem: 'Tile was stopped while it was making this book.' } : i) };
+    return { folder, papers: this.#papers(id), sent: this.#paperDir(id), issues: issues.map(i => i.state === 'making' && !this.#working.has(`${id}/${i.number}`) ? { ...i, state: 'failed', problem: 'Ceramic Studio was stopped while it was making this book.' } : i) };
   }
   /** One of the finished files. */
   file(id: string, number: string, name: string): Buffer {
@@ -99,7 +99,7 @@ export class Issues {
     if (shown !== job) replace(join(dir, 'job.json'), writeJob(shown));
     const edition: Edition = { number: issue.number, before: last && { number: last.number, by: last.by, on: last.on, job: readJob(readFileSync(join(this.#dir(id, last.number), 'job.json'), 'utf8')) } };
     for (const copy of COPIES) {
-      if (this.#ended) throw new Error('Tile was stopped.');
+      if (this.#ended) throw new Error('Ceramic Studio was stopped.');
       const pdf = await this.#press.print(stamped(bookHtml(shown, day, { catalog: c, reader: copy, edition }), shown, day)), name = `${newId(job.name, []).slice(0, 60)}-book-${issue.number}${copy === 'complete' ? '' : `-${copy}`}.pdf`;
       if (this.#ended) return;
       replace(join(dir, name), pdf); files.push({ copy, name, pages: pagesIn(pdf) }); this.#write(id, { ...issue, files });
@@ -110,7 +110,7 @@ export class Issues {
   #paperDir = (id: string, number?: number) => join(this.#store.dir(id), 'sent', ...number === undefined ? [] : [String(number)]);
   #papers(id: string): Paper[] {
     const folder = this.#paperDir(id), all = (existsSync(folder) ? readdirSync(folder) : []).filter(n => /^\d{1,4}$/.test(n)).flatMap((n): Paper[] => { try { return [JSON.parse(readFileSync(join(folder, n, 'paper.json'), 'utf8')) as Paper]; } catch { return []; } }).sort((a, b) => b.number - a.number);
-    return all.map(p => p.state === 'making' && !this.#working.has(`${id}/paper ${p.number}`) ? { ...p, state: 'failed', problem: 'Tile was stopped while it was making this paper.' } : p);
+    return all.map(p => p.state === 'making' && !this.#working.has(`${id}/paper ${p.number}`) ? { ...p, state: 'failed', problem: 'Ceramic Studio was stopped while it was making this paper.' } : p);
   }
   #writePaper(id: string, p: Paper): void { replace(join(this.#paperDir(id, p.number), 'paper.json'), JSON.stringify(p, null, 2) + '\n'); this.#tell(id); }
   #paper(id: string, number: string): { paper: Paper; job: Job } {
@@ -138,12 +138,12 @@ export class Issues {
     return paper;
   }
   /** Writes down what the client said to a paper. The caller has made sure that a person is doing it. Returns the job before and after. */
-  answer(id: string, number: string, said: unknown, by: string): { before: string; kept: Kept } {
+  answer(id: string, number: string, said: unknown, by: string, who = ''): { before: string; kept: Kept } {
     const { paper, job: was } = this.#paper(id, number), { text: before, rev } = this.#store.read(id), now = readJob(before);
     if (saidYes(now, paper)) throw new StoreError(409, 'Their yes to this paper is written down already.');
     try {
       const { job, answer } = answered(now, was, paper, readAnswer(said, today()));
-      const kept = this.#store.write(id, writeJob({ ...job, history: recordSave(now.history, now, job, new Date().toISOString()) }), rev, by);
+      const kept = this.#store.write(id, writeJob({ ...job, history: recordSave(now.history, now, job, new Date().toISOString()) }), rev, by, who);
       this.#writePaper(id, { ...paper, answer }); return { before, kept };
     } catch (e) { throw e instanceof FormatError ? new StoreError(422, e.message) : e; }
   }

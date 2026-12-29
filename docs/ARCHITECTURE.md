@@ -82,7 +82,7 @@ TypeScript, React and Vite, with three.js for steps 4 and 5. Clipper does the po
 the inlay engine uses. The MCP server uses the official MCP library, and `playwright-core` to take pictures with the installed Edge or Chrome. No accounts, no paid services, nothing loaded from the internet while running,
 except that the server looks at makers' sites about once a month to keep the catalog current, which can be switched off.
 
-**The app's server** (`app/server/`, plain Node, no framework) gives the app to the browser and keeps the jobs. `Tile.cmd` runs `launch.ts`, which builds the app when its files have changed, starts the server without a
+**The app's server** (`app/server/`, plain Node, no framework) gives the app to the browser and keeps the jobs. `Ceramic Studio.cmd` runs `launch.ts`, which builds the app when its files have changed, starts the server without a
 window, and opens the browser; a server that runs older code is replaced. It stops itself after an hour without an open window.
 
 - **Only for this PC** (`server.ts`): it listens on 127.0.0.1, answers only to that name and `localhost`, refuses requests from other sites' pages, gives them no leave to read an answer, and wants a header on every change that
@@ -372,6 +372,10 @@ there is nothing to say. `fillProblems` in `core/checks.ts` compares joints with
   - After five wrong passwords for a name it waits, longer each time up to five minutes. A password given by the owner has to be changed first.
   - The programs of this PC (MCP, launcher, `Eyes`) show `jobs/_people/key` instead. They may not manage people or write as a person. Whoever can read the jobs folder in Windows can read this too: sign-in guards the app, not the disk.
   - The cookie is not marked `Secure`, because the app is on `http://127.0.0.1`. Before it is opened to a network it needs HTTPS, that mark, and a key for each person's assistant.
+- **Several people in one job.** `rev` keeps a save from writing over what its writer has not seen; `ui/keeping.ts` then puts both together with `mergeJobs`, item by item. `bothChanged` names what both changed: there the later one stands, and the save asks (`X-Tile-Keep`) that the other is kept as a version.
+  - After another person's change the last 30 steps of Undo are carried over to it, so that Undo does not take their work away. After the assistant's, Undo takes that back, as before.
+  - `jobs/<id>/who.json` holds the names, by version; two who take turns share one version for ten minutes, or every save would make one. `GET /api/here/<job>` says who else has it open; a window says so itself, after each new connection again.
+- **Copies** (`server/copies.ts`) go to `jobs-copies/` beside the jobs until the user has chosen a place or stopped them; only for the owner's own folder, not for trials. `before` makes one when the version of the app is another than last time. The app never rewrites a job file on starting, and the first change keeps it as the older version wrote it.
 - **Gallery** (`ui/GalleryView.tsx`, `core/gallery.ts`, `Store.gallery`): the open design of each job with tile in it, then the samples (`ui/samples.ts`). The room and the tile are read off the job; a sample's room is written down in the page, and `tests/gallery.test.ts` compares it.
   `GET /api/gallery` sends no client, price or note, because customers look at it; pictures come one by one (`/api/jobs/<id>/pictures/<picture>`). What was taken out is a list for all jobs (`jobs/gallery.json`); a sample is there as `sample/<file>`.
 - **Favorites** (`core/favorites.ts`, `jobs/favorites.json`): the stars of the library, shared by all jobs, the screen and `stone_art`. What a browser kept before is moved there once.
@@ -794,7 +798,7 @@ A picture never changes the tile under it: the layer stays field tile, cut, coun
 - **From the yes to the book** (`core/issue.ts`, `server/issues.ts`, `ui/ApproveView.tsx`, `ui/ShelfPart.tsx`, MCP `approval`). The page at `#approve=<job>` shows what is approved and writes the approval against the revision it read; when the job
   changed meanwhile, it shows the new state and asks again. After every job that is written, `Issues.after` looks for a yes that is new (an approval, or a change order the client agreed to) and that the whole design answers to, and makes the book from the job of
   that moment into `jobs/<id>/books/<number>/`, with that job beside it. A book is never changed. The next one gets the job of the one before as its `edition` and begins with what is different, without money for those who may not see it.
-  Copies of the jobs (`copies.ts`) leave the books out: the approval holds the design, so **Make the book** makes one again after a job was brought back.
+  Copies of the jobs (`copies.ts`) take the books and the client's papers along; where a book is missing, **Make the book** makes one again.
 - **Approved** means `approvalNow`: the client's last yes, every surface piece by piece, and nothing that `compare` in `core/orders.ts` would tell the client (products, fixtures, work). A price that was worked out later with other rates does not undo it; the book then
   names the sum that was agreed on (`otherPrice`). A yes to only some surfaces takes nothing back.
 - `bookNeeds` is the list of steps with what is open, and who can answer it. The page, and `approval` through MCP, say the same.

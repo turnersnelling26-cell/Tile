@@ -1,7 +1,7 @@
 // The jobs folder on this PC, through the app's own server (server/server.ts). When the app was opened another way, there is no such folder, and jobs are
 // files the user picks, as in files.ts.
 import type { Hung, Listed, Version } from '../../server/store.ts';
-import type { Hello, KeeperState, Seen, Told } from '../../server/server.ts';
+import type { Hello, Here, KeeperState, Seen, Told } from '../../server/server.ts';
 import type { Step } from '../../server/steps.ts';
 
 import type { BroughtBack, CopyListed, CopyState } from '../../server/copies.ts';
@@ -29,7 +29,7 @@ export const SIGNED_OUT = 'tile-signed-out';
 async function ask(path: string, options: RequestInit = {}): Promise<Response> {
   let answer: Response;
   try { answer = await fetch(`/api/${path}`, { ...options, headers: { 'X-Tile-By': ME, ...options.headers } }); }
-  catch { throw new HomeError(0, 'Tile was stopped. Double-click Tile to start it again.'); }
+  catch { throw new HomeError(0, 'Ceramic Studio was stopped. Double-click Ceramic Studio to start it again.'); }
   if (answer.status === 401 && path !== 'me/in') dispatchEvent(new Event(SIGNED_OUT));
   if (!answer.ok) throw new HomeError(answer.status, (await answer.json().catch(() => null))?.error ?? `The app answered ${answer.status}.`);
   return answer;
@@ -45,11 +45,11 @@ export const atHome = (): Promise<boolean> => found ??= fetch('/api/hello').then
 
 export const listJobs = () => json<Listed[]>('jobs');
 export const standOfKept = (id: string) => json<Stand | null>(`jobs/${id}/stand`);
-export const readKept = async (id: string): Promise<{ kept: Kept; text: string; /** Who changed it last. */ by: string }> => { const a = await ask(`jobs/${id}`); return { text: await a.text(), by: a.headers.get('X-Tile-Last') ?? '', kept: { id, rev: a.headers.get('X-Tile-Rev')! } }; };
+export const readKept = async (id: string): Promise<{ kept: Kept; text: string; /** Who changed it last. */ by: string; /** Their name, where it is known. */ who: string }> => { const a = await ask(`jobs/${id}`); return { text: await a.text(), by: a.headers.get('X-Tile-Last') ?? '', who: decodeURIComponent(a.headers.get('X-Tile-Who') ?? ''), kept: { id, rev: a.headers.get('X-Tile-Rev')! } }; };
 export const openKept = async (id: string): Promise<Opened> => { const { kept, text } = await readKept(id); return { job: readJob(text), file: null, saved: true, kept }; };
 export const keepNew = (text: string) => json<Kept>('jobs', { method: 'POST', body: text });
-/** Fails with status 409 when somebody else changed the job after this window last read it. */
-export const keepAgain = ({ id, rev }: Kept, text: string) => json<Kept>(`jobs/${id}`, { method: 'PUT', body: text, headers: { 'X-Tile-Rev': rev } });
+/** Fails with status 409 when somebody else changed the job after this window last read it. `over`: something of theirs is written over, so how it was is kept. */
+export const keepAgain = ({ id, rev }: Kept, text: string, over = false) => json<Kept>(`jobs/${id}`, { method: 'PUT', body: text, headers: { 'X-Tile-Rev': rev, ...over ? { 'X-Tile-Keep': '1' } : {} } });
 export const removeKept = (id: string) => json(`jobs/${id}`, { method: 'DELETE' });
 export const versionsOf = (id: string) => json<Version[]>(`jobs/${id}/versions`);
 export const versionText = async (id: string, v: string) => (await ask(`jobs/${id}/versions/${v}`)).text();
@@ -60,10 +60,10 @@ export const readShared = async (name: string): Promise<{ text: string | null; r
 export const writeShared = (name: string, text: string, rev: string) => ask(`shared/${name}`, { method: 'PUT', body: text, headers: { 'X-Tile-Rev': rev }, keepalive: text.length < 20000 });
 /** How up to date the catalog is; fails where there is no server of the app. */
 /** What stands in a price list, as tables of words. */
-export const readListFile = async (file: File): Promise<Table[]> => { if (!await atHome()) throw new HomeError(0, 'Lists can be read when Tile was started with Tile.cmd.'); return json<Table[]>(`lists/read/${encodeURIComponent(file.name)}`, { method: 'POST', body: file }); };
+export const readListFile = async (file: File): Promise<Table[]> => { if (!await atHome()) throw new HomeError(0, 'Lists can be read when Ceramic Studio was started by double-clicking it.'); return json<Table[]>(`lists/read/${encodeURIComponent(file.name)}`, { method: 'POST', body: file }); };
 /** One sheet of a floor plan, and its picture as base64. */
 export const readPlanFile = (file: File, page: number) => json<{ sheet: Sheet; picture: string }>(`plans/read/${encodeURIComponent(file.name)}/${page}`, { method: 'POST', body: file });
-export const catalogState = async (): Promise<KeeperState> => { if (!await atHome()) throw new HomeError(0, 'Only when Tile was started with its own server.'); return json<KeeperState>('catalog'); };
+export const catalogState = async (): Promise<KeeperState> => { if (!await atHome()) throw new HomeError(0, 'Only when Ceramic Studio was started with its own server.'); return json<KeeperState>('catalog'); };
 export const lookNow = () => json<KeeperState>('catalog/look', { method: 'POST' });
 export const takeIn = (maker: string, full: boolean) => json<KeeperState>(`catalog/${maker}/take`, { method: 'POST', body: full ? 'full' : '' });
 export const setKeeping = (on: boolean) => json<KeeperState>('catalog/on', { method: 'PUT', body: String(on) });
@@ -117,7 +117,7 @@ function listen(heard: (t: Told) => void, steps: boolean): () => void {
   return () => { hearing.delete(heard); setTimeout(() => { if (!hearing.size) { events?.close(); events = null; } }, 1000); };
 }
 function connect(): void {
-  const own = events = new EventSource('/api/events');
+  const own = events = new EventSource(`/api/events?by=${encodeURIComponent(ME)}`);
   own.onerror = () => { if (own.readyState === EventSource.CLOSED && own === events) dispatchEvent(new Event(SIGNED_OUT)); };
   own.onmessage = e => {
     const t = JSON.parse(e.data) as Told | { type: 'hello'; version: string };
@@ -127,4 +127,9 @@ function connect(): void {
     if (t.by !== ME) hearing.forEach((steps, h) => { if (steps || !step) h(t); });
   };
 }
-export const whoWords = (by: string) => by.startsWith('mcp') ? 'the assistant' : 'another window';
+export const whoWords = (by: string, who = '') => by.startsWith('mcp') ? 'the assistant' : who || 'another window';
+export type { Here };
+/** The other windows that have this job open. */
+export const whoHere = (id: string) => json<Here[]>(`here/${id}`);
+/** Says which job is open in this window; empty for none. */
+export const openHere = (id: string) => ask('here', { method: 'PUT', body: id });

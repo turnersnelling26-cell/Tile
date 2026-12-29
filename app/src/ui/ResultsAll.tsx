@@ -44,7 +44,7 @@ export function ResultsAll({ job, onClose, onOpen, back }: { job: Job | null; on
     <h1>All my jobs</h1><p className="hint">Only for you. None of this is on a paper for the client.</p>
     {problem && <p className="problem" role="alert">{problem}</p>}
     {!read && !problem && <p role="status" className="hint">Reading your jobs{far[1] > 0 && `, ${far[0]} of ${far[1]}`}</p>}
-    {read && !read.home && <p className="caution">Tile was opened without its jobs folder, so only the job that is open can be shown. Start it with Tile.cmd to see all of them.</p>}
+    {read && !read.home && <p className="caution">Ceramic Studio was opened without its jobs folder, so only the job that is open can be shown. Start it by double-clicking Ceramic Studio to see all of them.</p>}
     {!!read?.failed.length && <p className="caution">Could not be read, and left out: {read.failed.join(', ')}.</p>}
     {read && !r.jobs.length && <p className="none-yet">No job has hours written down yet. Open a job, go to On site, and write down what it took under <b>Hours, receipts, was it worth it?</b></p>}
     {read && r.jobs.length > 0 && <>

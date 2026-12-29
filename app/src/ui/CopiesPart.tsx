@@ -18,13 +18,14 @@ export function CopiesPart({ any, own }: { any: boolean; /** Whether the user ma
   const choose = (to: string | null) => { setError(''); setSaid([]); copyTo(to).then(s => { setState(s); setPath(''); }, fail); };
   const back = (c: CopyListed, jobs: string[] | null) => { setError(''); setSaid([]); bringBack(c.copy, jobs).then(r => setSaid([...r.jobs.length ? [`Brought back: ${r.jobs.map(j => j.name).join(', ')}.`] : [], ...r.shared.length ? [`Also your ${r.shared.map(n => SHARED[n]).join(', ')}.`] : [], ...r.left.map(x => /[.]$/.test(x) ? x : `${x}.`)]), fail); };
   return <section aria-label="Copies" className="copies">
-    <p className={state.problem || state.to === null ? 'line caution' : 'line'}><Icon name={state.problem || state.to === null ? 'warn' : 'good'} />
-      <span>{state.problem ? `${state.last ? `No new copy since ${when(state.last)}. ` : 'No copy yet. '}${state.problem}` : state.to === null ? 'Your jobs are only on this one disk.' : state.busy ? 'Making a copy.' : state.last ? `Last copy ${when(state.last)}, to ${state.to}` : 'No copy yet.'}</span>
-      {own && <button aria-expanded={open} onClick={() => setOpen(!open)}>{open ? 'Close' : state.to === null ? 'Keep copies somewhere else' : 'Copies'}</button>}</p>
+    <p className={state.problem || state.to === null || state.beside ? 'line caution' : 'line'}><Icon name={state.problem || state.to === null || state.beside ? 'warn' : 'good'} />
+      <span>{state.problem ? `${state.last ? `No new copy since ${when(state.last)}. ` : 'No copy yet. '}${state.problem}` : state.to === null ? 'Your jobs are only on this one disk.' : state.busy ? 'Making a copy.' : state.beside ? `${state.last ? `Last copy ${when(state.last)}, but` : 'Copies are made by themselves, but'} on the same disk as the jobs.` : state.last ? `Last copy ${when(state.last)}, to ${state.to}` : 'No copy yet.'}</span>
+      {own && <button aria-expanded={open} onClick={() => setOpen(!open)}>{open ? 'Close' : state.to === null || state.beside ? 'Keep copies somewhere else' : 'Copies'}</button>}</p>
     {open && own && <div className="copies-open">
       <h3>Where they go</h3>
-      {state.to === null ? <p>Choose another disk or a synced folder. Tile then copies all jobs there by itself, at most once an hour and only after a change. It keeps two weeks of days and one copy of each month before that.</p>
+      {state.to === null ? <p>Choose another disk or a synced folder. Ceramic Studio then copies all jobs there by itself, at most once an hour and only after a change. It keeps two weeks of days and one copy of each month before that.</p>
         : <p><b>{state.to}</b> <button disabled={state.busy} onClick={() => { setError(''); copyNow().then(setState, fail); }}>{state.busy ? 'Copying' : 'Copy now'}</button> <button className="bare" onClick={() => choose(null)}>Stop copying</button></p>}
+      {state.beside && <p>Ceramic Studio chose this place by itself. Choose another disk or a synced folder below, and the copies go there from then on.</p>}
       {state.sameDisk && <p className="caution">This is on the same disk as the jobs. It helps when a job is spoiled or deleted, not when the disk fails.</p>}
       <div className="places">{state.places.filter(p => p.path !== state.to).map(p => <button key={p.path} onClick={() => choose(p.path)}><b>{p.path}</b><small>{p.words}</small></button>)}</div>
       <form onSubmit={e => { e.preventDefault(); if (path.trim()) choose(path); }}><input aria-label="Folder for copies" value={path} placeholder={'Or the path of a folder, such as D:\\Backup'} onChange={e => setPath(e.target.value)} /><button disabled={!path.trim()}>Use this folder</button></form>
@@ -34,7 +35,7 @@ export function CopiesPart({ any, own }: { any: boolean; /** Whether the user ma
         <ul className="days">{list.map(c => <li key={c.copy}><button className="bare" aria-expanded={shown === c.copy} onClick={() => setShown(shown === c.copy ? '' : c.copy)}><Icon name={shown === c.copy ? 'up' : 'down'} /><b>{when(c.at).replace(/^t/, "T")}</b> <small>{plural(c.jobs.length, 'job')}{c.here ? '' : `, from the PC ${c.pc}`}</small></button>
           {shown === c.copy && <ul>{c.jobs.map(j => <li key={j.id}><span>{j.name}{j.client && <small> {j.client}</small>}</span><button aria-label={`Bring back ${j.name}`} onClick={() => back(c, [j.id])}>Bring back</button></li>)}
             <li><span>Everything{c.shared.length > 0 && <small> with your {c.shared.map(n => SHARED[n]).join(', ')}, where there are none here</small>}</span><button onClick={() => back(c, null)}>Bring all back</button></li></ul>}</li>)}</ul></>}
-      <p className="hint">In the copy each job is an ordinary job file. Not copied: videos of scans, and the earlier versions of a job. To move one job to another PC, open it and use Save a copy: the file has its pictures in it.</p>
+      <p className="hint">In the copy each job is an ordinary job file. The finished books and the client’s answers go along. Not copied: videos of scans, the earlier versions of a job, and who may sign in. To move one job to another PC, open it and use Save a copy: the file has its pictures in it.</p>
     </div>}
   </section>;
 }

@@ -8,7 +8,7 @@ const PATH = `<svg viewBox="0 0 320 190" role="img" aria-label="Seen from above:
 <path class="go" d="M84 150C130 172 190 172 236 150"/><path class="tip" d="M226 146 238 149 231 160M94 146 82 149 89 160"/>
 <g class="dev"><rect x="76" y="138" width="16" height="9" rx="2"/><rect x="228" y="138" width="16" height="9" rx="2"/></g><text x="160" y="184">about 20 seconds, there and back</text></svg>`;
 
-export const phonePage = (nonce: string, units: Units): string => `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Tile: send a video</title><link rel="icon" href="data:,">
+export const phonePage = (nonce: string, units: Units): string => `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Ceramic Studio: send a video</title><link rel="icon" href="data:,">
 <style nonce="${nonce}">
 :root{color-scheme:light dark;--back:#f0f1f2;--paper:#fff;--ink:#1b1d20;--soft:#5b6066;--line:#dcdee1;--accent:#2748b8;--on:#fff;--tint:#e5eafa;--bad:#b3261e;--good:#2a6e48}
 @media(prefers-color-scheme:dark){:root{--back:#1c1d1f;--paper:#242628;--ink:#e8e9eb;--soft:#a3a8ae;--line:#36393d;--accent:#93abff;--on:#0f1733;--tint:#2b3557;--bad:#ff9a8f;--good:#7fcf9f}}

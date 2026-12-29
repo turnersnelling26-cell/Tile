@@ -57,6 +57,7 @@ What follows from it for the screens:
 | Part | Rule |
 |---|---|
 | Start page | A wall of dark tile, drawn by rule in `Start.tsx` with a few in cobalt, carries the question *What are you tiling?*; the nine kinds of job are laid across its lower edge with narrow joints, like tile. Below it: a scan or a plan, your jobs, samples |
+| Who else is here | A small tinted pill with the name beside the history button, only while somebody has the same job open |
 | Sign-in | One white card on an empty page, name and password. Over open work it hides everything, says that the work is still there, and goes on where it was |
 | Gallery | The pictures and nothing else: rows of one height, each picture in its own shape, the name on it. Large, one design has the whole window on a dark stage in both themes, its tile below |
 | Narrow window, up to 1180 px | Lying: one column of 272 px on the right, surfaces above, openings and tile of the chosen one below. Upright, up to 900 px: the drawing over the whole width, both panels side by side below it. On steps with the surfaces only, they stand in columns below. While tile is chosen from pictures the *Move tile* bar and the right panel step aside. Estimate and Client put the paper below what is typed |
