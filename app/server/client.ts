@@ -47,12 +47,12 @@ const TRIES = 4;
 class CutOff extends Error {}
 
 export class Client {
-  readonly url: string; readonly by: string; readonly #start: (() => Promise<unknown>) | null; readonly #key: () => string | null;
+  readonly url: string; readonly by: string; readonly #start: (() => Promise<unknown>) | null; readonly #key: () => string | null; readonly #person: string | null;
   /** `start` starts the app again when nobody answers any more. `key`: of this PC (people.ts), for when sign-in is on. */
-  constructor(url: string, by: string, start: (() => Promise<unknown>) | null = null, key: () => string | null = () => null) { this.url = url; this.by = by; this.#start = start; this.#key = key; }
+  constructor(url: string, by: string, start: (() => Promise<unknown>) | null = null, key: () => string | null = () => null, /** Whose assistant it is, at a web address. */ person: string | null = null) { this.url = url; this.by = by; this.#start = start; this.#key = key; this.#person = person; }
   /** `again`: may be asked twice, because it changes nothing or leaves the same behind. Anything else is only sent again when it certainly did not arrive. */
   async #ask(path: string, options: RequestInit = {}, again = !options.method): Promise<Response> {
-    const key = this.#key(), send = () => fetch(new URL(`api/${path}`, this.url), { ...options, headers: { 'X-Tile-By': this.by, ...key ? { 'X-Tile-Key': key } : {}, ...calling.getStore() ? { 'X-Tile-Step': calling.getStore()! } : {}, ...options.headers } });
+    const key = this.#key(), send = () => fetch(new URL(`api/${path}`, this.url), { ...options, headers: { 'X-Tile-By': this.by, ...key ? { 'X-Tile-Key': key } : {}, ...this.#person ? { 'X-Tile-For': this.#person } : {}, ...calling.getStore() ? { 'X-Tile-Step': calling.getStore()! } : {}, ...options.headers } });
     let answer: Response | undefined;
     for (let i = 1; !answer; i++) try { answer = await send(); }
     catch (e) {
@@ -93,6 +93,8 @@ export class Client {
   /** Told to those who watch the AI work: why, and what it is busy with. */
   why = (id: string, words: string) => this.#json<{ windows: number }>(`jobs/${encodeURIComponent(id)}/why`, { method: 'POST', body: words });
   doing = (tool: string, job: string) => this.#json('doing', { method: 'POST', body: `${tool} ${job}` });
+  /** The papers for the client to say yes on (issues.ts, `papersOf`). */
+  sent = (id: string, path: string, options?: RequestInit): Promise<Response> => this.#ask(`jobs/${encodeURIComponent(id)}/sent${path}`, options);
   /** The books made after approvals. */
   books = (id: string) => this.#json<Shelf>(`jobs/${encodeURIComponent(id)}/books`);
   makeBook = (id: string) => this.#json<Issue>(`jobs/${encodeURIComponent(id)}/books`, { method: 'POST' });
@@ -123,5 +125,7 @@ export class Client {
   copiesBack = (copy: string, jobs: string[] | null) => this.#json<BroughtBack>('copies/back', { method: 'POST', body: JSON.stringify({ copy, jobs }) });
   /** Everybody at this PC may open the app again: for an owner who forgot their password. */
   signInOff = () => this.#json('people/on', { method: 'PUT', body: 'false' }, true);
+  /** A code for the first owner of an app at a web address. */
+  ownerCode = () => this.#json<{ code: string; at: string }>('people/code', { method: 'POST' });
   stop = () => this.#json('stop', { method: 'POST' });
 }

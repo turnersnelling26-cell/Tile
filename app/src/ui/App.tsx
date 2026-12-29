@@ -3,6 +3,7 @@ import type { Units } from '../core/units.ts';
 import { ApproveView } from './ApproveView.tsx';
 import { Editor } from './Editor.tsx';
 import type { Opened } from './files.ts';
+import { FilesView } from './WebParts.tsx';
 import { GalleryView } from './GalleryView.tsx';
 import { atHome, hear, openKept } from './home.ts';
 import { RatingView } from './RatingView.tsx';
@@ -18,7 +19,7 @@ export function App() {
   /** Watching the AI work: `#watch`, or `#watch=` and a job to see it made again. */
   const [watching, setWatching] = useState<{ replay: string | null } | null>(() => { const m = /^#watch(?:=([a-z0-9-]+))?$/.exec(location.hash); return m && { replay: m[1] ?? null }; }), watched = useRef(false); watched.current = watching !== null;
   /** The gallery stays where it was while a design of it is open, so that closing the design leads back. */
-  const [hanging, setHanging] = useState(location.hash === '#gallery'), [toGallery, setToGallery] = useState(false);
+  const [hanging, setHanging] = useState(location.hash === '#gallery'), [toGallery, setToGallery] = useState(false), [filed, setFiled] = useState(() => /^#files=([a-z0-9-]+)$/.exec(location.hash)?.[1] ?? null);
   const gallery = () => { show(null); setRating(null); setToGallery(false); setHanging(true); window.history.replaceState(null, '', '#gallery'); };
   busy.current = open !== null || rating !== null || scanning !== null || taking !== null || asking !== null;
   const show = (o: Opened | null, /** Its designs, for the customer to look at. */ designs = false) => { setOffered(null); setProblem(''); setScanning(null); setTaking(null); setAsking(null); setOpen(o && designs ? { ...o, designs } : o); window.history.replaceState(null, '', o?.kept ? `#job=${o.kept.id}` : location.pathname); };
@@ -42,6 +43,7 @@ export function App() {
   if (SHOT) return <Suspense><Shot /></Suspense>;
   if (home === null) return null;
   if (home && watching) return <Suspense><Watch replay={watching.replay} onClose={() => { setWatching(null); show(null); }} /></Suspense>;
+  if (home && filed) return <FilesView id={filed} onJob={() => { const id = filed; setFiled(null); openKept(id).then(o => show(o), e => { show(null); setProblem((e as Error).message); }); }} />;
   return <>
     {offered && <div className="offer" role="status"><span>{offered.approve ? <>The assistant asks you to approve <b>{offered.name}</b>.</> : <>The assistant is showing <b>{offered.name}</b>.</>}</span>
       <button className="main" onClick={() => openKept(offered.id).then(o => { setRating(null); if (offered.approve) ask(o); else show(o); }, e => setProblem((e as Error).message))}>{offered.approve ? 'Look at it' : 'Open it'}</button><button className="bare" onClick={() => setOffered(null)}>Not now</button></div>}

@@ -1,4 +1,5 @@
 // A picture the client likes: a tap on its wall and on its floor gives the colors real tile is looked for in. The picture is only looked at here; it is not kept in the job.
+import { WEB } from './home.ts';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { colorAt, firstSpots, inNeutral, type Pixels, type Role, type Spot } from '../core/pictureColors.ts';
 import { MADE_OF, type Like, type MadeOf } from '../core/suggest.ts';
@@ -36,7 +37,7 @@ export function PictureLike({ picture, roles, onLike, onOther, onClose }: { pict
         {c && (m === 'white' || Object.keys(like).length > 1) && <button className="quiet" aria-label={`Leave out: ${words}`} title="Leave out" onClick={() => setSpots(s => { const { [m]: _, ...rest } = s; return rest; })}>×</button>}
       </div>; })}
       <div className="actions"><button onClick={onOther}>Another picture</button><button onClick={onClose}>Without a picture</button></div>
-      <p className="hint">Only the colors are used. The picture stays on this PC and is not kept in the job.</p>
+      <p className="hint">Only the colors are used. The picture stays {WEB ? 'in this browser' : 'on this PC'} and is not kept in the job.</p>
     </div>
   </section>;
 }

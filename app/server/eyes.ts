@@ -1,6 +1,7 @@
 // Pictures of a job for a program that cannot open the app itself. A browser without a window shows the app's own page for it (src/ui/Shot.tsx).
+import { hiddenBrowser } from './browser.ts';
 import { cookieName } from './people.ts';
-import { chromium, type Browser, type Page } from 'playwright-core';
+import type { Browser, Page } from 'playwright-core';
 import type { Answer, Ask, ModelMade } from '../src/ui/Shot.tsx';
 
 /** The browser is closed when nothing was looked at for this long (ms): it holds memory. */
@@ -17,6 +18,7 @@ export class Eyes {
   /** One picture at a time. */
   look(job: string, ask: Ask): Promise<Seen> { const mine = this.#line.then(() => this.#look(job, ask)); this.#line = mine.catch(() => {}); return mine; }
   async #look(job: string, ask: Ask): Promise<Seen> {
+    if (process.env.TILE_SITE && ask.what === 'picture') throw new Error('Realistic pictures are made in the app, on a computer with a graphics card: this server has none. Look with the quick 3D view, and let the user make the realistic one in the job.');
     if (this.#rest) clearTimeout(this.#rest);
     try {
       const page = await this.#open(), size = { width: ask.width, height: ask.height };
@@ -53,7 +55,7 @@ export class Eyes {
     // Asked each time: sign-in may have been turned on since.
     const key = this.#key(), at = new URL(this.url), show = async (page: Page) => { if (key) await page.context().addCookies([{ name: cookieName(Number(at.port)), value: key, url: at.origin, httpOnly: true, sameSite: 'Strict' }]); };
     if (this.#page && this.#browser?.isConnected()) { await show(this.#page); return this.#page; }
-    this.#browser = await chromium.launch({ channel: 'msedge' }).catch(() => chromium.launch({ channel: 'chrome' })).catch(() => { throw new Error('Pictures need Edge or Chrome on this PC, and neither could be started.'); });
+    this.#browser = await hiddenBrowser('Pictures need');
     this.#page = await this.#browser.newPage(); await show(this.#page);
     await this.#page.goto(new URL('#shot', this.url).href);
     await this.#page.waitForFunction(() => window.shot !== undefined, undefined, { timeout: 30000 });

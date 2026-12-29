@@ -11,6 +11,7 @@
 //   jobs/<id>/sent/<number>/<job>-….pdf          the paper. The app sends it to nobody
 //
 // A finished book is never changed. A later approval, or a change order the client agreed to, makes the next number, which says what is different since the one before.
+import type { Client } from './client.ts';
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { newId, readJob, writeJob, type Job } from '../src/core/job.ts';
@@ -40,8 +41,8 @@ export const sameWord = (a: Job, b: Job): boolean => saidBy(a) === saidBy(b);
 export function speaksFor(before: string | null, text: string): boolean { try { const now = readJob(text); return before === null ? now.approvals.length > 0 : !sameWord(readJob(before), now); } catch { return false; } }
 
 /** The papers of a job, asked for by a program that drives the app. There is nothing in here to answer one with: that is for a person. */
-export function papersOf({ url, by }: { url: string; by: string }, id: string) {
-  const ask = async (path: string, options: RequestInit = {}) => { const a = await fetch(new URL(`api/jobs/${encodeURIComponent(id)}/sent${path}`, url), { ...options, headers: { 'X-Tile-By': by } }); if (!a.ok) throw new StoreError(a.status, ((await a.json().catch(() => null)) as { error?: string } | null)?.error ?? `The app answered ${a.status}.`); return a; };
+export function papersOf({ sent }: Pick<Client, 'sent'>, id: string) {
+  const ask = (path: string, options?: RequestInit) => sent(id, path, options);
   return { make: async () => await (await ask('', { method: 'POST' })).json() as Paper, since: async (n: number) => await (await ask(`/${n}/since`)).json() as string[], file: async (p: Paper) => Buffer.from(await (await ask(`/${p.number}/${encodeURIComponent(p.file)}`)).arrayBuffer()) };
 }
 

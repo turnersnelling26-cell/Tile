@@ -1,0 +1,11 @@
+# The program in front of Ceramic Studio: it gets and renews the certificate by itself, and passes everything on. setup.sh puts the address in place of SITE.
+# It writes X-Forwarded-For itself and drops what a visitor sent under that name; app/server/server.ts counts wrong passwords by it.
+SITE {
+	@pages not path /api/events /mcp
+	encode @pages zstd gzip
+	header Strict-Transport-Security "max-age=31536000"
+	header -Server
+	reverse_proxy 127.0.0.1:8317 {
+		flush_interval -1
+	}
+}

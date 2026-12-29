@@ -19,7 +19,7 @@ import { MaterialPicture } from './MaterialPicture.tsx';
 import { openOf } from './open.ts';
 import { UnprovenLine, UnprovenMark } from './Unproven.tsx';
 import { download, openText } from './files.ts';
-import { atHome } from './home.ts';
+import { atHome, WEB } from './home.ts';
 import { changeLibrary, forgetLibrary, libraryText, loadLibrary, onOthersChange, type Library } from './libraryStore.ts';
 
 const KINDS = [['tile', 'Tile (ceramic, porcelain, cement)'], ['stone', 'Stone'], ['glass', 'Glass']] as const;
@@ -156,7 +156,7 @@ export function MaterialsView({ job, fixtures, onFixtures, onEdit }: { job: Job;
         <p className="problem" role="alert">{library.problem}</p>
         <button onClick={async () => { download(await libraryText(), 'tile-materials-unreadable.json'); if (confirm('A copy is being downloaded. Start a new, empty library?')) setLibrary(await forgetLibrary()); }}>Save a copy and start again</button>
       </> : <>
-        <p className="hint">Materials to use in other jobs. {home ? 'Kept in the jobs folder on this PC, where every window and the assistant see it.' : 'Kept in this browser on this PC, so save it to a file as a backup.'}</p>
+        <p className="hint">Materials to use in other jobs. {home ? WEB ? 'Shared by everybody in the company, and seen by the assistants.' : 'Kept in the jobs folder on this PC, where every window and the assistant see it.' : 'Kept in this browser on this PC, so save it to a file as a backup.'}</p>
         <ul aria-label="Library">{library.materials.map(x => {
           const mine = job.materials.find(y => y.id === x.id);
           return item(x, <span className="actions">

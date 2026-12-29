@@ -33,6 +33,8 @@ Tile's side is tested with the official MCP client. The setup for Claude Code wa
 
 `TRY-IT.md` is a page for the first evening with it. Then say, for example: *Use Tile. Make a tub surround, 60 by 32 in, tiled to 84 in, with a niche. White 3 x 6 in brick bond with grey grout. Show it to me.*
 
+**At the company's web address**: nothing to install. Each person connects their own Claude with the address under their name (`docs/HOSTING.md`). Tools that want a `file` do not work there.
+
 ## The tools
 
 | Tool | What it does |

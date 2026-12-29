@@ -260,7 +260,7 @@ export class Store {
   /** Writes finished files of a job, such as its package, into a folder of their own beside it. Returns where they are. */
   setFiles(id: string, folder: string, files: FileIn[]): string {
     this.#file(id);
-    if (!/^[a-z][a-z-]{0,30}$/.test(folder) || folder === EARLIER || folder === PICTURE || folder === 'books' || folder === 'sent' || files.some(f => !/^[a-z0-9][a-z0-9-]*\.[a-z]{2,4}$/.test(f.name))) throw new StoreError(400, 'Not a name for a file here.');
+    if (!MADE.test(folder) || OWN.includes(folder) || files.some(f => !FILE.test(f.name))) throw new StoreError(400, 'Not a name for a file here.');
     const dir = join(this.#dir(id), folder);
     mkdirSync(dir, { recursive: true });
     for (const f of files) {
@@ -270,7 +270,19 @@ export class Store {
     }
     return dir;
   }
+  /** The finished files of a job, by folder: all of them, with nothing a person has not been given to open. */
+  files(id: string): { folder: string; name: string; size: number; at: string }[] {
+    this.#file(id); const dir = this.#dir(id);
+    return readdirSync(dir, { withFileTypes: true }).filter(d => d.isDirectory() && MADE.test(d.name) && !OWN.includes(d.name)).flatMap(d => readdirSync(join(dir, d.name), { withFileTypes: true }).filter(f => f.isFile() && FILE.test(f.name)).map(f => { const s = statSync(join(dir, d.name, f.name)); return { folder: d.name, name: f.name, size: s.size, at: s.mtime.toISOString() }; })).sort((a, b) => b.at.localeCompare(a.at) || a.name.localeCompare(b.name));
+  }
+  file(id: string, folder: string, name: string): Buffer {
+    this.#file(id); const at = join(this.#dir(id), folder, name);
+    if (!MADE.test(folder) || OWN.includes(folder) || !FILE.test(name) || !existsSync(at)) throw new StoreError(404, 'There is no such file.');
+    return readFileSync(at);
+  }
 }
+/** Names of folders beside a job and of files in them; `OWN` are kept in other ways. */
+const MADE = /^[a-z][a-z-]{0,30}$/, FILE = /^[a-z0-9][a-z0-9-]*\.[a-z]{2,4}$/, OWN = [EARLIER, PICTURE, 'books', 'sent'];
 
 /** What kind of picture the first bytes say it is. */
 export function pictureType(b: Uint8Array): string | null {

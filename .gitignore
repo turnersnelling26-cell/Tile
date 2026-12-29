@@ -13,3 +13,6 @@ inlay/tools/out/
 .autopilot/
 jobs/
 jobs-copies/
+
+# What goes to the rented server (app/tools/pack-server.ts).
+server-package/

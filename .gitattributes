@@ -9,3 +9,6 @@
 
 # Windows reads command files by these line endings.
 *.cmd text eol=crlf
+
+# Scripts for Linux.
+*.sh text eol=lf

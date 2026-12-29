@@ -48,7 +48,7 @@ export default function Watch({ replay, onClose }: { /** The job to play again, 
   // What the running film reads while it runs, so that a press counts at once.
   const now = useRef({ free, speed, playing: true, live: !replay }), turn = useRef(0), shown = useRef<string | null>(null), job = useRef<Job | null>(null), current = useRef<string | null>(null), next = useRef<Step | null>(null), running = useRef(false), sign = useRef(0);
   /** The AI has handed over what is on screen; what it is busy with; whether the end is shown; and whether somebody put it away. */
-  const handed = useRef(false), tool = useRef(''), ended = useRef(false), away = useRef(false);
+  const handed = useRef(false), /** The job of a yes that came while a step was still being shown: its turn is after that. */ yes = useRef<string | null>(null), tool = useRef(''), ended = useRef(false), away = useRef(false);
   now.current.free = free; now.current.speed = speed; now.current.live = mode.live; now.current.playing = mode.live || mode.playing;
 
   /** The closing view, as a cut in a film: dark for a moment, then the room large with what there is to say about it. */
@@ -90,11 +90,11 @@ export default function Watch({ replay, onClose }: { /** The job to play again, 
         await play(o.job, id, s, mine, () => next.current !== null);
       }
     } catch (e) { setProblem((e as Error).message); }
-    finally { if (turn.current === mine) running.current = false; }
+    finally { if (turn.current === mine) { running.current = false; const id = yes.current; yes.current = null; if (id && id === current.current) void agreed(id); } }
   };
   /** Turns to a job as it is now. */
   const turnTo = async (id: string, quiet = false) => {
-    const mine = ++turn.current; running.current = false; next.current = null; current.current = id; open(); handed.current = away.current = false; setProblem('');
+    const mine = ++turn.current; running.current = false; next.current = yes.current = null; current.current = id; open(); handed.current = away.current = false; setProblem('');
     try {
       const [o, all] = await Promise.all([openKept(id), stepsOf(id)]); if (turn.current !== mine) return;
       const s = all.at(-1) ?? null; setName(o.job.name); setSteps(all); setAt(s?.n ?? null); if (!quiet) setCaption(s);
@@ -104,7 +104,8 @@ export default function Watch({ replay, onClose }: { /** The job to play again, 
   };
   /** The job was saved, perhaps with the client’s yes to what is on screen: that is the end everybody waited for. Anything new after it goes on as before. */
   const agreed = async (id: string) => {
-    const mine = turn.current, o = await openKept(id).catch(() => null); if (!o || turn.current !== mine || !now.current.live || now.current.free || running.current || !shown.current || approvalNow(o.job)?.role !== 'client') return;
+    const mine = turn.current, o = await openKept(id).catch(() => null); if (!o || turn.current !== mine || !now.current.live || now.current.free || approvalNow(o.job)?.role !== 'client') return;
+    if (running.current) { yes.current = id; return; } if (!shown.current) return;
     job.current = o.job; setRoom(o.job); if (ended.current) setEnd('approved'); else await close('approved');
   };
   const goLive = () => { turn.current++; open(); away.current = false; running.current = false; now.current.live = true; setMode({ live: true }); setElsewhere(false); setFree(false); window.history.replaceState(null, '', '#watch'); void lastStep().then(l => { if (l && Date.now() - Date.parse(l.at) < RECENT) { sign.current = Math.max(sign.current, Date.parse(l.at)); void turnTo(l.id); } else rest(); }, e => setProblem((e as Error).message)); };

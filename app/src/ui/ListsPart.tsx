@@ -8,7 +8,7 @@ import { KIND_NAMES, SHELVES, type Catalog } from '../core/products.ts';
 import { plural } from '../core/words.ts';
 import { changeLists, lists, plainCatalog } from './catalog.ts';
 import { Choice, Row, TextInput } from './fields.tsx';
-import { readListFile } from './home.ts';
+import { readListFile, WEB } from './home.ts';
 import { today } from './today.ts';
 
 const TYPES = '.pdf,.xlsx,.xlsm,.csv,.tsv,.txt', day = (d: string) => new Date(`${d}T12:00:00`).toLocaleDateString('en-US', { dateStyle: 'medium' }), PAGE = 60;
@@ -38,7 +38,7 @@ export function ListsPart({ makers, onClose, onShow }: { /** Names the catalog k
   return <section aria-label="Your price lists" className="keeping lists">
     <button className="bare back" onClick={onClose}>← Products</button>
     <h2>Your price lists</h2>
-    <p>Bring a price list from a showroom, a dealer or a maker, and its products stand in the catalog with your prices. When the catalog has an item already, it gets your price and what a box holds. <b>Everything stays on this PC.</b></p>
+    <p>Bring a price list from a showroom, a dealer or a maker, and its products stand in the catalog with your prices. When the catalog has an item already, it gets your price and what a box holds. <b>{WEB ? 'It is shared with your colleagues here, and nobody else.' : 'Everything stays on this PC.'}</b></p>
     <div className="drop-list" onDragOver={e => e.preventDefault()} onDrop={e => { e.preventDefault(); void bring(e.dataTransfer.files[0], null); }}>
       <button className="main" disabled={!!busy} onClick={() => pick(null)}>{busy || 'Choose a price list'}</button>{choose}
       <span>or drop it here. PDF, Excel (.xlsx) or CSV. You see how it was read before anything is kept.</span>

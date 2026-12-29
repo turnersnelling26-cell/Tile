@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { ALL_LEARNING, mayTell, OWNER_TASTE, readLearning, tastesOf, TASTE_KINDS, writeLearning, type Learning, type Taste } from '../core/taste.ts';
 import { plural } from '../core/words.ts';
 import { readJob } from '../core/job.ts';
-import { readKept, type Listed } from './home.ts';
+import { readKept, type Listed, WEB } from './home.ts';
 import { Icon } from './icons.tsx';
 import { shared } from './shared.ts';
 
@@ -31,7 +31,7 @@ export function TastePart({ jobs }: { jobs: Listed[] }) {
       <button aria-expanded={open} onClick={() => setOpen(!open)}>{open ? 'Close' : 'What it learned'}</button></p>
     {open && <div className="copies-open">
       <label className="tick"><input type="checkbox" checked={learn.on} onChange={e => change(l => ({ ...l, on: e.target.checked }))} />Learn from what my customers say</label>
-      <p>The assistant reads these before it designs. They stay on this PC, in the jobs themselves. The name in the job is not passed on, and phone numbers and mail addresses in a note are taken out. It is a memory, not training: the AI model itself does not change.</p>
+      <p>The assistant reads these before it designs. {WEB ? 'They stay with your company,' : 'They stay on this PC,'} in the jobs themselves. The name in the job is not passed on, and phone numbers and mail addresses in a note are taken out. It is a memory, not training: the AI model itself does not change.</p>
       {error && <p className="problem" role="alert">{error}</p>}
       <h3>Your customers</h3>
       {told === null ? <p className="hint">Reading the jobs.</p> : !told.length ? <p>Nobody has answered yet. Open a job with several designs, press <b>Show the customer</b>, and let them say love, maybe or no.</p>

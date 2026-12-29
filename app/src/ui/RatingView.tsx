@@ -5,7 +5,7 @@ import { REASONS, VERDICTS, writeRatings, type AllRatings, type Rating } from '.
 import { formatLength, inches, type Units } from '../core/units.ts';
 import { DesignPicture, loadGroups, storedRatings, storeRatings, type Group } from './designs.tsx';
 import { saveText } from './files.ts';
-import { atHome } from './home.ts';
+import { atHome, WEB } from './home.ts';
 import { today } from './today.ts';
 
 const WORDS = { keep: 'Keep', almost: 'Almost', reject: 'Reject' };
@@ -63,7 +63,7 @@ export function RatingView({ units, onClose }: { units: Units; onClose: () => vo
       <h2>The whole batch</h2>
       <textarea aria-label="Note on the whole batch" placeholder="What do you think of all of them together?" value={group.overall} onChange={e => { const overall = e.target.value; update(g => ({ ...g, overall }), () => storeRatings(batch, b => ({ ...b, overall }))); }} />
       <p><button className="main" disabled={!rated && !group.overall} onClick={save}>Save the ratings of {batch}</button> <span role="status">{said}</span></p>
-      <p className="hint">Your ratings are kept {home ? 'in the jobs folder on this PC' : 'in this browser'}. Save them as ratings.json in inlay/designs/{batch}, so that the next batch can be drawn by them.</p>
+      <p className="hint">Your ratings are kept {home ? WEB ? 'with the jobs of your company' : 'in the jobs folder on this PC' : 'in this browser'}. Save them as ratings.json in inlay/designs/{batch}, so that the next batch can be drawn by them.</p>
     </>}
   </main>;
 }

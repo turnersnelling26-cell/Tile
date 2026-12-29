@@ -8,7 +8,7 @@ const ROLES: readonly (readonly [Role, string])[] = [['designer', 'Designer'], [
 const day = (at: string | null) => at ? `last signed in ${new Date(at).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}` : 'has not signed in yet';
 
 export function PeoplePart() {
-  const { on, who } = useMe(), [open, setOpen] = useState(false), [people, setPeople] = useState<Person[]>([]), [name, setName] = useState(''), [password, setPassword] = useState(''), [role, setRole] = useState<Role>('designer'), [giving, setGiving] = useState<string | null>(null), [fresh, setFresh] = useState(''), [said, setSaid] = useState(''), [error, setError] = useState(''), [busy, setBusy] = useState(false);
+  const { on, who, web } = useMe(), [open, setOpen] = useState(false), [people, setPeople] = useState<Person[]>([]), [name, setName] = useState(''), [password, setPassword] = useState(''), [role, setRole] = useState<Role>('designer'), [giving, setGiving] = useState<string | null>(null), [fresh, setFresh] = useState(''), [said, setSaid] = useState(''), [error, setError] = useState(''), [busy, setBusy] = useState(false);
   const owner = who?.role === 'owner', look = () => void listPeople().then(setPeople, () => {});
   useEffect(() => { if (!on || owner) look(); }, [on, owner, open]);
   if (on && !owner) return null;
@@ -34,8 +34,8 @@ export function PeoplePart() {
           <label>First password<input type="password" autoComplete="new-password" value={password} onChange={e => setPassword(e.target.value)} /><small>At least 10 characters.</small></label>
           <button className="main" disabled={busy || !name.trim() || !password}>Add</button></form></>}
       {error && <p className="problem" role="alert">{error}</p>}{said && <p role="status">{said}</p>}
-      <p className="hint">A designer works on all jobs, with prices and papers. Only an owner manages people, takes jobs off the list, and says where copies go or brings them back.{on && ' The AI assistant on this PC needs no password and works on all jobs.'}</p>
-      {on && <p><button className="bare" disabled={busy} onClick={() => { if (confirm('Turn sign-in off? Anybody at this PC can then open Ceramic Studio. The people are kept for the next time.')) run(turnOff); }}>Turn sign-in off</button></p>}
+      <p className="hint">A designer works on all jobs, with prices and papers. Only an owner manages people, takes jobs off the list, and says where copies go or brings them back.{web ? ' Everybody connects their own Claude, under their name at the top.' : on && ' The AI assistant on this PC needs no password and works on all jobs.'}</p>
+      {on && !web && <p><button className="bare" disabled={busy} onClick={() => { if (confirm('Turn sign-in off? Anybody at this PC can then open Ceramic Studio. The people are kept for the next time.')) run(turnOff); }}>Turn sign-in off</button></p>}
     </div>}
   </section>;
 }

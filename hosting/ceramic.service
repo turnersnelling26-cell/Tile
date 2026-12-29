@@ -1,0 +1,34 @@
+[Unit]
+Description=Ceramic Studio
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=ceramic
+Group=ceramic
+EnvironmentFile=/etc/ceramic.env
+Environment=HOME=/var/lib/ceramic PYTHONPATH=/opt/ceramic/current/scan/src NODE_ENV=production
+WorkingDirectory=/opt/ceramic/current/app
+ExecStart=/usr/bin/node server/launch.ts --web
+Restart=always
+RestartSec=3
+# A last copy of the jobs is made on the way out.
+TimeoutStopSec=60
+# It may write where the jobs are, and nowhere else.
+ProtectSystem=strict
+ReadWritePaths=/var/lib/ceramic
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+NoNewPrivileges=yes
+ProtectKernelTunables=yes
+ProtectControlGroups=yes
+CapabilityBoundingSet=
+# The machine itself has to stay reachable when a picture or a video needs too much.
+MemoryMax=85%
+# When memory runs out, the largest helper ends (a picture, a video being read) and the app goes on.
+OOMPolicy=continue
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target

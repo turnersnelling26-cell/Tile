@@ -6,7 +6,7 @@
 //   jobs/_scans/<id>/result.json    the room, as scan/src/tilescan/scan.py writes it (core/scanned.ts)
 //   jobs/_scans/<id>/*.jpg          pictures of the video, and of each wall straight on
 import { spawn, type ChildProcess } from 'node:child_process';
-import { createWriteStream, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { createWriteStream, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statfsSync, writeFileSync } from 'node:fs';
 import { extname, join } from 'node:path';
 import { pipeline } from 'node:stream/promises';
 import { Transform, type Readable } from 'node:stream';
@@ -21,15 +21,17 @@ const MISSING = `The part of Ceramic Studio that reads videos is not set up yet.
 export const FILMS = ['.mp4', '.mov', '.m4v', '.avi', '.mkv', '.webm', '.3gp'], MESHES = ['.obj', '.ply'];
 /** An hour of phone video is less than this. */
 const LARGEST = 8 * 1024 ** 3;
+/** A video that would leave less than this free on the disk is not taken: the jobs need it. */
+const ROOM = 2 * 1024 ** 3;
 export type ScanState = { id: string; /** The file as the user knows it. */ name: string; at: string; kind: 'film' | 'mesh'; state: 'waiting' | 'reading' | 'done' | 'failed';
   stage: string; /** How much is done, 0 to 1. */ share: number; /** Why it failed, for a person. */ error: string; files: string[]; /** Width between the side walls in mm, measured by tape and sent along with it. */ width?: number };
 
 export class Scans {
   readonly folder: string; readonly #tell: (id: string) => void; readonly #program: string[];
-  #all = new Map<string, ScanState>(); #running: { id: string; child: ChildProcess } | null = null; #closed = false;
+  readonly #largest: number; #all = new Map<string, ScanState>(); #running: { id: string; child: ChildProcess } | null = null; #closed = false;
   /** `program`: what to run in place of the scan, for tests. */
-  constructor(jobs: string, tell: (id: string) => void, program?: string[]) {
-    this.folder = join(jobs, SCANS_FOLDER); this.#tell = tell; this.#program = program ?? [PYTHON, '-m', 'tilescan'];
+  constructor(jobs: string, tell: (id: string) => void, program?: string[], largest = LARGEST) {
+    this.#largest = largest;    this.folder = join(jobs, SCANS_FOLDER); this.#tell = tell; this.#program = program ?? [PYTHON, '-m', 'tilescan'];
     if (existsSync(this.folder)) for (const id of readdirSync(this.folder)) try {
       const s = JSON.parse(readFileSync(join(this.folder, id, 'scan.json'), 'utf8')) as ScanState;
       // It was under way when the app stopped.
@@ -55,8 +57,8 @@ export class Scans {
     while (this.#all.has(id) || existsSync(join(this.folder, id))) id = String(Number(id) + 1);
     const dir = join(this.folder, id), fresh: ScanState = { id, name: name.slice(0, 200), at, kind, state: 'waiting', stage: '', share: 0, error: '', files: [], ...width === undefined ? {} : { width } };
     mkdirSync(dir, { recursive: true });
-    let size = 0;
-    const limit = new Transform({ transform(part: Buffer, _, next) { size += part.length; next(size > LARGEST ? new StoreError(413, 'That video is too large.') : null, part); } });
+    const largest = this.#largest, disk = statfsSync(dir), free = disk.bavail * disk.bsize - ROOM, most = Math.min(this.#largest, free); let size = 0;
+    const limit = new Transform({ transform(part: Buffer, _, next) { size += part.length; next(size > most ? new StoreError(413, free < largest ? 'The disk is too full for this video. Remove scans that are no longer needed.' : 'That video is too large.') : null, part); } });
     try { await pipeline(data, limit, createWriteStream(join(dir, `film${type}`))); if (!size) throw new StoreError(400, 'The file is empty.'); }
     catch (e) { rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 }); throw e; }
     this.#all.set(id, fresh);
@@ -90,6 +92,8 @@ export class Scans {
     const dir = join(this.folder, s.id), film = readdirSync(dir).find(f => f.startsWith('film.'));
     for (const f of readdirSync(dir)) if (f.endsWith('.jpg') || f === 'result.json') rmSync(join(dir, f));
     const [program, ...first] = this.#program, child = spawn(program, [...first, join(dir, film ?? 'film'), '--out', join(dir, 'result.json'), '--pictures', dir, '--progress'], { cwd: ROOT, stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true });
+    // On a rented server memory can run out. Then this ends, with a message, and not the app.
+    if (process.platform === 'linux') try { writeFileSync(`/proc/${child.pid}/oom_score_adj`, '700'); } catch { /* it goes on without */ }
     this.#running = { id: s.id, child };
     this.#set(s.id, { state: 'reading', stage: 'follow' });
     let line = '', errors = '', said = '';

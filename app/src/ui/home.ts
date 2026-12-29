@@ -24,12 +24,15 @@ export class HomeError extends Error {
   /** The HTTP status; 0 when the app's server does not answer. */ readonly status: number;
   constructor(status: number, message: string) { super(message); this.status = status; }
 }
+/** The app of a company at a web address, and not the one of this PC. */
+export const WEB = typeof location !== 'undefined' && !['127.0.0.1', 'localhost', ''].includes(location.hostname);
+export const STOPPED = WEB ? 'Ceramic Studio does not answer. Look at your internet connection; this page goes on by itself when it is back.' : 'Ceramic Studio was stopped. Double-click Ceramic Studio to start it again.';
 /** Told to this window when the app does not know any more who it is (ui/Door.tsx). */
 export const SIGNED_OUT = 'tile-signed-out';
 async function ask(path: string, options: RequestInit = {}): Promise<Response> {
   let answer: Response;
   try { answer = await fetch(`/api/${path}`, { ...options, headers: { 'X-Tile-By': ME, ...options.headers } }); }
-  catch { throw new HomeError(0, 'Ceramic Studio was stopped. Double-click Ceramic Studio to start it again.'); }
+  catch { throw new HomeError(0, STOPPED); }
   if (answer.status === 401 && path !== 'me/in') dispatchEvent(new Event(SIGNED_OUT));
   if (!answer.ok) throw new HomeError(answer.status, (await answer.json().catch(() => null))?.error ?? `The app answered ${answer.status}.`);
   return answer;
@@ -127,9 +130,12 @@ function connect(): void {
     if (t.by !== ME) hearing.forEach((steps, h) => { if (steps || !step) h(t); });
   };
 }
-export const whoWords = (by: string, who = '') => by.startsWith('mcp') ? 'the assistant' : who || 'another window';
+export const whoWords = (by: string, who = '') => by.startsWith('mcp') ? who ? `the assistant of ${who}` : 'the assistant' : who || 'another window';
 export type { Here };
 /** The other windows that have this job open. */
 export const whoHere = (id: string) => json<Here[]>(`here/${id}`);
+/** Papers and files the assistant or this app saved beside a job. */
+export type Saved = { folder: string; name: string; size: number; at: string };
+export const savedFiles = (id: string) => json<Saved[]>(`jobs/${id}/files`);
 /** Says which job is open in this window; empty for none. */
 export const openHere = (id: string) => ask('here', { method: 'PUT', body: id });

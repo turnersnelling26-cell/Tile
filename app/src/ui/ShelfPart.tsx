@@ -6,7 +6,7 @@ import { approvalNow, askedPrice, COPIES, HOWS, newest, noPaper, saidYes, showsP
 import { dateWords } from '../core/orders.ts';
 import { plural } from '../core/words.ts';
 import { DayInput } from './fields.tsx';
-import { bookUrl, booksOf, hear, HomeError, makeBook } from './home.ts';
+import { bookUrl, booksOf, hear, HomeError, makeBook, STOPPED } from './home.ts';
 import { today } from './today.ts';
 import './forHome.css';
 
@@ -26,7 +26,7 @@ const Files = ({ id, issue }: { id: string; issue: Issue }) => <ul className="co
 
 /** Asks the server about the papers of a job. It answers a person at the screen only where it is about what the client said. */
 async function papers<T>(id: string, path = '', body?: unknown): Promise<T> {
-  let answer: Response; try { answer = await fetch(`/api/jobs/${id}/sent${path}`, path.endsWith('/since') ? {} : { method: 'POST', headers: { 'X-Tile-By': 'app:paper' }, body: body === undefined ? undefined : JSON.stringify(body) }); } catch { throw new HomeError(0, 'Tile was stopped. Double-click Tile to start it again.'); }
+  let answer: Response; try { answer = await fetch(`/api/jobs/${id}/sent${path}`, path.endsWith('/since') ? {} : { method: 'POST', headers: { 'X-Tile-By': 'app:paper' }, body: body === undefined ? undefined : JSON.stringify(body) }); } catch { throw new HomeError(0, STOPPED); }
   const said = await answer.json().catch(() => null); if (!answer.ok) throw new HomeError(answer.status, said?.error ?? `The app answered ${answer.status}.`); return said as T;
 }
 const paperUrl = (id: string, p: Paper) => `/api/jobs/${id}/sent/${p.number}/${p.file}`;

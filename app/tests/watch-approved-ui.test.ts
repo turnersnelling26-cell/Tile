@@ -24,4 +24,6 @@ test('a yes of the client ends the view for watching with “Approved”, and no
   await end.getByText('Approved', { exact: true }).waitFor(); assert.match(await page.getByRole('status').innerText(), /Approved/); assert.doesNotMatch(await page.locator('.watch').innerText(), /Pat Lane|4,?242|\$/);
   if (process.env.SCREENSHOTS) { await page.waitForTimeout(1500); await page.screenshot({ path: join(process.env.SCREENSHOTS, 'watch-approved.png') }); }
   await write(ai, j => ({ ...j, layers: j.layers.map(l => l.type === 'field' ? { ...l, joint: l.joint + 1 } : l) }), 'lay_tile:3'); await end.waitFor({ state: 'detached' });
+  // A yes that comes while the step is still being shown is not lost.
+  await write(person, j => ({ ...j, approvals: [approve(j, { by: 'Pat Lane', role: 'client', on: '2026-12-27', note: '', total: 4242, surfaces: laid })] })); await end.getByText('Approved', { exact: true }).waitFor();
 });

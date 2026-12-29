@@ -1,4 +1,5 @@
 // Tile the user decorates and fires alone: the firings of one picture, the loads their kiln needs for it, and the page My kiln, which is kept for all jobs.
+import { WEB } from './home.ts';
 import { useEffect, useMemo, useState } from 'react';
 import type { Job, Print } from '../core/job.ts';
 import { heatUnknown, unknownHeatWords } from '../core/blankHeat.ts';
@@ -44,7 +45,7 @@ export function KilnForm({ my, units, currency, onChange }: { my: MyKiln; units:
     <Row label="Hours to heat"><DecimalInput label="Kiln: hours to heat" min={0} max={200} value={my.heat} onChange={heat => own({ heat })} /></Row>
     <Row label="Hours to cool"><DecimalInput label="Kiln: hours to cool" min={0} max={200} value={my.cool} onChange={cool => own({ cool })} /></Row>
     <Row label="Cost of a firing"><MoneyInput label="Kiln: cost of a firing" currency={currency} value={my.cost} onChange={cost => own({ cost })} /></Row>
-    <p className="hint">Kept for all your jobs, on this PC. Nothing is assumed: what is blank is named in the plan.</p>
+    <p className="hint">{WEB ? 'Kept for all jobs of the company.' : 'Kept for all your jobs, on this PC.'} Nothing is assumed: what is blank is named in the plan.</p>
   </div>;
 }
 

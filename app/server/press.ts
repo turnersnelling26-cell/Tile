@@ -1,5 +1,6 @@
 // Makes a PDF of a printed page of a job, with the Edge or Chrome that is on this PC and without a window. Words stay words and drawings stay lines.
-import { chromium, type Browser } from 'playwright-core';
+import type { Browser } from 'playwright-core';
+import { hiddenBrowser } from './browser.ts';
 
 /** The browser is closed when nothing was printed for this long (ms): it holds memory. */
 const REST = 60 * 1000;
@@ -41,7 +42,7 @@ export class Press {
   }
   async #open(): Promise<Run> {
     const was = this.#run; if (was && !await was.browser.then(b => b.isConnected(), () => false) && this.#run === was) this.#run = null;
-    return this.#run ??= { busy: 0, over: false, browser: chromium.launch({ channel: 'msedge' }).catch(() => chromium.launch({ channel: 'chrome' })).catch(() => { throw new Error('A PDF needs Edge or Chrome on this PC, and neither could be started.'); }) };
+    return this.#run ??= { busy: 0, over: false, browser: hiddenBrowser('A PDF needs') };
   }
   async #print(html: string): Promise<Buffer> {
     if (this.#rest) clearTimeout(this.#rest);

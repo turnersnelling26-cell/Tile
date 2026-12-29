@@ -8,7 +8,7 @@ import { formatLength, inches, type Units } from '../core/units.ts';
 import { plural } from '../core/words.ts';
 import { Choice, LengthInput, Row, TextInput } from './fields.tsx';
 import type { Opened } from './files.ts';
-import { addScan, hear, keepNew, letPhone, listScans, openKept, phoneState, removeScan, scanAgain, scanPictureUrl, scanResult, type PhoneState, type ScanState } from './home.ts';
+import { addScan, hear, keepNew, letPhone, listScans, openKept, phoneState, removeScan, scanAgain, scanPictureUrl, scanResult, WEB, type PhoneState, type ScanState } from './home.ts';
 import { Icon } from './icons.tsx';
 import { PhonePart } from './PhonePart.tsx';
 
@@ -38,18 +38,18 @@ export function ScanView({ units, onOpen, onClose }: { units: Units; onOpen: (o:
     {error && <p className="problem" role="alert">{error}</p>}
     {scan?.state === 'done' ? <Found key={scan.id + scan.at} scan={scan} units={units} onOpen={onOpen} onFail={fail} />
       : scan ? <section className="wait">
-        {busy ? <><h2>{scan.state === 'waiting' ? 'Waiting for another scan to finish' : STAGES[scan.stage] ?? 'Reading the video'}</h2><progress aria-label="How much is done" max={1} value={scan.share} /><p>{Math.round(scan.share * 100)}% done. A video of 20 seconds takes 1 to 3 minutes. You can go on with other work; it is kept under “All scans”.</p></>
+        {busy ? <><h2>{scan.state === 'waiting' ? 'Waiting for another scan to finish' : STAGES[scan.stage] ?? 'Reading the video'}</h2><progress aria-label="How much is done" max={1} value={scan.share} /><p>{Math.round(scan.share * 100)}% done. A video of 20 seconds takes {WEB ? 'about 5 to 10' : '1 to 3'} minutes. You can go on with other work; it is kept under “All scans”.</p></>
           : <><h2>This one could not be read</h2><p className="problem" role="alert">{scan.error}</p></>}
         <div className="actions">{!busy && <><button className="main" onClick={() => setId(null)}>Choose another video</button><button onClick={() => scanAgain(scan.id).then(look, fail)}>Read it again</button></>}<button className="remove" onClick={() => remove(scan)}>{busy ? 'Stop and delete it' : 'Delete it'}</button></div></section>
       : <div className="give">
         {phone?.open ? <section className="drop"><PhonePart state={phone} units={units} onState={heard} onFail={fail} /></section> : <section className="drop" onDragOver={e => e.preventDefault()} onDrop={drop}>
-          <h2>Film what is there, and design on top of it</h2><p>Give a phone video of the shower, tub or room. A room scan from a phone app works too (OBJ or PLY). It stays on this PC.</p>
+          <h2>Film what is there, and design on top of it</h2><p>Give a phone video of the shower, tub or room. A room scan from a phone app works too (OBJ or PLY). {WEB ? 'It is kept with your jobs.' : 'It stays on this PC.'}</p>
           {phone?.problem && <p className="caution" role="status">{phone.problem}</p>}
           <input ref={file} type="file" accept={FILMS} aria-label="Video or room scan" onChange={e => { void send(e.target.files?.[0]); e.target.value = ''; }} hidden />
-          <div className="ways"><button className="main" disabled={sending} onClick={callPhone}><Icon name="phone" />Send it from your phone</button><button disabled={sending} onClick={() => file.current!.click()}><Icon name="file" />{sending ? 'Copying it' : 'Choose a video on this PC'}</button></div><small>or drop it here</small></section>}
+          <div className="ways">{!WEB && <button className="main" disabled={sending} onClick={callPhone}><Icon name="phone" />Send it from your phone</button>}<button className={WEB ? 'main' : undefined} disabled={sending} onClick={() => file.current!.click()}><Icon name="file" />{sending ? 'Copying it' : WEB ? 'Choose a video' : 'Choose a video on this PC'}</button></div><small>or drop it here{WEB && '. On your phone, open this same page, sign in, and choose the video there.'}</small></section>}
         <section className="guide"><h2>How to film</h2><ol><li><b>Walk, slowly, from one side to the other</b>, for about 20 seconds. Turning on one spot measures nothing.</li><li><b>Show every corner</b>, floor to the top of the tile, and end where you began.</li><li><b>Open the glass door</b> or stand inside. Sizes seen through glass come out worse.</li><li><b>Switch on every light.</b></li><li><b>Measure one thing</b>: a tile on the wall, or the width. A video alone does not know how large anything is.</li></ol>
           <p className="hint">Tiled walls work well. Bare painted walls mostly do not yet. Good enough to design and estimate with. Tape the sizes that matter before you cut or order.</p></section>
-        {scans.length > 0 && <section className="had" aria-label="Scans"><h2>Scans on this PC</h2><ul>{scans.map(s => <li key={s.id}><button className="card" onClick={() => setId(s.id)}>{s.files.includes('frame-4.jpg') ? <img src={scanPictureUrl(s.id, 'frame-4.jpg')} alt="" /> : <span className="none"><Icon name="room" /></span>}<b>{s.name}</b><small>{s.state === 'done' ? new Date(s.at).toLocaleString() : s.state === 'failed' ? 'Could not be read' : s.state === 'waiting' ? 'Waiting' : `${Math.round(s.share * 100)}% read`}</small></button><button className="bare forget" aria-label={`Delete ${s.name}`} title="Delete the video and what was found in it" onClick={() => remove(s)}>×</button></li>)}</ul></section>}
+        {scans.length > 0 && <section className="had" aria-label="Scans"><h2>{WEB ? 'Scans' : 'Scans on this PC'}</h2><ul>{scans.map(s => <li key={s.id}><button className="card" onClick={() => setId(s.id)}>{s.files.includes('frame-4.jpg') ? <img src={scanPictureUrl(s.id, 'frame-4.jpg')} alt="" /> : <span className="none"><Icon name="room" /></span>}<b>{s.name}</b><small>{s.state === 'done' ? new Date(s.at).toLocaleString() : s.state === 'failed' ? 'Could not be read' : s.state === 'waiting' ? 'Waiting' : `${Math.round(s.share * 100)}% read`}</small></button><button className="bare forget" aria-label={`Delete ${s.name}`} title="Delete the video and what was found in it" onClick={() => remove(s)}>×</button></li>)}</ul></section>}
       </div>}
   </main>;
 }

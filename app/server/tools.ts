@@ -104,7 +104,7 @@ import { calendar, CALENDAR_SAYS, calendarShape } from './calendarTool.ts';
 import { PICTURE_STONE_LENGTHS, PICTURE_STONE_SAYS, pictureStoneReport, pictureStoneShape, pixelsOf, putPicture, type PictureStoneAsk } from './pictureStoneTool.ts';
 import { roughPrice, ROUGH_SAYS, roughShape } from './roughTool.ts';
 import { keepTest, kilnTestShape, testList, testsSaid } from './kilnTools.ts';
-import { StoreError, type FileIn } from './store.ts';
+import { type FileIn } from './store.ts';
 import { hide, readHidden, ROOMS, sampleKey, tileWords, writeHidden } from '../src/core/gallery.ts';
 import { readFavorites, starred as star, writeFavorites } from '../src/core/favorites.ts';
 import { artList, artReport, designNames, library as artLibrary, putArt, STONES, type ArtAsk } from './art.ts';
@@ -1258,7 +1258,8 @@ const needs = (p: Product): string => p.goesWith.length ? `\n${p.goesWith.map(g 
 /** A place on a sheet of a plan. */
 const planPoint = z.array(z.number()).length(2);
 // ---- The tools ----
-export function makeTools({ client, eyes, open }: { client: Client; eyes: Eyes; /** Opens the app in the user's browser. */ open: (hash: string) => void }): Tool[] {
+export function makeTools({ client, eyes, open }: { client: Client; eyes: Eyes; /** Opens the app in the user's browser. Where there is none, it returns words that say where the app is. */ open: (hash: string) => unknown }): Tool[] {
+  const openApp = (hash: string, words: string): string => { const said = open(hash); return typeof said === 'string' ? said : words; };
   /** What this caller changed, to take back: the job before it, and what it was then. */
   const done = new Map<string, { before: string; after: string }[]>();
   /** By job: the name or note of a design that a change has just made untrue, for the end of that answer. */
@@ -1321,7 +1322,7 @@ export function makeTools({ client, eyes, open }: { client: Client; eyes: Eyes; 
       const out = (a.take_out ?? []).map(key), back = (a.put_back ?? []).map(key), both = out.find(k => back.includes(k)); if (both) throw new ToolError(`“${both}” is in take_out and in put_back.`);
       const now = back.reduce((all, k) => hide(all, k, false), out.reduce((all, k) => hide(all, k, true), was));
       if (out.length || back.length) await client.setShared('gallery', writeHidden(now), rev);
-      let shown = ''; if (a.show) { const { windows } = await client.showGallery(); if (!windows) open('#gallery'); shown = windows ? 'The app is open. It shows the gallery, or offers to if the user is working on something else.\n\n' : 'Opened the app with the gallery.\n\n'; }
+      let shown = ''; if (a.show) { const { windows } = await client.showGallery(); shown = windows ? 'The app is open. It shows the gallery, or offers to if the user is working on something else.\n\n' : `${openApp('#gallery', 'Opened the app with the gallery.')}\n\n`; }
       const line = (h: (typeof hung)[number]) => `- ${h.id}: “${h.name}”, ${ROOMS[h.room].toLowerCase()}${h.tile.length ? `, ${tileWords(h.tile)}` : ''}; ${h.pictures.length ? `${plural(h.pictures.length, 'finished picture')}${h.pictures.every(p => p.old) ? ', taken before the design was changed' : ''}` : h.drawn ? 'no picture of the room yet, so a quick one is made while the gallery is open' : 'a picture taken through the tools'}`;
       const own = hung.filter(h => !now.includes(h.id)), ours = samples.filter(s => !now.includes(sampleKey(s))), gone = [...hung.filter(h => now.includes(h.id)).map(h => h.id), ...samples.map(sampleKey).filter(k => now.includes(k))];
       return { text: `${shown}${own.length ? `Designs of the user:\n${own.map(line).join('\n')}` : 'No design of the user hangs in it.'}\n\nSamples: ${ours.join(', ') || 'none'}.${gone.length ? `\n\nTaken out: ${gone.join(', ')}.` : ''}` };
@@ -2765,8 +2766,7 @@ What makes it look meant: let the figure cover a third to two thirds; a short zo
 
     tool('show_job', 'Show the job to the user', 'Shows the job in the app on the user’s screen, where every later change appears as you make it.', { job: jobId }, async a => {
       const { windows } = await client.show((await known(a.job), a.job));
-      if (!windows) open(`#job=${a.job}`);
-      return { text: windows ? 'The app is open. It shows the job, or offers to if the user is working on something else.' : 'Opened the app with this job.' };
+      return { text: windows ? 'The app is open. It shows the job, or offers to if the user is working on something else.' : openApp(`#job=${a.job}`, 'Opened the app with this job.') };
     }),
 
     tool('closing_file', 'Closing file and site record', 'The end of a job: the file the client keeps (products with lot numbers, photos of each layer, water test, the makers’ system warranties and what they ask for, care by the makers’ pages, tile left for repairs). Says what is still missing, and which system warranty of Schluter, LATICRETE, Custom or MAPEI the chosen products are on the list of; ask that before buying too, since one other product can lose it. It also writes down what the user tells you: lot numbers, a water test, spare tile, points of the punch list, the day the work was finished, the contractor’s own warranty in their words. Record only what the user said happened, never what you expect. Photos are added by a person under On site. Without anything to write it only reads, and answers how this tile and grout are cleaned and what has to be sealed, at any time of a job. save_package puts the file into the job folder once the day the work was finished is there.', {
@@ -2818,7 +2818,7 @@ What makes it look meant: let the figure cover a third to two thirds; a short zo
       if (a.make) { try { await client.makeBook(a.job); } catch (e) { throw e instanceof Refused ? new ToolError(e.message) : e; } }
       if (a.paper) {
         try { const { number } = await papersAt(client, a.job).make(); for (let i = 0; i < 180 && (await client.books(a.job)).papers.some(p => p.number === number && p.state === 'making'); i++) await new Promise(done => setTimeout(done, 500)); }
-        catch (e) { throw e instanceof StoreError ? new ToolError(e.message) : e; }
+        catch (e) { throw e instanceof Refused ? new ToolError(e.message) : e; }
       }
       const said = async (needs = bookNeeds(job, c)) => { const shelf = await client.books(a.job), last = shelf.papers.find(p => p.state === 'ready'); return `${approvalSaid(job, needs, shelf)}\n${papersSaid(job, shelf, last ? await papersAt(client, a.job).since(last.number) : [])}`; };
       if (!a.open) return { text: await said() };
@@ -2827,8 +2827,8 @@ What makes it look meant: let the figure cover a third to two thirds; a short zo
         const { pictures } = await pictured(job, eyes);
         if (pictures !== job.pictures) job = (await change(a.job, was => ({ job: { ...was, pictures }, more: null }))).job;
       }
-      const { windows } = await client.show(a.job, true); if (!windows) open(`#approve=${a.job}`);
-      return { text: `${windows ? 'The app is open. It shows the approval page, or offers it when the user is working on something else.' : 'Opened the approval page.'} ${approvalNow(job) ? 'The design is approved already as it is.' : 'Only the user can press the button there. Call approval again after they say they did.'}\n\n${await said(needs)}` };
+      const { windows } = await client.show(a.job, true);
+      return { text: `${windows ? 'The app is open. It shows the approval page, or offers it when the user is working on something else.' : openApp(`#approve=${a.job}`, 'Opened the approval page.')} ${approvalNow(job) ? 'The design is approved already as it is.' : 'Only the user can press the button there. Call approval again after they say they did.'}\n\n${await said(needs)}` };
     }),
 
     tool('save_package', 'Save the job package', 'Takes about 15 to 30 seconds, longer with thousands of small tiles. Writes the finished papers of a job into its folder as PDF files, with the version of the job on every page and drawings to a true scale. First the whole job as one book (book.pdf: the picture with name and PO number, the design on one page, elevations, setting sequence, framing, base, build-up and corners, a dimensioned sheet for every surface, and a bill of materials with drawn quantity, waste and order; it holds costs and notes, so it is for the contractor alone) and its copies: book-client.pdf and book-installer.pdf without costs, markup or notes, and book-buyer.pdf with the bill of materials and its prices. Fixtures and glass are in the papers of their own, not in the book. Until the client’s approval of the design as it is now is recorded, every page of a book says “draft, not approved”. Then each part as a paper of its own: installer’s package with layout lines, cut lists and all straight cuts by size for the saw, the tear-out sheet of a renovation, the sheet of a floor that was looked at with floor_ready, backer board sheets, waterproofing sheets, the floor warming sheet, the work plan once it is started (work_plan), labels, buying list (also for a spreadsheet) the client’s presentation, the proposal once the job is priced (price_job), change orders, invoices, and the closing file once the work is finished (closing_file). With `language`, the sheets for the crew are written in Spanish as well, or in Spanish with the English beside it. Run check_job first.', { job: jobId, language: z.enum(['en', 'es', 'both']).optional().describe('Language of the sheets for the crew: en (the usual), es (Spanish), or both side by side. The English ones are always written too. Papers for the client and the buying list for the shop stay in English.'), model: z.boolean().optional().describe('true: only the room as a 3D file, room.glb, at its true size with tile, grout and fixtures as named parts and the saved views as cameras, for an architect’s, designer’s or client’s own program such as Blender. To look at, not to cut from. No papers are written with it') }, async a => {
