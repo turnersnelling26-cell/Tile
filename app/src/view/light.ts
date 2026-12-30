@@ -114,7 +114,10 @@ export function openSky(l: Lighting, kind: OpenSky): { around: DataTexture; seen
 
 /** Light that has bounced round the room, for the live view, which follows no paths: what the fixtures give, spread evenly over a room of this many square
  *  metres of walls, floor and ceiling. A closed room with grey surfaces that send back half of what they get holds lumens / area once more (the rule of the integrating sphere). */
-export const bounced = (l: Lighting, area: number): AmbientLight => new AmbientLight(ofLamps(l, area), 1);
+export const bounced = (l: Lighting, area: number, /** `handedOn` of the room. */ on = 1): AmbientLight => new AmbientLight(ofLamps(l, area).multiplyScalar(on), 1);
+/** How often light goes on from wall to wall in a room whose surfaces send back this share of it, against the usual room of a job, which sends back `USUAL`: a white bath oftener, one of deep green all round half as often. The live view alone needs it: a picture follows the light. */
+const USUAL = 0.61;
+export const handedOn = (share: number): number => Math.min(1.6, Math.max(0.4, share / (1 - share) * (1 - USUAL) / USUAL));
 /** The light of all lamps in their own colors, spread over so many square metres. */
 function ofLamps(l: Lighting, area: number): Color {
   const sum = new Color(0, 0, 0);
@@ -196,4 +199,4 @@ export function hoodLamps(job: Pick<Job, 'things' | 'lighting'>, stood: readonly
     .flatMap(t => [-0.25, 0.25].map((by, i): Lamp => { const [x, y] = mid(t, 0.6), a = t.turnDeg * RAD; return { id: `${t.id}/light-${i + 1}`, name: `Light in ${t.name.toLowerCase()}`, at: { x: x + by * t.size[0] * Math.cos(a), y: y + by * t.size[0] * Math.sin(a), z: t.at.z - 4 }, size: [HOOD_LENS, HOOD_LENS], turnDeg: 0, lumens: UNDER_HOOD / 2 / Math.max(1, brightness), kelvin: Math.min(...lamps.map(l => l.kelvin)), beam: HOOD_BEAM }; }));
 }
 /** With less daylight than this (lux) a room is lit by its lamps. */
-const BY_LAMPS = 60;
+export const BY_LAMPS = 60;

@@ -61,7 +61,7 @@ const underCabinets = (job: Job, lumensPerMetre: number, kelvin: number): Lamp[]
 });
 
 /** How much of the light its surfaces send back on average: the painted ones, the ceiling, a floor of middling color, and the tile by its own color. */
-function sendsBack(job: Job, { box, ceiling }: Shell): number {
+export function sendsBack(job: Job, { box, ceiling }: Pick<Shell, 'box' | 'ceiling'>): number {
   const light = (c: string) => { const { r, g, b } = new Color(c); return 0.2126 * r + 0.7152 * g + 0.0722 * b; }, [w, d, h] = [box.p1 - box.p0, box.q1 - box.q0, ceiling].map(v => v / 1000), walls = 2 * (w + d) * h, floor = w * d;
   const tiled = job.surfaces.flatMap(s => { const l = job.layers.find(l => l.surface === s.id), m = l && job.materials.find(m => m.id === cutFrom(l)[0]); return m ? [{ size: area([poly(s.outline)]) / 1e6, light: light(m.color) }] : []; }), size = tiled.reduce((t, x) => t + x.size, 0), whole = walls + floor;
   const share = Math.min(0.8, size / whole), tile = size ? tiled.reduce((t, x) => t + x.light * x.size, 0) / size : 0;

@@ -35,5 +35,5 @@ An LLM can drive the app too: see `docs/MCP.md`.
 
 To run it in a terminal instead, use `npm start --prefix app`.
 
-`check.py` runs every test. Work is done by Autopilot on the `autopilot/work` branch; its goal and task list are in
+`check.py` runs every test whose files changed since it last passed (`--all`: every one). Work is done by Autopilot on the `autopilot/work` branch; its goal and task list are in
 `.autopilot/`, which is not in Git.

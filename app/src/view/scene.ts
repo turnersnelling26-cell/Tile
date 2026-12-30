@@ -28,7 +28,7 @@ import { edgeBelow, shapedSolids } from './shaped.ts';
 import { paintedOn, printedLook } from './printed.ts';
 import { rises, solids, type Solid } from './solid.ts';
 import { fitted, furniture, yardFurniture } from './stage.ts';
-import { outlook, SKY } from './outlook.ts';
+import { behindPrivacy, outlook, SKY } from './outlook.ts';
 import { partsOf } from './things.ts';
 import { backOf, holeId, onSurface, sinksIn } from '../core/things.ts';
 
@@ -101,6 +101,8 @@ function holdBack(g: BufferGeometry, most: number, exact: boolean): boolean {
   for (let i = 0; i < all.length; i++) all[i] = Math.min(all[i], most);
   color!.needsUpdate = true; return true;
 }
+/** How far the grout under the tile stays back from its outer side (mm): enough for the depth of the live view, too little to see. */
+const BACK = 0.1;
 /** The gaps of a surface in the color of what fills them: each movement joint, and each side with its own sealant. The rest has the color `other`. */
 function sealed(job: Job, s: Surface, joint: number, gap: Poly[], other: string): Solid[] {
   const out: Solid[] = [], tint = (color: string) => new Color(color).toArray() as Solid['color'], fill = (id: string | null | undefined, strip: Poly[]) => { const m = id ? job.materials.find(m => m.id === id) : undefined; if (!m || !gap.length) return; const own = intersect(gap, strip); if (own.length) { gap = subtract(gap, strip); out.push(...own.map(shape => ({ shape, color: tint(m.color) }))); } };
@@ -276,7 +278,7 @@ export function* sceneSteps(job: Job, surroundings: boolean, slabPixels: number,
   const glow = windowGlow(job.lighting, only ? { room: insideOfRoom(shell!), panes: panes.reduce((t, p) => t + p.wide * p.high, 0) } : undefined);
 
   // What one sees of a window is as bright as a camera set for the room shows it. Where daylight comes in there, lamps in the panes give the light itself (`windows` below).
-  const seen = windowGlow(job.lighting), grey = seen.r * 0.2126 + seen.g * 0.7152 + seen.b * 0.0722, paneLook = () => { const map = texture(outlook(), true); textures.push(map); return new MeshPhysicalMaterial({ color: '#000', roughness: 0.1, emissive: seen.clone().lerp(new Color(grey, grey, grey), 0.75).multiplyScalar(SKY) /* set for lamplight, a camera shows the day blue, and the eye does not */, emissiveMap: map }); };
+  const seen = windowGlow(job.lighting), grey = seen.r * 0.2126 + seen.g * 0.7152 + seen.b * 0.0722, paneLook = (glass?: Opening['glass']) => { const map = texture(glass === 'privacy' ? behindPrivacy() : outlook(), true); textures.push(map); return new MeshPhysicalMaterial({ color: '#000', roughness: 0.1, emissive: seen.clone().lerp(new Color(grey, grey, grey), 0.75).multiplyScalar(SKY) /* set for lamplight, a camera shows the day blue, and the eye does not */, emissiveMap: map }); };
 
   const plan = new Matrix4().copy(placement({ ...job.surfaces[0], place: { x: 0, y: 0, z: 0, turnDeg: 0, tiltDeg: 0 } }));
   /** The foot of a wall, hidden until the wall is left out (`openTowards`). */
@@ -346,7 +348,8 @@ export function* sceneSteps(job: Job, surroundings: boolean, slabPixels: number,
       const joint = 'joint' in layer ? layer.joint : 2, filler = () => groutLook(grout, joint, textures, texture), laid = (shapes: Poly[]): Solid[] => shapes.map(shape => ({ shape, slab: { along: [1, 0], at: ([x, y]: Point): Point => [x / 1000, y / 1000] } }));
       // Grout is drawn under the tile as well, except where one sees into the tile: there it stands only in the joints.
       const net = sunk ? subtract(filled, seen) : filled; if (sunk) put(`${s.id}/${layer.id}/bed`, solids(laid(filled), bed, Math.max(bed + 0.1, level - sunk - 0.5), 0, leaning(layer.edgeJoint)), filler(), at);
-      put(`${s.id}/${layer.id}/grout`, solids(laid(net), bed, level, 0, leaning(layer.edgeJoint)), filler(), at);
+      // A hair back from the outer side of the tile: in one plane with it, a tile that ends in the open showed its side in the color of the grout, in places.
+      put(`${s.id}/${layer.id}/grout`, solids(laid(offset(net, -BACK)), bed, level, 0, leaning(layer.edgeJoint)), filler(), at);
       yield;
       // Struck with a float, a joint is a little hollow: it rises to the tile on both sides.
       const rise = Math.min(joint * 0.1, Math.max(layer.groutRecess, FLUSH) - 0.05), beside = layer.type === 'field' && joint >= 1 && every.length < WANDER ? every.map(p => p.shape) : [];
@@ -397,7 +400,15 @@ export function* sceneSteps(job: Job, surroundings: boolean, slabPixels: number,
       } else if (f) put(name, solids(hole, f.low, f.high, 1), o.type === 'outlet' && o.cover?.metal ? brushedLook(f.color) : plain(f.color, f.roughness), at);
       // Sides and top of a firebox can be tiled, but nobody tiles the floor one burns on: that is firebrick, out to the face of the tile.
       if (f && deep !== null && isFirebox(o)) { const b = bounds([o.outline]); put(`${name}/floor`, solids(flat([poly(rect(b.x0, b.y0, b.x1 - b.x0, FIREBRICK))]), -deep, 0), plain('#6d625a', 0.95), at); }
-      if (o.type === 'window') put(name, solids(seenThrough(hole.map(h => h.shape), bounds([o.outline])), pane, pane + 5), paneLook(), at);
+      if (o.type === 'window' && o.glass) {
+        // A window of its own at the back of the recess: a frame, which the lining of the recess covers a part of, and two sashes one behind the other that slide.
+        const b = bounds([o.outline]), hid = deep ? 24 : 0, inner = rect(b.x0 + hid + 26, b.y0 + hid + 26, b.x1 - b.x0 - 2 * hid - 52, b.y1 - b.y0 - 2 * hid - 52), i = bounds([inner]), half = (i.y0 + i.y1) / 2, rail = 36, vinyl = () => plain('#f6f6f3', 0.35), back = pane - 40;
+        const sash = (y0: number, y1: number): Poly => ({ outer: rect(i.x0, y0, i.x1 - i.x0, y1 - y0), holes: [[...rect(i.x0 + rail, y0 + rail, i.x1 - i.x0 - 2 * rail, y1 - y0 - 2 * rail)].reverse()] });
+        put(`${name}/frame`, solids(flat(subtract(hole.map(h => h.shape), [poly(inner)])), back, pane + 6, 2), vinyl(), at);
+        put(`${name}/sash-low`, solids(flat([sash(i.y0, half + rail / 2)]), back + 20, pane, 2), vinyl(), at); put(`${name}/sash-high`, solids(flat([sash(half - rail / 2, i.y1)]), back, back + 20, 2), vinyl(), at);
+        put(`${name}/lock`, solids(flat([poly(rect((i.x0 + i.x1) / 2 - 28, half - 8, 56, 16))]), pane, pane + 9, 3), vinyl(), at);
+        put(name, solids(seenThrough([poly(inner)], b), back + 5, back + 9), paneLook(o.glass), at);
+      } else if (o.type === 'window') put(name, solids(seenThrough(hole.map(h => h.shape), bounds([o.outline])), pane, pane + 5), paneLook(), at);
     }
     const painted = shell?.beside.get(s.id), foot = surroundings && s.type === 'wall' && !crossed(job, s) ? footOf(job, s, base, painted ?? [], s.openings.filter(o => o.type === 'door').map(o => o.outline), !!shell, BEHIND.wall) : null;
     cut(s.id, foot);

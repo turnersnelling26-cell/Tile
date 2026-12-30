@@ -1906,6 +1906,11 @@ Leave the mat out there, or keep the small pieces off it. → No ponga el tapete
 * is marked as not suitable for wet areas. → * está marcado como no apto para zonas mojadas.
 * is marked as not suitable for floors. → * está marcado como no apto para pisos.
 * is marked as not suitable for outdoor use. → * está marcado como no apto para exterior.
+* are marked as not suitable for wet areas. → * están marcados como no aptos para zonas mojadas.
+* are marked as not suitable for floors. → * están marcados como no aptos para pisos.
+* are marked as not suitable for outdoor use. → * están marcados como no aptos para exterior.
+* is marked as not suitable for floors, and one steps or sits here. Lay a tile that its maker allows on floors. → * está marcado como no apto para pisos, y aquí se pisa o se sienta uno. Ponga un azulejo que su fabricante permita en pisos.
+* are marked as not suitable for floors, and one steps or sits here. Lay a tile that its maker allows on floors. → * están marcados como no aptos para pisos, y aquí se pisa o se sienta uno. Ponga un azulejo que su fabricante permita en pisos.
 Not known if * suits outdoor use. → No se sabe si * sirve para exterior.
 Not known if * suit outdoor use. → No se sabe si * sirven para exterior.
 Wet slip resistance (DCOF) of * is #. → La resistencia al deslizamiento en mojado (DCOF) de * es #.

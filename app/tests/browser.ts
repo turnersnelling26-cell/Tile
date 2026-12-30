@@ -8,10 +8,11 @@ import { build, preview, type PreviewServer } from 'vite';
 
 // Test files run at the same time, so each builds the app into a folder of its own. A shared folder (such as the dev
 // server's cache) would be deleted by one while another is reading it.
-const root = fileURLToPath(new URL('..', import.meta.url)), outDir = join(root, 'node_modules', '.app-tests', String(process.pid));
+// check.py builds it once for all of them; nobody writes to that one.
+const root = fileURLToPath(new URL('..', import.meta.url)), ready = process.env.TILE_TEST_DIST, outDir = ready ?? join(root, 'node_modules', '.app-tests', String(process.pid));
 let server: PreviewServer, browser: Browser, url: string;
 before(async () => {
-  await build({ root, logLevel: 'error', build: { outDir, emptyOutDir: true, reportCompressedSize: false } });
+  if (!ready) await build({ root, logLevel: 'error', build: { outDir, emptyOutDir: true, reportCompressedSize: false } });
   server = await preview({ root, logLevel: 'error', build: { outDir }, preview: { port: 0, strictPort: false, host: '127.0.0.1' } });
   url = server.resolvedUrls!.local[0];
   browser = await chromium.launch({ channel: 'msedge' }).catch(() => chromium.launch({ channel: 'chrome' }));
@@ -19,7 +20,7 @@ before(async () => {
 after(async () => {
   await browser?.close();
   await server?.close();
-  await rm(outDir, { recursive: true, force: true, maxRetries: 5 });
+  if (!ready) await rm(outDir, { recursive: true, force: true, maxRetries: 5 });
 });
 
 /** Opens the app. The file pickers, which a script cannot click, hand back a real file in the browser's private storage. */

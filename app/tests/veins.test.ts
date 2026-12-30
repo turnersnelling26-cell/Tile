@@ -61,8 +61,8 @@ test('a piece lies on the sheet so that its veins run along it, and the map has 
 
 test('3D shows the same part of the slab as the drawing', async () => {
   const { buildScene } = await import('../src/view/scene.ts'), job = petals(), { scene } = buildScene(job), m = job.materials.find(m => m.id === 'stone-petal')!, mesh = scene.getObjectByName('w/art/tile/stone-petal') as Mesh<BufferGeometry> | undefined;
-  assert.ok(mesh, 'the mesh of that stone'); const uv = mesh.geometry.getAttribute('uv'), at = mesh.geometry.getAttribute('position');
+  assert.ok(mesh, 'the mesh of that stone'); const uv = mesh.geometry.getAttribute('uv'), at = mesh.geometry.getAttribute('position'), out = mesh.geometry.getAttribute('normal'); let back = Infinity; for (let i = 0; i < at.count; i++) back = Math.min(back, at.getZ(i));
   // Every corner of the mesh lies on the slab where one of the pieces says so.
   const parts = layoutSurface(job, 'w').layers[0].pieces.filter(p => p.material === m).map(p => ({ p, ...partOf(m, 'art', p, true) }));
-  for (let i = 0; i < at.count; i += 7) assert.ok(parts.some(({ p, turn, u, v }) => { const x = at.getX(i) * 1000 - p.whole[0][0], y = at.getY(i) * 1000 - p.whole[0][1], c = Math.cos(turn), s = Math.sin(turn); return Math.abs(uv.getX(i) - u - (x * c + y * s) / 1000) < 1e-3 && Math.abs(uv.getY(i) - v - (y * c - x * s) / 1000) < 1e-3; }), `corner ${i}`);
+  for (let i = 0; i < at.count; i += 7) assert.ok(parts.some(({ p, turn, u, v }) => { const deep = at.getZ(i) - back < 1e-6 ? m.thickness : 0 /* down a side the stone goes on */, x = at.getX(i) * 1000 + out.getX(i) * deep - p.whole[0][0], y = at.getY(i) * 1000 + out.getY(i) * deep - p.whole[0][1], c = Math.cos(turn), s = Math.sin(turn); return Math.abs(uv.getX(i) - u - (x * c + y * s) / 1000) < 1e-3 && Math.abs(uv.getY(i) - v - (y * c - x * s) / 1000) < 1e-3; }), `corner ${i}`);
 });

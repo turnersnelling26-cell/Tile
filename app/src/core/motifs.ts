@@ -28,6 +28,14 @@ function leaf(a: Point, b: Point, wide: number): Ring {
   const dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy), n = 14, side = (s: number, i: number): Point => { const t = i / n, bow = s * wide / 2 * 4 * t * (1 - t) * (0.72 + 0.28 * Math.sin(Math.PI * t)); return [a[0] + dx * t - dy / l * bow, a[1] + dy * t + dx / l * bow]; };
   return [...Array.from({ length: n }, (_, i) => side(-1, i)), ...Array.from({ length: n }, (_, i) => side(1, n - i))];
 }
+/** A thin stalk from a point that swells to a round end at another. */
+function seed(a: Point, b: Point, thin: number, wide: number): Ring {
+  const l = Math.hypot(b[0] - a[0], b[1] - a[1]), u: Point = [(b[0] - a[0]) / l, (b[1] - a[1]) / l], r = wide / 2, put = (t: number, s: number): Point => [a[0] + u[0] * t - u[1] * s, a[1] + u[1] * t + u[0] * s];
+  const edge: Point[] = [[0, thin / 2], [l * 0.45, thin * 0.8], [l * 0.7, r * 0.72], ...[90, 60, 30, 0].map((d): Point => [l - r + r * Math.cos(d * D), r * Math.sin(d * D)])];
+  return [...edge.map(([t, s]) => put(t, -s)), ...edge.slice(0, -1).reverse().map(([t, s]) => put(t, s))];
+}
+/** Whether any point of a ring lies on the tile. */
+const reaches = (f: Face, r: Ring): boolean => r.some(([x, y]) => Math.abs(x) < f.w / 2 - 0.01 && Math.abs(y) < f.h / 2 - 0.01);
 /** A star of n points between two circles. */
 const star = (n: number, out: number, inn: number, from = 90): Ring => Array.from({ length: 2 * n }, (_, i) => at(i % 2 ? inn : out, from + i * 180 / n));
 const bar = (a: Point, b: Point, wide: number): Ring => { const l = Math.hypot(b[0] - a[0], b[1] - a[1]), u: Point = [-(b[1] - a[1]) / l * wide / 2, (b[0] - a[0]) / l * wide / 2]; return [[a[0] - u[0], a[1] - u[1]], [b[0] - u[0], b[1] - u[1]], [b[0] + u[0], b[1] + u[1]], [a[0] + u[0], a[1] + u[1]]]; };
@@ -59,6 +67,7 @@ export const MOTIFS = {
   dots: { name: 'dots', joins: 'an even field of dots, whichever way it lies', colors: 2, ways: () => 1, draw: f => { if (f.hex) return c(1, disc(f.r * 0.15), ...round(6, a => disc(f.r * 0.15, at(f.r * 0.62, a))), ...round(6, a => disc(f.r * 0.09, at(f.r * 0.84, a)), 30)); const n = 3, m = Math.round(n * f.w / f.h), s = f.h / n; return c(1, ...Array.from({ length: m * n }, (_, i) => disc(s * 0.27, [(i % m + 0.5) * f.w / m - f.w / 2, (Math.floor(i / m) + 0.5) * s - f.h / 2]))); } },
   star: { name: 'star', joins: 'eight-pointed stars with a small lozenge where four corners meet', colors: 3, ways: () => 1, draw: f => each(f, f => { const n = f.hex ? 6 : 8; return [...c(1, star(n, f.r * 0.94, f.r * (f.hex ? 0.5 : 0.62), f.hex ? 30 : 90)), ...c(0, star(n, f.r * 0.5, f.r * 0.33, f.hex ? 30 : 90)), ...c(2, disc(f.r * 0.16)), ...c(2, ...corners(f).map(([x, y]) => star(4, f.r * 0.3, f.r * 0.13, 0).map(([a, b]): Point => [a + x, b + y])))]; }) },
   sun: { name: 'sun', joins: 'suns with rays that reach the joints', colors: 3, ways: () => 1, draw: f => each(f, f => { const n = f.hex ? 12 : 16; return [...c(1, ...round(n, a => [at(f.r * 0.46, a - 100 / n), at(f.r * 0.46, a + 100 / n), at(f.r * (f.hex ? 1.02 : 1), a)], f.hex ? 30 : 0)), ...c(0, disc(f.r * 0.52)), ...c(2, disc(f.r * 0.4))]; }) },
+  dandelion: { name: 'dandelion', joins: 'round seed heads where four corners meet, with a calm star of ground between them', colors: 2, ways: () => 1, draw: f => each(f, f => { const R = f.hex ? f.w / 2 : f.r, n = f.hex ? 30 : 32; return corners(f).flatMap(o => c(1, disc(R * 0.25, o), ...round(n, a => seed(at(R * 0.31, a, o), at(R * 0.96, a, o), R * 0.024, R * 0.105)).filter(r => reaches(f, r)))); }) },
   leaf: { name: 'leaf', joins: 'rings of leaves and a running vine', colors: 3, ways: hex => hex ? 3 : 2, draw: f => { const a = f.hex ? at(f.w / 2, 240) : corner(f), b: Point = [-a[0], -a[1]], l = Math.hypot(b[0] - a[0], b[1] - a[1]), p = (t: number): Point => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t], u = Math.atan2(b[1] - a[1], b[0] - a[0]) / D; return [...c(1, leaf(a, b, Math.min(f.r * 0.86, l * 0.42))), ...c(2, bar(p(0.03), p(0.9), l * 0.012), ...[0.26, 0.42, 0.58].flatMap(t => [-1, 1].map(s => bar(p(t), at(f.r * 0.33 * (1 - Math.abs(t - 0.4)), u + s * 42, p(t)), l * 0.01))))]; } },
   petals: { name: 'four petals', joins: 'overlapping circles, the oldest tile pattern of all', colors: 2, ways: () => 1, draw: f => each(f, f => c(1, ...corners(f).map(o => leaf([0, 0], o, f.r * 0.5)))) },
   flower: { name: 'flower', joins: 'a garden of blooms with a bud at every corner', colors: 3, ways: () => 1, draw: f => each(f, f => { const n = f.hex ? 6 : 8; return [...c(1, ...round(n, a => leaf(at(f.r * 0.12, a), at(f.r * 0.92, a), f.r * (f.hex ? 0.46 : 0.36)), f.hex ? 30 : 0)), ...c(2, disc(f.r * 0.17), ...corners(f).map(o => disc(f.r * 0.2, o)))]; }) },
@@ -180,7 +189,7 @@ function toned(hex: string, by: number): string { const l = lightOf(hex), want =
 const WORDS: [RegExp, MotifKind][] = [
   [/\bhalf moon\b|\bhalf circles?\b|\bscallop\b/, 'half-moon'], [/\bcrescent\b/, 'crescent'], [/\bquarter (?:circle|round)\b/, 'quarter'], [/\bhalf and half\b|\bdiagonal\b/, 'half'], [/\barcs?\b|\brainbow\b/, 'arcs'],
   [/\bsun\b|\bsole\b/, 'sun'], [/\bstarlit\b|\bstella\b|\bstar\b/, 'star'], [/\btarget\b|\brings?\b/, 'rings'], [/\bframe\b/, 'nested'], [/\bconvex\b/, 'dots'], [/\bcircolo\b|\bcircles?\b/, 'circle'], [/\bdots?\b/, 'dots'], [/\bbirdseye\b/, 'dots'], [/\bpetalo\b|\bpetals?\b|\bclover\b/, 'petals'],
-  [/\bfiore\b|\bblossom\b|\bflower\b|\blily\b|\bfloral\b/, 'flower'], [/\bleaf\b|\bbotanical\b/, 'leaf'], [/\bcube\b/, 'cube'], [/\basanoha\b/, 'hemp'], [/\bhoneycomb\b/, 'honeycomb'], [/\bpinwheel\b/, 'pinwheel'], [/\bkaleido(?:scope)?\b/, 'kaleidoscope'],
+  [/\bfiore\b|\bblossom\b|\bflower\b|\blily\b|\bfloral\b/, 'flower'], [/\bdandelion\b/, 'dandelion'], [/\bleaf\b|\bbotanical\b/, 'leaf'], [/\bcube\b/, 'cube'], [/\basanoha\b/, 'hemp'], [/\bhoneycomb\b/, 'honeycomb'], [/\bpinwheel\b/, 'pinwheel'], [/\bkaleido(?:scope)?\b/, 'kaleidoscope'],
   [/\btriangles?\b|\bpeak\b|\bquilt\b/, 'triangles'], [/\bplaid\b|\bweave\b/, 'plaid'], [/\blattice\b|\btrellis\b/, 'lattice'], [/\brombo\b|\bdiamond\b|\bargyle\b/, 'diamond'], [/\bcroix\b|\bcross\b|\bfleur-de-lis\b/, 'cross'], [/\barabesque\b/, 'ogee'],
   [/\bripple\b|\bwaves?\b/, 'waves'], [/\bstripes?\b/, 'stripes'], [/\bprism\b/, 'slant'],
 ];

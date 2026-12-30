@@ -74,7 +74,7 @@ function bottleRow(w: number, h: number): Omit<Part, 'name'>[] {
 }
 
 /** Shapes drawn at one size of their own (mm) and then stretched to the size entered. Null for those that are drawn at any size. */
-export function drawn(kind: Thing['kind'], pick = 0): Omit<Part, 'name'>[] | null {
+export function drawn(kind: Thing['kind'], pick = 0, head: Thing['head'] = 'rain'): Omit<Part, 'name'>[] | null {
   const chrome = (...all: BufferGeometry[]) => all.map(geometry => ({ geometry, chrome: true })), own = (...all: BufferGeometry[]) => all.map(geometry => ({ geometry })), glazed = (...all: BufferGeometry[]) => all.map(geometry => ({ geometry, glazed: true })), slab = (r: Ring, low: number, high: number, ease = 1) => solids([{ shape: poly(r) }], low, high, ease);
   const steel = (...all: BufferGeometry[]) => all.map(geometry => ({ geometry, metal: true }));
   switch (kind) {
@@ -89,7 +89,13 @@ export function drawn(kind: Thing['kind'], pick = 0): Omit<Part, 'name'>[] | nul
     }
     case 'faucet': return chrome(turned([[0, 0], [28, 0], [28, 6], [20, 12], [20, 95], [16, 100], [0, 100]], [38, 0, 28], 'up'),
       tube([[38, 95, 28], [38, 230, 28], [38, 285, 60], [38, 305, 105], [38, 285, 155], [38, 235, 185], [38, 190, 189]], 11), turned([[0, 180], [13, 180], [13, 200], [0, 200]], [38, 0, 189], 'up'), tube([[50, 62, 28], [75, 66, 28], [102, 84, 28]], 6));
-    case 'shower-head': return chrome(turned(disc(30, 0, 8, 3), [101.5, 230, 0], 'out'), tube([[101.5, 230, 0], [101.5, 231, 90], [101.5, 205, 220], [101.5, 120, 296], [101.5, 60, 304.5]], 10.5),
+    case 'shower-head': if (head === 'wall') {
+      // The face looks 30 degrees out into the shower. Its middle is at `mid`; what belongs to the head is made upright and then tipped.
+      const tip = (g: BufferGeometry) => g.rotateX(-Math.PI / 6).translate(0.076, 0.038, 0.215), dots = [[0, 1], [16, 6], [32, 12], [48, 18]].flatMap(([r, n]) => Array.from({ length: n }, (_, i): Point => [r * Math.cos(i / n * 2 * Math.PI), r * Math.sin(i / n * 2 * Math.PI)]));
+      return [...chrome(turned(disc(30, 0, 8, 3), [76, 230, 0], 'out'), tube([[76, 230, 0], [76, 232, 50], [76, 219, 104], [76, 176, 145], [76, 118, 169]], 10.5), tip(turned([[0, 0], [72, 0], [76, 4], [76, 14], [70, 20], [34, 34], [20, 48], [17, 62], [21, 72], [21, 84], [15, 94], [0, 94]], [0, 0, 0], 'up'))),
+        { geometry: tip(turned([[0, -1], [60, -1], [60, 1], [0, 1]], [0, 0, 0], 'up')), tint: '#c9cccd', rough: 0.4 }, ...dots.map(([x, z]) => ({ geometry: tip(turned([[0, -3], [2, -3], [2.6, 0], [0, 0]], [x, 0, z], 'up')), tint: '#56595b', rough: 0.7 }))];
+    }
+      return chrome(turned(disc(30, 0, 8, 3), [101.5, 230, 0], 'out'), tube([[101.5, 230, 0], [101.5, 231, 90], [101.5, 205, 220], [101.5, 120, 296], [101.5, 60, 304.5]], 10.5),
       turned([[0, 0], [98, 0], [101.5, 3], [101.5, 9], [96, 13], [30, 22], [18, 50], [16, 66], [0, 66]], [101.5, 0, 304.5], 'up'));
     case 'shower-valve': return chrome(turned(disc(89, 0, 7, 3), [89, 89, 0], 'out'), turned(disc(27, 7, 62, 4), [89, 89, 0], 'out'), slab(soft(80, 14, 18, 76, 8.9), 48, 76, 4));
     case 'diverter': return chrome(turned(disc(57, 0, 6, 3), [57, 57, 0], 'out'), turned(disc(19, 6, 50, 4), [57, 57, 0], 'out'), slab(soft(51, 14, 12, 52, 6), 38, 58, 3));
@@ -215,7 +221,7 @@ const WIDEST = 950;
 /** mm: two sliding panes close an opening up to about this wide. Past it one door slides between fixed panes, no wider than a person can push. For pictures only: the glass shop decides. */
 const TWO_SLIDE = 1900, SLIDES = 900;
 /** In the thing's own directions: across, up, and out from the wall behind it. `sinks`: where sinks hang in base cabinets, or in a countertop. `wood`: cabinets joined of boards, not painted. */
-export function partsOf({ kind, size: [w, d, h], end = 0, at }: Pick<Thing, 'kind' | 'size' | 'end'> & Partial<Pick<Thing, 'at'>>, sinks: SinkIn[] = [], wood = kind === 'vanity'): Part[] {
+export function partsOf({ kind, size: [w, d, h], end = 0, at, head }: Pick<Thing, 'kind' | 'size' | 'end'> & Partial<Pick<Thing, 'at' | 'head'>>, sinks: SinkIn[] = [], wood = kind === 'vanity'): Part[] {
   const seed = at ? [at.x, at.y, at.z].map(Math.round).join() : '';
   // Plain plates: the pattern a maker cuts into them is left out.
   if (kind === 'shelf' || kind === 'corner-shelf') { const both = Math.abs(w - d) < 1, plan: Ring = kind === 'shelf' ? rect(0, 0, w, d) : end > 0 ? [[0, 0], [w, 0], [w, end], ...both ? [[end, d]] as Ring : [], [0, d]] : [[0, 0], [w, 0], [0, d]]; return [{ name: 'plate', chrome: true, geometry: standing(plan, [], 0, h, Math.min(1, h / 4)) }]; }
@@ -235,7 +241,7 @@ export function partsOf({ kind, size: [w, d, h], end = 0, at }: Pick<Thing, 'kin
     return fitted([{ geometry: turned([...arc(r * 0.97, all, 0), ...arc(r, 0, all)], [0, 0, 0], 'up') }, { geometry: turned([[0, high * 0.78], [r * 0.17, high * 0.78], [r * 0.17, high * 0.95], [r * 0.1, high], [0, high]], [0, 0, 0], 'up'), tint: '#b08a4a', rough: 0.3 },
       { geometry: turned([[0, high * 0.98], [Math.min(4, r / 10), high * 0.98], [Math.min(4, r / 10), h], [0, h]], [0, 0, 0], 'up'), tint: '#161615', rough: 0.6 }], [w, h, d]);
   }
-  const shape = kind === 'bar-bottles' ? bottleRow(w, h) : drawn(kind, kind === 'bottles' && at ? hash([at.x, at.y, at.z].map(Math.round).join()) % 3 : 0);
+  const shape = kind === 'bar-bottles' ? bottleRow(w, h) : drawn(kind, kind === 'bottles' && at ? hash([at.x, at.y, at.z].map(Math.round).join()) % 3 : 0, head);
   if (shape) return fitted(shape, [w, h, d]);
   if (kind === 'wall-cabinets' || kind === 'base-cabinets') return cabinet(kind, w, d, h, sinks, wood, seed);
   if (kind === 'mantel') {

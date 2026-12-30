@@ -15,6 +15,8 @@ import { houseOf, houseWalls, roomAt, standsIn, type House } from './house.ts';
 export const CEILING = 2440, TALL = 2300;
 /** A gap between two walls that is no wider than this is a recess in a room, not the room itself (mm). */
 const RECESS = 2300;
+/** A wall that ends below this need not be one of the house (mm). */
+const LOW = 1400;
 /** Large enough to be a wall of the room (mm²): a curb or the side of a niche is not. */
 const BIG = 5e5;
 /** A floor less deep than this is a hearth or a threshold, which one means to tile, and not the floor of a room (mm). */
@@ -125,9 +127,12 @@ function shellFor(job: Job, round: Job['things']): Shell | null {
 
   // Inward directions of the four sides, and the job's wall that stands there, if one does.
   const inward: Record<SideName, Point> = { back: [0, -1], right: [-1, 0], front: [0, 1], left: [1, 0] }, edge = (b: RoomBox, side: SideName) => ({ back: b.q1, right: b.p1, front: b.q0, left: b.p0 })[side], axis = (side: SideName) => side === 'left' || side === 'right' ? 0 : 1;
+  // The side of a shower that ends far below the other walls of it is a half wall: it stands in the room, and no wall of the house goes on above it. A wainscot is dry, or as high all round.
+  const headOf = (s: Surface) => Math.max(...s.outline.map(p => toRoom(s, p)[2])), half = new Set(big.filter(s => s.wet && headOf(s) < LOW && big.some(o => o !== s && o.wet && headOf(o) > headOf(s) + LOW / 2)));
   const closed = {} as Record<SideName, { wall: Surface; at: number; from: number; to: number } | null>;
   for (const side of SIDES) {
     const found = big.flatMap(s => {
+      if (half.has(s)) return [];
       const o = turn.to(toRoom(s, [0, 0])), n = turn.to(toRoom(s, [0, 0], 1)), facing = (n[0] - o[0]) * inward[side][0] + (n[1] - o[1]) * inward[side][1];
       if (facing < 0.9) return [];
       const points = plan(s), at = points.reduce((t, p) => t + p[axis(side)], 0) / points.length, other = points.map(p => p[1 - axis(side)]);
@@ -177,10 +182,10 @@ function shellFor(job: Job, round: Job['things']): Shell | null {
   for (const s of big) {
     if (done.some(o => inPlaneOf(o, s))) continue; // the plane is painted once
     const isOuter = outer.has(s), b = bounds([s.outline]), rise = Math.sin(s.place.tiltDeg * RAD), points = s.outline.map(p => toRoom(s, p)[2]);
-    if (!isOuter && Math.max(...points) < 1400) continue; // the front of a bench, a low wall, an island
+    if (!isOuter && Math.max(...points) < LOW) continue; // the front of a bench, a low wall, an island
     const low = Math.min(b.y0, -s.place.z / rise), high = Math.max(b.y1, (ceiling - s.place.z) / rise), more = isOuter ? 2e4 : 0;
     let wall: Ring = rect(b.x0 - more, low, b.x1 - b.x0 + 2 * more, high - low);
-    for (const o of big.filter(x => x !== s)) { // stop at the corner with another wall
+    for (const o of big.filter(x => x !== s && !half.has(x))) { // stop at the corner with another wall
       const from = toRoom(o, [0, 0]), out = toRoom(o, [0, 0], 1), ahead = (p: Point) => toRoom(s, p).reduce((t, v, i) => t + (v - from[i]) * (out[i] - from[i]), 0), side = s.outline.map(ahead);
       // The same plane, or a wall that ends short of this one, as on the far side of an L.
       // Or one that stands into the room, as the side of a shower beside a bathroom floor: the wall behind both runs on past it.

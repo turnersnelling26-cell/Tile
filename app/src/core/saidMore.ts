@@ -1,5 +1,5 @@
 // Parts of a space that only some speak of: a corner shower, a half wall, a corner shelf, a fold-down seat, a tiled ceiling, one wall outdoors, an apron, a counter round a corner. saidParts.ts reads the usual ones, saidSpace.ts draws both.
-import type { Surface, Thing } from './job.ts';
+import { USUAL_PAINT, type Surface, type Thing } from './job.ts';
 import { mentions, mmOf, NUM, wallIn, wished, type SaidWall } from './saidParts.ts';
 import { bounds } from './geometry.ts';
 import { PRESETS } from './things.ts';
@@ -87,8 +87,10 @@ export function halved(m: NonNullable<SaidMore['half']>, surfaces: Surface[], un
   if (!w) return { surfaces, made: { ...made, not: ['a half wall (add_space, “block”)'] } };
   /* the foot of the wall lies lower than the floor at the entrance, from which heights are said */ const b = bounds([w.outline]), top = tidy(up - w.place.z); if (w.openings.some(o => bounds([o.outline]).y1 > top - 25) || top > b.y1 - inches(6)) return { surfaces, made: { ...made, not: [`a half wall on the ${m.side}: an opening or its height is in the way (add_space, “block”)`] } };
   const cut = { ...w, outline: w.outline.map(([x, y]): [number, number] => [x, Math.min(y, top)]).filter((p, i, all) => !i || Math.hypot(p[0] - all[i - 1][0], p[1] - all[i - 1][1]) > 0.5) };
+  // Its body, so that a picture does not show a wall as thin as its tile: studs and a board on each side.
+  made.things.push(onWall(w, 'half-wall-body', 'Half wall', 'box', b.x0, 0, [b.x1 - b.x0, inches(4.5) - 1, up], USUAL_PAINT, { finish: 'matte' }, -inches(4.5)));
   if (m.glass) made.things.push(onWall(w, 'glass-over-half-wall', 'Glass over the half wall', 'glass', b.x0, up, [b.x1 - b.x0, inches(0.375), Math.min(high, inches(84)) - up], PRESETS.glass.color, { finish: 'gloss' }, -inches(1.5)));
-  made.read.push(`Half wall on the ${m.side}${m.glass ? ', glass over it' : ''}.`); made.assumed.push(`${m.ours ? `the half wall on the ${m.side}` : 'the half wall'}${m.height ? '' : `${m.ours ? ',' : ''} ${f(up)} high`}, tiled on the inside`); made.not.push('the top and the outside of the half wall (add_space, “block”); the 3D picture still shows the wall of the room above it');
+  made.read.push(`Half wall on the ${m.side}${m.glass ? ', glass over it' : ''}.`); made.assumed.push(`${m.ours ? `the half wall on the ${m.side}` : 'the half wall'}${m.height ? '' : `${m.ours ? ',' : ''} ${f(up)} high`}, tiled on the inside`); made.not.push('the top and the outside of the half wall (add_space, “block”): the pictures show it 4 1/2 in thick and painted, on no list');
   return { surfaces: surfaces.map(s => s === w ? cut : s), made };
 }
 /** The other run of a kitchen counter, with its cabinets, sink and window. `wall` is the bare wall of that run; `sink` and `window` were said to be there. */

@@ -68,7 +68,7 @@ test('each tile is its own part of the slab, at true size, and a split tile stay
   job.surfaces = [s]; job.materials.push(marble, tile({ id: 'flat' }));
   job.layers = [{ ...newField('l', 'L', 's', 'stone'), pattern: { type: 'herringbone' } }];
   const mesh = buildScene(job).scene.getObjectByName('s/l/tile') as Mesh<BufferGeometry, MeshPhysicalMaterial>, g = mesh.geometry;
-  const p = g.getAttribute('position'), uv = g.getAttribute('uv'), tangent = g.getAttribute('tangent'), world = slabOf(marble, COARSE).color!.world;
+  const p = g.getAttribute('position'), uv = g.getAttribute('uv'), tangent = g.getAttribute('tangent'), normal = g.getAttribute('normal'), world = slabOf(marble, COARSE).color!.world;
   assert.ok(Math.abs(mesh.material.map!.repeat.x * world - 1000) < 1e-9);
   // Where each piece's back corners fall on the slab, by tile.
   const corner = new Map<string, number>();
@@ -78,15 +78,21 @@ test('each tile is its own part of the slab, at true size, and a split tile stay
     const i = corner.get(`${c[0].toFixed(1)},${c[1].toFixed(1)}`);
     if (i !== undefined) tiles.set(q.tile, [...tiles.get(q.tile) ?? [], i]);
   }
-  const places = new Set<string>();
+  const places = new Set<string>(); let run = 0;
+  // The stone goes on down a side: its back corner lies on the slab as far out from the face as the tile is thick.
+  const deep = marble.thickness / 1000;
   for (const [name, list] of tiles) for (const i of list) {
-    const j = list[0], apart = Math.hypot(p.getX(i) - p.getX(j), p.getY(i) - p.getY(j)), onSlab = Math.hypot(uv.getX(i) - uv.getX(j), uv.getY(i) - uv.getY(j));
+    const j = list[0], px = (k: number) => p.getX(k) + normal.getX(k) * deep, py = (k: number) => p.getY(k) + normal.getY(k) * deep, apart = Math.hypot(px(i) - px(j), py(i) - py(j)), onSlab = Math.hypot(uv.getX(i) - uv.getX(j), uv.getY(i) - uv.getY(j));
     assert.ok(Math.abs(apart - onSlab) < 2e-6, `tile ${name}: ${apart} m apart, ${onSlab} m on the slab`);
-    // The slab runs along the tangent: that is what relief is lit by.
-    const along = (p.getX(i) - p.getX(j)) * tangent.getX(i) + (p.getY(i) - p.getY(j)) * tangent.getY(i);
-    assert.ok(Math.abs(along - (uv.getX(i) - uv.getX(j))) < 2e-6);
+    // The slab runs along the tangent: that is what relief is lit by. Only a side that faces that way itself takes the way through the tile, because a tangent like its normal has no light.
+    assert.ok(Math.abs(normal.getX(i) * tangent.getX(i) + normal.getY(i) * tangent.getY(i) + normal.getZ(i) * tangent.getZ(i)) < 0.99);
+    if (tangent.getZ(i) === 1) assert.ok(Math.abs(normal.getZ(i)) < 1e-6);
+    else { run++;
+    const along = (px(i) - px(j)) * tangent.getX(i) + (py(i) - py(j)) * tangent.getY(i);
+    assert.ok(Math.abs(along - (uv.getX(i) - uv.getX(j))) < 2e-6); }
     if (i === j) places.add(`${uv.getX(i).toFixed(3)},${uv.getY(i).toFixed(3)}`);
   }
+  assert.ok(run > 30, `${run} corners along the slab`);
   assert.ok(tiles.size > 30 && places.size === tiles.size, `${places.size} places for ${tiles.size} tiles`);
 
   job.layers = [newField('l', 'L', 's', 'flat')];

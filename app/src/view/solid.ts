@@ -55,11 +55,11 @@ export function solids(items: Solid[], low: number, high: number, ease = 0, lean
     const long = tip ? Math.hypot(tip[0], tip[1], 1) : 1, [fx, fy, fz] = tip ? [tip[0] / long, tip[1] / long, 1 / long] : [0, 0, 1];
     const rings = [clean(shape.outer, true), ...shape.holes.map(h => clean(h, false))].filter(r => r.length >= 3);
     if (!rings.length || signedArea(rings[0]) <= 0) continue;
-    const vertex = (p: Point, z: number, nx: number, ny: number, nz: number, tone = color) => {
+    const vertex = (p: Point, z: number, nx: number, ny: number, nz: number, tone = color, down = 0) => {
       const [x, y] = lean ? lean(p, z) : p;
       position.push(x / 1000, y / 1000, z / 1000); normal.push(nx, ny, nz);
       if (color) colors.push(...tone!);
-      if (slab) { uv.push(...slab.at(p)); tangent.push(...slab.along, 0, 1); }
+      if (slab) { uv.push(...slab.at(down ? [p[0] + nx * down, p[1] + ny * down] : p)); /* the markings of the face go on down its sides, as in a sawn slab: with those of the edge alone they were smeared into stripes */ tangent.push(...Math.abs(nx * slab.along[0] + ny * slab.along[1]) > 0.99 ? [0, 0, 1] : [...slab.along, 0], 1); } // a side that faces the way the slab runs: with both the same, its light came out black
       return position.length / 3 - 1;
     };
     const normals = rings.map(outward), cap = Math.min(ease, (high - low) / 2);
@@ -81,7 +81,7 @@ export function solids(items: Solid[], low: number, high: number, ease = 0, lean
     // Sides, and the eased edge, which shades smoothly from the side to the face.
     rings.forEach((r, k) => r.forEach((p, i) => {
       const j = (i + 1) % r.length, q = r[j], [nx, ny] = normals[k][i];
-      const a = vertex(p, low, nx, ny, 0), b = vertex(q, low, nx, ny, 0), c = vertex(q, shoulder, nx, ny, 0), d = vertex(p, shoulder, nx, ny, 0);
+      const a = vertex(p, low, nx, ny, 0, color, high - low), b = vertex(q, low, nx, ny, 0, color, high - low), c = vertex(q, shoulder, nx, ny, 0), d = vertex(p, shoulder, nx, ny, 0);
       index.push(a, b, c, a, c, d);
       if (eased) {
         const e = vertex(eased[k][j], high, fx, fy, fz, edge), f = vertex(eased[k][i], high, fx, fy, fz, edge);

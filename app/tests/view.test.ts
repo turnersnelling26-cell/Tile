@@ -13,6 +13,7 @@ import { fromScene, straightOn, toScene } from '../src/view/camera.ts';
 import { kelvinColor } from '../src/view/light.ts';
 import { buildScene } from '../src/view/scene.ts';
 import { solids } from '../src/view/solid.ts';
+import { partsOf } from '../src/view/things.ts';
 import { backsplash } from '../samples/kitchen-backsplash.ts';
 
 const near = (a: number, b: number, tolerance: number, what = '') => assert.ok(Math.abs(a - b) <= tolerance, `${what} ${a} is not ${b}`);
@@ -26,6 +27,19 @@ function volume(g: BufferGeometry): number {
   }
   return v * 1e9;
 }
+
+test('the markings of stone go on down the sides of a slab instead of being smeared there', () => {
+  const g = solids([{ shape: poly(rect(0, 0, 100, 50)), slab: { along: [1, 0], at: p => p } }], 0, 20, 1), at = g.getAttribute('position'), n = g.getAttribute('normal'), uv = g.getAttribute('uv');
+  let sides = 0;
+  for (let i = 0; i < at.count; i++) if (n.getZ(i) === 0 && at.getZ(i) === 0) { sides++; near(uv.getX(i), at.getX(i) * 1000 + n.getX(i) * 20, 0.01, 'across'); near(uv.getY(i), at.getY(i) * 1000 + n.getY(i) * 20, 0.01, 'up'); }
+  assert.equal(sides, 8);
+});
+test('no side of a slab has its light worked out along its own direction, which came out black', () => {
+  for (const along of [[1, 0], [0, 1]] as Point[]) {
+    const g = solids([{ shape: poly(rect(0, 0, 100, 50)), slab: { along, at: p => p } }], 0, 10, 1), n = g.getAttribute('normal'), t = g.getAttribute('tangent');
+    for (let i = 0; i < n.count; i++) assert.ok(Math.abs(n.getX(i) * t.getX(i) + n.getY(i) * t.getY(i) + n.getZ(i) * t.getZ(i)) < 0.99, `corner ${i}, slab along ${along}`);
+  }
+});
 
 test('solids enclose area times height, holes included, and point outwards', () => {
   const holed: Poly = { outer: rect(-300, 40, 600, 400), holes: [rect(-100, 100, 70, 115), rect(50, 200, 100, 100)] };
@@ -68,11 +82,17 @@ test('the sample in 3D has exactly the pieces, grout and edge gaps of the drawin
       const laid = pieces.reduce((t, q) => t + q.area, 0), loss = volume(tile.geometry) / (laid * depth);
       assert.ok(loss > 0.97 && loss <= 1.0001, `${at}: tile volume ${loss}`); // a little less, for the eased edges
       const level = depth - layer.groutRecess;
-      near(volume(mesh(`${at}/grout`).geometry), area(grouted) * level, area(grouted) * level * 1e-4, `${at} grout`);
+      near(volume(mesh(`${at}/grout`).geometry), area(offset(grouted, -0.1)) * level, area(grouted) * level * 1e-4, `${at} grout`); // it stays a hair behind the side of the tile
       filled += area(grouted) + volume(mesh(`${at}/edge`)?.geometry ?? solids([], 0, 1)) / level;
     }
     if (layers.length) near(filled, area(tileable(s)), area(tileable(s)) * 2e-3, `${s.id}: grout and edges together`);
   }
+});
+
+test('the grout under a tile never lies in one plane with a side of it, which showed in its color at a bare edge', () => {
+  const { scene } = buildScene(backsplash()), ends = (name: string) => { const g = (scene.getObjectByName(name) as Mesh).geometry; g.computeBoundingBox(); return g.boundingBox!; };
+  const tile = ends('range-wall/range-field/tile'), grout = ends('range-wall/range-field/grout');
+  assert.ok(grout.min.x > tile.min.x + 5e-5 && grout.max.x < tile.max.x - 5e-5, `grout ${grout.min.x} to ${grout.max.x}, tile ${tile.min.x} to ${tile.max.x}`);
 });
 
 test('openings: a window is set back behind the wall face, an outlet stands on it', () => {
@@ -163,4 +183,14 @@ test('grout fills the joint between two layers', () => {
   // A band just outside the accent, half a joint wide, is all the field's grout.
   const band = offset(accent.room, 1.5), inner = area(accent.room);
   near(area(intersect(band, field.grouted)), area(band) - inner, 5);
+});
+
+test('a window with its glass named is drawn with frame and sashes behind the tile, and a tilted shower head keeps its size', () => {
+  const job = newJob('bath', 'Bath', 'in'), wall = newSurface('wall', 'Wall', 'wall', 1500, 2300), pane = newOpening('window', 'Window', 'window', 300, 900, 900, 880); job.surfaces = [{ ...wall, openings: [pane] }];
+  const names = (glass?: 'privacy') => { const built = buildScene({ ...job, surfaces: [{ ...job.surfaces[0], openings: [{ ...pane, ...glass && { glass } }] }] }, false), of = built.scene.children.filter((o): o is Mesh => o instanceof Mesh && o.name.includes(`/opening-${pane.id}`)); return of; };
+  assert.equal(names().length, 1);
+  const parts = names('privacy'); assert.deepEqual(parts.map(o => o.name.split('/').slice(2).join()).sort(), ['', 'frame', 'lock', 'sash-high', 'sash-low']);
+  for (const o of parts) { o.geometry.computeBoundingBox(); assert.ok(o.geometry.boundingBox!.max.z <= 0.001, `${o.name} stands out of the wall`); }
+  const box = new Vector3(), all = partsOf({ kind: 'shower-head', size: [152, 279, 258], head: 'wall' }); const max = all.reduce((m, p) => { p.geometry.computeBoundingBox(); return m.max(p.geometry.boundingBox!.max); }, box);
+  near(max.x, 0.152, 1e-4); near(max.y, 0.258, 1e-4); near(max.z, 0.279, 1e-4);
 });

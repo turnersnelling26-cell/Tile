@@ -20,7 +20,7 @@ import { facesDone } from './Face.tsx';
 import { artFile } from './PrintedTile.tsx';
 import { SurfaceView } from './SurfaceView.tsx';
 
-export type Ask = { what: 'drawing' | 'boards' | 'waterproofing' | 'warming' | 'floor' | '3d' | 'picture'; /** A surface: its drawing, its backer board or waterproofing, or square on to it. */ surface?: string; /** A saved view. */ view?: string; look?: Look; width: number; height: number; /** With a view of a scan: the frame of the video on the left. */ before?: boolean; /** Hand back what the client's presentation keeps. */ keep?: boolean; /** Develop a picture like another one. */ as?: Exposed };
+export type Ask = { what: 'drawing' | 'boards' | 'waterproofing' | 'warming' | 'floor' | '3d' | 'picture'; /** A surface: its drawing, its backer board or waterproofing, or square on to it. */ surface?: string; /** A saved view. */ view?: string; look?: Look; width: number; height: number; /** Made as finely as a picture to show. */ fine?: boolean; /** With a view of a scan: the frame of the video on the left. */ before?: boolean; /** Hand back what the client's presentation keeps. */ keep?: boolean; /** Develop a picture like another one. */ as?: Exposed };
 /** `jpeg` is a data URL; a drawing or 3D view is instead photographed off the page. */
 export type Answer = { look?: Look; jpeg?: string; picture?: Picture; /** How a picture was developed. */ exposed?: Exposed; failed: string[] };
 /** `data` is base64. */
@@ -58,7 +58,7 @@ export default function Shot() {
       }
       box.current!.append(canvas);
       let exposed: Exposed | undefined;
-      const png = (await renderStill(job, look, { width: ask.width, height: ask.height, ...QUALITY.clean, as: ask.as, told: e => { exposed = e; } }, true, canvas, () => {}, new AbortController().signal))!;
+      const png = (await renderStill(job, look, { width: ask.width, height: ask.height, ...QUALITY[ask.fine ? 'fine' : 'clean'], as: ask.as, told: e => { exposed = e; } }, true, canvas, () => {}, new AbortController().signal))!;
       const name = view?.name ?? surface?.name ?? `Picture ${job.pictures.length + 1}`, picture = await keptPicture(job, png, { id: newId(name, job.pictures.map(p => p.id)), name, look, surroundings: true });
       box.current!.replaceChildren();
       return { look, jpeg: picture.jpeg, exposed, ...ask.keep ? { picture } : {}, failed: [] };

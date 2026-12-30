@@ -12,8 +12,9 @@ import { toRoom, type Vec3 } from '../core/surface.ts';
 import { backOf, dragged, HANGS } from '../core/things.ts';
 import { aim, EYE, fromScene, toScene, type Look } from './camera.ts';
 import { standingFrom, walkTo, type Shell } from './shell.ts';
-import { calmAlong, NO_WINDOW } from './slant.ts';
-import { bounced, evenDay, exposure, fromFloor, roomTint, spilled } from './light.ts';
+import { calmAlong, calmRibs, NO_WINDOW } from './slant.ts';
+import { bounced, BY_LAMPS, evenDay, exposure, fromFloor, handedOn, roomTint, spilled } from './light.ts';
+import { sendsBack } from './moods.ts';
 import { buildBeside } from './beside.ts';
 import { openTowards, placement, type Built } from './scene.ts';
 import { layShade } from './contact.ts';
@@ -34,6 +35,10 @@ function roomArea(job: Job): number {
 const BOUNCED = 0.45, EVEN = 0.2;
 /** And the camera is opened this much further, by eye, so that it is as light as a picture of the same. */
 const SHUT = 1.45;
+/** In a room lit by its lamps alone it is opened further the paler the room is, up to this much: it was not opened at all, and white tile came out mid-gray. A dark bar stays as dark as it is. By measure, beside realistic pictures. */
+const LAMPLIT = 1.35, LAMPLIT_FROM = 0.55;
+/** Pale rooms by open daylight are taken a little darker, as a camera does: white tile went so near to paper white that its joints were gone. From this share of light sent back on. Not behind the glass of a shower, which takes its part already. */
+const PALE = 0.53;
 
 /** Daylight that does not come in at a window: this much is left of the open sky, which is what glazes and metal mirror, and this much comes from every side instead, because pale walls, floor and ceiling hand light on.
  *  With the sky alone, the side wall of a shower that is turned away from it had a third of the light of the other, and people took it for another tile. By eye. */
@@ -145,6 +150,8 @@ export class LiveView {
     }, onError);
   }
 
+  /** How many times as large the picture is drawn. */
+  get #scale() { return this.#fine && this.canvas.width * this.canvas.height <= MOST_FINE ? FINE : 1; }
   get aspect() { return (this.canvas.clientWidth || 1) / (this.canvas.clientHeight || 1); }
 
   #fit() {
@@ -182,19 +189,20 @@ export class LiveView {
     // What is being dragged goes on from where it is held, in the new room.
     if (this.#drag) { const d = this.#drag; d.meshes = (built.scene.children.filter(o => o instanceof Mesh && o.name.startsWith(`thing:${d.t.id}/`)) as Mesh[]).map(mesh => ({ mesh, was: mesh.matrix.clone() })); this.#carry(); }
     const tint = roomTint(job, roomArea(job) * 1e6), tinted = <T extends { color: Color }>(l: T): T => { l.color.multiply(tint); return l; }, floor = fromFloor(job.lighting, roomArea(job)); floor.groundColor.multiply(tint);
-    this.#built.scene.add(tinted(bounced(job.lighting, roomArea(job))), floor);
+    const shell = built.scene.userData.shell as Shell | null, gives = shell && !built.scene.userData.yard ? sendsBack(job, shell) : 0.5, on = handedOn(gives);
+    this.#built.scene.add(tinted(bounced(job.lighting, roomArea(job), on)), floor);
     if (built.scene.getObjectByName('room-ceiling/lens')) { const lamps = built.scene.children.filter((o): o is SpotLight => o instanceof SpotLight); if (lamps.length <= SPILLING) built.scene.add(...lamps.map(spilled)); }
     const windows = this.#built.scene.userData.windows as RectAreaLight[], within = !!built.scene.userData.shell && !built.scene.userData.yard && !built.scene.userData.soft;
-    if (windows.length) { this.#built.scene.add(...windows); this.#built.scene.environmentIntensity = BOUNCED; this.#built.scene.add(tinted(evenDay(job.lighting, EVEN))); }
+    if (windows.length) { this.#built.scene.add(...windows); this.#built.scene.environmentIntensity = BOUNCED; this.#built.scene.add(tinted(evenDay(job.lighting, EVEN * on))); }
     else if (within) { built.scene.environmentIntensity = SKY; built.scene.add(evenDay(job.lighting, AROUND)); }
     const shut = windows.length > 0;
     if (!built.scene.userData.yard) layShade(built.scene, job, built.layouts); // in the sun there is a real one
     this.#mirrors.dress(built.scene); // the last room, until this one is there with all its stone
-    calmAlong(built.scene, job, within && !shut ? NO_WINDOW : 1);
+    calmAlong(built.scene, job, within && !shut ? NO_WINDOW : 1); calmRibs(built.scene, job, this.#scale);
     for (const o of built.scene.children) if (o.name.startsWith('thing:') && onGlass(o.name)) o.layers.set(ON_GLASS);
     this.#job = job;
     this.#arrive(built, job);
-    this.#renderer.toneMappingExposure = exposure(job.lighting) * (shut ? SHUT : 1);
+    this.#renderer.toneMappingExposure = exposure(job.lighting) * (shut ? SHUT : !within ? 1 : !job.lighting.lamps.length ? job.things.some(t => t.kind.startsWith('glass')) ? 1 : Math.min(1, PALE / gives) : job.lighting.daylight < BY_LAMPS ? Math.min(LAMPLIT, Math.max(1, gives / LAMPLIT_FROM)) : 1);
     this.#outline();
     // What was let go is built now; what is still held stays in sight, before the new room.
     if (this.#ghost) { if (this.#handing) this.#built.scene.add(...this.#ghost.meshes); else this.#lay(null); }
@@ -428,7 +436,7 @@ export class LiveView {
       // Slopes and depths first, without glass, which would shade what is seen through it.
       const slopes = pass(scene, this.#camera, { samples: 0 }); slopes.transparent = false; slopes.setLayers(new Layers()); slopes.setMRT(mrt({ output: normalView }));
       const all = pass(scene, this.#camera, { samples: 4 }), normal = slopes.getTextureNode('output'), depth = slopes.getTextureNode('depth'), near = ao(depth, normal, this.#camera);
-      const { width, height } = this.canvas; if (this.#fine && width * height <= MOST_FINE) all.setResolutionScale(FINE);
+      if (this.#scale > 1) all.setResolutionScale(this.#scale);
       near.radius.value = NEAR; near.samples.value = 24;
       // One point that falls into a joint is no corner: in a picture each takes the lightest shade of itself and its neighbors, or a wall seen at a slant is strewn with black specks.
       const dark = near.getTextureNode(), beside = (x: number, y: number) => dark.sample(screenUV.add(vec2(x, y).div(screenSize))).r, shade = this.#fine ? dark.r.max(beside(1, 0), beside(-1, 0), beside(0, 1), beside(0, -1)) : dark.r;

@@ -296,7 +296,7 @@ export function suitability(job: Job, surfaceId: string): Suitability[] {
       // On a curb or bench only tile that its maker keeps off floors is named: not knowing is said where it is a floor.
       if (!needed[key] && !(key === 'floors' && trodden && m.floors === 'no') || m[key] === 'yes' || (key === 'floors' && !isTile(m))) continue;
       const unsuitable = m[key] === 'no';
-      found.push({ material: m, unsuitable, text: unsuitable ? `${m.name} is marked as not suitable for ${words}.` : `Not known if ${m.name} suits ${words}. Check its data sheet.` });
+      found.push({ material: m, unsuitable, text: unsuitable ? key === 'floors' && !needed.floors ? `${m.name} is marked as not suitable for floors, and one steps or sits here. Lay a tile that its maker allows on floors.` : `${m.name} is marked as not suitable for ${words}.` : `Not known if ${m.name} suits ${words}. Check its data sheet.` });
     }
     // Tile that is good for floors and for wet walls may still not be meant for a shower floor.
     if (needed.floors && needed.wetAreas && isTile(m) && m.floors === 'yes' && m.wetAreas === 'yes' && m.product && m.showerFloor !== 'yes') found.push(m.showerFloor === 'no' ? { material: m, unsuitable: true, text: `${m.name} is not listed by its maker for shower floors.` } : { material: m, unsuitable: false, text: `The source of ${m.name} does not name shower floors. Ask its maker.` });

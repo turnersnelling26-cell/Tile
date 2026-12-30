@@ -30,6 +30,8 @@ const opening = obj({
   falls: obj({ percent: num(0.1, 20), reach: nullable(positive), made: oneOf('bed', 'slab', 'unknown'), low: num(0, 1000) }),
   /** Of an outlet or switch: the plate over it, for pictures only. Left out: white plastic. `metal`: brushed metal of that color, such as brass, not paint or plastic. */
   cover: obj({ color }, { metal: bool }),
+  /** Of a window: it is drawn with its frame and two sashes, and this glass in them. `privacy` lets light in but shows no more than soft shapes. For pictures only. Left out: a bare pane. */
+  glass: oneOf('clear', 'privacy'),
 });
 
 const ending: Check<number | 'miter'> = (v, path) => v === 'miter' ? v : num(0, 100)(v, path);
@@ -347,7 +349,8 @@ const roomLook = obj({ paint: color, floor: oneOf(...ROOM_FLOORS), ceiling: null
 const thing = obj({ id, name: str(), kind: oneOf('wall-cabinets', 'base-cabinets', 'hood', 'door', 'glass', 'box', 'range', 'sink', 'basin', 'faucet', 'tub', 'toilet', 'shower-head', 'shower-valve', 'diverter', 'tub-spout', 'towel-bar', 'mirror', 'hand-shower', 'glass-door', 'glass-slider', 'mantel', 'vanity', 'towel', 'plant', 'bench', 'mat', 'bottles', 'vase', 'bowl', 'shelf', 'corner-shelf', 'washer', 'dryer', 'mud-bench', 'patio-table', 'planter', 'bar-bottles', 'bar-stool', 'pendant'), at: place3, size: triple(num(1, 1e5)), turnDeg: num(-360, 360),
   color: colorOrWood, finish: oneOf('gloss', 'satin', 'matte', 'textured') }, {
   /** The part of the job it is a picture of: a real fixture, see fixtures.ts. It may be gone. */ part: id, /** The metal on glass: hinges, rail and pull. */ metal: color,
-  /** Corner shelves: how wide the end is that stands out at the wall behind it (mm); 0 for a triangle. */ end: num(0, 1e4) });
+  /** Corner shelves: how wide the end is that stands out at the wall behind it (mm); 0 for a triangle. */ end: num(0, 1e4),
+  /** Of a shower head: `wall` is a tilted head on a short bent arm, as over most tubs. Left out or `rain`: a wide flat one on a long arm. */ head: oneOf('rain', 'wall') });
 
 /** A calendar day where the user is, such as 2026-12-23. */
 const day = str(/^\d{4}-\d\d-\d\d$/);

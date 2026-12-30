@@ -21,7 +21,7 @@ type Field = keyof Understood;
 /** As it is given: `true` for a part of which no more was said. */
 export type AsGiven = Understood<string | number, true>;
 /** The space as it stands: what was said of it (what is missing in it was not said), and what was drawn. A niche or window that could not be drawn is null there. */
-export type SpaceNow = { said: Given; drawn: Omit<Given, 'niches' | 'windows'> & { niches: (NonNullable<Given['niches']>[number] | null)[]; windows: (NonNullable<Given['windows']>[number] | null)[] } };
+export type SpaceNow = { /** The tub stands free: the sizes are those of the wall behind it. */ free?: true; said: Given; drawn: Omit<Given, 'niches' | 'windows'> & { niches: (NonNullable<Given['niches']>[number] | null)[]; windows: (NonNullable<Given['windows']>[number] | null)[] } };
 
 const BATH: Field[] = ['niches', 'windows', 'wet_wall', 'ceiling'];
 /** What can be said of each place, beside its sizes. */
